@@ -1,0 +1,9 @@
+; Keys that may stay identical to INT (proper nouns, abbreviations).
+; Used by tools/Check-Localization.ps1 to skip the Untranslated warning.
+; Format: [LANG:]Section.Key   Wildcards (*) are allowed. Prefix with e.g. JPN: to limit to one language.
+
+CustomMapName.*                ; map names
+KFScoreBoard.Dosh
+KFScoreBoard.Ping
+xUI_AdminMenu.IDHeader
+xUI_AdminMenu.RPWButtonText    ; mod name (Restrict Perk & Weapon)
