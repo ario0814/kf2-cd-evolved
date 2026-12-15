@@ -40,6 +40,7 @@ var float LastTipReloadTime;
 var array<KFPathnode> PathnodeCache;
 
 var localized string ItemDropPrefix;
+var localized string SpectatorTitle, SpectatorDead, SpectatorWave, SpectatorLoop, SpectatorZeds;
 var localized string WaveInfoBasic;
 var localized string WaveInfoTrader;
 var localized string WaveInfoBoss;
@@ -132,6 +133,9 @@ function PostRender()
 			}
 			DrawVoteLeftTime();
 
+			if(CDPC.PlayerReplicationInfo.bOnlySpectator)
+				DrawSpectatorOverlay();
+
 			if(CDGRI.VoteInfo.Kind != 0)
 				DrawCDVote();
 
@@ -191,7 +195,7 @@ final protected function CreateAndSetConsoleReplacement()
 
 exec function SetShowScores(bool bNewValue)
 {
-	if (Scoreboard != None && !CDPC.UseVanillaScoreboard){
+	if (Scoreboard != None && !CDPC.UseVanillaScoreboard && !(CDGRI != None && (CDGRI.FeatureOffMask & 1) != 0)){
 		Scoreboard.SetVisibility(bNewValue);
 	}
 	else Super.SetShowScores(bNewValue);
@@ -740,6 +744,34 @@ function DrawCDSettings()
 	X = Canvas.ClipX * 0.34;
 	Y = Canvas.ClipY * 0.7605;
 	DrawTitledInfoBox(CDSettingsString, s, Sc, XL, YL, X, Y, 6);
+}
+
+/* Spectator HUD (#15): every player's perk, health, kills, damage and dosh,
+   with the player being watched marked.  Only spectators see it. */
+function DrawSpectatorOverlay()
+{
+	local int i;
+	local string S, Perk, HP;
+	local KFPlayerReplicationInfo KFPRI;
+	local CD_PlayerReplicationInfo CDPRI;
+
+	S = Repl(Repl(SpectatorWave, "%n", string(CDGRI.WaveNum)), "%m", string(CDGRI.WaveMax - 1));
+	if (CDGRI.LoopCount > 0)
+		S $= "  " $ Repl(SpectatorLoop, "%n", string(CDGRI.LoopCount + 1));
+	if (CDGRI.bWaveIsActive)
+		S $= "  " $ Repl(SpectatorZeds, "%n", string(CDGRI.AIRemaining));
+	for (i = 0; i < CDGRI.PRIArray.Length; i++)
+	{
+		KFPRI = KFPlayerReplicationInfo(CDGRI.PRIArray[i]);
+		if (KFPRI == none || KFPRI.bOnlySpectator || KFPRI.bIsInactive)
+			continue;
+		CDPRI = CD_PlayerReplicationInfo(KFPRI);
+		Perk = (KFPRI.CurrentPerkClass != none) ? KFPRI.CurrentPerkClass.default.PerkName : "-";
+		HP = (KFPRI.PlayerHealth == 0 || KFPRI.bOutOfLives) ? SpectatorDead : ("HP " $ KFPRI.PlayerHealth);
+		S $= "\n" $ ((KFPRI == CDPC.RealViewTarget) ? "> " : "   ") $ KFPRI.PlayerName $ "  " $ Perk $ " " $ KFPRI.GetActivePerkLevel()
+			$ "  " $ HP $ "  K " $ KFPRI.Kills $ "  DMG " $ ((CDPRI != none) ? string(CDPRI.DmgD) : "-") $ "  $" $ int(KFPRI.Score);
+	}
+	DrawContainer(SpectatorTitle, S, Canvas.ClipX * 0.70, Canvas.ClipY * 0.12);
 }
 
 function DrawSpectatorsInfo()

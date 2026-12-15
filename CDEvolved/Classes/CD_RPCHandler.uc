@@ -435,19 +435,20 @@ public reliable server simulated function RequestMatchSettings()
 
 		ReceiveMatchSetting(i, CD.AllSettings.Length, CD.AllSettings[i].GetOptionName(), Command,
 			class'CD_SettingsCode'.static.NormalizeValue(CD.AllSettings[i].GetCurrentIndicator()),
-			class'CD_SettingsCode'.static.NormalizeValue(CD.AllSettings[i].GetStagedIndicator()), Hint);
+			class'CD_SettingsCode'.static.NormalizeValue(CD.AllSettings[i].GetStagedIndicator()), Hint,
+			(CD_BasicSetting(CD.AllSettings[i]) == None) ? "" : class'CD_SettingsCode'.static.NormalizeValue(CD_BasicSetting(CD.AllSettings[i]).DefaultSettingIndicator));
 	}
 }
 
 protected reliable client simulated function ReceiveMatchSetting(int Index, int Total, string OptionName, string Command,
-	string Current, string Staged, string Hint)
+	string Current, string Staged, string Hint, string DefaultValue)
 {
 	local xUI_MatchSettingsMenu Menu;
 
 	Menu = xUI_MatchSettingsMenu(GetCDPC().GetGUIController().FindActiveMenu('MatchSettingsMenu'));
 	if (Menu != None)
 	{
-		Menu.ReceiveSetting(Index, Total, OptionName, Command, Current, Staged, Hint);
+		Menu.ReceiveSetting(Index, Total, OptionName, Command, Current, Staged, Hint, DefaultValue);
 	}
 }
 

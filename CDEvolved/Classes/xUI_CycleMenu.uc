@@ -17,6 +17,7 @@ var protected xUI_CycleMenu_Analyzer AnalyzerPage;
 var KFGUI_Button PresetButton;
 var KFGUI_Button AnalyzerButton;
 
+var localized string AllTiersString, TierFilterToolTip;
 var config array<string> FavoriteCycles;
 var config bool bFiltered;
 

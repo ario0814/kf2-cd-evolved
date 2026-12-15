@@ -263,6 +263,11 @@ private function int VotesNeeded()
 
 // Called by CD_Survival.WaveEnded on a team wipe.  Returns true when the
 // retry takes over; false lets the match end as usual.
+function bool IsOffering()
+{
+	return bOffering;
+}
+
 function bool HandleTeamWipe()
 {
 	if (bOffering)

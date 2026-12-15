@@ -234,6 +234,40 @@ function SetupNextWave(byte NextWaveIndex, int TimeToNextWaveBuffer = 0)
 	if (MyKFGRI.IsBossWave() && BossEnum == CDBOSS_ALL){
 		WaveTotalAI = 5;
 	}
+	else if ( MyKFGRI.IsBossWave() && BossCountInt > 1 )
+	{
+		WaveTotalAI = BossCountInt; // BossCount (#9)
+	}
+}
+
+/* ExcludedVolumes (#10): leave the listed spawn volumes out (spawns and teleports) */
+function RegisterSpawnVolumes()
+{
+	local int i, Removed;
+	local array<KFSpawnVolume> All;
+	local string List;
+
+	super.RegisterSpawnVolumes();
+	List = "," $ Locs(ExcludedVolumes) $ ",";
+	if ( ExcludedVolumes == "" || List == ",none," )
+	{
+		return;
+	}
+	All = SpawnVolumes;
+	for ( i = SpawnVolumes.Length - 1; i >= 0; i-- )
+	{
+		if ( InStr(List, "," $ Locs(string(SpawnVolumes[i].Name)) $ ",") != INDEX_NONE )
+		{
+			SpawnVolumes.Remove( i, 1 );
+			Removed++;
+		}
+	}
+	if ( SpawnVolumes.Length == 0 )
+	{
+		SpawnVolumes = All;
+		Removed = 0;
+	}
+	`log( "ExcludedVolumes: removed " $ Removed $ " of " $ All.Length $ " spawn volumes", true, 'CD' );
 }
 
 function WaveEnded()

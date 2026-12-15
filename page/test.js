@@ -48,6 +48,33 @@ function it(description, test){
   test();
   process.stdout.write(`  ${description}\n`);
 }
+
+// Regression cases (ROADMAP #24): pin the parser's current results so a change shows up.
+describe("extractDefsByGameLen", () => {
+  it("7 waves -> short keeps waves 1, 3, 5, 7", () => {
+    expect(utils.extractDefsByGameLen(['a','b','c','d','e','f','g'], 0)).toEqual(['a','c','e','g']);
+  });
+  it("10 waves -> medium keeps 7 waves", () => {
+    expect(utils.extractDefsByGameLen(['a','b','c','d','e','f','g','h','i','j'], 1)).toEqual(['a','b','d','f','g','i','j']);
+  });
+});
+
+describe("calcWaveSize boundaries", () => {
+  it("first long wave, WSF 1", () => { expect(utils.calcWaveSize(0, 2, 3, 1)).toBe(42); });
+  it("last long wave, WSF 6", () => { expect(utils.calcWaveSize(9, 2, 3, 6)).toBe(321); });
+  it("last short wave, WSF 12", () => { expect(utils.calcWaveSize(3, 0, 3, 12)).toBe(411); });
+  it("last medium wave, Suicidal, WSF 1", () => { expect(utils.calcWaveSize(6, 1, 2, 1)).toBe(54); });
+});
+
+describe("analyzeWave mixed squads", () => {
+  it("large and trash in one wave", () => {
+    const empty = () => ({ category: {}, type: {}, group: {} });
+    const { waveAnalysis } = utils.analyzeWave('2SC_1FP,4CY', 100, empty());
+    const counts = {};
+    for (const zed of Object.keys(waveAnalysis.type)) counts[zed] = waveAnalysis.type[zed].num;
+    expect(counts).toEqual({ 'Scrake': 30, 'Fleshpound': 14, 'Cyst': 56 });
+  });
+});
 
 function expect(expection){
   // processes to be executed after judging correctness

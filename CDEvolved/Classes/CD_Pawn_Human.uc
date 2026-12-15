@@ -54,7 +54,10 @@ event TakeDamage(int Damage, Controller InstigatedBy, vector HitLocation, vector
 	if ( Health <= 0 )
 	{
 		Body = class'CD_DeathRecap'.static.Build( RecapHits, WorldInfo.TimeSeconds, ChatLine );
-		CDPC.ClientShowDeathRecap( Body, ChatLine );
+		if ( CD_Survival(WorldInfo.Game) == None || CD_Survival(WorldInfo.Game).FeatureOn("deathrecap") )
+		{
+			CDPC.ClientShowDeathRecap( Body, ChatLine );
+		}
 		if ( CD_Survival(WorldInfo.Game) != None && CD_Survival(WorldInfo.Game).DetailStats != None )
 		{
 			CD_Survival(WorldInfo.Game).DetailStats.RecordDeath( CDPC, class'CD_DeathRecap'.static.Label( Hit.Source, Hit.Kind ) );
