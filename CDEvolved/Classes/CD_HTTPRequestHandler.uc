@@ -4,7 +4,16 @@ class CD_HTTPRequestHandler extends object
 `include(CD_Log.uci)
 
 //var config string token;
-const BASE_PATH = "https://cd-eapi.vercel.app/api/";
+
+// Base URL of the match record server, ending with a slash (for example
+// https://example.com/api/). Empty by default: CD Evolved sends nothing until a
+// server owner sets their own record server in KFCDEvolved.ini.
+// The upstream Combined Edition server is never used.
+var config string RecordServerURL;
+
+public function bool HasRecordServer(){
+	return RecordServerURL != "";
+}
 
 public function CheckStatus(){
 	Get("status", CommonResponse);
@@ -24,10 +33,14 @@ private function Get(string uri, delegate<HttpRequestInterface.OnProcessRequestC
 		`cdlog("Delegate is invalid");
 		return;
 	}
+	if(!HasRecordServer()){
+		`cdlog("Record server is not set (RecordServerURL); nothing was sent");
+		return;
+	}
 	`cdlog("get status");
 
 	if (class'HttpFactory'.static.CreateRequest()
-		.SetURL(BASE_PATH $ uri)
+		.SetURL(RecordServerURL $ uri)
 		.SetVerb("GET")
 		.SetProcessRequestCompleteDelegate(response)
 		.ProcessRequest()){
@@ -38,8 +51,12 @@ private function Get(string uri, delegate<HttpRequestInterface.OnProcessRequestC
 }
 
 private function Post(string uri, string body , delegate<HttpRequestInterface.OnProcessRequestComplete> response){
+	if(!HasRecordServer()){
+		`cdlog("Record server is not set (RecordServerURL); the match record was not sent");
+		return;
+	}
 	if (class'HttpFactory'.static.CreateRequest()
-		.SetURL(BASE_PATH $ uri)
+		.SetURL(RecordServerURL $ uri)
 		.SetVerb("POST")
 		.SetHeader("Content-Type", "application/json")
 		.SetContentAsString(body)
