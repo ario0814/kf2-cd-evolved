@@ -147,6 +147,25 @@ test('published tierlist.json is up to date (re-run build.js if this fails)', ()
   }
 });
 
+test('published ini matches tierlist.json (re-run build.js if this fails)', () => {
+  const file = fs.readFileSync(path.join(HERE, 'data', B.INI_NAME), 'utf8');
+  // git may check the file out with LF or CRLF; compare the lines
+  assert.equal(file.replace(/\r\n/g, '\n'), B.iniText(published).replace(/\r\n/g, '\n'));
+  const rows = file.split(/\r?\n/).filter((l) => l.startsWith('Cycles=('));
+  assert.equal(rows.length, Object.keys(published.cycles).length);
+  for (const row of rows) {
+    const name = row.match(/Cycle="([^"]+)"/)[1];
+    const p = published.cycles[name];
+    assert.ok(row.includes(`,Tier=${p.tier},`), name);
+    assert.ok(row.includes(`,Rank=${p.rank || 0},`), name);
+    assert.equal(Number(row.match(/Score=([-\d.]+)/)[1]), p.score, name);
+    const tags = row.match(/Tags=\(([^)]*)\)/);
+    assert.deepEqual(tags ? tags[1].split(',') : [], p.tags, name);
+    // parentheses balance, so the struct import does not swallow the next line
+    assert.equal((row.match(/\(/g) || []).length, (row.match(/\)/g) || []).length, name);
+  }
+});
+
 test('sanity: basic_light is easier than nam_pro_v5, which is easier than ts_mig_v3', () => {
   const s = (n) => published.cycles[n].score;
   assert.ok(s('basic_light') < s('nam_pro_v5'));
