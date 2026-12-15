@@ -63,6 +63,17 @@ event TakeDamage(int Damage, Controller InstigatedBy, vector HitLocation, vector
 	}
 }
 
+/* Contribution (#23): count each time a zed grabs this player */
+simulated event DoSpecialMove(ESpecialMove NewMove, optional bool bForceMove, optional Pawn InInteractionPawn, optional INT InSpecialMoveFlags, optional bool bSkipReplication)
+{
+	if ( Role == ROLE_Authority && ( NewMove == SM_GrappleVictim || NewMove == SM_HansGrappleVictim || NewMove == SM_DisabledGrappleVictim )
+		&& SpecialMove != NewMove && CD_Survival(WorldInfo.Game) != None && CD_Survival(WorldInfo.Game).DetailStats != None )
+	{
+		CD_Survival(WorldInfo.Game).DetailStats.RecordGrab( Controller );
+	}
+	super.DoSpecialMove(NewMove, bForceMove, InInteractionPawn, InSpecialMoveFlags, bSkipReplication);
+}
+
 /* ==============================================================================================================================
  *  Others
  * ============================================================================================================================== */

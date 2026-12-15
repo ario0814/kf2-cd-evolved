@@ -20,12 +20,12 @@ var protected string StatusText;
 var localized string VoteSection, TraderSection, SelfSection, RoomSection, InfoSection;
 var localized string NoVoteText, VoteRetryText, VoteProfileText, VoteCountText, VotedText;
 var localized string TierLabel, InfoPlaceholder, LoadingText, SentText;
-var localized string ButtonTexts[16];
+var localized string ButtonTexts[17];
 var localized string StatsLabels[12];
 
 // The order of ButtonTexts, and what each button sends
-var const name ButtonIDs[16];
-var const string ButtonCommands[16];
+var const name ButtonIDs[17];
+var const string ButtonCommands[17];
 var const string StatsCodes[12];
 
 function InitMenu()
@@ -94,6 +94,9 @@ function ButtonClicked(KFGUI_Button Sender)
 			break;
 		case 'InfoVersion':
 			RequestInfo('Version', "");
+			break;
+		case 'InfoLeaderboard':
+			RequestInfo('Leaderboard', "");
 			break;
 		case 'InfoStats':
 			if (StatsChoices.SelectedIndex >= 0 && StatsChoices.SelectedIndex < ArrayCount(StatsCodes))
@@ -206,6 +209,7 @@ defaultproperties
 	ButtonIDs(13)="InfoRPW"
 	ButtonIDs(14)="InfoVersion"
 	ButtonIDs(15)="InfoStats"
+	ButtonIDs(16)="InfoLeaderboard"
 	ButtonCommands(0)="F1 / !cdretry / !cdyes"
 	ButtonCommands(1)="!cdpt"
 	ButtonCommands(2)="!cdupt"
@@ -222,6 +226,7 @@ defaultproperties
 	ButtonCommands(13)="!rpwinfo"
 	ButtonCommands(14)="!cdversion"
 	ButtonCommands(15)="!cds"
+	ButtonCommands(16)="!cdlb"
 	StatsCodes(0)="acc"
 	StatsCodes(1)="dmgd"
 	StatsCodes(2)="dmgt"
@@ -349,7 +354,7 @@ defaultproperties
 		ID="InfoSettings"
 		XPosition=0.025
 		YPosition=0.605
-		XSize=0.140
+		XSize=0.115
 		YSize=0.050
 		OnClickLeft=ButtonClicked
 	End Object
@@ -357,9 +362,9 @@ defaultproperties
 
 	Begin Object Class=KFGUI_Button Name=BtnInfoPlayers
 		ID="InfoPlayers"
-		XPosition=0.175
+		XPosition=0.148
 		YPosition=0.605
-		XSize=0.140
+		XSize=0.115
 		YSize=0.050
 		OnClickLeft=ButtonClicked
 	End Object
@@ -367,9 +372,9 @@ defaultproperties
 
 	Begin Object Class=KFGUI_Button Name=BtnInfoRPW
 		ID="InfoRPW"
-		XPosition=0.325
+		XPosition=0.271
 		YPosition=0.605
-		XSize=0.140
+		XSize=0.115
 		YSize=0.050
 		OnClickLeft=ButtonClicked
 	End Object
@@ -377,19 +382,29 @@ defaultproperties
 
 	Begin Object Class=KFGUI_Button Name=BtnInfoVersion
 		ID="InfoVersion"
-		XPosition=0.475
+		XPosition=0.394
 		YPosition=0.605
-		XSize=0.140
+		XSize=0.115
 		YSize=0.050
 		OnClickLeft=ButtonClicked
 	End Object
 	Components.Add(BtnInfoVersion)
 
+	Begin Object Class=KFGUI_Button Name=BtnInfoLeaderboard
+		ID="InfoLeaderboard"
+		XPosition=0.517
+		YPosition=0.605
+		XSize=0.115
+		YSize=0.050
+		OnClickLeft=ButtonClicked
+	End Object
+	Components.Add(BtnInfoLeaderboard)
+
 	Begin Object Class=KFGUI_Button Name=BtnInfoStats
 		ID="InfoStats"
-		XPosition=0.810
+		XPosition=0.830
 		YPosition=0.605
-		XSize=0.165
+		XSize=0.145
 		YSize=0.050
 		OnClickLeft=ButtonClicked
 	End Object
@@ -406,9 +421,9 @@ defaultproperties
 
 	Begin Object Class=KFGUI_ComboBox Name=StatsChoiceBox
 		ID="StatsChoices"
-		XPosition=0.625
+		XPosition=0.640
 		YPosition=0.605
-		XSize=0.175
+		XSize=0.180
 		YSize=0.050
 	End Object
 	Components.Add(StatsChoiceBox)

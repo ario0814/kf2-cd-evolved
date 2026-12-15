@@ -187,6 +187,8 @@ var CD_SpawnCycleCatalog SpawnCycleCatalog;
 var CD_ChatCommander ChatCommander;
 var CD_StatsSystem StatsSystem;
 var CD_DetailStats DetailStats;
+var Pawn ContribHitPawn;               // contribution (#23): the zed being hit and its special move before the hit
+var ESpecialMove ContribHitMove;
 
 var bool AlreadyLoadedIniWaveInfos;
 var int PausedRemainingTime;
@@ -303,6 +305,7 @@ var CD_GameReplicationInfo CDGRI;
 var CD_SpawnCycleAnalyzer SpawnCycleAnalyzer;
 var CD_TraderItemsHelper TraderHelper;
 var CD_Recorder Recorder;
+var CD_Leaderboard Leaderboard;
 var xVotingHandler xMut;
 
 var array<PickupSetting> PickupSettings;
@@ -472,6 +475,7 @@ event InitGame( string Options, out string ErrorMessage )
 		ProfileVote = Spawn(class'CD_ProfileVote', self);
 		WaveRetry = Spawn(class'CD_WaveRetry', self);
 		Recorder = Spawn(class'CD_Recorder', self);
+		Leaderboard = Spawn(class'CD_Leaderboard', self);
 	}
 
 	foreach DynamicActors(class'xVotingHandler', xMut)
@@ -1380,6 +1384,48 @@ function bool IsUnobtainableOthers(CD_DroppedPickup CDDP, PlayerReplicationinfo 
 
 /* --------------------------------------------------------------------------------------------------------------------------------- */
 
+/* Contribution (#23): the zed's special move before a hit, to see whether the hit stunned it */
+function ReduceDamage(out int Damage, Pawn Injured, Controller InstigatedBy, vector HitLocation, out vector Momentum, class<DamageType> DamageType, Actor DamageCauser, TraceHitInfo HitInfo)
+{
+	super.ReduceDamage(Damage, Injured, InstigatedBy, HitLocation, Momentum, DamageType, DamageCauser, HitInfo);
+	if ( KFPawn_Monster(Injured) != None )
+	{
+		ContribHitPawn = Injured;
+		ContribHitMove = KFPawn_Monster(Injured).SpecialMove;
+	}
+}
+
+/* Contribution (#23): health a player took off a zed, and stuns and knockdowns the hit caused */
+function ScoreDamage( int DamageAmount, int HealthBeforeDamage, Controller InstigatedBy, Pawn DamagedPawn, class<DamageType> DamageType )
+{
+	local KFPawn_Monster Zed;
+	local bool bNewStun;
+
+	super.ScoreDamage(DamageAmount, HealthBeforeDamage, InstigatedBy, DamagedPawn, DamageType);
+	Zed = KFPawn_Monster(DamagedPawn);
+	if ( Zed == None || DetailStats == None || InstigatedBy == None || !InstigatedBy.bIsPlayer )
+	{
+		return;
+	}
+	bNewStun = ( Zed.SpecialMove == SM_Stunned || Zed.SpecialMove == SM_Knockdown )
+		&& !( ContribHitPawn == Zed && ContribHitMove == Zed.SpecialMove );
+	DetailStats.RecordZedDamage( InstigatedBy, Zed, Min(DamageAmount, HealthBeforeDamage), bNewStun );
+	ContribHitPawn = None;
+}
+
+/* Contribution (#23): who extended ZED time */
+function CheckZedTimeOnKill(Controller Killer, Controller KilledPlayer, Pawn KilledPawn, class<DamageType> DamageType)
+{
+	local int Before;
+
+	Before = ZedTimeExtensionsUsed;
+	super.CheckZedTimeOnKill(Killer, KilledPlayer, KilledPawn, DamageType);
+	if ( ZedTimeExtensionsUsed > Before && DetailStats != None )
+	{
+		DetailStats.RecordZTExtension( Killer, GetLivingPlayerCount() );
+	}
+}
+
 function Killed( Controller Killer, Controller KilledPlayer, Pawn KilledPawn, class<DamageType> damageType )
 {
 	local CD_PlayerController CDPC;
@@ -1398,7 +1444,7 @@ function Killed( Controller Killer, Controller KilledPlayer, Pawn KilledPawn, cl
 	}
 	if ( DetailStats != None && KFPawn_Human(KilledPawn) != None && PlayerController(KilledPlayer) != None )
 	{
-		DetailStats.TeamPlayerDied();
+		DetailStats.TeamPlayerDied( KilledPlayer );
 	}
 
 //	Large Kill Sound & Ticker
@@ -1887,6 +1933,11 @@ private function DisplayBriefWaveStatsInChat()
 	{
 		BroadcastLocalizedEcho( DetailStats.LastTeamWaveSummary() );
 	}
+	// contribution (#23): the best of each axis, or alone, your own indices
+	if ( DetailStats != None && DetailStats.LastContribSummary() != "" )
+	{
+		BroadcastLocalizedEcho( DetailStats.LastContribSummary() );
+	}
 
 	foreach WorldInfo.AllControllers(class'CD_PlayerController', CDPC)
 	{
@@ -2340,6 +2391,11 @@ function BriefCycleAnalisis()
 	DisplayCycleAnalisisInHUD(SpawnCycle, Analysis.ShortMessage);
 }
 
+private function string GetLeaderboardChatString()
+{
+	return (Leaderboard != None) ? Leaderboard.ChatText() : "";
+}
+
 private function string GetCDVersionChatString()
 {
 	return  "Build=" $ `CD_BUILD_TYPE $ "\nVersion=" $ `CD_VERSION $ "\nAuthor=" $ `CD_AUTHOR;
@@ -2634,7 +2690,18 @@ function CDRecord()
 		Result $= ConvertID(KFPRI.UniqueId) @ ":" @ GetPerkStr(KFPC.GetPerk().GetPerkClass()) @ ":" @ Repl(KFPRI.PlayerName, "|", "/") $ "|";
 	}
 
+	// difficulty, wave time, challenge score ... for the leaderboard (#13)
+	if (Leaderboard != None)
+	{
+		Result $= Leaderboard.BuildMeta() $ "|";
+	}
+
 	Recorder.RegisterRecord(Result);
+
+	if (Leaderboard != None)
+	{
+		Leaderboard.NewRecord(Recorder.CDRecords.Length - 1);
+	}
 }
 
 static function string ConvertID(UniqueNetId ID)

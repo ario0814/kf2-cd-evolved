@@ -1684,12 +1684,43 @@ reliable server function ServerRequestDetailStats()
 
 reliable client function ClientReceiveDetailStats(byte Section, string Rows)
 {
-	if ( DetailRows.Length < 4 )
+	if ( DetailRows.Length < 6 )
 	{
-		DetailRows.Length = 4;
+		DetailRows.Length = 6;
 	}
 	DetailRows[Section] = LocalizeSentence(Rows);
 	bDetailDirty = true;
+}
+
+/* Contribution (#23): a teammate's supply (ammo, armor, grenades) taken with the use key counts for the supplier */
+function bool PerformedUseAction()
+{
+	local KFUsablePerkTrigger T;
+	local array<KFUsablePerkTrigger> Ready;
+	local bool bResult;
+	local int i;
+	local KFPawn_Human Supplier;
+
+	if ( Role == ROLE_Authority && Pawn != None && CD_Survival(WorldInfo.Game) != None && CD_Survival(WorldInfo.Game).DetailStats != None )
+	{
+		foreach Pawn.TouchingActors(class'KFUsablePerkTrigger', T)
+		{
+			if ( T.GetCanInteract(Pawn) )
+			{
+				Ready.AddItem(T);
+			}
+		}
+	}
+	bResult = super.PerformedUseAction();
+	for ( i = 0; i < Ready.Length; i++ )
+	{
+		Supplier = KFPawn_Human(Ready[i].Owner);
+		if ( Ready[i] != None && Pawn != None && !Ready[i].GetCanInteract(Pawn) && Supplier != None && Supplier.Controller != None )
+		{
+			CD_Survival(WorldInfo.Game).DetailStats.RecordSupply( Supplier.Controller );
+		}
+	}
+	return bResult;
 }
 
 /* Practice HUD (ROADMAP #2): console command to turn it on / off */

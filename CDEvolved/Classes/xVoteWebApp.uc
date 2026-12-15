@@ -19,7 +19,7 @@
 // same way as when someone types them in chat.
 
 Class xVoteWebApp extends Object implements(IQueryHandler)
-	dependson(CD_CycleScorer, CD_WebText);
+	dependson(CD_CycleScorer, CD_WebText, CD_Leaderboard);
 
 var WebAdmin webadmin;
 var string MapVoterURL;
@@ -27,6 +27,7 @@ var string StatsBoardURL;
 var string CDInfoURL;
 var string CDSettingsURL;
 var string CyclesURL;
+var string LeaderboardURL;
 var xVotingHandler xVH;
 
 // Text of every language, "<LANG>|<Key>" -> HTML ready to send.
@@ -61,6 +62,7 @@ function registerMenuItems(WebAdminMenu menu)
 {
 	menu.addMenu(CDInfoURL, ServerText("MenuInfo"), self, ServerText("MenuInfoDesc"), -98);
 	menu.addMenu(StatsBoardURL, ServerText("MenuRecords"), self, ServerText("MenuRecordsDesc"), -97);
+	menu.addMenu(LeaderboardURL, ServerText("MenuLeaderboard"), self, ServerText("MenuLeaderboardDesc"), -96);
 	menu.addMenu(CDSettingsURL, ServerText("MenuSettings"), self, ServerText("MenuSettingsDesc"), -90);
 	menu.addMenu(CyclesURL, ServerText("MenuCycles"), self, ServerText("MenuCyclesDesc"), -89);
 	menu.addMenu(MapVoterURL, ServerText("MenuMapVote"), self, ServerText("MenuMapVoteDesc"), -88);
@@ -79,6 +81,7 @@ function bool handleQuery(WebAdminQuery q)
 		case CDSettingsURL:
 		case CyclesURL:
 		case StatsBoardURL:
+		case LeaderboardURL:
 		case MapVoterURL:
 			break;
 		default:
@@ -95,6 +98,7 @@ function bool handleQuery(WebAdminQuery q)
 		case CDSettingsURL: handleCDSettings(q); break;
 		case CyclesURL:     handleCycles(q); break;
 		case StatsBoardURL: handleStatsBoard(q); break;
+		case LeaderboardURL: handleLeaderboard(q); break;
 		case MapVoterURL:   handleMapVotes(q); break;
 	}
 	return true;
@@ -480,6 +484,7 @@ final function string TopBar(string PageURL)
 	S $= Tab(CDSettingsURL, "TabSettings", PageURL);
 	S $= Tab(CyclesURL, "TabCycles", PageURL);
 	S $= Tab(StatsBoardURL, "TabRecords", PageURL);
+	S $= Tab(LeaderboardURL, "TabLeaderboard", PageURL);
 	S $= Tab(MapVoterURL, "TabMapVote", PageURL);
 	S $= "</div></div>";
 	return S;
@@ -519,7 +524,7 @@ final function string StyleBlock()
 	S $= ".cde .cde-lang select{width:auto;margin-left:4px}";
 	S $= ".cde .cde-note{margin:0 0 8px;padding:7px 12px;border-left:3px solid #e3a33a;background:rgba(227,163,58,.08);color:#eee}";
 	S $= ".cde .cde-note.warn{border-left-color:#d9534f;background:rgba(217,83,79,.1)}";
-	S $= ".cde h3.cde-h{margin:20px 0 8px;padding:0 0 0 9px;border-left:3px solid #e3a33a;color:#eee;font-size:15px;font-weight:600;text-transform:none;background:none}";
+	S $= ".cde h3.cde-h{margin:20px 0 8px;padding:0 0 0 9px;border-left:3px solid #e3a33a;color:#eee;font-size:15px;font-weight:600;text-transform:none !important;letter-spacing:0;background:none}";
 	S $= ".cde .cde-tools{float:right;font-size:12px;font-weight:400;color:#aaa;text-transform:none;letter-spacing:0}";
 	S $= ".cde .cde-tools a{margin-left:12px}";
 	S $= ".cde p.cde-p{margin:0 0 10px;color:#aaa}";
@@ -1662,7 +1667,10 @@ function handleStatsBoard(WebAdminQuery q)
 		Csv = "";
 		for (j = 5; j < Fields.Length; j++)
 		{
-			Team $= TeamMember(Fields[j], Csv);
+			if (Left(Fields[j], 1) != "#")
+			{
+				Team $= TeamMember(Fields[j], Csv);
+			}
 		}
 		S = "<tr><td class=\"mono\">" $ Esc(Fields[0]) $ "</td><td class=\"key\">" $ Esc(Fields[1]) $ "</td><td class=\"key\">" $ Esc(Fields[2]);
 		S $= "</td><td class=\"num\">" $ Esc(Fields[3]) $ "</td><td data-csv=\"" $ Esc((Fields.Length > 4) ? Fields[4] : "") $ "\">" $ ((Fields.Length > 4) ? SettingChips(Fields[4]) : "");
@@ -1730,6 +1738,213 @@ final function string TeamMember(string Entry, out string Csv)
 	}
 	Csv $= ((Csv != "") ? "; " : "") $ Esc(PlayerName $ " (" $ Perk $ ") " $ ID);
 	return "<span class=\"chip\" title=\"" $ Esc(ID) $ "\">" $ Esc(PlayerName) $ " <span class=\"staged\">" $ Esc(Perk) $ "</span></span>";
+}
+
+/* ==============================================================================================================================
+ *	CD leaderboard (ROADMAP #13)
+ * ============================================================================================================================== */
+
+// Rankings from the records of cleared runs (CD_Leaderboard): the hardest
+// clears by challenge score, and the fastest clears of each set of settings
+// (cycle, MM, WSF, difficulty, length) by wave time.  Below them, the
+// Discord notice: off until the server owner sets a webhook here.
+function handleLeaderboard(WebAdminQuery q)
+{
+	local CD_Survival CD;
+	local CD_Leaderboard LB;
+	local array<CD_Leaderboard.LBEntry> All, L, G;
+	local array<string> Groups;
+	local string S, Act, URL, Key, Cur, Sel;
+	local int i, k, Unranked, NoData;
+
+	CD = GetCD();
+	if (CD == None || CD.Leaderboard == None)
+	{
+		SendNotRunning(q, "MenuLeaderboard", "MenuLeaderboardDesc", LeaderboardURL);
+		return;
+	}
+	LB = CD.Leaderboard;
+
+	Act = Arg(q, "action");
+	if (Act == "discord")
+	{
+		URL = Arg(q, "webhook", "");
+		if (URL != "" && !(Left(URL, 8) ~= "https://" || Left(URL, 7) ~= "http://"))
+		{
+			Note(T("DiscordBadUrlText"), true);
+		}
+		else
+		{
+			if (URL != "")
+			{
+				LB.DiscordWebhookURL = URL;
+			}
+			LB.bDiscordRankedOnly = (Arg(q, "rankedonly") == "1");
+			LB.SaveConfig();
+			Note(T(LB.DiscordWebhookURL != "" ? "DiscordSavedText" : "DiscordClearedText"));
+		}
+	}
+	else if (Act == "discordoff")
+	{
+		LB.DiscordWebhookURL = "";
+		LB.SaveConfig();
+		Note(T("DiscordClearedText"));
+	}
+	else if (Act == "discordtest" && LB.DiscordWebhookURL != "")
+	{
+		LB.PostTest();
+		Note(T("DiscordTestSentText"));
+	}
+
+	LB.GetEntries(All);
+	for (i = 0; i < All.Length; i++)
+	{
+		if (All[i].Diff < 0)
+		{
+			NoData++;
+		}
+		else if (!class'CD_Leaderboard'.static.IsRanked(All[i]))
+		{
+			Unranked++;
+		}
+	}
+
+	SendHeader(q, "MenuLeaderboard", "MenuLeaderboardDesc", LeaderboardURL);
+	q.response.SendText("<p class=\"cde-p\">" $ T("LeaderboardIntro") $ "</p>");
+
+	// Hardest clears
+	LB.HardList(All, L);
+	S = "<h3 class=\"cde-h\">" $ T("HardHeading") $ "</h3>";
+	S $= "<table class=\"cde-t\" id=\"cdeHard\"><thead><tr><th class=\"num\">" $ T("ColRank") $ "</th>" $ LBHead(true) $ "</tr></thead><tbody>";
+	q.response.SendText(S);
+	for (i = 0; i < Min(L.Length, 100); i++)
+	{
+		q.response.SendText("<tr><td class=\"num\">" $ (i + 1) $ "</td>" $ LBRow(L[i], true) $ "</tr>");
+	}
+	if (L.Length == 0)
+	{
+		q.response.SendText("<tr><td colspan=\"13\" class=\"muted\">" $ T("NoRankedText") $ "</td></tr>");
+	}
+	q.response.SendText("</tbody></table>");
+
+	// Fastest clears of each set of settings; the current settings first
+	Cur = LBGroupKey(CD.SpawnCycle, CD.MaxMonstersInt, CD.WaveSizeFakesInt, Round(CD.GameDifficulty), CD.GameLength);
+	for (i = 0; i < All.Length; i++)
+	{
+		if (class'CD_Leaderboard'.static.IsRanked(All[i]) && All[i].WaveTime >= 0.f)
+		{
+			Key = LBGroupKey(All[i].Cycle, All[i].MM, All[i].WSF, All[i].Diff, All[i].Len);
+			if (Groups.Find(Key) == INDEX_NONE)
+			{
+				Groups.AddItem(Key);
+			}
+		}
+	}
+	S = "<h3 class=\"cde-h\">" $ T("FastHeading") $ "</h3>";
+	if (Groups.Length > 0)
+	{
+		Sel = (Groups.Find(Cur) != INDEX_NONE) ? Cur : Groups[Groups.Length - 1];
+		S $= "<div class=\"cde-bar\"><label class=\"muted\">" $ T("SettingsGroupLabel") $ " <select class=\"cde-in\" id=\"cdeFGroup\" style=\"width:auto\">";
+		for (k = Groups.Length - 1; k >= 0; k--)
+		{
+			LBGroupEntries(LB, All, Groups[k], G);
+			S $= "<option value=\"" $ k $ "\"" $ ((Groups[k] == Sel) ? " selected=\"selected\"" : "") $ ">" $ Esc(G[0].Cycle) $ " / MM " $ G[0].MM
+				$ " / WSF " $ G[0].WSF $ " / " $ ListItem(T("DifficultyNames"), G[0].Diff) $ " / " $ ListItem(T("LengthNames"), G[0].Len)
+				$ " (" $ G.Length $ ")" $ ((Groups[k] == Cur) ? " *" : "") $ "</option>";
+		}
+		S $= "</select></label></div>";
+	}
+	S $= "<table class=\"cde-t\" id=\"cdeFast\"><thead><tr><th class=\"num\">" $ T("ColRank") $ "</th>" $ LBHead(false) $ "</tr></thead><tbody>";
+	q.response.SendText(S);
+	for (k = 0; k < Groups.Length; k++)
+	{
+		LBGroupEntries(LB, All, Groups[k], G);
+		for (i = 0; i < G.Length; i++)
+		{
+			q.response.SendText("<tr data-g=\"" $ k $ "\"><td class=\"num\">" $ (i + 1) $ "</td>" $ LBRow(G[i], false) $ "</tr>");
+		}
+	}
+	if (Groups.Length == 0)
+	{
+		q.response.SendText("<tr><td colspan=\"13\" class=\"muted\">" $ T("NoRankedText") $ "</td></tr>");
+	}
+	S = "</tbody></table>";
+	if (Unranked > 0)
+	{
+		S $= "<p class=\"cde-p muted\">" $ Fmt(T("UnrankedText"), "%n", Unranked) $ "</p>";
+	}
+	if (NoData > 0)
+	{
+		S $= "<p class=\"cde-p muted\">" $ Fmt(T("OldRecordsText"), "%n", NoData) $ "</p>";
+	}
+	S $= "<script type=\"text/javascript\">(function(){var s=document.getElementById('cdeFGroup'),t=document.getElementById('cdeFast');if(!s||!t)return;";
+	S $= "function f(){cdeRows(t).forEach(function(r){r.style.display=r.getAttribute('data-g')==s.value?'':'none';});}s.addEventListener('change',f);f();})();</script>";
+	q.response.SendText(S);
+
+	// Discord notice
+	S = "<h3 class=\"cde-h\">" $ T("DiscordHeading") $ "</h3><p class=\"cde-p\">" $ T("DiscordHelp") $ "</p>";
+	S $= "<p class=\"cde-p\">" $ ((LB.DiscordWebhookURL != "") ? Fmt(T("DiscordOnText"), "%s", MaskURL(LB.DiscordWebhookURL)) : T("DiscordOffText")) $ "</p>";
+	S $= FormStart(LeaderboardURL) $ "<dl class=\"cde-form\"><dt>" $ T("DiscordUrlLabel") $ "</dt><dd>";
+	S $= "<input class=\"cde-in wide\" type=\"url\" name=\"webhook\" value=\"\" autocomplete=\"off\" placeholder=\"https://discord.com/api/webhooks/...\"/></dd>";
+	S $= "<dt></dt><dd><label class=\"cde-check\"><input type=\"checkbox\" name=\"rankedonly\" value=\"1\"" $ (LB.bDiscordRankedOnly ? " checked=\"checked\"" : "") $ "/> " $ T("DiscordRankedOnlyText") $ "</label></dd>";
+	S $= "<dt></dt><dd>" $ Button("discord", T("SaveText"));
+	if (LB.DiscordWebhookURL != "")
+	{
+		S $= " " $ Button("discordtest", T("DiscordTestText"), " sec") $ " " $ Button("discordoff", T("DiscordOffButton"), " sec");
+	}
+	S $= "</dd></dl></form>";
+	q.response.SendText(S);
+	SendFooter(q);
+}
+
+final function string LBHead(bool bHard)
+{
+	local string S;
+
+	if (bHard)
+	{
+		S = "<th class=\"num\">" $ T("ColScore") $ "</th><th>" $ T("ColTier") $ "</th><th>" $ T("ColCycle") $ "</th><th class=\"num\">MM</th><th class=\"num\">WSF</th>";
+		S $= "<th>" $ T("ColDifficulty") $ "</th><th>" $ T("ColLength") $ "</th><th class=\"num\">" $ T("ColWaveTime") $ "</th>";
+	}
+	else
+	{
+		S = "<th class=\"num\">" $ T("ColWaveTime") $ "</th><th class=\"num\">" $ T("ColScore") $ "</th><th>" $ T("ColTier") $ "</th><th>" $ T("ColCycle") $ "</th>";
+		S $= "<th class=\"num\">MM</th><th class=\"num\">WSF</th><th>" $ T("ColDifficulty") $ "</th><th>" $ T("ColLength") $ "</th>";
+	}
+	return S $ "<th class=\"num\">" $ T("ColDeaths") $ "</th><th>" $ T("ColTeam") $ "</th><th>" $ T("ColMap") $ "</th><th>" $ T("ColDate") $ "</th>";
+}
+
+final function string LBRow(const out CD_Leaderboard.LBEntry E, bool bHard)
+{
+	local string Time, Score, Tier, Setting, S;
+
+	Time = "<td class=\"num mono\">" $ class'CD_Leaderboard'.static.FormatTime(E.WaveTime) $ "</td>";
+	Score = "<td class=\"num\">" $ ((E.Score >= 0.f) ? class'CD_CycleScorer'.static.FormatScore(E.Score) : "-") $ "</td>";
+	Tier = "<td>" $ ((E.Tier != "") ? "<span class=\"tier\">" $ Esc(E.Tier) $ "</span>" : "") $ "</td>";
+	Setting = "<td class=\"key\">" $ Esc(E.Cycle) $ "</td><td class=\"num\">" $ E.MM $ "</td><td class=\"num\">" $ E.WSF $ "</td><td class=\"val\">"
+		$ ((E.Diff >= 0) ? ListItem(T("DifficultyNames"), E.Diff) : "-") $ "</td><td class=\"val\">" $ ListItem(T("LengthNames"), E.Len) $ "</td>";
+	S = bHard ? (Score $ Tier $ Setting $ Time) : (Time $ Score $ Tier $ Setting);
+	S $= "<td class=\"num\">" $ ((E.Deaths >= 0) ? string(E.Deaths) : "-") $ "</td><td><span class=\"chip\">" $ Repl(Esc(E.Team), ", ", "</span><span class=\"chip\">") $ "</span></td><td class=\"key\">" $ Esc(E.Map);
+	return S $ "</td><td class=\"mono\">" $ Esc(E.When) $ "</td>";
+}
+
+static final function string LBGroupKey(string Cycle, int MM, int WSF, int Diff, int Length)
+{
+	return Locs(Cycle) $ "|" $ MM $ "|" $ WSF $ "|" $ Diff $ "|" $ Length;
+}
+
+final function LBGroupEntries(CD_Leaderboard LB, const out array<CD_Leaderboard.LBEntry> All, string Key, out array<CD_Leaderboard.LBEntry> Out)
+{
+	local array<string> P;
+
+	ParseStringIntoArray(Key, P, "|", false);
+	LB.FastList(All, P[0], int(P[1]), int(P[2]), int(P[3]), int(P[4]), Out);
+}
+
+// The start of a webhook URL: enough to recognise it, not its secret part.
+static final function string MaskURL(string URL)
+{
+	return (Len(URL) > 44) ? Left(URL, 44) $ "..." : URL;
 }
 
 /* ==============================================================================================================================
@@ -1995,6 +2210,7 @@ function decoratePage(WebAdminQuery q)
 		S $= ((i > 0) ? "," : "") $ "['" $ LangCodes[i] $ "','" $ JsText(TextIn(i, "LanguageName")) $ "']";
 	}
 	S $= "],[" $ NavEntry(CDInfoURL, "MenuInfo", "MenuInfoDesc") $ "," $ NavEntry(StatsBoardURL, "MenuRecords", "MenuRecordsDesc");
+	S $= "," $ NavEntry(LeaderboardURL, "MenuLeaderboard", "MenuLeaderboardDesc");
 	S $= "," $ NavEntry(CDSettingsURL, "MenuSettings", "MenuSettingsDesc") $ "," $ NavEntry(CyclesURL, "MenuCycles", "MenuCyclesDesc");
 	S $= "," $ NavEntry(MapVoterURL, "MenuMapVote", "MenuMapVoteDesc") $ "]);</script>";
 	q.response.Subst("webadminskins.meta", S);
@@ -2075,4 +2291,5 @@ defaultproperties
 	CDInfoURL="/current/xCDInfo"
 	CDSettingsURL="/settings/xCDSettings"
 	CyclesURL="/settings/xCDCycles"
+	LeaderboardURL="/current/xCDLeaderboard"
 }

@@ -108,6 +108,14 @@ function InitConfig()
 		MaxStrage=30;
 		IniVer=1;
 	}
+	// The leaderboard (#13) is built from these records: keep more of them
+	// unless the server owner chose another number.
+	if(IniVer < 2)
+	{
+		if(MaxStrage == 30)
+			MaxStrage=300;
+		IniVer=2;
+	}
 }
 /*
 function SaveUserStats(CD_PlayerController CDPC, CD_Survival CD, ResultState RS)
