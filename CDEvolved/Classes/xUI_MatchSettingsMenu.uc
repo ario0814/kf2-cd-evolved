@@ -31,7 +31,7 @@ var protected bool bWaitingForList;
 var protected KFGUI_ColumnList SettingsList;
 var protected KFGUI_EditBox ValueEdit;
 var protected KFGUI_ComboBox ValueChoices;
-var protected KFGUI_Button QueueButton, ApplyButton, DiscardButton, ReloadButton;
+var protected KFGUI_Button QueueButton, ApplyButton, DiscardButton, ReloadButton, CopyCodeButton, PasteCodeButton;
 
 var localized string NameHeader;
 var localized string CurrentHeader;
@@ -49,6 +49,14 @@ var localized string PendingCountText;
 var localized string NothingPendingText;
 var localized string SentText;
 var localized string InvalidValueText;
+var localized string CopyCodeButtonText;
+var localized string PasteCodeButtonText;
+var localized string CopyCodeToolTip;
+var localized string PasteCodeToolTip;
+var localized string CopiedText;
+var localized string PastedText;
+var localized string PasteSkippedText;
+var localized string PasteEmptyText;
 
 function InitMenu()
 {
@@ -66,6 +74,8 @@ function InitMenu()
 	ApplyButton = KFGUI_Button(FindComponentID('ApplyButton'));
 	DiscardButton = KFGUI_Button(FindComponentID('DiscardButton'));
 	ReloadButton = KFGUI_Button(FindComponentID('ReloadButton'));
+	CopyCodeButton = KFGUI_Button(FindComponentID('CopyCodeButton'));
+	PasteCodeButton = KFGUI_Button(FindComponentID('PasteCodeButton'));
 
 	SelectedRow = INDEX_NONE;
 }
@@ -320,10 +330,84 @@ protected function DiscardPending()
 	}
 }
 
+/* ------------------------------------------------------------------------------------------------
+ *	Settings code (#6)
+ * ------------------------------------------------------------------------------------------------ */
+
+// The server builds the code (it knows the defaults); the answer arrives in
+// ReceiveSettingsCode and goes to the clipboard.
+protected function CopySettingsCode()
+{
+	GetCDPC().GetRPCHandler().RequestSettingsCode();
+}
+
+function ReceiveSettingsCode(string Code)
+{
+	GetCDPC().CopyToClipboard(Code);
+	// Long codes are cut in the status line only; the clipboard has all of it.
+	StatusText = CopiedText @ ((Len(Code) > 60) ? (Left(Code, 60) $ "...") : Code);
+}
+
+// Reads a code from the clipboard into the "change" column.  Nothing is
+// sent until Apply, so the player can look the changes over first.
+protected function PasteSettingsCode()
+{
+	local array<string> Keys, Values;
+	local int i, r, Bad, Queued;
+
+	if (Rows.Length == 0)
+	{
+		return;
+	}
+
+	Bad = class'CD_SettingsCode'.static.Parse(GetCDPC().PasteFromClipboard(), Keys, Values);
+	for (i = 0; i < Keys.Length; i++)
+	{
+		for (r = 0; r < Rows.Length; r++)
+		{
+			if (class'CD_SettingsCode'.static.KeyOfCommand(Rows[r].Command) == Keys[i])
+			{
+				break;
+			}
+		}
+		if (r == Rows.Length)
+		{
+			Bad++;
+			continue;
+		}
+		Rows[r].Pending = (Values[i] ~= Rows[r].Staged) ? "" : Values[i];
+		Queued++;
+	}
+
+	if (Queued == 0)
+	{
+		StatusText = PasteEmptyText;
+	}
+	else
+	{
+		StatusText = Repl(PastedText, "%d", string(Queued));
+		if (Bad > 0)
+		{
+			StatusText @= Repl(PasteSkippedText, "%d", string(Bad));
+		}
+	}
+	RebuildList();
+	if (SelectedRow != INDEX_NONE && SelectedRow < Rows.Length)
+	{
+		FillEditor(SelectedRow);
+	}
+}
+
 function ButtonClicked(KFGUI_Button Sender)
 {
 	switch (Sender.ID)
 	{
+		case 'CopyCodeButton':
+			CopySettingsCode();
+			break;
+		case 'PasteCodeButton':
+			PasteSettingsCode();
+			break;
 		case 'QueueButton':
 			QueueSelected();
 			break;
@@ -359,6 +443,11 @@ function DrawMenu()
 	ApplyButton.ButtonText = ApplyButtonText;
 	DiscardButton.ButtonText = DiscardButtonText;
 	ReloadButton.ButtonText = ReloadButtonText;
+	CopyCodeButton.ButtonText = CopyCodeButtonText;
+	CopyCodeButton.ToolTip = CopyCodeToolTip;
+	PasteCodeButton.ButtonText = PasteCodeButtonText;
+	PasteCodeButton.ToolTip = PasteCodeToolTip;
+	PasteCodeButton.bDisabled = bWaitingForList || Rows.Length == 0;
 
 	Pending = CountPending();
 	ApplyButton.bDisabled = Pending == 0;
@@ -485,6 +574,26 @@ defaultproperties
 		OnClickLeft=ButtonClicked
 	End Object
 	Components.Add(DiscardChanges)
+
+	Begin Object Class=KFGUI_Button Name=CopyCode
+		ID="CopyCodeButton"
+		XPosition=0.355
+		YPosition=0.925
+		XSize=0.19
+		YSize=0.05
+		OnClickLeft=ButtonClicked
+	End Object
+	Components.Add(CopyCode)
+
+	Begin Object Class=KFGUI_Button Name=PasteCode
+		ID="PasteCodeButton"
+		XPosition=0.57
+		YPosition=0.925
+		XSize=0.19
+		YSize=0.05
+		OnClickLeft=ButtonClicked
+	End Object
+	Components.Add(PasteCode)
 
 	Begin Object Class=KFGUI_Button Name=ReloadSettings
 		ID="ReloadButton"

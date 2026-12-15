@@ -422,12 +422,15 @@ public reliable server simulated function RequestMatchSettings()
 		Hint = "";
 		if (CD.AllSettings[i].GetChatWriteCommand(scc))
 		{
-			if (scc.Names.Length > 0) Command = scc.Names[0];
+			// The shortest name doubles as the setting's key in settings codes
+			// (!cdmm -> mm).
+			Command = class'CD_SettingsCode'.static.ShortestCommand(scc.Names);
 			if (scc.ParamHints.Length > 0) Hint = scc.ParamHints[0];
 		}
 
 		ReceiveMatchSetting(i, CD.AllSettings.Length, CD.AllSettings[i].GetOptionName(), Command,
-			CD.AllSettings[i].GetCurrentIndicator(), CD.AllSettings[i].GetStagedIndicator(), Hint);
+			class'CD_SettingsCode'.static.NormalizeValue(CD.AllSettings[i].GetCurrentIndicator()),
+			class'CD_SettingsCode'.static.NormalizeValue(CD.AllSettings[i].GetStagedIndicator()), Hint);
 	}
 }
 
@@ -474,6 +477,29 @@ public reliable server simulated function ApplyMatchSettings(string Lines)
 	}
 
 	RequestMatchSettings();
+}
+
+// Settings code (#6) of the current settings, for the menu's Copy button.
+public reliable server simulated function RequestSettingsCode()
+{
+	local CD_Survival CD;
+
+	CD = GetCD();
+	if (CD != None)
+	{
+		ReceiveSettingsCode(class'CD_SettingsCode'.static.Build(CD.AllSettings));
+	}
+}
+
+protected reliable client simulated function ReceiveSettingsCode(string Code)
+{
+	local xUI_MatchSettingsMenu Menu;
+
+	Menu = xUI_MatchSettingsMenu(GetCDPC().GetGUIController().FindActiveMenu('MatchSettingsMenu'));
+	if (Menu != None)
+	{
+		Menu.ReceiveSettingsCode(Code);
+	}
 }
 
 private function bool IsSettingWriteCommand(CD_Survival CD, string CommandName)

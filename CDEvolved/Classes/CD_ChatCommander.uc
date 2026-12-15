@@ -283,6 +283,8 @@ function SetupChatCommands()
 	SetupSenderCommand("!cdrs", "!cdresetsettings", "Reset strange CD settings", ResetSettings);
 	SetupSenderCommand("!cdscp", "!cdspawncyclepreset", "Display Spawn Cycle Presets", OpenCycleMenu);
 	SetupSenderCommand("!cdset", "!cdsettings", "Open the match settings menu", OpenMatchSettingsMenu);
+	SetupSimpleCommand("!cdcode", "!cdsettingscode", "Show the settings code of the current settings", ShowSettingsCode);
+	SetupSenderCommand("!cdload", "!cdloadcode", "Load settings from a settings code", LoadSettingsCode, "settings code");
 	
 	// Omake
 	SetupSimpleCommand("!cdmia", "", "Play meow sound", PlayMeowSound);	
@@ -785,6 +787,49 @@ private function SetupSenderCommand( const string CmdName, const string SecondNa
 	{
 		CDPC.MatchSettings();
 		return "";
+	}
+
+/***** Settings code (#6) *****/
+	private function string ShowSettingsCode()
+	{
+		return "<local>CD_SettingsCode.CodeMsg</local>" $ class'CD_SettingsCode'.static.Build(AllSettings);
+	}
+
+	// Runs every entry of the code as the setting's own chat command, so each
+	// one is checked, staged, applied and announced exactly as in chat.
+	private function string LoadSettingsCode(const array<string> Params, CD_PlayerController CDPC)
+	{
+		local array<string> Keys, Values;
+		local string Command;
+		local int i, Bad, Loaded;
+
+		if (Params.Length == 0)
+		{
+			return "<local>CD_SettingsCode.UsageMsg</local>";
+		}
+
+		Bad = class'CD_SettingsCode'.static.Parse(Params[0], Keys, Values);
+		for (i = 0; i < Keys.Length; i++)
+		{
+			Command = class'CD_SettingsCode'.static.FindWriteCommand(AllSettings, Keys[i]);
+			if (Command == "")
+			{
+				Bad++;
+				continue;
+			}
+			RunCDChatCommandIfAuthorized(CDPC, Command @ Values[i]);
+			Loaded++;
+		}
+
+		if (Loaded == 0)
+		{
+			return "<local>CD_SettingsCode.NothingLoadedMsg</local>";
+		}
+		if (Bad > 0)
+		{
+			return "<local>CD_SettingsCode.LoadedMsg</local>" $ Loaded @ "<local>CD_SettingsCode.SkippedMsg</local>" $ Bad;
+		}
+		return "<local>CD_SettingsCode.LoadedMsg</local>" $ Loaded;
 	}
 
 /***** Server Interact *****/

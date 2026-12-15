@@ -11,6 +11,8 @@ It keeps the GPL-3.0 license of the original work. See [docs/ROADMAP.md](docs/RO
   RecordServerURL=https://example.com/api/
   ```
   The upstream Combined Edition record server is never used.
+- Match settings page: open it from the CD menu rail, with `!cdset` in chat, or with the `MatchSettings` console command. Changes are applied through the same chat commands, so the same permissions apply.
+- Settings code: `!cdcode` shows the current settings as one line such as `cde1/sc=ts_mig_v2/mm=40/sp=0.8/cs=8/wsf=12`; `!cdload <code>` loads one. The settings page has Copy code / Paste code buttons for the same code.
 
 Original Combined Edition links:
 - [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=2862691598)
