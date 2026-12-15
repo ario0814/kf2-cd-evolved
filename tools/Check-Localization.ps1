@@ -152,8 +152,8 @@ foreach ($pkgDir in Get-ChildItem $Root -Directory) {
             }
         }
         foreach ($m in [regex]::Matches($text, '<local>([A-Za-z0-9_]+)\.([A-Za-z0-9_]+)</local>')) {
-            # <local> tags are resolved with Localize(Section, Key, "CombinedCD2") in CD_PlayerController.
-            $codeRefs[($m.Groups[1].Value + '|' + $m.Groups[2].Value).ToLowerInvariant()] = @{ Package = 'CombinedCD2'; Where = $uc.Name; Section = $m.Groups[1].Value; Key = $m.Groups[2].Value }
+            # <local> tags are resolved with Localize(Section, Key, "CDEvolved") in CD_PlayerController.
+            $codeRefs[($m.Groups[1].Value + '|' + $m.Groups[2].Value).ToLowerInvariant()] = @{ Package = 'CDEvolved'; Where = $uc.Name; Section = $m.Groups[1].Value; Key = $m.Groups[2].Value }
         }
         foreach ($m in [regex]::Matches($text, 'Localize\(\s*"([^"]+)"\s*,\s*"([^"]+)"\s*,\s*"([^"]+)"\s*\)')) {
             $codeRefs[($m.Groups[1].Value + '|' + $m.Groups[2].Value).ToLowerInvariant()] = @{ Package = $m.Groups[3].Value; Where = $uc.Name; Section = $m.Groups[1].Value; Key = $m.Groups[2].Value }

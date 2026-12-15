@@ -1,16 +1,21 @@
-# CD-Combined-Edition
-The Japanese version of the popular KF2 mod "CD".
+# CD Evolved
+A KF2 server mod derived from [Controlled Difficulty - Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition) by asapi,
+which is itself based on the [Blackout Edition](https://github.com/notblackout/kf2-controlled-difficulty).
+It keeps the GPL-3.0 license of the original work. See [docs/ROADMAP.md](docs/ROADMAP.md) for the plan.
 
-Based on the [Blackout Edition](https://github.com/notblackout/kf2-controlled-difficulty)
+- Launch: `?Game=CDEvolved.CD_Survival`
+- Config files: `KFCDEvolved.ini` (server), `KFCDEvolved_LocalData.ini` (client)
 
+Original Combined Edition links:
 - [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=2862691598)
 - [Steam Guide](https://steamcommunity.com/sharedfiles/filedetails/?id=2859078261)
 
 ## Build
 
-This mod consists of 4 packages, "SpawnCycle", "CustomHUD", "CombinedCD2", "CombinedCDContent".
+This mod consists of 4 packages, "CDEvolvedCycles", "CDEvolvedUI", "CDEvolved", "CDEvolvedContent".
 Be careful of their dependencies.
-CombinedCD2 depends on SpawnCycle and CustomHUD, and CombinedCDContent does on CombinedCD2.
+`tools/Build-CD.ps1` builds them in the right order with the KF2 SDK.
+CDEvolved depends on CDEvolvedCycles and CDEvolvedUI, and CDEvolvedContent does on CDEvolved.
 
 ## Reference
 - [RPW Mod](https://github.com/Iramok/KF2mods/tree/master/RPWmod/Classes)

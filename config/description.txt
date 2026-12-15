@@ -3,15 +3,15 @@ This is based on the [url=https://steamcommunity.com/sharedfiles/filedetails/?id
 There are some features seen in the other great mods but customized as we, the Japanese, prefer. So, I do not consider using this version with other mutators together except the [url=https://steamcommunity.com/sharedfiles/filedetails/?id=1819268190]Friendly HUD Mutator[/url]. Some mods must conflict with this.
 [list]
 [*] Launch CD
-[code]Game=CombinedCD2.CD_Survival[/code]
+[code]Game=CDEvolved.CD_Survival[/code]
 [*] Launch UTM for CD
-[code]Game=CombinedCDContent.UTestMode[/code]
+[code]Game=CDEvolvedContent.UTestMode[/code]
 [*] Related Files
 [code]
 CombinedSound.upk
-KFCombinedCD.ini
-KFCombinedCD_LocalData.ini
-CombinedCD2.int
+KFCDEvolved.ini
+KFCDEvolved_LocalData.ini
+CDEvolved.int
 [/code]
 [/list]
 

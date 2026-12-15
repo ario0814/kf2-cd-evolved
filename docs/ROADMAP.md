@@ -1,7 +1,20 @@
-# ロードマップ（CD Combined Edition 派生版）
+# ロードマップ（CD Evolved）
 
 最終更新: 2026-12-15
 ベース: [Asapi1020/CD-Combined-Edition](https://github.com/Asapi1020/CD-Combined-Edition) `0071bcb`（GPL-3.0）
+
+## 名前とパッケージ
+起動は `?Game=CDEvolved.CD_Survival`。本家の Workshop を購読しているプレイヤーが参加しても衝突しないよう、4パッケージとも改名した。
+
+| 本家 | CD Evolved | 内容 |
+|---|---|---|
+| `CustomHUD` | `CDEvolvedUI` | KFGUI フレームワーク、スコアボード、テーマ |
+| `SpawnCycle` | `CDEvolvedCycles` | スポーンサイクル |
+| `CombinedCD2` | `CDEvolved` | 本体（ゲームモード、メニュー、チャットコマンド） |
+| `CombinedCDContent` | `CDEvolvedContent` | UTM（テストマップ用モード） |
+| `KFCombinedCD.ini` / `KFCombinedCD_LocalData.ini` | `KFCDEvolved.ini` / `KFCDEvolved_LocalData.ini` | サーバー設定 / クライアント設定 |
+
+`CombinedSound.upk` は中身を変えずにそのまま使う（同じファイルなので本家と衝突しない）。UIの見た目は [docs/UI.md](UI.md) を参照。
 
 ---
 
@@ -61,7 +74,7 @@
 #### 21. 多言語化
 **現状（調査結果）**
 - `<local>Section.Key</local>` タグを各クライアント側で解決する仕組みがすでにある。`var localized` は201個。
-- `CombinedCD2` の INT には337キーある。各言語の欠落数：
+- `CDEvolved`（本家 `CombinedCD2`）の INT には337キーある。各言語の欠落数：
   | 言語 | 欠落 | INTにない余分なキー |
   |---|---|---|
   | JPN | 0 | 0 |
@@ -112,7 +125,7 @@ modは `Localize()` でゲーム本体の言語設定に従うため、KF2が公
 
 #### 22. GUIによる制御
 **現状（調査結果）**
-- `CustomHUD` に KFGUI フレームワークがあり、xUI メニューもある（Admin / Client / Cycle / Players / MapVote / Console / AutoTrader）。
+- `CDEvolvedUI`（本家 `CustomHUD`）に KFGUI フレームワークがあり、xUI メニューもある（Admin / Client / Cycle / Players / MapVote / Console / AutoTrader）。
 - **コアの難易度設定（MM、SP、CS、WSF、HP Fakes、Albino、Boss、TraderTime、StartWith系など）にはGUIがない。** 変更はチャットコマンドだけ。
 - チャットコマンドは別名込みで約75種類（実際の機能数はおよそ40）。
 - 設定は `CD_BasicSetting_*` と `CD_DynamicSetting_*` のクラス階層で定義されている。
@@ -147,7 +160,7 @@ modは `Localize()` でゲーム本体の言語設定に従うため、KF2が公
 
 **表示**
 - Wave終了時は簡易サマリー、試合結果メニューはタブ式の詳細表示（概要 / 武器 / Zed / 被弾 / 推移）にする。
-- 過去の自分と比較できるようにする。履歴はクライアントの `KFCombinedCD_LocalData.ini` に保存する。
+- 過去の自分と比較できるようにする。履歴はクライアントの `KFCDEvolved_LocalData.ini` に保存する。
 
 **保存と送信**
 - サーバー側で JSON に出力し、#11・#13 と同じ出力系を使う。
@@ -208,3 +221,4 @@ Tier list の客観スコアは Web（JavaScript）側だけでも作れるの�
   - #24 の調査候補として、起動直後に出たCD由来のスクリプト警告を記録しておく：
     - `Accessed array 'CD_PlayerController_0.PerkList' out of bounds (7/6)`（`KFPlayerController.CheckCurrentPerkAllowed`）
     - `Accessed None`（`CD_GFxHUD_ObjectiveConatiner.SetActive`）
+- 2026-12-15：パッケージを `CDEvolved*` に改名し、UIを独自デザイン（EvolvedStyle）に刷新した。ビルドはエラー0・警告0。ゲーム内でロビーのCD設定パネル、クライアント設定、スポーンサイクルメニューの新しい見た目を確認した。スコアボードと試合中のHUDは、まだ画面で確認していない。

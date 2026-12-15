@@ -1,0 +1,221 @@
+class xUI_Navigation extends KFGUI_MultiComponent
+	within xUI_MenuBase;
+
+`include(CD_Log.uci)
+
+var KFGUI_Button ClientMenuButton;
+var KFGUI_Button AutoTraderMenuButton;
+var KFGUI_Button CycleMenuButton;
+var KFGUI_Button PlayersMenuButton;
+var KFGUI_Button AdminMenuButton;
+var KFGUI_Button CloseButton;
+
+var const string BrandText;   // shown at the top of the rail
+var const float RailStart;    // rail left edge, as a fraction of this component's width
+var const float FirstItemY;   // top of the first page button
+
+public function InitMenu()
+{
+	local float XPos, Width;
+
+	Super.InitMenu();
+
+	Width = Outer.XPosition / Outer.XSize;
+	XPos = Width * -1;
+	Self.XPosition = XPos;
+	Self.XSize = Width;
+}
+
+public function DrawMenu()
+{
+	local CD_PlayerController CDPC;
+
+	Super.DrawMenu();
+	DrawRail();
+
+	CDPC = GetCDPC();
+
+	ClientMenuButton = KFGUI_Button(FindComponentID('ClientMenuButton'));
+	ClientMenuButton.ButtonText = CDPC.default.ClientMenuClass.default.Title;
+	ClientMenuButton.bDisabled = isThisMenu(CDPC.default.ClientMenuClass);
+	ClientMenuButton.bSelected = ClientMenuButton.bDisabled;
+
+	AutoTraderMenuButton = KFGUI_Button(FindComponentID('AutoTraderMenuButton'));
+	AutoTraderMenuButton.ButtonText = CDPC.default.AutoTraderMenuClass.default.Title;
+	AutoTraderMenuButton.bDisabled = isThisMenu(CDPC.default.AutoTraderMenuClass);
+	AutoTraderMenuButton.bSelected = AutoTraderMenuButton.bDisabled;
+
+	CycleMenuButton = KFGUI_Button(FindComponentID('CycleMenuButton'));
+	CycleMenuButton.ButtonText = CDPC.default.CycleMenuClass.default.Title;
+	CycleMenuButton.bDisabled = isThisMenu(CDPC.default.CycleMenuClass);
+	CycleMenuButton.bSelected = CycleMenuButton.bDisabled;
+
+	PlayersMenuButton = KFGUI_Button(FindComponentID('PlayersMenuButton'));
+	PlayersMenuButton.ButtonText = CDPC.default.PlayersMenuClass.default.Title;
+	PlayersMenuButton.bDisabled = isThisMenu(CDPC.default.PlayersMenuClass);
+	PlayersMenuButton.bSelected = PlayersMenuButton.bDisabled;
+
+	AdminMenuButton = KFGUI_Button(FindComponentID('AdminMenuButton'));
+	AdminMenuButton.ButtonText = CDPC.default.AdminMenuClass.default.Title;
+	AdminMenuButton.bVisible = CDPC.hasAdminLevel();
+	AdminMenuButton.bDisabled = isThisMenu(CDPC.default.AdminMenuClass);
+	AdminMenuButton.bSelected = AdminMenuButton.bDisabled;
+
+	CloseButton = KFGUI_Button(FindComponentID('CloseButton'));
+	CloseButton.ButtonText = Outer.default.CloseButtonText;
+}
+
+// The navigation rail sits flush against the left edge of the window:
+// a panel with the mod name on top and the page buttons stacked below it.
+private function DrawRail()
+{
+	local float X, W, H, BrandH, XL, YL, Sc;
+	local GUIStyleBase Style;
+
+	Style = Owner.CurrentStyle;
+	X = CompPos[2] * RailStart;
+	W = CompPos[2] - X;
+	H = CompPos[3];
+	BrandH = H * (FirstItemY - 0.01);
+
+	Style.DrawPanel(X, 0, W, H, class'CDTheme'.static.WithAlpha(class'CDTheme'.default.Surface, 250));
+	Style.FillBox(X, 0, W, BrandH, class'CDTheme'.default.Raised);
+	Style.FillBox(X, BrandH - Style.Px(2), W, Style.Px(2), class'CDTheme'.default.Accent);
+
+	Canvas.Font = Style.PickFont(Sc);
+	Canvas.TextSize(BrandText, XL, YL, Sc, Sc);
+	Canvas.DrawColor = class'CDTheme'.default.Accent;
+	Canvas.SetPos(X + (W - XL) * 0.5, (BrandH - YL) * 0.5);
+	Canvas.DrawText(BrandText, , Sc, Sc);
+}
+
+private function ButtonClicked(KFGUI_Button Sender)
+{
+	local CD_PlayerController CDPC;
+
+	CDPC = GetCDPC();
+
+	switch(Sender.ID)
+	{
+		case('ClientMenuButton'):
+			if(!isThisMenu(CDPC.default.ClientMenuClass))
+			{
+				Owner.OpenMenu(CDPC.default.ClientMenuClass, true);
+				DoClose();
+			}
+			break;
+		case('AutoTraderMenuButton'):
+			if(!isThisMenu(CDPC.default.AutoTraderMenuClass))
+			{
+				Owner.OpenMenu(CDPC.default.AutoTraderMenuClass, true);
+				DoClose();
+			}
+			break;
+		case('CycleMenuButton'):
+			if(!isThisMenu(CDPC.default.CycleMenuClass))
+			{
+				Owner.OpenMenu(CDPC.default.CycleMenuClass, true);
+				DoClose();
+			}
+			break;
+		case('PlayersMenuButton'):
+			if(!isThisMenu(CDPC.default.PlayersMenuClass))
+			{
+				Owner.OpenMenu(CDPC.default.PlayersMenuClass, true);
+				DoClose();
+			}
+			break;
+		case('AdminMenuButton'):
+			if(CDPC.hasAdminLevel() && !isThisMenu(CDPC.default.AdminMenuClass))
+			{
+				Owner.OpenMenu(CDPC.default.AdminMenuClass, true);
+				DoClose();
+			}
+			break;
+		case('CloseButton'):
+			DoClose();
+			break;
+		default:
+			`cdlog("invalid button clicked: " $ Sender.ID);
+			break;
+	}
+}
+
+private function bool isThisMenu(class<KFGUI_Page> MenuClass)
+{
+	return Outer.default.ID == MenuClass.default.ID;
+}
+
+defaultproperties
+{
+	ID="NavigationBar"
+	BrandText="CD EVOLVED"
+	RailStart=0.08
+	FirstItemY=0.075
+
+	Begin Object Class=KFGUI_Button Name=ClientMenu
+		XPosition=0.08
+		YPosition=0.075
+		XSize=0.92
+		YSize=0.058
+		ID="ClientMenuButton"
+		OnClickLeft=ButtonClicked
+		TextColor=(R=255, G=255, B=255, A=255)
+	End Object
+	Components.Add(ClientMenu)
+
+	Begin Object Class=KFGUI_Button Name=AutoTraderMenu
+		XPosition=0.08
+		YPosition=0.133
+		XSize=0.92
+		YSize=0.058
+		ID="AutoTraderMenuButton"
+		OnClickLeft=ButtonClicked
+		TextColor=(R=255, G=255, B=255, A=255)
+	End Object
+	Components.Add(AutoTraderMenu)
+
+	Begin Object Class=KFGUI_Button Name=CycleMenu
+		XPosition=0.08
+		YPosition=0.191
+		XSize=0.92
+		YSize=0.058
+		ID="CycleMenuButton"
+		OnClickLeft=ButtonClicked
+		TextColor=(R=255, G=255, B=255, A=255)
+	End Object
+	Components.Add(CycleMenu)
+
+	Begin Object Class=KFGUI_Button Name=PlayersMenu
+		XPosition=0.08
+		YPosition=0.249
+		XSize=0.92
+		YSize=0.058
+		ID="PlayersMenuButton"
+		OnClickLeft=ButtonClicked
+		TextColor=(R=255, G=255, B=255, A=255)
+	End Object
+	Components.Add(PlayersMenu)
+
+	Begin Object Class=KFGUI_Button Name=AdminMenu
+		XPosition=0.08
+		YPosition=0.307
+		XSize=0.92
+		YSize=0.058
+		ID="AdminMenuButton"
+		OnClickLeft=ButtonClicked
+		TextColor=(R=255, G=255, B=255, A=255)
+	End Object
+	Components.Add(AdminMenu)
+
+	Begin Object Class=KFGUI_Button Name=CloseButton
+		XPosition=0.08
+		YPosition=0.942
+		XSize=0.92
+		YSize=0.058
+		ID="CloseButton"
+		OnClickLeft=ButtonClicked
+		TextColor=(R=255, G=255, B=255, A=255)
+	End Object
+	Components.Add(CloseButton)
+}
