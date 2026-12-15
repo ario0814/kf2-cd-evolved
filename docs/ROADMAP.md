@@ -201,3 +201,10 @@ modは `Localize()` でゲーム本体の言語設定に従うため、KF2が公
 | 4. 拡張 | 残りの機能 | 4, 5, 9, 10, 14, 15, 17, 19 |
 
 Tier list の客観スコアは Web（JavaScript）側だけでも作れるので、フェーズ0と並行して進められる。
+
+### 進捗
+- 2026-12-15：初回ビルド成功（`tools/Build-CD.ps1 -Full`、4パッケージ、エラー0・警告0）。mod の翻訳ファイルは `Documents\My Games\KillingFloor2\KFGame\Localization\<LANG>` から読み込まれることを、エンジン設定（`LocalizationPaths`）で確認した。ゲームの言語フォルダに THA は存在しない。
+- 2026-12-15：ゲーム内で動作を確認した（`KF-Nuked?Game=CombinedCD2.CD_Survival -useunpublished -language=JPN`）。ロビーでCD設定パネル、CDのチャット案内、KFGUIのクライアント設定メニューが日本語で正しく表示された。
+  - #24 の調査候補として、起動直後に出たCD由来のスクリプト警告を記録しておく：
+    - `Accessed array 'CD_PlayerController_0.PerkList' out of bounds (7/6)`（`KFPlayerController.CheckCurrentPerkAllowed`）
+    - `Accessed None`（`CD_GFxHUD_ObjectiveConatiner.SetActive`）

@@ -6,11 +6,11 @@
   1. Links each package folder of this repo into KFGame\Src with a junction,
      so edits in the repo are compiled directly.
   2. Makes sure KFEditor.ini lists the packages under [ModPackages] in dependency order.
-  3. Copies CombinedSound.upk and the localization files into Unpublished\BrewedPC.
+  3. Copies CombinedSound.upk into Unpublished\BrewedPC and the localization files into KFGame\Localization.
   4. Runs "KFEditor.exe make" and prints the errors and warnings from Launch.log.
   5. With -Launch, starts the game on the unpublished build.
 
-  Run KFEditor.exe once by hand before the first build, so that KFEditor.ini exists.
+  If KFEditor.ini does not exist yet, a first "KFEditor make" is run to generate it.
 
 .EXAMPLE
   .\tools\Build-CD.ps1
@@ -36,14 +36,46 @@ $Game = Join-Path $KF2Root 'Binaries\Win64\KFGame.exe'
 $EditorIni = Join-Path $UserGameDir 'Config\KFEditor.ini'
 $SrcDir = Join-Path $UserGameDir 'Src'
 $Brewed = Join-Path $UserGameDir 'Unpublished\BrewedPC'
-$LogFile = Join-Path $UserGameDir 'Logs\Launch.log'
+$LogDir = Join-Path $UserGameDir 'Logs'
+
+# Runs a KFEditor commandlet and returns the path of the log it wrote.
+# KFEditor can stay alive after the commandlet has finished, so completion is detected from the
+# "Log file closed" line; a process still running after that is stopped.
+function Invoke-KFEditor([string[]]$CmdArgs, [int]$TimeoutSec = 1800) {
+    $started = Get-Date
+    $proc = Start-Process -FilePath $Editor -ArgumentList ($CmdArgs + @('-unattended', '-nopause')) -PassThru -WindowStyle Hidden
+    $log = $null; $closedAt = $null
+    while ($true) {
+        Start-Sleep -Seconds 2
+        if (-not $log) {
+            $log = Get-ChildItem $LogDir -Filter 'Launch*.log' -ErrorAction SilentlyContinue |
+                Where-Object { $_.LastWriteTime -ge $started.AddSeconds(-2) -and $_.Name -notmatch 'backup' } |
+                Sort-Object LastWriteTime -Descending | Select-Object -First 1 -ExpandProperty FullName
+        }
+        if ($proc.HasExited) { break }
+        if ($log -and -not $closedAt -and (Select-String -Path $log -Pattern 'Log file closed' -Quiet)) { $closedAt = Get-Date }
+        if ($closedAt -and ((Get-Date) - $closedAt).TotalSeconds -gt 10) {
+            Write-Host "KFEditor finished but did not exit; stopping it (pid $($proc.Id))."
+            Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+            break
+        }
+        if (((Get-Date) - $started).TotalSeconds -gt $TimeoutSec) {
+            Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+            throw "KFEditor timed out after $TimeoutSec s. Log: $log"
+        }
+    }
+    return $log
+}
 
 # --- Preconditions -----------------------------------------------------------
 if (-not (Test-Path $Editor)) {
     throw "KFEditor.exe not found: $Editor`nInstall 'Killing Floor 2' and 'Killing Floor 2 - SDK' from Steam, or pass -KF2Root."
 }
 if (-not (Test-Path $EditorIni)) {
-    throw "KFEditor.ini not found: $EditorIni`nStart KFEditor.exe once by hand so the config is generated, then retry."
+    # KFEditor.ini is generated on the first editor run; a plain "make" with no mod packages creates it.
+    Write-Host "KFEditor.ini not found; running KFEditor make once to generate it..."
+    Invoke-KFEditor @('make', '-useunpublished') 600 | Out-Null
+    if (-not (Test-Path $EditorIni)) { throw "KFEditor.ini was not generated: $EditorIni`nStart KFEditor.exe once by hand, then retry." }
 }
 
 # --- 1. Source junctions -----------------------------------------------------
@@ -86,8 +118,9 @@ New-Item -ItemType Directory -Force $Brewed | Out-Null
 Get-ChildItem $RepoRoot -Recurse -Filter *.upk -File |
     Where-Object { $_.FullName -notmatch '\\\.git\\' } |
     ForEach-Object { Copy-Item $_.FullName -Destination $Brewed -Force }
+# Mod localization is loaded from the user game dir (LocalizationPaths=..\..\KFGame\Localization).
 Get-ChildItem (Join-Path $RepoRoot 'Localization') -Directory | ForEach-Object {
-    $dest = Join-Path $Brewed "Localization\$($_.Name)"
+    $dest = Join-Path $UserGameDir "Localization\$($_.Name)"
     New-Item -ItemType Directory -Force $dest | Out-Null
     Copy-Item (Join-Path $_.FullName '*') -Destination $dest -Force
 }
@@ -96,16 +129,18 @@ Get-ChildItem (Join-Path $RepoRoot 'Localization') -Directory | ForEach-Object {
 $makeArgs = @('make', '-useunpublished')
 if ($Full) { $makeArgs += '-full' }
 Write-Host "Running: $Editor $($makeArgs -join ' ')"
-$proc = Start-Process -FilePath $Editor -ArgumentList $makeArgs -Wait -PassThru -NoNewWindow
+$log = Invoke-KFEditor $makeArgs
+if (-not $log) { throw "No KFEditor log found in $LogDir" }
 
-if (Test-Path $LogFile) {
-    $issues = Select-String -Path $LogFile -Pattern '(Error|Warning|Critical)[,:]' | ForEach-Object { $_.Line }
-    if ($issues) { $issues | ForEach-Object { Write-Host $_ } }
-    $errors = @($issues | Where-Object { $_ -match 'Error[,:]|Critical' })
-    Write-Host ("Errors: {0}  Warnings: {1}" -f $errors.Count, (@($issues).Count - $errors.Count))
-}
-if ($proc.ExitCode -ne 0) { throw "KFEditor make failed (exit code $($proc.ExitCode)). See $LogFile" }
+# Script compiler messages look like "...\Foo.uc(12) : Error, ..." or "... : Warning, ...".
+$issues = @(Select-String -Path $log -Pattern '\.uc\(\d+\)|(Error|Warning|Critical)[,:]' | ForEach-Object { $_.Line -replace '^\[\d+\.\d+\]\s*', '' })
+$issues | ForEach-Object { Write-Host $_ }
+$result = Select-String -Path $log -Pattern '(Success|Failure) - (\d+) error\(s\), (\d+) warning\(s\)' | Select-Object -Last 1
+if (-not $result) { throw "Build result line not found. See $log" }
+Write-Host $result.Line.Trim()
+if ($result.Matches[0].Groups[1].Value -ne 'Success') { throw "KFEditor make failed. See $log" }
 Write-Host "Build succeeded. Output: $(Join-Path $Brewed 'Script')"
+Write-Host "Log: $log"
 
 # --- 5. Launch ---------------------------------------------------------------
 if ($Launch) {
