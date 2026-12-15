@@ -1461,7 +1461,8 @@ private function MatchEndRecord(bool bVictory){
 
 	if(!bDisableCDRecordOnline){
 		Request = new(self) class'CD_HTTPRequestHandler';
-		Request.PostRecord(MI, USArray);
+		if(Request.HasRecordServer())
+			Request.PostRecord(MI, USArray);
 	}
 }
 

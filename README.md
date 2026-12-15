@@ -5,6 +5,12 @@ It keeps the GPL-3.0 license of the original work. See [docs/ROADMAP.md](docs/RO
 
 - Launch: `?Game=CDEvolved.CD_Survival`
 - Config files: `KFCDEvolved.ini` (server), `KFCDEvolved_LocalData.ini` (client)
+- Match records are not sent anywhere by default. To post them to your own record server, set it in `KFCDEvolved.ini`:
+  ```ini
+  [CDEvolved.CD_HTTPRequestHandler]
+  RecordServerURL=https://example.com/api/
+  ```
+  The upstream Combined Edition record server is never used.
 
 Original Combined Edition links:
 - [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=2862691598)

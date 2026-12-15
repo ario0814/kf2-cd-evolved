@@ -416,9 +416,9 @@ function DrawMenu()
 	Y = TeamAward.CompPos[1];
 	W = 0.032 * Canvas.ClipX;
 	H = TeamAward.CompPos[3];
-	Owner.CurrentStyle.DrawHeaderBar(X, Y, W, H);
+	Owner.CurrentStyle.DrawPanel(X, Y, W, H, class'CDTheme'.default.Raised);
 	X = 0.908 * Canvas.ClipX - W;
-	Owner.CurrentStyle.DrawRectBox(X, Y, W, H, 8.f, 153);
+	Owner.CurrentStyle.DrawPanel(X, Y, W, H, class'CDTheme'.default.Raised);
 
 	//	Server Name and IP
 	if(GetCDPC().WorldInfo.NetMode != NM_StandAlone)
@@ -454,27 +454,22 @@ function DrawTeamAwardIcon(string IconPath, float X, float Y, float YL)
 	Canvas.DrawTile(Texture(class'CD_Object'.static.SafeLoadObject(IconPath, class'Texture')), 4*YL, 4*YL, 0, 0, 256, 256);
 }
 
+// One award entry: a card with a thin outline, an accent stripe on the left
+// and an inset square behind the award icon (the icon is 4*YL wide).
 function DrawAwardFrame(float X, float Y, float YL)
 {
-	local float Width, Height;
-	Width = YL/2;
-	Height = Width;
+	local float Pad, CardW, CardH;
+	local GUIStyleBase Style;
 
-	Canvas.DrawColor = class'CDTheme'.default.Accent;
-	Owner.CurrentStyle.DrawRectBox(X-Width, Y-Width, Width, Height, Width/2, 110); // <^
-	Owner.CurrentStyle.DrawRectBox(X+4*YL, Y+4*YL, Width, Height, Width/2, 110); // >v
-	Owner.CurrentStyle.DrawRectBox(X+4*YL, Y-Width, Width, Height, Width/2, 111); // >^
-	Owner.CurrentStyle.DrawRectBox(X-Width, Y+4*YL, Width, Height, Width/2, 111); // <v
-	Owner.CurrentStyle.DrawRectBox(X, Y-Width, 4*YL, Height/2, 0, 100); // ^
-	Owner.CurrentStyle.DrawRectBox(X-Width, Y, Width/2, 4*YL, 0, 100); // <
-	Owner.CurrentStyle.DrawRectBox(X, Y+4*YL+Width/2, 4*YL, Height/2, 0, 100); // v
-	Owner.CurrentStyle.DrawRectBox(X+4*YL+Width/2, Y, Width/2, 4*YL, 0, 100); // >
+	Style = Owner.CurrentStyle;
+	Pad = YL/2;
+	CardW = 17*YL + 2*Pad;
+	CardH = 4*YL + 2*Pad;
 
-	Owner.CurrentStyle.DrawRectBox(X+4*YL+Width, Y-Width/2, 12*YL, Width/2, 0, 100);
-	Owner.CurrentStyle.DrawRectBox(X+16*YL+Width, Y-Width/2, Width, Height, Width/2, 111);
-	Owner.CurrentStyle.DrawRectBox(X+16*YL+Width*1.5, Y+Width/2, Width/2, 4*YL-Width, 0, 100);
-	Owner.CurrentStyle.DrawRectBox(X+16*YL+Width, Y+4*YL-Width/2, Width, Height, Width/2, 110);
-	Owner.CurrentStyle.DrawRectBox(X+4*YL+Width, Y+4*YL, 12*YL, Width/2, 0, 100);
+	Style.DrawPanel(X-Pad, Y-Pad, CardW, CardH, class'CDTheme'.default.Surface);
+	Style.FillBox(X-Pad, Y-Pad, Style.Px(3), CardH, class'CDTheme'.default.Accent);
+	Style.FillBox(X, Y, 4*YL, 4*YL, class'CDTheme'.default.Sunken);
+	Style.OutlineBox(X, Y, 4*YL, 4*YL, class'CDTheme'.default.Border);
 }
 
 final function DrawMapPreview(string IconPath, float X, float Y, float YL)
