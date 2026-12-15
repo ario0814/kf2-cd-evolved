@@ -1,0 +1,1340 @@
+{
+ "version": 1,
+ "generatedFrom": "CDEvolvedCycles/Classes/*.uc (node page/tierlist/build.js)",
+ "baseline": {
+  "gameLength": "long",
+  "difficulty": 3,
+  "wsf": 12,
+  "mm": 32,
+  "cs": 6
+ },
+ "tiers": [
+  {
+   "id": "S",
+   "min": 80,
+   "label": "極"
+  },
+  {
+   "id": "A",
+   "min": 60,
+   "label": "エリート"
+  },
+  {
+   "id": "B",
+   "min": 50,
+   "label": "上級"
+  },
+  {
+   "id": "C",
+   "min": 35,
+   "label": "中級"
+  },
+  {
+   "id": "D",
+   "min": null,
+   "label": "初心者"
+  }
+ ],
+ "tags": [
+  {
+   "id": "husk",
+   "label": "Husk多め"
+  },
+  {
+   "id": "siren",
+   "label": "Siren多め"
+  },
+  {
+   "id": "bloat",
+   "label": "Bloat多め"
+  },
+  {
+   "id": "edar",
+   "label": "EDARあり"
+  },
+  {
+   "id": "fp_heavy",
+   "label": "FP重"
+  },
+  {
+   "id": "sc_heavy",
+   "label": "SC重"
+  },
+  {
+   "id": "qp",
+   "label": "QPあり"
+  },
+  {
+   "id": "raged",
+   "label": "レイジ湧き"
+  },
+  {
+   "id": "albino",
+   "label": "Albino多め"
+  },
+  {
+   "id": "early_large",
+   "label": "序盤から大型"
+  },
+  {
+   "id": "big_squads",
+   "label": "大型スクワッド"
+  },
+  {
+   "id": "short",
+   "label": "Short"
+  },
+  {
+   "id": "run",
+   "label": "ラン前提"
+  }
+ ],
+ "cycles": {
+  "gg_v1": {
+   "score": 137.5,
+   "tier": "S",
+   "autoTier": "S",
+   "rank": null,
+   "tags": [
+    "bloat",
+    "fp_heavy",
+    "qp",
+    "raged",
+    "run"
+   ],
+   "inCatalog": false,
+   "length": "long",
+   "largePct": 34.68,
+   "finalLargePct": 70.56,
+   "peakLarge": 32,
+   "wiki": "RUN"
+  },
+  "gso_v1": {
+   "score": 117.3,
+   "tier": "S",
+   "autoTier": "S",
+   "rank": null,
+   "tags": [
+    "fp_heavy",
+    "qp",
+    "raged",
+    "run"
+   ],
+   "inCatalog": false,
+   "length": "long",
+   "largePct": 27.8,
+   "finalLargePct": 70.56,
+   "peakLarge": 32,
+   "wiki": "RUN"
+  },
+  "aio_v1": {
+   "score": 104.8,
+   "tier": "S",
+   "autoTier": "S",
+   "rank": null,
+   "tags": [
+    "fp_heavy",
+    "qp",
+    "raged",
+    "run"
+   ],
+   "inCatalog": false,
+   "length": "long",
+   "largePct": 19.66,
+   "finalLargePct": 70.56,
+   "peakLarge": 32,
+   "wiki": "RUN"
+  },
+  "nbd_v1": {
+   "score": 98.4,
+   "tier": "S",
+   "autoTier": "S",
+   "rank": 1,
+   "tags": [
+    "husk",
+    "siren",
+    "bloat",
+    "fp_heavy",
+    "sc_heavy",
+    "early_large",
+    "big_squads"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 24.65,
+   "finalLargePct": 31.87,
+   "peakLarge": 14,
+   "wiki": null
+  },
+  "asp_v3": {
+   "score": 91.6,
+   "tier": "S",
+   "autoTier": "S",
+   "rank": 2,
+   "tags": [
+    "husk",
+    "siren",
+    "bloat",
+    "fp_heavy",
+    "early_large"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 19.86,
+   "finalLargePct": 25.55,
+   "peakLarge": 21,
+   "wiki": "超難関"
+  },
+  "ge_niubi_v2": {
+   "score": 89.5,
+   "tier": "S",
+   "autoTier": "S",
+   "rank": 3,
+   "tags": [
+    "fp_heavy",
+    "sc_heavy",
+    "early_large",
+    "big_squads"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 25.91,
+   "finalLargePct": 35.04,
+   "peakLarge": 16,
+   "wiki": null
+  },
+  "ts_mig_v4": {
+   "score": 84.5,
+   "tier": "S",
+   "autoTier": "S",
+   "rank": 4,
+   "tags": [
+    "sc_heavy",
+    "albino",
+    "big_squads"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 21.28,
+   "finalLargePct": 32.12,
+   "peakLarge": 14,
+   "wiki": null
+  },
+  "bomb_plus": {
+   "score": 82.9,
+   "tier": "S",
+   "autoTier": "S",
+   "rank": 5,
+   "tags": [
+    "sc_heavy",
+    "albino",
+    "early_large",
+    "big_squads"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 22.52,
+   "finalLargePct": 34.06,
+   "peakLarge": 17,
+   "wiki": null
+  },
+  "ge_niubi_v1": {
+   "score": 82.3,
+   "tier": "S",
+   "autoTier": "S",
+   "rank": 6,
+   "tags": [
+    "sc_heavy",
+    "early_large",
+    "big_squads"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 22.55,
+   "finalLargePct": 32.12,
+   "peakLarge": 17,
+   "wiki": null
+  },
+  "mko_v1": {
+   "score": 80.1,
+   "tier": "S",
+   "autoTier": "S",
+   "rank": 7,
+   "tags": [
+    "husk",
+    "sc_heavy",
+    "run"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 22.05,
+   "finalLargePct": 32.12,
+   "peakLarge": 14,
+   "wiki": "RUN"
+  },
+  "ge_hotpot_plus": {
+   "score": 80,
+   "tier": "S",
+   "autoTier": "S",
+   "rank": 8,
+   "tags": [
+    "husk",
+    "sc_heavy",
+    "early_large",
+    "big_squads"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 20.6,
+   "finalLargePct": 29.68,
+   "peakLarge": 15,
+   "wiki": null
+  },
+  "jhscc_v3": {
+   "score": 79,
+   "tier": "A",
+   "autoTier": "A",
+   "rank": 9,
+   "tags": [
+    "husk",
+    "siren",
+    "bloat",
+    "fp_heavy",
+    "sc_heavy",
+    "early_large"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 21.19,
+   "finalLargePct": 31.14,
+   "peakLarge": 14,
+   "wiki": null
+  },
+  "asp_v2": {
+   "score": 77.9,
+   "tier": "A",
+   "autoTier": "A",
+   "rank": 10,
+   "tags": [
+    "bloat",
+    "fp_heavy",
+    "early_large"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 17.8,
+   "finalLargePct": 23.11,
+   "peakLarge": 20,
+   "wiki": "超難関"
+  },
+  "dtf_pm_plus_fx": {
+   "score": 77.9,
+   "tier": "A",
+   "autoTier": "A",
+   "rank": 11,
+   "tags": [
+    "husk",
+    "siren",
+    "sc_heavy",
+    "early_large"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 18.68,
+   "finalLargePct": 24.33,
+   "peakLarge": 14,
+   "wiki": null
+  },
+  "kuy_v1": {
+   "score": 77.6,
+   "tier": "A",
+   "autoTier": "A",
+   "rank": null,
+   "tags": [
+    "sc_heavy",
+    "albino"
+   ],
+   "inCatalog": false,
+   "length": "long",
+   "largePct": 20.51,
+   "finalLargePct": 29.68,
+   "peakLarge": 14,
+   "wiki": null
+  },
+  "ge_hotpot_hell": {
+   "score": 75.1,
+   "tier": "A",
+   "autoTier": "A",
+   "rank": 12,
+   "tags": [
+    "husk",
+    "sc_heavy",
+    "early_large",
+    "big_squads"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 17.03,
+   "finalLargePct": 22.87,
+   "peakLarge": 12,
+   "wiki": null
+  },
+  "dtf_pm_plus": {
+   "score": 74.8,
+   "tier": "A",
+   "autoTier": "A",
+   "rank": 13,
+   "tags": [
+    "siren",
+    "early_large"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 18.24,
+   "finalLargePct": 24.33,
+   "peakLarge": 14,
+   "wiki": "超難関"
+  },
+  "doomsday_v1": {
+   "score": 74,
+   "tier": "A",
+   "autoTier": "A",
+   "rank": 14,
+   "tags": [
+    "qp",
+    "albino"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 16.23,
+   "finalLargePct": 26.28,
+   "peakLarge": 20,
+   "wiki": "超難関"
+  },
+  "ts_mig_v1_p": {
+   "score": 73,
+   "tier": "A",
+   "autoTier": "A",
+   "rank": 15,
+   "tags": [
+    "big_squads",
+    "run"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 12.99,
+   "finalLargePct": 36.5,
+   "peakLarge": 20,
+   "wiki": "RUN"
+  },
+  "ge_hotpot": {
+   "score": 72.3,
+   "tier": "A",
+   "autoTier": "A",
+   "rank": 16,
+   "tags": [
+    "husk",
+    "sc_heavy",
+    "early_large",
+    "big_squads"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 19.66,
+   "finalLargePct": 28.22,
+   "peakLarge": 14,
+   "wiki": null
+  },
+  "pro_short": {
+   "score": 72.3,
+   "tier": "A",
+   "autoTier": "A",
+   "rank": 17,
+   "tags": [
+    "edar",
+    "fp_heavy",
+    "qp",
+    "raged",
+    "early_large",
+    "short"
+   ],
+   "inCatalog": true,
+   "length": "short",
+   "largePct": 17.91,
+   "finalLargePct": 18.49,
+   "peakLarge": 10,
+   "wiki": "中堅"
+  },
+  "poopro_v1": {
+   "score": 71.8,
+   "tier": "A",
+   "autoTier": "A",
+   "rank": 18,
+   "tags": [
+    "qp"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 18.33,
+   "finalLargePct": 27.25,
+   "peakLarge": 14,
+   "wiki": "超難関"
+  },
+  "ge_niubi": {
+   "score": 71,
+   "tier": "A",
+   "autoTier": "A",
+   "rank": 19,
+   "tags": [
+    "sc_heavy",
+    "early_large",
+    "big_squads"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 20.13,
+   "finalLargePct": 28.22,
+   "peakLarge": 15,
+   "wiki": null
+  },
+  "ts_mig_v3": {
+   "score": 70.7,
+   "tier": "A",
+   "autoTier": "A",
+   "rank": 20,
+   "tags": [
+    "sc_heavy",
+    "albino"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 18.48,
+   "finalLargePct": 27.25,
+   "peakLarge": 12,
+   "wiki": "超難関"
+  },
+  "jhscc_v2": {
+   "score": 69.8,
+   "tier": "A",
+   "autoTier": "A",
+   "rank": 21,
+   "tags": [
+    "sc_heavy",
+    "early_large"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 20.16,
+   "finalLargePct": 28.22,
+   "peakLarge": 13,
+   "wiki": null
+  },
+  "doom_v2_plus": {
+   "score": 64.7,
+   "tier": "A",
+   "autoTier": "A",
+   "rank": 22,
+   "tags": [],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 15.47,
+   "finalLargePct": 26.03,
+   "peakLarge": 16,
+   "wiki": "超難関"
+  },
+  "baf_v1": {
+   "score": 62.9,
+   "tier": "A",
+   "autoTier": "A",
+   "rank": 23,
+   "tags": [
+    "bloat",
+    "fp_heavy"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 15.29,
+   "finalLargePct": 22.63,
+   "peakLarge": 12,
+   "wiki": null
+  },
+  "doom_v2": {
+   "score": 62.4,
+   "tier": "A",
+   "autoTier": "A",
+   "rank": 24,
+   "tags": [
+    "qp"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 14.85,
+   "finalLargePct": 23.11,
+   "peakLarge": 16,
+   "wiki": "超難関"
+  },
+  "doom_v2_plus_rmk": {
+   "score": 61.1,
+   "tier": "A",
+   "autoTier": "A",
+   "rank": 25,
+   "tags": [],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 15.55,
+   "finalLargePct": 25.3,
+   "peakLarge": 13,
+   "wiki": "超難関"
+  },
+  "rd_sam": {
+   "score": 61.1,
+   "tier": "A",
+   "autoTier": "A",
+   "rank": 26,
+   "tags": [
+    "qp"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 10.83,
+   "finalLargePct": 17.27,
+   "peakLarge": 22,
+   "wiki": "中堅"
+  },
+  "ts_mig_v2": {
+   "score": 60.7,
+   "tier": "A",
+   "autoTier": "A",
+   "rank": 27,
+   "tags": [
+    "husk",
+    "bloat",
+    "albino",
+    "big_squads"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 13.28,
+   "finalLargePct": 23.36,
+   "peakLarge": 11,
+   "wiki": "超難関"
+  },
+  "albino_mig": {
+   "score": 58.9,
+   "tier": "B",
+   "autoTier": "B",
+   "rank": 28,
+   "tags": [
+    "albino",
+    "big_squads"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 10.09,
+   "finalLargePct": 17.52,
+   "peakLarge": 11,
+   "wiki": null
+  },
+  "su_v1_short": {
+   "score": 57.8,
+   "tier": "B",
+   "autoTier": "B",
+   "rank": 29,
+   "tags": [
+    "siren",
+    "bloat",
+    "albino",
+    "short"
+   ],
+   "inCatalog": true,
+   "length": "short",
+   "largePct": 13.49,
+   "finalLargePct": 22.63,
+   "peakLarge": 11,
+   "wiki": "超難関"
+  },
+  "who_v2": {
+   "score": 57.7,
+   "tier": "B",
+   "autoTier": "B",
+   "rank": 30,
+   "tags": [
+    "albino"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 14.76,
+   "finalLargePct": 21.17,
+   "peakLarge": 15,
+   "wiki": "超難関"
+  },
+  "nt_v2": {
+   "score": 56.3,
+   "tier": "B",
+   "autoTier": "B",
+   "rank": 31,
+   "tags": [
+    "husk",
+    "bloat",
+    "big_squads"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 14.05,
+   "finalLargePct": 19.95,
+   "peakLarge": 8,
+   "wiki": "難関"
+  },
+  "asp_fp_v2": {
+   "score": 56.1,
+   "tier": "B",
+   "autoTier": "B",
+   "rank": 32,
+   "tags": [
+    "bloat",
+    "fp_heavy"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 13.08,
+   "finalLargePct": 22.14,
+   "peakLarge": 10,
+   "wiki": "超難関"
+  },
+  "jhscc_v1": {
+   "score": 55.5,
+   "tier": "B",
+   "autoTier": "B",
+   "rank": 33,
+   "tags": [],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 15.85,
+   "finalLargePct": 25.3,
+   "peakLarge": 11,
+   "wiki": null
+  },
+  "dtf_pm": {
+   "score": 54.4,
+   "tier": "B",
+   "autoTier": "B",
+   "rank": 34,
+   "tags": [],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 14.76,
+   "finalLargePct": 20.44,
+   "peakLarge": 11,
+   "wiki": "難関"
+  },
+  "osffi_v1_ms": {
+   "score": 53.6,
+   "tier": "B",
+   "autoTier": "B",
+   "rank": 35,
+   "tags": [
+    "husk",
+    "bloat"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 14.34,
+   "finalLargePct": 19.46,
+   "peakLarge": 9,
+   "wiki": "難関"
+  },
+  "who_v1": {
+   "score": 52.6,
+   "tier": "B",
+   "autoTier": "B",
+   "rank": 36,
+   "tags": [
+    "qp",
+    "albino"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 13.25,
+   "finalLargePct": 19.46,
+   "peakLarge": 15,
+   "wiki": "難関"
+  },
+  "bl_v1": {
+   "score": 52.5,
+   "tier": "B",
+   "autoTier": "B",
+   "rank": 37,
+   "tags": [
+    "edar",
+    "qp",
+    "raged"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 12.04,
+   "finalLargePct": 16.55,
+   "peakLarge": 14,
+   "wiki": "中堅"
+  },
+  "osffi_v1": {
+   "score": 52.1,
+   "tier": "B",
+   "autoTier": "B",
+   "rank": 38,
+   "tags": [
+    "husk",
+    "bloat"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 14.34,
+   "finalLargePct": 19.46,
+   "peakLarge": 9,
+   "wiki": "難関"
+  },
+  "bl_v2": {
+   "score": 51.6,
+   "tier": "B",
+   "autoTier": "B",
+   "rank": 39,
+   "tags": [],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 12.04,
+   "finalLargePct": 16.55,
+   "peakLarge": 14,
+   "wiki": "中堅"
+  },
+  "ebr_hh_v1": {
+   "score": 51.2,
+   "tier": "B",
+   "autoTier": "B",
+   "rank": 40,
+   "tags": [],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 14.61,
+   "finalLargePct": 20.68,
+   "peakLarge": 11,
+   "wiki": "難関"
+  },
+  "jhhc_v1": {
+   "score": 51.1,
+   "tier": "B",
+   "autoTier": "B",
+   "rank": 41,
+   "tags": [
+    "husk",
+    "siren"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 12.81,
+   "finalLargePct": 20.44,
+   "peakLarge": 9,
+   "wiki": null
+  },
+  "pro6": {
+   "score": 50.7,
+   "tier": "B",
+   "autoTier": "B",
+   "rank": 42,
+   "tags": [
+    "edar",
+    "qp",
+    "raged"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 9.56,
+   "finalLargePct": 14.84,
+   "peakLarge": 15,
+   "wiki": "中堅"
+  },
+  "fpp_v1": {
+   "score": 50,
+   "tier": "B",
+   "autoTier": "B",
+   "rank": 43,
+   "tags": [
+    "qp"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 11.48,
+   "finalLargePct": 14.84,
+   "peakLarge": 14,
+   "wiki": "中堅"
+  },
+  "ts_mig_v1": {
+   "score": 49.9,
+   "tier": "C",
+   "autoTier": "C",
+   "rank": 44,
+   "tags": [
+    "big_squads"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 10.09,
+   "finalLargePct": 17.52,
+   "peakLarge": 11,
+   "wiki": "中堅"
+  },
+  "asp_v1": {
+   "score": 49,
+   "tier": "C",
+   "autoTier": "C",
+   "rank": 45,
+   "tags": [],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 10.51,
+   "finalLargePct": 13.63,
+   "peakLarge": 13,
+   "wiki": "初等"
+  },
+  "asl_v3": {
+   "score": 48.8,
+   "tier": "C",
+   "autoTier": "C",
+   "rank": 46,
+   "tags": [
+    "qp"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 10.63,
+   "finalLargePct": 15.09,
+   "peakLarge": 13,
+   "wiki": "中堅"
+  },
+  "asl_v2": {
+   "score": 48.2,
+   "tier": "C",
+   "autoTier": "C",
+   "rank": 47,
+   "tags": [
+    "qp"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 10.57,
+   "finalLargePct": 15.09,
+   "peakLarge": 13,
+   "wiki": "中堅"
+  },
+  "asl_v1": {
+   "score": 46.5,
+   "tier": "C",
+   "autoTier": "C",
+   "rank": 48,
+   "tags": [
+    "qp"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 10.33,
+   "finalLargePct": 13.63,
+   "peakLarge": 13,
+   "wiki": "初等"
+  },
+  "pro6_plus": {
+   "score": 46.3,
+   "tier": "C",
+   "autoTier": "C",
+   "rank": 49,
+   "tags": [
+    "edar",
+    "qp",
+    "raged"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 9.98,
+   "finalLargePct": 15.09,
+   "peakLarge": 10,
+   "wiki": "中堅"
+  },
+  "nam_poundemonium": {
+   "score": 45.2,
+   "tier": "C",
+   "autoTier": "C",
+   "rank": 50,
+   "tags": [
+    "fp_heavy",
+    "qp",
+    "raged"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 11.07,
+   "finalLargePct": 17.52,
+   "peakLarge": 10,
+   "wiki": "中堅"
+  },
+  "asp_fp_v1": {
+   "score": 44.7,
+   "tier": "C",
+   "autoTier": "C",
+   "rank": 51,
+   "tags": [
+    "bloat"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 8.91,
+   "finalLargePct": 11.68,
+   "peakLarge": 11,
+   "wiki": "初等"
+  },
+  "doom_v2_short": {
+   "score": 43.1,
+   "tier": "C",
+   "autoTier": "C",
+   "rank": 52,
+   "tags": [
+    "siren",
+    "qp",
+    "short"
+   ],
+   "inCatalog": true,
+   "length": "short",
+   "largePct": 10.9,
+   "finalLargePct": 16.06,
+   "peakLarge": 11,
+   "wiki": "中堅"
+  },
+  "grand_v1": {
+   "score": 43,
+   "tier": "C",
+   "autoTier": "C",
+   "rank": 53,
+   "tags": [
+    "qp"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 13.93,
+   "finalLargePct": 17.52,
+   "peakLarge": 10,
+   "wiki": "中堅"
+  },
+  "doom_v1": {
+   "score": 42.8,
+   "tier": "C",
+   "autoTier": "C",
+   "rank": 54,
+   "tags": [
+    "siren",
+    "qp"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 9.83,
+   "finalLargePct": 16.06,
+   "peakLarge": 9,
+   "wiki": "中堅"
+  },
+  "nam_pro_v5_plus": {
+   "score": 42.5,
+   "tier": "C",
+   "autoTier": "C",
+   "rank": 55,
+   "tags": [
+    "qp",
+    "raged",
+    "albino"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 9.12,
+   "finalLargePct": 12.17,
+   "peakLarge": 10,
+   "wiki": "初等"
+  },
+  "rd_odt": {
+   "score": 41.6,
+   "tier": "C",
+   "autoTier": "C",
+   "rank": 56,
+   "tags": [
+    "qp"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 7.73,
+   "finalLargePct": 11.92,
+   "peakLarge": 14,
+   "wiki": "初等"
+  },
+  "ts_lk313_stg": {
+   "score": 41.6,
+   "tier": "C",
+   "autoTier": "C",
+   "rank": 57,
+   "tags": [
+    "qp"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 8.71,
+   "finalLargePct": 16.3,
+   "peakLarge": 12,
+   "wiki": "中堅"
+  },
+  "dtf_v1": {
+   "score": 40.5,
+   "tier": "C",
+   "autoTier": "C",
+   "rank": 58,
+   "tags": [],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 9.65,
+   "finalLargePct": 20.44,
+   "peakLarge": 11,
+   "wiki": "難関"
+  },
+  "su_v1": {
+   "score": 40.1,
+   "tier": "C",
+   "autoTier": "C",
+   "rank": 59,
+   "tags": [
+    "albino"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 8.68,
+   "finalLargePct": 13.14,
+   "peakLarge": 10,
+   "wiki": "初等"
+  },
+  "bl_light": {
+   "score": 37.1,
+   "tier": "C",
+   "autoTier": "C",
+   "rank": 60,
+   "tags": [],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 8.91,
+   "finalLargePct": 12.65,
+   "peakLarge": 9,
+   "wiki": "初等"
+  },
+  "aio_v2": {
+   "score": 36.4,
+   "tier": "C",
+   "autoTier": "C",
+   "rank": null,
+   "tags": [
+    "qp",
+    "run"
+   ],
+   "inCatalog": false,
+   "length": "long",
+   "largePct": 11.1,
+   "finalLargePct": 0,
+   "peakLarge": 14,
+   "wiki": "RUN"
+  },
+  "nam_pro_v5": {
+   "score": 33.5,
+   "tier": "D",
+   "autoTier": "D",
+   "rank": 61,
+   "tags": [
+    "qp",
+    "raged",
+    "albino"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 6.73,
+   "finalLargePct": 9,
+   "peakLarge": 8,
+   "wiki": "初等"
+  },
+  "pubs_v1": {
+   "score": 33,
+   "tier": "D",
+   "autoTier": "D",
+   "rank": 62,
+   "tags": [
+    "qp"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 7,
+   "finalLargePct": 10.46,
+   "peakLarge": 9,
+   "wiki": "初等"
+  },
+  "rd_kta": {
+   "score": 25.4,
+   "tier": "D",
+   "autoTier": "D",
+   "rank": 63,
+   "tags": [
+    "qp"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 4.78,
+   "finalLargePct": 5.6,
+   "peakLarge": 8,
+   "wiki": "簡単"
+  },
+  "machine_solo": {
+   "score": 23.7,
+   "tier": "D",
+   "autoTier": "D",
+   "rank": 64,
+   "tags": [
+    "short"
+   ],
+   "inCatalog": true,
+   "length": "short",
+   "largePct": 6.48,
+   "finalLargePct": 9.73,
+   "peakLarge": 7,
+   "wiki": "初等"
+  },
+  "nam_pro_v3": {
+   "score": 23.6,
+   "tier": "D",
+   "autoTier": "D",
+   "rank": 65,
+   "tags": [],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 3.98,
+   "finalLargePct": 6.57,
+   "peakLarge": 9,
+   "wiki": "簡単"
+  },
+  "nam_pro_v4": {
+   "score": 22.6,
+   "tier": "D",
+   "autoTier": "D",
+   "rank": 66,
+   "tags": [
+    "qp"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 4.1,
+   "finalLargePct": 6.33,
+   "peakLarge": 7,
+   "wiki": "簡単"
+  },
+  "nam_pro_v2": {
+   "score": 20.5,
+   "tier": "D",
+   "autoTier": "D",
+   "rank": 67,
+   "tags": [],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 3.69,
+   "finalLargePct": 6.57,
+   "peakLarge": 9,
+   "wiki": "簡単"
+  },
+  "nam_semi_pro_v2": {
+   "score": 18.1,
+   "tier": "D",
+   "autoTier": "D",
+   "rank": 68,
+   "tags": [
+    "qp"
+   ],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 2.89,
+   "finalLargePct": 4.62,
+   "peakLarge": 7,
+   "wiki": "簡単"
+  },
+  "nam_semi_pro": {
+   "score": 17.9,
+   "tier": "D",
+   "autoTier": "D",
+   "rank": 69,
+   "tags": [],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 2.86,
+   "finalLargePct": 4.38,
+   "peakLarge": 7,
+   "wiki": "簡単"
+  },
+  "nam_pro_v1": {
+   "score": 15.7,
+   "tier": "D",
+   "autoTier": "D",
+   "rank": 70,
+   "tags": [],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 3.42,
+   "finalLargePct": 5.84,
+   "peakLarge": 6,
+   "wiki": "簡単"
+  },
+  "albino_heavy": {
+   "score": 12.1,
+   "tier": "D",
+   "autoTier": "D",
+   "rank": 71,
+   "tags": [],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 2.18,
+   "finalLargePct": 4.87,
+   "peakLarge": 5,
+   "wiki": "簡単"
+  },
+  "basic_heavy": {
+   "score": 6.2,
+   "tier": "D",
+   "autoTier": "D",
+   "rank": 72,
+   "tags": [],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 2.3,
+   "finalLargePct": 5.11,
+   "peakLarge": 5,
+   "wiki": "簡単"
+  },
+  "basic_light": {
+   "score": 4.1,
+   "tier": "D",
+   "autoTier": "D",
+   "rank": 73,
+   "tags": [],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 1.83,
+   "finalLargePct": 4.62,
+   "peakLarge": 4,
+   "wiki": "簡単"
+  },
+  "basic_moderate": {
+   "score": 3.2,
+   "tier": "D",
+   "autoTier": "D",
+   "rank": 74,
+   "tags": [],
+   "inCatalog": true,
+   "length": "long",
+   "largePct": 2.15,
+   "finalLargePct": 4.62,
+   "peakLarge": 4,
+   "wiki": "簡単"
+  }
+ }
+}

@@ -1,0 +1,11 @@
+{
+  "_comment": "Manual corrections on top of the automatic score. Per cycle: tier (S/A/B/C/D), addTags, removeTags (tag ids from scoring.js CONFIG.tags), note (why). The automatic tier stays visible as autoTier. Run node page/tierlist/build.js after editing. No tier is overridden: every catalog cycle is within one tier of the wiki classification (wiki.json); aio_v2 (not in the catalog) is a gimmick cycle the wiki files under RUN. The run tag marks the wiki's RUN group.",
+  "cycles": {
+    "gg_v1": { "addTags": ["run"], "note": "Wiki: RUN（最終Wave大型 71%）" },
+    "gso_v1": { "addTags": ["run"], "note": "Wiki: RUN（最終Wave大型 71%）" },
+    "aio_v1": { "addTags": ["run"], "note": "Wiki: RUN（最終Wave大型 71%）" },
+    "ts_mig_v1_p": { "addTags": ["run"], "note": "Wiki: RUN（最終Wave大型 37%）。全Wave平均では大型が少なく、スコアは A にとどまる" },
+    "mko_v1": { "addTags": ["run"], "note": "Wiki: RUN（最終Wave大型 32%）" },
+    "aio_v2": { "addTags": ["run"], "note": "Wiki: RUN（最終Wave大型 0%）。最終WaveはAbomination Spawnだけのギミック。数値上の難しさは低い" }
+  }
+}
