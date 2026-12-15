@@ -2596,7 +2596,7 @@ function CDRecord()
 		KFPRI = KFPlayerReplicationInfo(KFPC.PlayerReplicationInfo);
 		if(KFPRI == None) continue;
 
-		Result $= ConvertID(KFPRI.UniqueId) @ ":" @ GetPerkStr(KFPC.GetPerk().GetPerkClass()) $ "|";
+		Result $= ConvertID(KFPRI.UniqueId) @ ":" @ GetPerkStr(KFPC.GetPerk().GetPerkClass()) @ ":" @ Repl(KFPRI.PlayerName, "|", "/") $ "|";
 	}
 
 	Recorder.RegisterRecord(Result);
