@@ -108,6 +108,37 @@ function string RunForReply( CD_PlayerController CDPC, string CommandString )
 	return Reply;
 }
 
+// WebAdmin (xVoteWebApp): runs a setting's chat write command as the server
+// admin.  It takes the same path as chat, so the change is staged, applied,
+// saved and announced to the players exactly as if typed in chat.
+function RunAsWebAdmin( string CommandString )
+{
+	RunCDChatCommandIfAuthorized( None, CommandString, true );
+}
+
+// WebAdmin: loads a settings code (#6) as the server admin.  Returns the number
+// of settings loaded; Bad counts entries that could not be read.
+function int LoadSettingsCodeAsWebAdmin( string Code, out int Bad )
+{
+	local array<string> Keys, Values;
+	local string Command;
+	local int i, Loaded;
+
+	Bad = class'CD_SettingsCode'.static.Parse(Code, Keys, Values);
+	for (i = 0; i < Keys.Length; i++)
+	{
+		Command = class'CD_SettingsCode'.static.FindWriteCommand(AllSettings, Keys[i]);
+		if (Command == "")
+		{
+			Bad++;
+			continue;
+		}
+		RunAsWebAdmin(Command @ Values[i]);
+		Loaded++;
+	}
+	return Loaded;
+}
+
 function RunCDChatCommandIfAuthorized( Actor Sender, string CommandString, optional bool bSkipAuth )
 {
 	local CD_PlayerController CDPC;
@@ -126,7 +157,9 @@ function RunCDChatCommandIfAuthorized( Actor Sender, string CommandString, optio
 
 	CDPC = CD_PlayerController(Sender);
 
-	if (CDPC == none)
+	// Without a player only the server itself may run commands (the WebAdmin
+	// pages, a profile that won a vote).
+	if (CDPC == none && !bSkipAuth)
 	{
 		return;
 	}
@@ -151,6 +184,10 @@ function RunCDChatCommandIfAuthorized( Actor Sender, string CommandString, optio
 
 		if ( Cmd.bNeedSender )
 		{
+			if ( CDPC == none )
+			{
+				return;
+			}
 			CommandTokens.Remove( 0, 1 );
 			ResponseMessage = CSDeleg( CommandTokens, CDPC );
 		}
