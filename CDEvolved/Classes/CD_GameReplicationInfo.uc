@@ -35,12 +35,25 @@ struct PracticeHUDInfo
 };
 var PracticeHUDInfo PracticeInfo;
 
+/* Running vote (wave retry #1, room profile #8): drawn by the HUD, F1 agrees.
+   Filled by CD_Survival.UpdateVoteInfo. */
+struct CDVoteInfo
+{
+	var byte Kind;        // 0 none, 1 wave retry, 2 room profile
+	var string Subject;   // the wave to retry, or the profile name
+	var byte Yes;
+	var byte Needed;
+	var byte SecondsLeft;
+	var int Serial;       // changes with every new vote
+};
+var CDVoteInfo VoteInfo;
+
 replication
 {
 	if((Role == ROLE_Authority) && bNetDirty)
 		FirstCommando, FirstMedic, bEnableSolePerksSystem, CDInfoParams, CDFinalParams,
 		DamageDealer, Healer, Precision, Headpopper, ZedSlayer, LargeKiller, HuskKiller, Guardian,
-		MaxUpgrade, PracticeInfo;
+		MaxUpgrade, PracticeInfo, VoteInfo;
 }
 
 simulated function bool ShouldSetBossCamOnBossSpawn()

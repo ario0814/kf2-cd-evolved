@@ -34,6 +34,9 @@ struct ExCmdCombo
 };
 
 var array<StructChatCommand> ChatCommands;
+// RunForReply: hand the response back instead of broadcasting it
+var private bool bCaptureReply;
+var private string CapturedReply;
 var config array<ExCmdCombo> ExtraCommands;
 var class<CD_ChatCommandPresets> PresetClass;
 
@@ -90,6 +93,21 @@ function PrintCDChatHelp()
 
 // bSkipAuth: run with full authority.  Only for changes the server itself
 // decided on, such as a profile that won a vote (CD_ProfileVote).
+// Runs a chat command for one player and returns its response instead of
+// posting it in chat (the Actions page shows information in the page).
+function string RunForReply( CD_PlayerController CDPC, string CommandString )
+{
+	local string Reply;
+
+	bCaptureReply = true;
+	CapturedReply = "";
+	RunCDChatCommandIfAuthorized( CDPC, CommandString );
+	Reply = CapturedReply;
+	bCaptureReply = false;
+	CapturedReply = "";
+	return Reply;
+}
+
 function RunCDChatCommandIfAuthorized( Actor Sender, string CommandString, optional bool bSkipAuth )
 {
 	local CD_PlayerController CDPC;
@@ -172,6 +190,11 @@ function RunCDChatCommandIfAuthorized( Actor Sender, string CommandString, optio
 
 	if ( "" != ResponseMessage )
 	{
+		if ( bCaptureReply )
+		{
+			CapturedReply = ResponseMessage;
+			return;
+		}
 		BroadcastLocalizedEcho( ResponseMessage, EchoType );
 		return;
 	}
@@ -292,6 +315,7 @@ function SetupChatCommands()
 	SetupSenderCommand("!cdrs", "!cdresetsettings", "Reset strange CD settings", ResetSettings);
 	SetupSenderCommand("!cdscp", "!cdspawncyclepreset", "Display Spawn Cycle Presets", OpenCycleMenu);
 	SetupSenderCommand("!cdset", "!cdsettings", "Open the match settings menu", OpenMatchSettingsMenu);
+	SetupSenderCommand("!cdact", "!cdactions", "Open the actions page (buttons for votes, trader and info)", OpenActionsMenu);
 	SetupSimpleCommand("!cdcode", "!cdsettingscode", "Show the settings code of the current settings", ShowSettingsCode);
 	SetupSenderCommand("!cdload", "!cdloadcode", "Load settings from a settings code", LoadSettingsCode, "settings code");
 	SetupSenderCommand("!cdprofile", "!cdpf", "List the room profiles", ListProfiles);
@@ -803,6 +827,12 @@ private function SetupSenderCommand( const string CmdName, const string SecondNa
 	private function string OpenMatchSettingsMenu(const array<string> Params, CD_PlayerController CDPC)
 	{
 		CDPC.MatchSettings();
+		return "";
+	}
+
+	private function string OpenActionsMenu(const array<string> Params, CD_PlayerController CDPC)
+	{
+		CDPC.Actions();
 		return "";
 	}
 

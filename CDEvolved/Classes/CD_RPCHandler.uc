@@ -554,6 +554,98 @@ private function bool IsSettingWriteCommand(CD_Survival CD, string CommandName)
 	return false;
 }
 
+/* ------------------------------------------------------------------------------------------------
+ *	Actions page (xUI_ActionsMenu): buttons for what used to need a chat command.
+ *	Each button is turned into the chat command it stands for and goes through
+ *	the same handler, so permissions and messages are those of the command.
+ *	Only the commands listed here can be run this way.
+ * ------------------------------------------------------------------------------------------------ */
+
+public reliable server simulated function RunAction(name Action, string Arg)
+{
+	local CD_Survival CD;
+	local CD_GameReplicationInfo CDGRI;
+	local string Cmd;
+
+	CD = GetCD();
+	if (CD == None)
+	{
+		return;
+	}
+	switch (Action)
+	{
+		case 'VoteYes':
+			CDGRI = CD_GameReplicationInfo(CD.MyKFGRI);
+			if (CDGRI != None && CDGRI.VoteInfo.Kind == 1)
+				Cmd = "!cdretry";
+			else
+				Cmd = "!cdyes";
+			break;
+		case 'Retry':         Cmd = "!cdretry"; break;
+		case 'PauseTrader':   Cmd = "!cdpt";    break;
+		case 'UnpauseTrader': Cmd = "!cdupt";   break;
+		case 'SkipTrader':    Cmd = "!cdst";    break;
+		case 'Ready':         Cmd = "!cdr";     break;
+		case 'Unready':       Cmd = "!cdur";    break;
+		case 'SwitchRole':    Cmd = "!cdsr";    break;
+		case 'FillSpares':    Cmd = "!cdfs";    break;
+		case 'ToggleDual':    Cmd = "!tdd";     break;
+		case 'ResetSettings': Cmd = "!cdrs";    break;
+		case 'TierCycle':
+			if (Len(Arg) == 1 && InStr("sabcd", Locs(Arg)) != INDEX_NONE)
+				Cmd = "!cdsc tier:" $ Locs(Arg);
+			break;
+	}
+	if (Cmd != "")
+	{
+		CD.ChatCommander.RunCDChatCommandIfAuthorized(GetCDPC(), Cmd);
+	}
+}
+
+// Information commands: the text comes back to this player only, for the page
+public reliable server simulated function RequestInfo(name Info, string Arg)
+{
+	local CD_Survival CD;
+	local string Cmd, Reply;
+
+	CD = GetCD();
+	if (CD == None)
+	{
+		return;
+	}
+	switch (Info)
+	{
+		case 'Settings':
+			Cmd = "!cdinfo";
+			if (InStr("|full|basic|dynamic|albino|start|boss|", "|" $ Arg $ "|") != INDEX_NONE)
+				Cmd @= Arg;
+			break;
+		case 'Players': Cmd = "!cdpi";      break;
+		case 'RPW':     Cmd = "!rpwinfo";   break;
+		case 'Version': Cmd = "!cdversion"; break;
+		case 'Stats':
+			if (InStr("|acc|dmgd|dmgt|dosh|hs|hsacc|healsg|healsr|larg|hu|shotsf|shotsh|", "|" $ Arg $ "|") != INDEX_NONE)
+				Cmd = "!cds" @ Arg;
+			break;
+	}
+	if (Cmd != "")
+	{
+		Reply = CD.ChatCommander.RunForReply(GetCDPC(), Cmd);
+		ReceiveInfo(Reply);
+	}
+}
+
+protected reliable client simulated function ReceiveInfo(string Text)
+{
+	local xUI_ActionsMenu Menu;
+
+	Menu = xUI_ActionsMenu(GetCDPC().GetGUIController().FindActiveMenu('ActionsMenu'));
+	if (Menu != None)
+	{
+		Menu.ReceiveInfo(GetCDPC().LocalizeSentence(Text));
+	}
+}
+
 defaultproperties
 {
 	bAlwaysRelevant=false

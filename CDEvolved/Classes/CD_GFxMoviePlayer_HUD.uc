@@ -21,4 +21,6 @@ defaultproperties
 {
 	WidgetBindings(0)=(WidgetName="ObjectiveContainer",WidgetClass=class'CD_GFxHUD_ObjectiveConatiner')
 	WidgetBindings(11)=(WidgetName="ChatBoxWidget",WidgetClass=class'CD_GFxHUD_ChatBoxWidget')
+	// F1 (the game's vote key) also agrees with CD's own votes
+	WidgetBindings(15)=(WidgetName="KickVoteWidget",WidgetClass=class'CD_GFxWidget_KickVote')
 }
