@@ -533,7 +533,7 @@ final function string StyleBlock()
 	S $= ".cde .cde-note{margin:0 0 8px;padding:7px 12px;border-left:3px solid #e3a33a;background:rgba(227,163,58,.08);color:#eee}";
 	S $= ".cde .cde-note.warn{border-left-color:#d9534f;background:rgba(217,83,79,.1)}";
 	S $= ".cde h3.cde-h{margin:20px 0 8px;padding:0 0 0 9px;border-left:3px solid #e3a33a;color:#eee;font-size:15px;font-weight:600;text-transform:none;background:none}";
-	S $= ".cde .cde-tools{float:right;font-size:12px;font-weight:400;color:#aaa}";
+	S $= ".cde .cde-tools{float:right;font-size:12px;font-weight:400;color:#aaa;text-transform:none;letter-spacing:0}";
 	S $= ".cde .cde-tools a{margin-left:12px}";
 	S $= ".cde p.cde-p{margin:0 0 10px;color:#aaa}";
 	S $= ".cde .cde-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 10px}";
