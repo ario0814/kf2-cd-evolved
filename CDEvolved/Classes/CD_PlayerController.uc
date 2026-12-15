@@ -70,6 +70,7 @@ var protected CD_CosmeticHandler CosmeticHandler;
 
 var class<xUI_MenuBase>
 	CycleMenuClass,
+	MatchSettingsMenuClass,
 	AdminMenuClass,
 	ClientMenuClass,
 	PlayersMenuClass,
@@ -1661,6 +1662,16 @@ private function DelayedOpenCycleMenu()
 	OpenCustomMenu(CycleMenuClass);
 }
 
+exec function MatchSettings()
+{
+	SetTimer(0.25f, false, 'DelayedOpenMatchSettingsMenu');
+}
+
+private function DelayedOpenMatchSettingsMenu()
+{
+	OpenCustomMenu(MatchSettingsMenuClass);
+}
+
 exec function OpenPlayersMenu()
 {
 	SetTimer(0.25f, false, 'DelayedOpenPlayersMenu');
@@ -1844,6 +1855,7 @@ defaultproperties
 
 	ConsoleMenuClass=class'xUI_ConsoleMenu'
 	CycleMenuClass=class'xUI_CycleMenu'
+	MatchSettingsMenuClass=class'xUI_MatchSettingsMenu'
 	AdminMenuClass=class'xUI_AdminMenu'
 	ClientMenuClass=class'xUI_ClientMenu'
 	PlayersMenuClass=class'xUI_PlayersMenu'

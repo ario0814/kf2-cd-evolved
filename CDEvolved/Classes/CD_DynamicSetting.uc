@@ -152,6 +152,16 @@ protected function string PrettyValue( const float RawValue )
 	return string(RawValue);
 }
 
+function string GetCurrentIndicator()
+{
+	return ReadIndicator();
+}
+
+function string GetStagedIndicator()
+{
+	return StagedIndicator;
+}
+
 function bool HasStagedChanges()
 {
 	return ReadIndicator() != StagedIndicator;

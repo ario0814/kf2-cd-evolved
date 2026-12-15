@@ -62,3 +62,11 @@ function string GetChatLine();
  * readable string.  The format is unspecified (the implementation decides).
  */
 function string GetBriefChatLine();
+
+/*
+ * The value currently in effect, and the value that will take effect at the
+ * next commit (equal to the current value when nothing is staged).  Used by
+ * the match settings menu.
+ */
+function string GetCurrentIndicator();
+function string GetStagedIndicator();
