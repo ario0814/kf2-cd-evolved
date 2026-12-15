@@ -39,6 +39,7 @@ var config int IniVersion;
 
 var private int ActiveProfile;
 var private array<CD_PlayerController> YesVoters;
+var private int VoteSerial;   // counts the votes, so clients can tell a new vote
 
 const INI_VERSION = 1;
 
@@ -213,6 +214,7 @@ function string Vote(CD_PlayerController CDPC, string ProfileName)
 	if (ActiveProfile == INDEX_NONE)
 	{
 		ActiveProfile = Index;
+		VoteSerial++;
 		YesVoters.Length = 0;
 		YesVoters.AddItem(CDPC);
 		SetTimer(float(Max(VoteSeconds, 5)), false, nameof(VoteTimedOut));
@@ -288,6 +290,21 @@ private function bool CheckPassed(CD_PlayerController Applier)
 			GetCD().ChatCommander.RunCDChatCommandIfAuthorized(Applier, Command @ Values[i], true);
 		}
 	}
+	return true;
+}
+
+// The running vote, for the HUD panel and the Actions page
+function bool GetVoteState(out string Subject, out int Yes, out int Needed, out int SecondsLeft, out int Serial)
+{
+	if (ActiveProfile == INDEX_NONE)
+	{
+		return false;
+	}
+	Subject = Profiles[ActiveProfile].Name;
+	Yes = CountYes();
+	Needed = VotesNeeded();
+	SecondsLeft = int(GetRemainingTimeForTimer(nameof(VoteTimedOut)) + 0.99);
+	Serial = VoteSerial;
 	return true;
 }
 

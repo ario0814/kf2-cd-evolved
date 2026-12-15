@@ -321,6 +321,42 @@ delegate int ClampIntCDOption( const out int raw );
 delegate float ClampFloatCDOption( const out float raw );
 delegate bool StringReferencePredicate( const out string value );
 
+/* Running vote, for the HUD panel and the Actions page (CD_GameReplicationInfo.VoteInfo) */
+function UpdateVoteInfo()
+{
+	local CD_GameReplicationInfo.CDVoteInfo Info;
+	local CD_GameReplicationInfo VoteGRI;
+	local string Subject;
+	local int Yes, Needed, SecondsLeft, Serial;
+
+	VoteGRI = CD_GameReplicationInfo(MyKFGRI);
+	if (VoteGRI == None)
+	{
+		return;
+	}
+	if (WaveRetry != None && WaveRetry.GetVoteState(Subject, Yes, Needed, SecondsLeft, Serial))
+	{
+		Info.Kind = 1;
+		Info.Serial = Serial * 2;
+	}
+	else if (ProfileVote != None && ProfileVote.GetVoteState(Subject, Yes, Needed, SecondsLeft, Serial))
+	{
+		Info.Kind = 2;
+		Info.Serial = Serial * 2 + 1;
+	}
+	if (Info.Kind != 0)
+	{
+		Info.Subject = Subject;
+		Info.Yes = Yes;
+		Info.Needed = Needed;
+		Info.SecondsLeft = SecondsLeft;
+	}
+	if (Info != VoteGRI.VoteInfo)
+	{
+		VoteGRI.VoteInfo = Info;
+	}
+}
+
 /* Practice HUD (ROADMAP #2): what the clients draw, refreshed twice a second */
 function UpdatePracticeInfo()
 {
@@ -396,6 +432,7 @@ event InitGame( string Options, out string ErrorMessage )
 	GameInfo_CDCP.Print( "Version " $ `CD_VERSION $ " (" $ `CD_AUTHOR_TIMESTAMP $ ") loaded" );
 
 	SetTimer( 0.5, true, nameof(UpdatePracticeInfo) );
+	SetTimer( 0.25, true, nameof(UpdateVoteInfo) );
 	
 	InitConfig();
 	SaveConfig();

@@ -114,7 +114,7 @@ function ScrollMouseWheel(bool bUp)
 
 function SetVisibility(bool Visible)
 {
-	bHideScrollbar = Visible;
+	bHideScrollbar = !Visible;
 }
 
 defaultproperties

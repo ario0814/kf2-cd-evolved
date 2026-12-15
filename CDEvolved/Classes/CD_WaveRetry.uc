@@ -50,6 +50,7 @@ var private bool bOffering;       // the team is wiped out and a retry can be vo
 var private bool bDeclined;       // the offer ran out: let the match end
 var private array<CD_PlayerController> YesVoters;
 var int RetryCount;               // retries used in this match
+var int VoteSerial;               // counts the retry votes, so clients can tell a new vote
 
 const INI_VERSION = 1;
 const RETRY_OFF = 0;
@@ -284,6 +285,7 @@ function bool HandleTeamWipe()
 	}
 	else
 	{
+		VoteSerial++;
 		GetCD().BroadcastLocalizedEcho("<local>CD_WaveRetry.OfferMsg</local>\n<local>CD_WaveRetry.TimeLeftMsg</local>" $ Max(VoteSeconds, 5));
 		SetTimer(float(Max(VoteSeconds, 5)), false, nameof(OfferTimedOut));
 	}
@@ -315,6 +317,21 @@ function string Vote(CD_PlayerController CDPC)
 		return "";
 	}
 	return "<local>CD_WaveRetry.VoteMsg</local>" $ CountYes() $ "/" $ VotesNeeded();
+}
+
+// The running retry vote, for the HUD panel and the Actions page
+function bool GetVoteState(out string Subject, out int Yes, out int Needed, out int SecondsLeft, out int Serial)
+{
+	if (!bOffering || RetryMode != RETRY_VOTE)
+	{
+		return false;
+	}
+	Subject = string(CheckpointWave);
+	Yes = CountYes();
+	Needed = VotesNeeded();
+	SecondsLeft = int(GetRemainingTimeForTimer(nameof(OfferTimedOut)) + 0.99);
+	Serial = VoteSerial;
+	return true;
 }
 
 function OfferTimedOut()

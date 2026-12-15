@@ -64,6 +64,8 @@ var float DeathRecapTime;
 // Detailed stats (ROADMAP #23): rows sent by CD_DetailStats.SendTo
 var array<string> DetailRows; // 0 damage taken, 1 large zeds, 2 waves, 3 deaths
 var bool bDetailDirty;
+// Running vote (CD_GameReplicationInfo.VoteInfo) this player has agreed with
+var int VotedSerial;
 var localized string PracticeHUDOnString, PracticeHUDOffString;
 
 var string CDEchoMessageColor;
@@ -81,6 +83,7 @@ var protected CD_CosmeticHandler CosmeticHandler;
 var class<xUI_MenuBase>
 	CycleMenuClass,
 	MatchSettingsMenuClass,
+	ActionsMenuClass,
 	AdminMenuClass,
 	ClientMenuClass,
 	PlayersMenuClass,
@@ -1728,6 +1731,40 @@ exec function GameSettings()
 	MatchSettings();
 }
 
+/* Actions page: buttons for what used to need a chat command */
+exec function Actions()
+{
+	SetTimer(0.25f, false, 'DelayedOpenActionsMenu');
+}
+
+private function DelayedOpenActionsMenu()
+{
+	OpenCustomMenu(ActionsMenuClass);
+}
+
+/* A retry or profile vote is running and this player has not agreed yet */
+simulated function bool HasCDVoteToAnswer()
+{
+	local CD_GameReplicationInfo CDGRI;
+
+	CDGRI = CD_GameReplicationInfo(WorldInfo.GRI);
+	return CDGRI != None && CDGRI.VoteInfo.Kind != 0 && VotedSerial != CDGRI.VoteInfo.Serial;
+}
+
+/* F1 (the game's vote key, CD_GFxWidget_KickVote) or the Actions page's Agree button */
+simulated function CDVoteYes()
+{
+	local CD_GameReplicationInfo CDGRI;
+
+	CDGRI = CD_GameReplicationInfo(WorldInfo.GRI);
+	if (CDGRI == None || CDGRI.VoteInfo.Kind == 0)
+	{
+		return;
+	}
+	VotedSerial = CDGRI.VoteInfo.Serial;
+	GetRPCHandler().RunAction('VoteYes', "");
+}
+
 private function DelayedOpenMatchSettingsMenu()
 {
 	OpenCustomMenu(MatchSettingsMenuClass);
@@ -1917,6 +1954,7 @@ defaultproperties
 	ConsoleMenuClass=class'xUI_ConsoleMenu'
 	CycleMenuClass=class'xUI_CycleMenu'
 	MatchSettingsMenuClass=class'xUI_MatchSettingsMenu'
+	ActionsMenuClass=class'xUI_ActionsMenu'
 	AdminMenuClass=class'xUI_AdminMenu'
 	ClientMenuClass=class'xUI_ClientMenu'
 	PlayersMenuClass=class'xUI_PlayersMenu'

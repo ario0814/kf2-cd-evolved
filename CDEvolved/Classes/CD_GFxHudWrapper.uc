@@ -51,6 +51,7 @@ var localized array<string> CDTips;
 var localized string PracticeHUDTitle, PracticeAliveString, PracticeLargeString, PracticeRemainingString;
 var localized string PracticeSpawnedString, PracticeNextString, PracticeRandomString, PracticeLeftoverString;
 var localized string DeathRecapTitle;
+var localized string VoteTitle, VoteRetryString, VoteProfileString, VoteCountString, VoteKeyString, VoteDoneString;
 var const float DeathRecapSeconds;
 
 const MAX_DRAW_DISTANCE = 15;
@@ -130,6 +131,9 @@ function PostRender()
 				DrawExtraContainer(class'KFGame.KFGFxMenu_PostGameReport'.default.PlayerStatsString, MyStats);
 			}
 			DrawVoteLeftTime();
+
+			if(CDGRI.VoteInfo.Kind != 0)
+				DrawCDVote();
 
 			if(CDPC.ShowPracticeHUD && CDGRI.PracticeInfo.bActive)
 				DrawPracticeHUD();
@@ -632,6 +636,34 @@ function DrawPracticeHUD()
 	}
 
 	DrawContainer(PracticeHUDTitle, Body, Canvas.ClipX * 0.023, Canvas.ClipY * 0.36);
+}
+
+/* Running retry or profile vote: what, how far, and the key that agrees (F1, the game's own vote key) */
+function DrawCDVote()
+{
+	local string Body, KeyName;
+	local KeyBind KB;
+
+	if (CDGRI.VoteInfo.Kind == 1)
+		Body = Repl(VoteRetryString, "%s", CDGRI.VoteInfo.Subject);
+	else
+		Body = Repl(VoteProfileString, "%s", CDGRI.VoteInfo.Subject);
+
+	Body $= "\n" $ Repl(Repl(Repl(VoteCountString, "%y", string(CDGRI.VoteInfo.Yes)), "%n", string(CDGRI.VoteInfo.Needed)), "%t", string(CDGRI.VoteInfo.SecondsLeft));
+
+	if (CDPC.HasCDVoteToAnswer())
+	{
+		if (KFPlayerInput(CDPC.PlayerInput) != None)
+			KFPlayerInput(CDPC.PlayerInput).GetKeyBindFromCommand(KB, "GBA_VoteYes");
+		KeyName = (KB.Name != '') ? string(KB.Name) : "F1";
+		Body $= "\n" $ Repl(VoteKeyString, "%s", KeyName);
+	}
+	else
+	{
+		Body $= "\n" $ VoteDoneString;
+	}
+
+	DrawContainer(VoteTitle, Body, Canvas.ClipX * 0.70, Canvas.ClipY * 0.18);
 }
 
 function string GetTimeString(int TotalSeconds)
