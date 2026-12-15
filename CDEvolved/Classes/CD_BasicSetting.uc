@@ -63,6 +63,23 @@ protected function string SanitizeIndicator( const string Raw )
 // string(bool) follows the game language (Japanese gives 正/誤), so bool settings
 // are always written as plain true / false.  Values already saved in any game
 // language (正, 真, 참, Да, Tak, Igaz, -1 ...) are still read as true.
+/** A float as short text: 1.5, not 1.5000. */
+protected final function string ShortFloat( float F )
+{
+	local string S;
+
+	S = string( Round(F * 100) / 100.0 );
+	while ( InStr(S, ".") != INDEX_NONE && Right(S, 1) == "0" )
+	{
+		S = Left( S, Len(S) - 1 );
+	}
+	if ( Right(S, 1) == "." )
+	{
+		S $= "0";
+	}
+	return S;
+}
+
 protected final function string CanonicalBool( const string Raw )
 {
 	local string S;

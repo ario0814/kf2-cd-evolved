@@ -200,6 +200,10 @@ function string Vote(CD_PlayerController CDPC, string ProfileName)
 {
 	local int Index;
 
+	if ( CD_Survival(WorldInfo.Game) != None && !CD_Survival(WorldInfo.Game).FeatureOn("profilevote") )
+	{
+		return "<local>CD_Survival.FeatureOffMsg</local>profilevote";
+	}
 	if (!IsVoter(CDPC))
 	{
 		return "<local>CD_ProfileVote.SpectatorMsg</local>";

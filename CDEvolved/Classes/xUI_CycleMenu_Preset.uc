@@ -5,6 +5,8 @@ class xUI_CycleMenu_Preset extends KFGUI_MultiComponent
 `include(CD_UTF16LE.uci)
 
 var KFGUI_CheckBox FavoriteFilter;
+var KFGUI_ComboBox TierFilter;       // All / S / A / B / C / D (#25)
+var bool bListDirty;                 // rebuild the list on the next draw
 var KFGUI_ColumnList CycleList;
 var KFGUI_RightClickMenu CycleRClicker;
 var editinline export KFGUI_RightClickMenu CycleRightClick;
@@ -25,6 +27,17 @@ function InitMenu()
 	CycleList.Columns.AddItem(newFColumnItem(AuthorHeader, 0.27f));
 	CycleList.Columns.AddItem(newFColumnItem(DateHeader, 0.19f));
 	CycleRClicker = KFGUI_RightClickMenu(FindComponentID('CycleRClicker'));
+
+	TierFilter = KFGUI_ComboBox(FindComponentID('TierFilter'));
+	TierFilter.Values.AddItem(AllTiersString);
+	TierFilter.Values.AddItem("S");
+	TierFilter.Values.AddItem("A");
+	TierFilter.Values.AddItem("B");
+	TierFilter.Values.AddItem("C");
+	TierFilter.Values.AddItem("D");
+	TierFilter.SelectedIndex = 0;
+	TierFilter.ToolTip = TierFilterToolTip;
+	bListDirty = true;
 
 	CycleRightClick.ItemRows.Add(13);
 	CycleRightClick.ItemRows[0].Text = AddToFavorites;
@@ -52,10 +65,11 @@ function DrawMenu()
 	FavoriteFilter.bChecked = bFiltered;
 	DrawBoxDescription(FavoriteFilterString, FavoriteFilter, 0.4);
 
-	if(CycleList.ListCount != GetCDPC().SpawnCycleCatalog.SpawnCyclePresetList.length)
+	if(bListDirty || (CycleList.ListCount == 0 && !FavoriteFilter.bChecked && TierFilter.SelectedIndex == 0))
 	{
 		CycleList.EmptyList();
 		Catalog = GetCDPC().SpawnCycleCatalog;
+		bListDirty = (Catalog == none || Catalog.SpawnCyclePresetList.length == 0);
 		for(i=0; i<Catalog.SpawnCyclePresetList.length; i++)
 		{
 			SpawnCyclePreset = Catalog.SpawnCyclePresetList[i];
@@ -69,11 +83,21 @@ function DrawMenu()
 			// Difficulty score at the baseline (#25), computed once per cycle
 			if (Catalog.GetPresetScore(i, Score))
 			{
+				if (TierFilter.SelectedIndex > 0 && Score.Tier != TierFilter.GetCurrent())
+				{
+					++skipped;
+					continue;
+				}
 				TierS = Score.Tier;
 				ScoreS = class'CD_CycleScorer'.static.FormatScore(Score.Score);
 			}
 			else
 			{
+				if (TierFilter.SelectedIndex > 0)
+				{
+					++skipped;
+					continue;
+				}
 				TierS = "-";
 				ScoreS = "-";
 			}
@@ -166,6 +190,12 @@ function ToggleFavorite(string CycleName)
 	}
 	Outer.SaveConfig();
 	CycleList.EmptyList();
+	bListDirty = true;
+}
+
+function TierFilterChanged(KFGUI_ComboBox Sender)
+{
+	bListDirty = true;
 }
 
 function ToggleCheckBox(KFGUI_CheckBox Sender)
@@ -174,6 +204,7 @@ function ToggleCheckBox(KFGUI_CheckBox Sender)
 	{
 		case 'FavoriteFilter':
 			CycleList.EmptyList();
+			bListDirty = true;
 			bFiltered = Sender.bChecked;
 			Outer.SaveConfig();
 			break;
@@ -191,6 +222,16 @@ defaultproperties
 		OnCheckChange=ToggleCheckBox
 	End Object
 	Components.Add(FavoriteFilter)
+
+	Begin Object Class=KFGUI_ComboBox Name=TierFilterBox
+		ID="TierFilter"
+		XPosition=0.75
+		YPosition=0.045
+		XSize=0.20
+		YSize=0.045
+		OnComboChanged=TierFilterChanged
+	End Object
+	Components.Add(TierFilterBox)
 
 	Begin Object Class=KFGUI_ColumnList Name=Cycle
 		XPosition=0.05

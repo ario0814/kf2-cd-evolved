@@ -299,6 +299,26 @@ reliable server function ServerSynchServerIP(string ServerIP){
 	CD_Survival(WorldInfo.Game).SynchServerIP(ServerIP);
 }
 
+// CD removes four perks from PerkList, but the saved perk index comes from the
+// Steam profile in the game's 10-perk order: index 7 (Sharpshooter) pointed
+// past the end of the list and logged "PerkList out of bounds".  Map it by
+// perk class first.
+simulated function byte CheckCurrentPerkAllowed()
+{
+	local int i;
+
+	if ( SavedPerkIndex >= PerkList.Length )
+	{
+		i = INDEX_NONE;
+		if ( SavedPerkIndex < class'KFPlayerController'.default.PerkList.Length )
+		{
+			i = PerkList.Find( 'PerkClass', class'KFPlayerController'.default.PerkList[SavedPerkIndex].PerkClass );
+		}
+		SavedPerkIndex = (i == INDEX_NONE) ? 0 : byte(i);
+	}
+	return super.CheckCurrentPerkAllowed();
+}
+
 reliable client function SetupCycleList()
 {
 	SpawnCycleCatalog = new class'CD_SpawnCycleCatalog';

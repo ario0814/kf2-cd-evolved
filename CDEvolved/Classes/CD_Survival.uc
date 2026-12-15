@@ -141,6 +141,23 @@ var bool bEnableReadySystem;
 // result screen: whether players can see each other's stats (ROADMAP #23)
 var config string ShareStats;
 var bool bShareStats;
+// feature flags (#16), restriction modes (#4), loop (#5), zed modifiers (#9), spawn volumes (#10)
+var config string DisabledFeatures;
+var config string NoZedTime;
+var bool bNoZedTime;
+var config string HeadshotOnly;
+var bool bHeadshotOnly;
+var config string ZedSpeed;
+var float ZedSpeedMult;
+var config string ZedDamage;
+var float ZedDamageMult;
+var config string BossCount;
+var int BossCountInt;
+var config string LoopWaves;
+var bool bLoopWaves;
+var int LoopCount;
+var config string ExcludedVolumes;
+var const array<string> FeatureNames;
 
 var config string TraderTime;
 var int TraderTimeInt;
@@ -177,6 +194,8 @@ var CD_BasicSetting SpawnCycleSetting;
 var CD_BasicSetting TraderTimeSetting;
 var CD_BasicSetting EnableReadySystemSetting;
 var CD_BasicSetting ShareStatsSetting;
+var CD_BasicSetting DisabledFeaturesSetting, NoZedTimeSetting, HeadshotOnlySetting, ZedSpeedSetting,
+	ZedDamageSetting, BossCountSetting, LoopWavesSetting, ExcludedVolumesSetting;
 var CD_BasicSetting ZedsTeleportCloserSetting;
 var CD_BasicSetting ZTSpawnModeSetting;
 
@@ -311,6 +330,8 @@ var CD_SpawnCycleAnalyzer SpawnCycleAnalyzer;
 var CD_TraderItemsHelper TraderHelper;
 var CD_Recorder Recorder;
 var CD_Leaderboard Leaderboard;
+var CD_HealthLog HealthLog;
+var CD_Badges Badges;
 var xVotingHandler xMut;
 
 var array<PickupSetting> PickupSettings;
@@ -481,6 +502,8 @@ event InitGame( string Options, out string ErrorMessage )
 		WaveRetry = Spawn(class'CD_WaveRetry', self);
 		Recorder = Spawn(class'CD_Recorder', self);
 		Leaderboard = Spawn(class'CD_Leaderboard', self);
+		HealthLog = Spawn(class'CD_HealthLog', self);
+		Badges = Spawn(class'CD_Badges', self);
 	}
 
 	foreach DynamicActors(class'xVotingHandler', xMut)
@@ -605,6 +628,30 @@ function SetupBasicSettings()
 
 	ShareStatsSetting = new(self) class'CD_BasicSetting_ShareStats';
 	RegisterBasicSetting( ShareStatsSetting );
+
+	DisabledFeaturesSetting = new(self) class'CD_BasicSetting_DisabledFeatures';
+	RegisterBasicSetting( DisabledFeaturesSetting );
+
+	NoZedTimeSetting = new(self) class'CD_BasicSetting_NoZedTime';
+	RegisterBasicSetting( NoZedTimeSetting );
+
+	HeadshotOnlySetting = new(self) class'CD_BasicSetting_HeadshotOnly';
+	RegisterBasicSetting( HeadshotOnlySetting );
+
+	ZedSpeedSetting = new(self) class'CD_BasicSetting_ZedSpeed';
+	RegisterBasicSetting( ZedSpeedSetting );
+
+	ZedDamageSetting = new(self) class'CD_BasicSetting_ZedDamage';
+	RegisterBasicSetting( ZedDamageSetting );
+
+	BossCountSetting = new(self) class'CD_BasicSetting_BossCount';
+	RegisterBasicSetting( BossCountSetting );
+
+	LoopWavesSetting = new(self) class'CD_BasicSetting_LoopWaves';
+	RegisterBasicSetting( LoopWavesSetting );
+
+	ExcludedVolumesSetting = new(self) class'CD_BasicSetting_ExcludedVolumes';
+	RegisterBasicSetting( ExcludedVolumesSetting );
 }
 
 function SetupDynamicSettings()
@@ -685,6 +732,7 @@ function SetupGRI()
 	else
 	{
 		CDGRI.bShareStats = bShareStats;
+		CDGRI.FeatureOffMask = FeatureMask();
 		CDGRI.MaxUpgrade = MaxUpgrade;
 		CDGRI.bEnableSolePerksSystem = bSolePerksSystem;
 	}
@@ -875,6 +923,11 @@ function GenericPlayerInitialization(Controller C)
 	CDPC = CD_PlayerController(C);
 	TraderHelper.CheckTraderList();
 
+	if ( HealthLog != None && C != None && C.PlayerReplicationInfo != None )
+	{
+		HealthLog.Note( "Login: " $ C.PlayerReplicationInfo.PlayerName );
+	}
+
 	super.GenericPlayerInitialization(C);
 
 	if( CDPC != none )
@@ -961,6 +1014,10 @@ function SendAuthList(CD_PlayerController CDPC)
 
 function Logout( Controller Exiting )
 {
+	if ( HealthLog != None && Exiting != None && Exiting.PlayerReplicationInfo != None )
+	{
+		HealthLog.Note( "Logout: " $ Exiting.PlayerReplicationInfo.PlayerName );
+	}
 	if(PlayerController(Exiting) != none)
 	{
 		CD_GameReplicationInfo(MyKFGRI).LogoutCheck(PlayerController(Exiting));
@@ -1131,6 +1188,16 @@ function SetMonsterDefaults( KFPawn_Monster P )
 	P.NormalSprintSpeed = P.SprintSpeed;
 	P.InitialGroundSpeedModifier = StartingSpeedMod;
 
+	// ZedSpeed (#9): the game recomputes the speed from InitialGroundSpeedModifier, so scale it too
+	if ( ZedSpeedMult > 0 && ZedSpeedMult != 1.f )
+	{
+		P.GroundSpeed *= ZedSpeedMult;
+		P.SprintSpeed *= ZedSpeedMult;
+		P.NormalGroundSpeed = P.GroundSpeed;
+		P.NormalSprintSpeed = P.SprintSpeed;
+		P.InitialGroundSpeedModifier *= ZedSpeedMult;
+	}
+
 	//`log(P$" GroundSpeed = "$P.GroundSpeed$" P.NormalGroundSpeed = "$P.NormalGroundSpeed);
 
 	// Scale health by difficulty
@@ -1289,11 +1356,11 @@ function BossDied(Controller Killer, optional bool bCheckWaveEnded = true)
 	}
 
  	// Extended zed time for an extra dramatic event
- 	if(DeadBoss < 5 && BossEnum == CDBOSS_ALL) DramaticEvent( 1, 3.f );
+ 	if(DeadBoss < TotalBosses() && TotalBosses() > 1) DramaticEvent( 1, 3.f );
 
 	// Kill all zeds active zeds when the game ends
 	DeadBoss += 1;
-	if(DeadBoss == 5 || BossEnum != CDBOSS_ALL)
+	if(DeadBoss >= TotalBosses())
 	{
 		foreach WorldInfo.AllPawns(class'KFPawn_Monster', AIP)
 		{
@@ -1397,6 +1464,19 @@ function bool IsUnobtainableOthers(CD_DroppedPickup CDDP, PlayerReplicationinfo 
 function ReduceDamage(out int Damage, Pawn Injured, Controller InstigatedBy, vector HitLocation, out vector Momentum, class<DamageType> DamageType, Actor DamageCauser, TraceHitInfo HitInfo)
 {
 	super.ReduceDamage(Damage, Injured, InstigatedBy, HitLocation, Momentum, DamageType, DamageCauser, HitInfo);
+
+	// HeadshotOnly (#4): a player's hit on a zed's body does nothing; hits without a bone (explosions, fire) still count
+	if ( bHeadshotOnly && Damage > 0 && KFPawn_Monster(Injured) != None && InstigatedBy != None && InstigatedBy.bIsPlayer
+		&& HitInfo.BoneName != '' && KFPawn_Monster(Injured).GetHitZoneIndex(HitInfo.BoneName) != HZI_HEAD )
+	{
+		Damage = 0;
+	}
+	// ZedDamage (#9)
+	if ( ZedDamageMult > 0 && ZedDamageMult != 1.f && Damage > 0 && KFPawn_Human(Injured) != None
+		&& (KFPawn_Monster(DamageCauser) != None || KFAIController(InstigatedBy) != None) )
+	{
+		Damage = Max( 1, Round(Damage * ZedDamageMult) );
+	}
 	if ( KFPawn_Monster(Injured) != None )
 	{
 		ContribHitPawn = Injured;
@@ -1542,6 +1622,22 @@ function EndOfMatch(bool bVictory)
 {
 	super.EndOfMatch(bVictory);
 
+	if ( HealthLog != None )
+	{
+		HealthLog.Note( "End of match: " $ (bVictory ? "victory" : "defeat") $ " at wave " $ WaveNum );
+		HealthLog.Dump( "end of match" );
+	}
+
+	// Achievement badges (#14), before the JSON so it can list them
+	if ( Badges != None && FeatureOn("badges") )
+	{
+		Badges.Evaluate( bVictory );
+		if ( Badges.AnnounceText() != "" )
+		{
+			BroadcastLocalizedEcho( Badges.AnnounceText() );
+		}
+	}
+
 	if ( DetailStats != None && bWriteMatchStatsJSON )
 	{
 		DetailStats.WriteJSON(bVictory);
@@ -1557,6 +1653,12 @@ function EndOfMatch(bool bVictory)
 function WaveEnded( EWaveEndCondition WinCondition )
 {
 	local string CDSettingChangeMessage;
+
+	// While a retry vote is open the base game calls this again every second; note it once.
+	if ( HealthLog != None && !(WinCondition == WEC_TeamWipedOut && WaveRetry != None && WaveRetry.IsOffering()) )
+	{
+		HealthLog.Note( "Wave " $ WaveNum $ " ended (" $ WinCondition $ "), alive players " $ GetLivingPlayerCount() );
+	}
 
 	// The team record of this wave (#11); a retry starts a new one.
 	if ( DetailStats != None )
@@ -1575,10 +1677,35 @@ function WaveEnded( EWaveEndCondition WinCondition )
 		DetailStats.RecordWaveEnd();
 	}
 
+	// LoopWaves (#5): the last wave was cleared; go back to wave 1 instead of ending
+	if ( bLoopWaves && bDisableBoss && WaveNum == WaveMax - 1 && WinCondition != WEC_TeamWipedOut )
+	{
+		if ( LoopCount == 0 )
+		{
+			MatchEndRecord(true);
+			if (bShouldRecord) CDRecord();
+		}
+		LoopCount++;
+		super.WaveEnded( WinCondition );
+		WaveNum = 0;
+		MyKFGRI.WaveNum = 0;
+		if ( CDGRI != None )
+		{
+			CDGRI.LoopCount = LoopCount;
+		}
+		BroadcastLocalizedEcho( "<local>CD_Survival.LoopMsg</local>" $ (LoopCount + 1) );
+		if ( HealthLog != None )
+		{
+			HealthLog.Note( "Loop " $ (LoopCount + 1) $ " starts" );
+		}
+		return;
+	}
+
 	if(WaveNum == WaveMax - 1 && WinCondition != WEC_TeamWipedOut)
 	{
 		MatchEndRecord(true);
-		if (bShouldRecord) CDRecord();
+		// A looped match (#5) was already recorded when the first loop was cleared
+		if (bShouldRecord && LoopCount == 0) CDRecord();
 		if (bDisableBoss)
 		{
 			DramaticEvent( 1, 6.f );
@@ -1618,6 +1745,12 @@ function StartWave()
 	local string CDSettingChangeMessage;
 
 	RefleshWebInfo();
+
+	DeadBoss = 0;
+	if ( HealthLog != None )
+	{
+		HealthLog.Note( "Wave " $ (WaveNum + 1) $ " starts: " $ SpawnCycle $ " MM " $ MaxMonstersInt $ " WSF " $ WaveSizeFakesInt $ " CS " $ CohortSizeInt );
+	}
 
 	// Save what everyone has, for a retry of this wave (#1).
 	if ( WaveRetry != None )
@@ -2089,6 +2222,10 @@ protected function bool ApplyStagedConfig( out string MessageToClients, const st
 		if ( TempString != "" )
 		{
 			SettingChangeNotifications.AddItem( TempString );
+			if ( HealthLog != None )
+			{
+				HealthLog.Note( "Setting: " $ AllSettings[i].GetOptionName() $ "=" $ AllSettings[i].GetCurrentIndicator() );
+			}
 		}
 	}
 
@@ -2422,6 +2559,10 @@ function BriefCycleAnalisis()
 
 private function string GetLeaderboardChatString()
 {
+	if ( !FeatureOn("leaderboard") )
+	{
+		return "<local>CD_Survival.FeatureOffMsg</local>leaderboard";
+	}
 	return (Leaderboard != None) ? Leaderboard.ChatText() : "";
 }
 
@@ -2729,7 +2870,10 @@ function CDRecord()
 
 	if (Leaderboard != None)
 	{
-		Leaderboard.NewRecord(Recorder.CDRecords.Length - 1);
+		if ( FeatureOn("leaderboard") )
+		{
+			Leaderboard.NewRecord(Recorder.CDRecords.Length - 1);
+		}
 	}
 }
 
@@ -3307,8 +3451,46 @@ function SynchWeapDmgList(CD_PlayerController CDPC)
 	}
 }
 
+/* Feature flags (#16) */
+function bool FeatureOn( string Feature )
+{
+	return InStr( "," $ DisabledFeatures $ ",", "," $ Feature $ "," ) == INDEX_NONE;
+}
+
+/** Bit i set: FeatureNames[i] is off.  Sent to clients in CDGRI.FeatureOffMask. */
+function int FeatureMask()
+{
+	local int i, M;
+
+	for ( i = 0; i < FeatureNames.Length; i++ )
+	{
+		if ( !FeatureOn(FeatureNames[i]) )
+		{
+			M = M | (1 << i);
+		}
+	}
+	return M;
+}
+
+/* BossCount (#9): how many bosses must die to end the boss wave */
+function int TotalBosses()
+{
+	return (BossEnum == CDBOSS_ALL) ? 5 : Max( 1, BossCountInt );
+}
+
+/* NoZedTime (#4): no ZED time, except the celebration when the match is won */
+function DramaticEvent(float ZedTimeChance, optional float Duration=3.f)
+{
+	if ( bNoZedTime && !(MyKFGRI != None && MyKFGRI.bMatchIsOver) )
+	{
+		return;
+	}
+	super.DramaticEvent( ZedTimeChance, Duration );
+}
+
 defaultproperties
-{	
+{
+	FeatureNames=("scoreboard","deathrecap","leaderboard","badges","profilevote")	
 	ReleaseVersion = "23"
 	DebugVersion = "07.13"
 

@@ -52,6 +52,7 @@ struct LBEntry
 	var float Score;         // challenge score, -1 unknown
 	var string Tier;
 	var string Team;         // "Name (Perk), ..."
+	var int Weekly;          // the week number of a Weekly CD run (#12), 0 otherwise
 };
 
 const META = "#cde2";
@@ -59,6 +60,7 @@ const LIST_SIZE = 5;
 
 function PostBeginPlay()
 {
+	SetTimer( 2.f, false, 'PublishWeekly' );
 	super.PostBeginPlay();
 	if ( IniVer < 1 )
 	{
@@ -130,7 +132,8 @@ function string BuildMeta()
 
 	return META $ " d=" $ int( G.GameDifficulty ) $ " l=" $ G.GameLength $ " w=" $ G.WaveSizeFakesInt $ " c=" $ G.CohortSizeInt
 		$ " p=" $ G.PlayerCountToRec $ " t=" $ class'CD_SpawnManager'.static.FormatFloatToOneDecimalPlace( WaveTime )
-		$ " r=" $ Retries $ " x=" $ Deaths $ " s=" $ Score $ ( Tier != "" ? " k=" $ Tier : "" );
+		$ " r=" $ Retries $ " x=" $ Deaths $ " s=" $ Score $ ( Tier != "" ? " k=" $ Tier : "" )
+		$ ( IsWeeklyRun() ? " e=" $ WeekIndex() : "" );
 }
 
 /* One record of CD_Recorder.CDRecords: "time|map|cycle|MM|?options?|ID : Perk : Name|...|#cde2 k=v ...|" */
@@ -188,6 +191,7 @@ static function bool ParseRecord( string Record, int RecIndex, out LBEntry E )
 					case "x": E.Deaths = int( Val ); break;
 					case "s": E.Score = float( Val ); break;
 					case "k": E.Tier = Val; break;
+					case "e": E.Weekly = int( Val ); break;
 				}
 			}
 			continue;
@@ -450,6 +454,151 @@ function string ChatText()
 		S $= "\n <local>CD_Leaderboard.NoneText</local>";
 	}
 	S $= "\n\n<local>CD_Leaderboard.RetryNote</local>";
+	return S;
+}
+
+/* ------------------------------------------------------------ Weekly CD (#12) */
+
+/* Days since 1970-01-01 (proleptic Gregorian calendar) */
+static function int DaysFromCivil( int Y, int M, int D )
+{
+	local int Era, YoE, DoY, DoE;
+
+	if ( M <= 2 )
+	{
+		Y -= 1;
+	}
+	Era = (Y >= 0 ? Y : Y - 399) / 400;
+	YoE = Y - Era * 400;
+	DoY = (153 * (M + (M > 2 ? -3 : 9)) + 2) / 5 + D - 1;
+	DoE = YoE * 365 + YoE / 4 - YoE / 100 + DoY;
+	return Era * 146097 + DoE - 719468;
+}
+
+/* The date of a day number, as YYYY-MM-DD */
+static function string CivilFromDays( int Z )
+{
+	local int Era, DoE, YoE, Y, DoY, MP, D, M;
+
+	Z += 719468;
+	Era = (Z >= 0 ? Z : Z - 146096) / 146097;
+	DoE = Z - Era * 146097;
+	YoE = (DoE - DoE / 1460 + DoE / 36524 - DoE / 146096) / 365;
+	Y = YoE + Era * 400;
+	DoY = DoE - (365 * YoE + YoE / 4 - YoE / 100);
+	MP = (5 * DoY + 2) / 153;
+	D = DoY - (153 * MP + 2) / 5 + 1;
+	M = MP + (MP < 10 ? 3 : -9);
+	if ( M <= 2 )
+	{
+		Y += 1;
+	}
+	return Y $ "-" $ Right("0" $ M, 2) $ "-" $ Right("0" $ D, 2);
+}
+
+/* The week number: weeks start on Monday; 1970-01-01 was a Thursday */
+function int WeekIndex()
+{
+	local int Y, Mo, DoW, D, H, Mi, S, MS;
+
+	WorldInfo.GetSystemTime( Y, Mo, DoW, D, H, Mi, S, MS );
+	return (DaysFromCivil( Y, Mo, D ) + 3) / 7;
+}
+
+/* The fixed settings of a week: a Tier S or A cycle that has waves for the
+   current game length, picked by the week number, and MM 32 / 40 / 48 in turn.
+   The same on every server, so clears can be compared. */
+function WeeklyPreset( int Week, out string Cycle, out int MM, out int WSF )
+{
+	local CD_SpawnCycleCatalog Cat;
+	local CD_CycleScorer.CycleScore S;
+	local array<string> Names, Defs;
+	local int i, Pass;
+
+	Cat = Game().SpawnCycleCatalog;
+	Cycle = "";
+	for ( Pass = 0; Pass < 2 && Names.Length == 0; Pass++ )
+	{
+		for ( i = 0; Cat != None && i < Cat.SpawnCyclePresetList.Length; i++ )
+		{
+			if ( Pass == 0 && !(Cat.GetPresetScore( i, S ) && (S.Tier == "S" || S.Tier == "A")) )
+			{
+				continue;
+			}
+			switch ( Game().GameLength )
+			{
+				case GL_Short:  Cat.SpawnCyclePresetList[i].GetShortSpawnCycleDefs( Defs );  break;
+				case GL_Normal: Cat.SpawnCyclePresetList[i].GetNormalSpawnCycleDefs( Defs ); break;
+				default:        Cat.SpawnCyclePresetList[i].GetLongSpawnCycleDefs( Defs );   break;
+			}
+			if ( Defs.Length > 0 )
+			{
+				Names.AddItem( Cat.SpawnCyclePresetList[i].GetName() );
+			}
+		}
+	}
+	if ( Names.Length > 0 )
+	{
+		Cycle = Names[(Week * 7 + 3) % Names.Length];
+	}
+	MM = 32 + 8 * (Week % 3);
+	WSF = 12;
+}
+
+/* Puts this week's settings in the GRI for the clients (map vote header) */
+function PublishWeekly()
+{
+	local string Cycle;
+	local int MM, WSF;
+
+	if ( Game().CDGRI == None )
+	{
+		SetTimer( 1.f, false, 'PublishWeekly' );
+		return;
+	}
+	WeeklyPreset( WeekIndex(), Cycle, MM, WSF );
+	Game().CDGRI.WeeklyInfo = (Cycle == "") ? "" : (Cycle $ " / MM " $ MM $ " / WSF " $ WSF);
+}
+
+/* The match is played with this week's settings */
+function bool IsWeeklyRun()
+{
+	local string Cycle;
+	local int MM, WSF;
+
+	WeeklyPreset( WeekIndex(), Cycle, MM, WSF );
+	return Cycle != "" && Game().SpawnCycle ~= Cycle && Game().MaxMonstersInt == MM && Game().WaveSizeFakesInt == WSF;
+}
+
+function string WeeklyText()
+{
+	local array<LBEntry> All, L;
+	local string Cycle, S;
+	local int Week, MM, WSF, i;
+
+	Week = WeekIndex();
+	WeeklyPreset( Week, Cycle, MM, WSF );
+	S = "<local>CD_Leaderboard.WeeklyTitle</local>" $ CivilFromDays( Week * 7 - 3 ) $ " - " $ CivilFromDays( Week * 7 + 3 )
+		$ "\n" $ Cycle $ " / MM " $ MM $ " / WSF " $ WSF $ " / " $ LenTag( Game().GameLength )
+		$ ( IsWeeklyRun() ? "  <local>CD_Leaderboard.WeeklyActive</local>" : "  <local>CD_Leaderboard.WeeklyHowTo</local>" );
+
+	GetEntries( All );
+	for ( i = 0; i < All.Length; i++ )
+	{
+		if ( All[i].Weekly == Week && IsRanked( All[i] ) && All[i].WaveTime > 0 )
+		{
+			L.AddItem( All[i] );
+		}
+	}
+	L.Sort( ByTime );
+	for ( i = 0; i < Min( L.Length, LIST_SIZE ); i++ )
+	{
+		S $= "\n " $ ( i + 1 ) $ ". " $ FormatTime( L[i].WaveTime ) $ "  " $ DiffTag( L[i].Diff ) $ "  " $ L[i].Team $ "  [" $ L[i].Map $ "]";
+	}
+	if ( L.Length == 0 )
+	{
+		S $= "\n <local>CD_Leaderboard.NoneText</local>";
+	}
 	return S;
 }
 

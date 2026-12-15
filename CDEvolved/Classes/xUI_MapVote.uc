@@ -24,6 +24,7 @@ var name CurState;
 
 /*** Localization ***/
 //	MapVote
+var localized string WeeklyRecommendString; // the Weekly CD cycle (#12, #25)
 var localized string CloseButtonToolTip;
 var localized string ColumnMapName;
 var localized string ColumnGame;
@@ -223,7 +224,10 @@ function DrawMenu()
 	Canvas.SetDrawColor(250, 250, 250, 255);
 	DrawTextShadowHLeftVCenter(S, X+YL, Y+(BorderSize/2), FontScalar);
 	CDI = GetCDGRI().bMatchIsOver ? GetCDGRI().CDFinalParams : GetCDGRI().CDInfoParams;
-	DrawTextShadowHLeftVCenter(CDI.SC, X+YL, Y+(BorderSize/2)+(H*0.25), FontScalar);
+	S = CDI.SC;
+	if (GetCDGRI().WeeklyInfo != "")
+		S $= "    " $ WeeklyRecommendString $ GetCDGRI().WeeklyInfo;
+	DrawTextShadowHLeftVCenter(S, X+YL, Y+(BorderSize/2)+(H*0.25), FontScalar);
 	DrawTextShadowHLeftVCenter( "MaxMonsters -"   @ CDI.MM, X+YL, Y+(BorderSize/2)+(H*0.5), FontScalar );
 	DrawTextShadowHLeftVCenter( "CohortSize -"    @ CDI.CS @ "|" @
 								"SpawnPoll -"     @ CDI.SP @ "|" @

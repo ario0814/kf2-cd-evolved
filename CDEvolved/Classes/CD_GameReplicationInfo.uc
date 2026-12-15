@@ -48,6 +48,9 @@ struct CDVoteInfo
 };
 var CDVoteInfo VoteInfo;
 
+var int FeatureOffMask; // bit i: CD_Survival.FeatureNames[i] is off (#16)
+var int LoopCount;      // LoopWaves (#5)
+var string WeeklyInfo;  // this week's Weekly CD settings (#12), shown as the recommended cycle
 var bool bShareStats; // the room lets players see each other's stats on the result screen
 
 replication
@@ -55,7 +58,7 @@ replication
 	if((Role == ROLE_Authority) && bNetDirty)
 		FirstCommando, FirstMedic, bEnableSolePerksSystem, CDInfoParams, CDFinalParams,
 		DamageDealer, Healer, Precision, Headpopper, ZedSlayer, LargeKiller, HuskKiller, Guardian,
-		MaxUpgrade, PracticeInfo, VoteInfo, bShareStats;
+		MaxUpgrade, PracticeInfo, VoteInfo, bShareStats, FeatureOffMask, LoopCount, WeeklyInfo;
 }
 
 simulated function bool ShouldSetBossCamOnBossSpawn()

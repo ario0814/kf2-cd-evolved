@@ -21,6 +21,7 @@ struct MatchSettingRow
 	var string Hint;      // accepted values, as shown by the chat help
 	var string Pending;   // queued in this page, not sent yet ("" when none)
 	var string Help;      // what the setting does ([CD_SettingHelp] in the localization file)
+	var string DefaultValue; // the default of a basic setting; "" for dynamic settings
 };
 
 var protected array<MatchSettingRow> Rows;
@@ -32,7 +33,7 @@ var protected bool bWaitingForList;
 var protected KFGUI_ColumnList SettingsList;
 var protected KFGUI_EditBox ValueEdit;
 var protected KFGUI_ComboBox ValueChoices;
-var protected KFGUI_Button QueueButton, ApplyButton, DiscardButton, ReloadButton, CopyCodeButton, PasteCodeButton, VoteButton;
+var protected KFGUI_Button DefaultButton, QueueButton, ApplyButton, DiscardButton, ReloadButton, CopyCodeButton, PasteCodeButton, VoteButton;
 var protected KFGUI_ComboBox ProfileChoices;
 
 // Wrapped lines of the help panel, rebuilt only when its text or width changes
@@ -50,6 +51,7 @@ var localized string QueueButtonText;
 var localized string ApplyButtonText;
 var localized string DiscardButtonText;
 var localized string ReloadButtonText;
+var localized string DefaultButtonText, NoDefaultText;
 var localized string LoadingText;
 var localized string PendingCountText;
 var localized string NothingPendingText;
@@ -85,6 +87,7 @@ function InitMenu()
 	ApplyButton = KFGUI_Button(FindComponentID('ApplyButton'));
 	DiscardButton = KFGUI_Button(FindComponentID('DiscardButton'));
 	ReloadButton = KFGUI_Button(FindComponentID('ReloadButton'));
+	DefaultButton = KFGUI_Button(FindComponentID('DefaultButton'));
 	CopyCodeButton = KFGUI_Button(FindComponentID('CopyCodeButton'));
 	PasteCodeButton = KFGUI_Button(FindComponentID('PasteCodeButton'));
 	VoteButton = KFGUI_Button(FindComponentID('VoteButton'));
@@ -115,7 +118,7 @@ protected function RequestList()
 
 // Called by CD_RPCHandler once per setting.  The list is swapped in when the
 // last row arrives, keeping any change still queued in this page.
-function ReceiveSetting(int Index, int Total, string OptionName, string Command, string Current, string Staged, string Hint)
+function ReceiveSetting(int Index, int Total, string OptionName, string Command, string Current, string Staged, string Hint, string DefaultValue)
 {
 	local MatchSettingRow Row;
 	local int i;
@@ -130,6 +133,7 @@ function ReceiveSetting(int Index, int Total, string OptionName, string Command,
 	Row.Current = Current;
 	Row.Staged = Staged;
 	Row.Hint = Hint;
+	Row.DefaultValue = DefaultValue;
 	Row.Help = GetHelp(OptionName);
 
 	i = FindRow(OptionName);
@@ -418,6 +422,24 @@ protected function QueueSelected()
 	RebuildList();
 }
 
+/* Queues the selected setting's default value (#22) */
+protected function QueueDefault()
+{
+	if (SelectedRow == INDEX_NONE || SelectedRow >= Rows.Length)
+	{
+		return;
+	}
+	if (Rows[SelectedRow].DefaultValue == "")
+	{
+		StatusText = NoDefaultText;
+		return;
+	}
+	ValueEdit.SetText(Rows[SelectedRow].DefaultValue);
+	Rows[SelectedRow].Pending = (Rows[SelectedRow].DefaultValue ~= Rows[SelectedRow].Staged) ? "" : Rows[SelectedRow].DefaultValue;
+	StatusText = "";
+	RebuildList();
+}
+
 protected function int CountPending()
 {
 	local int i, n;
@@ -590,6 +612,9 @@ function ButtonClicked(KFGUI_Button Sender)
 		case 'QueueButton':
 			QueueSelected();
 			break;
+		case 'DefaultButton':
+			QueueDefault();
+			break;
 		case 'ApplyButton':
 			ApplyPending();
 			break;
@@ -622,6 +647,7 @@ function DrawMenu()
 	ApplyButton.ButtonText = ApplyButtonText;
 	DiscardButton.ButtonText = DiscardButtonText;
 	ReloadButton.ButtonText = ReloadButtonText;
+	DefaultButton.ButtonText = DefaultButtonText;
 	CopyCodeButton.ButtonText = CopyCodeButtonText;
 	CopyCodeButton.ToolTip = CopyCodeToolTip;
 	PasteCodeButton.ButtonText = PasteCodeButtonText;
@@ -739,7 +765,7 @@ defaultproperties
 		ID="QueueButton"
 		XPosition=0.705
 		YPosition=0.725
-		XSize=0.27
+		XSize=0.13
 		YSize=0.05
 		OnClickLeft=ButtonClicked
 	End Object
@@ -813,4 +839,14 @@ defaultproperties
 		OnClickLeft=ButtonClicked
 	End Object
 	Components.Add(ReloadSettings)
+
+	Begin Object Class=KFGUI_Button Name=DefaultSetting
+		ID="DefaultButton"
+		XPosition=0.845
+		YPosition=0.725
+		XSize=0.13
+		YSize=0.05
+		OnClickLeft=ButtonClicked
+	End Object
+	Components.Add(DefaultSetting)
 }

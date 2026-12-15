@@ -320,6 +320,7 @@ function SetupChatCommands()
 	// Info
 	SetupSimpleCommand("!cdversion", "", "Display mod version", GetCDVersionChatString);
 	SetupSimpleCommand("!cdlb", "!cdleaderboard", "Display the leaderboard", GetLeaderboardChatString);
+	SetupSenderCommand("!cdweekly", "!cdwk", "Show this week's Weekly CD settings and ranking; 'apply' sets them", ShowWeekly, "apply");
 	SetupSimpleCommand("!cdpi", "!cdplayerinfo", "Display Players' skills and weapons info", DisplayPlayerInfo);
 	SetupParamCommand("!cdinfo", "", "full|basic|dynamic|albino|start|boss", "Display CD config", GetCDInfoChatStringCommand);
 	SetupParamCommand("!cdsca", "!cdspawncycleanalyze", "cycle name\nwaveX\nwsfX", "Display Spawn Cycle Analysis", SCACommand);
@@ -327,6 +328,8 @@ function SetupChatCommands()
 	SetupSenderCommand("!rpwinfo", "", "Display restricions info", LogRPWInfo, "perk|skill|level|weapon");
 	SetupSenderCommand("!cdh", "!cdhelp", "Display some help about CD", DisplayCDHelp, "cdr|ini");
 	SetupSenderCommand("!cdal", "!cdauthoritylevel", "Display player's authority level", DisplayAuthorityLevel);
+	SetupSenderCommand("!cdbadges", "!cdbadge", "Show your achievement badges", ShowBadges);
+	SetupSenderCommand("!cdhealth", "", "Show the server health line and write the recent events to the log", ShowHealth, , AdminLevel);
 
 	// Server Interact
 	SetupSimpleCommand("!cdpt", "!cdpausetrader", "Pause TraderTime countdown", PauseTraderTime);
@@ -878,6 +881,44 @@ private function SetupSenderCommand( const string CmdName, const string SecondNa
 	private function string VoteRetry(const array<string> Params, CD_PlayerController CDPC)
 	{
 		return (WaveRetry != None) ? WaveRetry.Vote(CDPC) : "";
+	}
+
+/***** Weekly CD (#12) *****/
+	private function string ShowWeekly(const array<string> Params, CD_PlayerController CDPC)
+	{
+		local string Cycle;
+		local int MM, WSF;
+
+		if ( Leaderboard == None || !FeatureOn("leaderboard") )
+		{
+			return "<local>CD_Survival.FeatureOffMsg</local>leaderboard";
+		}
+		if ( Params.Length > 0 && Params[0] ~= "apply" )
+		{
+			Leaderboard.WeeklyPreset( Leaderboard.WeekIndex(), Cycle, MM, WSF );
+			if ( Cycle == "" )
+			{
+				return "<local>CD_Leaderboard.NoneText</local>";
+			}
+			// the same path as typing them, with the same permission checks and messages
+			RunCDChatCommandIfAuthorized( CDPC, "!cdsc " $ Cycle );
+			RunCDChatCommandIfAuthorized( CDPC, "!cdmm " $ MM );
+			RunCDChatCommandIfAuthorized( CDPC, "!cdwsf " $ WSF );
+			return "";
+		}
+		return Leaderboard.WeeklyText();
+	}
+
+/***** Achievement badges (#14) *****/
+	private function string ShowBadges(const array<string> Params, CD_PlayerController CDPC)
+	{
+		return (Badges != None && CDPC != None) ? Badges.TotalsText(CDPC.PlayerReplicationInfo) : "";
+	}
+
+/***** Server health (#24) *****/
+	private function string ShowHealth(const array<string> Params, CD_PlayerController CDPC)
+	{
+		return (HealthLog != None) ? HealthLog.GetSummary() : "";
 	}
 
 /***** Room profiles and voting (#8) *****/

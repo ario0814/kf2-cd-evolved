@@ -132,7 +132,8 @@ var ContribWave EmptyContrib; // never set: to clear a record
 struct TeamWaveRec
 {
 	var int Wave;
-	var int Attempt;          // 2 and up for a retried wave
+	var int Attempt;          // 2 and up for a retried wave (counted within a loop)
+	var int Loop;             // 1, and 2 and up once LoopWaves went back to wave 1
 	var bool bBoss;
 	var string Result;        // cleared, wiped, won, unfinished
 	var int Players;          // living players at the start
@@ -706,10 +707,11 @@ function TeamWaveStart(int LivingPlayers, int MM, int WaveTotal)
 		TeamWaveEnd(WEC_TeamWipedOut, 0, 0, "unfinished");
 	}
 	R.Wave = MyKFGRI.WaveNum;
+	R.Loop = 1 + LoopCount;
 	R.Attempt = 1;
 	for ( k = 0; k < TeamWaves.Length; k++ )
 	{
-		if ( TeamWaves[k].Wave == R.Wave )
+		if ( TeamWaves[k].Wave == R.Wave && TeamWaves[k].Loop == R.Loop )
 		{
 			R.Attempt = TeamWaves[k].Attempt + 1;
 		}
@@ -903,7 +905,7 @@ static function string Sec(float f)
 /* The team record of one wave attempt as JSON */
 function string TeamWaveJSON(TeamWaveRec R)
 {
-	return "{\"wave\": " $ R.Wave $ ", \"attempt\": " $ R.Attempt $ ", \"boss\": " $ (R.bBoss ? "true" : "false")
+	return "{\"wave\": " $ R.Wave $ ", \"loop\": " $ R.Loop $ ", \"attempt\": " $ R.Attempt $ ", \"boss\": " $ (R.bBoss ? "true" : "false")
 		$ ", \"result\": \"" $ R.Result $ "\", \"players\": " $ R.Players $ ", \"playersAlive\": " $ R.PlayersAlive
 		$ ", \"maxMonsters\": " $ R.MaxMonsters $ ", \"waveTotal\": " $ R.WaveTotal $ ", \"spawned\": " $ R.Spawned
 		$ ", \"traderBefore\": " $ Sec(R.TraderBefore) $ ", \"duration\": " $ Sec(R.Duration)
@@ -1180,7 +1182,7 @@ function WriteJSON(bool bVictory)
 	local KFPlayerController KFPC;
 	local array<WeaponDamage> WDL;
 	local int i, k;
-	local string s, Stamp;
+	local string Stamp;
 	local array<ContribResult> Contribs;
 
 	if ( bTeamWaveActive )
@@ -1242,8 +1244,7 @@ function WriteJSON(bool bVictory)
 				Items.AddItem("{\"weapon\": \"" $ WDL[k].WeaponDef.Name $ "\", \"damage\": " $ WDL[k].DamageAmount
 					$ ", \"headshots\": " $ WDL[k].HeadShots $ ", \"kills\": " $ WDL[k].Kills $ ", \"largeKills\": " $ WDL[k].LargeZedKills $ "}");
 			}
-			JoinArray(Items, s, ", ");
-			Out.AddItem("      \"weapons\": [" $ s $ "],");
+			AddJSONArray(Out, "weapons", Items, ",");
 		}
 
 		Items.Length = 0;
@@ -1253,8 +1254,7 @@ function WriteJSON(bool bVictory)
 				$ "\", \"hits\": " $ Players[i].Taken[k].Hits $ ", \"health\": " $ Players[i].Taken[k].HealthLost
 				$ ", \"armor\": " $ Players[i].Taken[k].ArmorLost $ "}");
 		}
-		JoinArray(Items, s, ", ");
-		Out.AddItem("      \"damageTaken\": [" $ s $ "],");
+		AddJSONArray(Out, "damageTaken", Items, ",");
 
 		Items.Length = 0;
 		for ( k = 0; k < Players[i].Larges.Length; k++ )
@@ -1263,8 +1263,7 @@ function WriteJSON(bool bVictory)
 				$ ", \"killedUnraged\": " $ Players[i].Larges[k].KilledUnraged
 				$ ", \"avgTimeToKill\": " $ class'CD_SpawnManager'.static.FormatFloatToTwoDecimalPlaces(Players[i].Larges[k].TTKSum / float(Max(Players[i].Larges[k].Kills, 1))) $ "}");
 		}
-		JoinArray(Items, s, ", ");
-		Out.AddItem("      \"largeZeds\": [" $ s $ "],");
+		AddJSONArray(Out, "largeZeds", Items, ",");
 
 		Items.Length = 0;
 		for ( k = 0; k < Players[i].Waves.Length; k++ )
@@ -1274,25 +1273,23 @@ function WriteJSON(bool bVictory)
 				$ ", \"largeKills\": " $ Players[i].Waves[k].LargeKills $ ", \"healsGiven\": " $ Players[i].Waves[k].HealsGiven
 				$ ", \"deaths\": " $ Players[i].Waves[k].Deaths $ "}");
 		}
-		JoinArray(Items, s, ", ");
-		Out.AddItem("      \"waves\": [" $ s $ "],");
+		AddJSONArray(Out, "waves", Items, ",");
 
 		Items.Length = 0;
 		for ( k = 0; k < Players[i].Deaths.Length; k++ )
 		{
 			Items.AddItem("{\"wave\": " $ Players[i].Deaths[k].Wave $ ", \"killer\": \"" $ Esc(Plain(Players[i].Deaths[k].Killer)) $ "\"}");
 		}
-		JoinArray(Items, s, ", ");
-		Out.AddItem("      \"deaths\": [" $ s $ "],");
+		AddJSONArray(Out, "deaths", Items, ",");
 
 		Out.AddItem("      \"contribution\": " $ ContribJSON(i, Contribs) $ ",");
+		Out.AddItem("      \"badges\": " $ ((Badges != None) ? Badges.JSONFor(Players[i].SteamID) : "[]") $ ",");
 		Items.Length = 0;
 		for ( k = 0; k < Players[i].Contrib.Length; k++ )
 		{
 			Items.AddItem( ContribWaveJSON(Players[i].Contrib[k]) );
 		}
-		JoinArray(Items, s, ", ");
-		Out.AddItem("      \"contribWaves\": [" $ s $ "]");
+		AddJSONArray(Out, "contribWaves", Items, "");
 		Out.AddItem( i < Players.Length - 1 ? "    }," : "    }" );
 	}
 	Out.AddItem("  ]");
@@ -1313,6 +1310,24 @@ function WriteJSON(bool bVictory)
 		LogInternal("Match stats written to " $ F.Filename, 'CD');
 	}
 	F.Destroy();
+}
+
+/* A JSON array with one element per line: FileWriter breaks lines longer than about 1,000 characters */
+function AddJSONArray(out array<string> Out, string Key, const out array<string> Items, string Tail)
+{
+	local int k;
+
+	if ( Items.Length == 0 )
+	{
+		Out.AddItem("      \"" $ Key $ "\": []" $ Tail);
+		return;
+	}
+	Out.AddItem("      \"" $ Key $ "\": [");
+	for ( k = 0; k < Items.Length; k++ )
+	{
+		Out.AddItem("        " $ Items[k] $ (k < Items.Length - 1 ? "," : ""));
+	}
+	Out.AddItem("      ]" $ Tail);
 }
 
 /* One player's indices over the match as JSON (null where there was nothing to compare) */
