@@ -6,7 +6,7 @@
 
 class CD_Survival extends KFGameInfo_Survival
 	config( CDEvolved )
-	DependsOn(CD_Domain);
+	DependsOn(CD_Domain, CD_GameReplicationInfo);
 
 `include(CD_BuildInfo.uci)
 `include(CD_Log.uci)
@@ -283,6 +283,8 @@ var config bool bLargeLess;
 var config bool bSolePerksSystem;
 var config bool bDisableCDRecordOnline;
 var config bool bDisableCustomPostGameMenu;
+// Practice HUD (ROADMAP #2): True hides alive zeds / MM / next squads from everyone
+var config bool bDisablePracticeHUD;
 var config int INIVer;
 var config int MaxUpgrade;
 var config CDSettings DefaultCDSettings;
@@ -315,6 +317,38 @@ var string HelpURL, ServerIP;
 delegate int ClampIntCDOption( const out int raw );
 delegate float ClampFloatCDOption( const out float raw );
 delegate bool StringReferencePredicate( const out string value );
+
+/* Practice HUD (ROADMAP #2): what the clients draw, refreshed twice a second */
+function UpdatePracticeInfo()
+{
+	local CD_GameReplicationInfo.PracticeHUDInfo Info;
+	local KFPawn_Monster P;
+	local CD_SpawnManager CDSM;
+
+	if ( CDGRI == None )
+	{
+		return;
+	}
+
+	CDSM = CD_SpawnManager( SpawnManager );
+	if ( !bDisablePracticeHUD && MyKFGRI.bWaveIsActive && !MyKFGRI.bMatchIsOver && CDSM != None && !MyKFGRI.IsBossWave() )
+	{
+		Info.bActive = true;
+		Info.Alive = AIAliveCount;
+		foreach WorldInfo.AllPawns( class'KFPawn_Monster', P )
+		{
+			if ( P.IsAliveAndWell() && ( P.IsA('KFPawn_ZedScrake') || P.IsA('KFPawn_ZedFleshpound') ) )
+			{
+				Info.AliveLarge++;
+			}
+		}
+		Info.MaxMonsters = CDSM.GetMaxMonsters();
+		Info.Spawned = NumAISpawnsQueued;
+		Info.WaveTotal = CDSM.WaveTotalAI;
+		Info.NextSquads = CDSM.GetUpcomingSquadsText( 3, Info.Leftover );
+	}
+	CDGRI.PracticeInfo = Info;
+}
 
 /* A few cycles per tick: the engine stops one script call after 1,000,000 loop iterations. */
 function ScoreDumpTick()
@@ -357,6 +391,8 @@ event InitGame( string Options, out string ErrorMessage )
 	}
 
 	GameInfo_CDCP.Print( "Version " $ `CD_VERSION $ " (" $ `CD_AUTHOR_TIMESTAMP $ ") loaded" );
+
+	SetTimer( 0.5, true, nameof(UpdatePracticeInfo) );
 	
 	InitConfig();
 	SaveConfig();

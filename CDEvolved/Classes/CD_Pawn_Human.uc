@@ -1,6 +1,10 @@
-class CD_Pawn_Human extends KFPawn_Human;
+class CD_Pawn_Human extends KFPawn_Human
+	DependsOn(CD_DeathRecap);
 
 var array< class<Inventory> > StartingItems;
+
+// Death recap (ROADMAP #3): recent hits, server only
+var array<RecapHit> RecapHits;
 
 /* ==============================================================================================================================
  *  Overridden
@@ -14,6 +18,42 @@ simulated event PostBeginPlay()
 
 //	Infinite Flashlight
 simulated function UpdateBatteryDrainRate(){ BatteryDrainRate = 0.f; }
+
+// Death recap (ROADMAP #3): remember what each hit took (after armor and perk
+// reductions), and send the recap to the player when a hit kills them.
+event TakeDamage(int Damage, Controller InstigatedBy, vector HitLocation, vector Momentum, class<DamageType> DamageType, optional TraceHitInfo HitInfo, optional Actor DamageCauser)
+{
+	local int OldHealth, OldArmor;
+	local CD_PlayerController CDPC;
+	local RecapHit Hit;
+	local string Body, ChatLine;
+
+	OldHealth = Health;
+	OldArmor = Armor;
+	CDPC = CD_PlayerController(Controller);
+
+	super.TakeDamage(Damage, InstigatedBy, HitLocation, Momentum, DamageType, HitInfo, DamageCauser);
+
+	if ( Role < ROLE_Authority || CDPC == None || ( OldHealth <= Health && OldArmor <= Armor ) )
+	{
+		return;
+	}
+
+	Hit.Time = WorldInfo.TimeSeconds;
+	Hit.HealthLost = OldHealth - Max(Health, 0);
+	Hit.ArmorLost = Max(OldArmor - Armor, 0);
+	Hit.Source = class'CD_DeathRecap'.static.SourceOf( InstigatedBy, CDPC, DamageCauser );
+	Hit.Kind = class'CD_DeathRecap'.static.KindOf( DamageType );
+	RecapHits.AddItem(Hit);
+	class'CD_DeathRecap'.static.Prune( RecapHits, WorldInfo.TimeSeconds );
+
+	if ( Health <= 0 )
+	{
+		Body = class'CD_DeathRecap'.static.Build( RecapHits, WorldInfo.TimeSeconds, ChatLine );
+		CDPC.ClientShowDeathRecap( Body, ChatLine );
+		RecapHits.Length = 0;
+	}
+}
 
 /* ==============================================================================================================================
  *  Others

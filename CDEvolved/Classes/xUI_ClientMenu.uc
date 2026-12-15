@@ -31,6 +31,8 @@ var localized string WaveEndStatsString;
 var localized string AlertUnusualSettingsString;
 var localized string DisplayCDTipsString;
 var localized string ShowPickupInfoString;
+var localized string PracticeHUDString;
+var localized string DeathRecapString;
 var localized string UseVanillaScoreboardString;
 
 var localized string DisablePickupOthersToolTip;
@@ -48,6 +50,8 @@ var localized string WaveEndStatsToolTip;
 var localized string AlertUnusualSettingsToolTip;
 var localized string DisplayCDTipsToolTip;
 var localized string ShowPickupInfoToolTip;
+var localized string PracticeHUDToolTip;
+var localized string DeathRecapToolTip;
 var localized string UseVanillaScoreboardToolTip;
 
 var localized string SparesButtonText;

@@ -56,6 +56,13 @@ var config bool ShowPickupInfo;
 var config bool UseVanillaScoreboard;
 var config byte ZedHatType;
 
+// Practice HUD (ROADMAP #2) and death recap (ROADMAP #3)
+var config bool ShowPracticeHUD;
+var config bool ShowDeathRecap;
+var string DeathRecapText;
+var float DeathRecapTime;
+var localized string PracticeHUDOnString, PracticeHUDOffString;
+
 var string CDEchoMessageColor;
 var string RPWEchoMessageColor;
 var string UMEchoMessageColor;
@@ -254,9 +261,15 @@ reliable client simulated function SetupConfig()
 		ShowPickupInfo = true;
 		bChanged = true;
 	}
+	if(IniVer < 10)
+	{
+		ShowPracticeHUD = false;
+		ShowDeathRecap = true;
+		bChanged = true;
+	}
 	if(bChanged)
 	{
-		IniVer = 9;
+		IniVer = 10;
 		SaveConfig();
 //		SetTimer(1.f, false, 'ShowUpdateOverview');
 	}
@@ -1640,6 +1653,26 @@ exec function EnableCheats()
 
 reliable server private function RecordEnableCheats(){
 	CD_Survival(WorldInfo.Game).RecordEnableCheats();
+}
+
+/* Death recap (ROADMAP #3): sent by CD_Pawn_Human when a hit kills this player */
+reliable client function ClientShowDeathRecap(string Body, string ChatLine)
+{
+	if ( !ShowDeathRecap )
+	{
+		return;
+	}
+	DeathRecapText = LocalizeSentence(Body);
+	DeathRecapTime = WorldInfo.TimeSeconds;
+	ClientMessage(LocalizeSentence(ChatLine), 'CDEcho');
+}
+
+/* Practice HUD (ROADMAP #2): console command to turn it on / off */
+exec function PracticeHUD()
+{
+	ShowPracticeHUD = !ShowPracticeHUD;
+	SaveConfig();
+	ClientMessage(ShowPracticeHUD ? PracticeHUDOnString : PracticeHUDOffString, 'CDEcho');
 }
 
 exec function ClientOption()

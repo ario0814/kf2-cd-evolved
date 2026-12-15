@@ -21,12 +21,26 @@ struct AwardInfo
 
 var AwardInfo DamageDealer, Healer, Precision, Headpopper, ZedSlayer, LargeKiller, HuskKiller, Guardian;
 
+/* Practice HUD (ROADMAP #2): filled by CD_Survival.UpdatePracticeInfo during a wave */
+struct PracticeHUDInfo
+{
+	var bool bActive;      // wave in progress and the server allows the practice HUD
+	var int Alive;         // zeds alive now
+	var int AliveLarge;    // of which SC / FP / QP
+	var int MaxMonsters;   // most zeds alive at once
+	var int Spawned;       // zeds spawned (queued) this wave
+	var int WaveTotal;     // zeds in this wave
+	var int Leftover;      // zeds left from a squad that did not fit
+	var string NextSquads; // next squads of the cycle, e.g. "2SC_1FP*, 4CY"; "?" for unmodded (random)
+};
+var PracticeHUDInfo PracticeInfo;
+
 replication
 {
 	if((Role == ROLE_Authority) && bNetDirty)
 		FirstCommando, FirstMedic, bEnableSolePerksSystem, CDInfoParams, CDFinalParams,
 		DamageDealer, Healer, Precision, Headpopper, ZedSlayer, LargeKiller, HuskKiller, Guardian,
-		MaxUpgrade;
+		MaxUpgrade, PracticeInfo;
 }
 
 simulated function bool ShouldSetBossCamOnBossSpawn()
