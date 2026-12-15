@@ -425,6 +425,12 @@ function int FindPresetIndex(string CycleName)
 	return INDEX_NONE;
 }
 
+/* Whether GetPresetScore has already scored preset Index (so it is cheap now). */
+function bool IsPresetScored(int Index)
+{
+	return Index >= 0 && Index < PresetScored.Length && PresetScored.Length == SpawnCyclePresetList.Length && PresetScored[Index] != 0;
+}
+
 /* Score at the baseline (Long / HoE / WSF 12 / MM 32 / CS 6), cached. */
 function bool GetPresetScore(int Index, out CD_CycleScorer.CycleScore Out)
 {

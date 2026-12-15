@@ -1,48 +1,47 @@
 // CD Evolved pages in the KF2 WebAdmin.
 //
-//   /current/xCDInfo      CD status: match, cycle, every setting, players, vote
-//   /settings/xCDSettings CD settings: edit every setting, settings code (#6)
-//   /current/xStatsBoard  CD records: cleared runs
+//   /current/xCDInfo      CD status: match, admin actions, settings, players (live update)
+//   /settings/xCDSettings CD settings: every setting by category, room profiles, settings code
+//   /settings/xCDCycles   CD cycles: every spawn cycle with its score and Tier, pick one
+//   /current/xStatsBoard  CD records: cleared runs, filter, CSV
 //   /settings/xMapVoter   CD map vote: vote settings and the game modes offered
+//
+// Language: a dedicated server only reads INT, so the pages carry the text of
+// every language (CD_WebText, generated from the [xVoteWebApp] and
+// [CD_SettingHelp] sections by tools/Make-WebText.ps1) and pick one for each
+// visitor: their own choice (?lang=, kept in the WebAdmin session), else the
+// browser's Accept-Language, else English.  The server sends ASCII only:
+// other characters go out as HTML character references, because the WebAdmin
+// gives no charset (browsers read it as windows-1252).
 //
 // Setting changes go through the chat commands (CD_ChatCommander.RunAsWebAdmin),
 // so they are checked, staged, applied, saved and announced to the players the
-// same way as when someone types them in chat.  Strings are in the [xVoteWebApp]
-// section of the localization file.
+// same way as when someone types them in chat.
 
 Class xVoteWebApp extends Object implements(IQueryHandler)
-	dependson(CD_CycleScorer);
+	dependson(CD_CycleScorer, CD_WebText);
 
 var WebAdmin webadmin;
 var string MapVoterURL;
 var string StatsBoardURL;
 var string CDInfoURL;
 var string CDSettingsURL;
+var string CyclesURL;
 var xVotingHandler xVH;
 
-var localized string MenuInfo, MenuInfoDesc, MenuSettings, MenuSettingsDesc;
-var localized string MenuRecords, MenuRecordsDesc, MenuMapVote, MenuMapVoteDesc;
-var localized string NotRunningText, RefreshText, AutoRefreshText, EditText;
-var localized string MatchHeading, MapLabel, StateLabel, WaveLabel, ZedsLeftLabel;
-var localized string DifficultyLabel, LengthLabel, CycleLabel, VoteLabel;
-var localized string StateLobby, StateWave, StateTrader, StateEnded, BossText;
-var localized string DifficultyNames, LengthNames;
-var localized string VoteRetryText, VoteProfileText, VoteCountText, NoVoteText;
-var localized string SettingsHeading, ColSetting, ColCurrent, ColNext, ColNew, ColHelp, AcceptsText;
-var localized string PlayersHeading, ColName, ColPerk, ColLevel, ColPing, ColStatus, ColID;
-var localized string StatusAlive, StatusDead, StatusSpectator, NoPlayersText;
-var localized string SettingsIntro, ApplyText, UndoText;
-var localized string AppliedNowMsg, AppliedNextMsg, RejectedMsg, SpaceMsg, NothingChangedMsg;
-var localized string CodeHeading, CodeHelp, CodeCurrentLabel, CodeLoadLabel, LoadText;
-var localized string CodeLoadedMsg, CodeSkippedMsg, CodeEmptyMsg;
-var localized string RecordsIntro, ColTime, ColMap, ColCycle, ColOther, ColTeam;
-var localized string NoRecordsText, DefaultSettingsText;
-var localized string VoteSettingsHeading, VoteTimeLabel, VoteTimeHelp, MidGamePctLabel, MidGamePctHelp;
-var localized string MapWinPctLabel, MapWinPctHelp, SwitchDelayLabel, SwitchDelayHelp, SaveText, SavedMsg;
-var localized string ModesHeading, ModesHelp, ColShort, ColClass, ColMutators, ColOptions, ColServerName;
-var localized string DeleteText, AddModeText, CancelText, DeleteConfirm, DeletedMsg;
-var localized string EditModeHeading, NewModeHeading;
-var localized string GameNameHelp, ShortNameHelp, GameClassHelp, MutatorsHelp, OptionsHelp, ServerNameHelp;
+// Text of every language, "<LANG>|<Key>" -> HTML ready to send.
+var array<string> LangCodes;
+var array<string> TextKeys;
+var array<string> TextValues;
+var int Lang;           // language of the page being served
+var int BaseLang;       // INT
+var string ChosenLang;  // the visitor's own choice, "" = automatic
+
+// Results of the action on this request, shown at the top of the page.
+var array<string> Notices;
+var array<byte> NoticeWarn;
+
+const CYCLE_SCORE_BUDGET = 8;   // cycles scored per request (the engine has a loop limit)
 
 function cleanup()
 {
@@ -55,12 +54,20 @@ function init(WebAdmin webapp)
 	webadmin = webapp;
 }
 
+// The WebAdmin menu is built once for everyone, so it uses the server's
+// language; the page script puts the visitor's language on the CD entries.
 function registerMenuItems(WebAdminMenu menu)
 {
-	menu.addMenu(CDInfoURL, MenuInfo, self, MenuInfoDesc, -98);
-	menu.addMenu(StatsBoardURL, MenuRecords, self, MenuRecordsDesc, -97);
-	menu.addMenu(CDSettingsURL, MenuSettings, self, MenuSettingsDesc, -89);
-	menu.addMenu(MapVoterURL, MenuMapVote, self, MenuMapVoteDesc, -88);
+	menu.addMenu(CDInfoURL, ServerText("MenuInfo"), self, ServerText("MenuInfoDesc"), -98);
+	menu.addMenu(StatsBoardURL, ServerText("MenuRecords"), self, ServerText("MenuRecordsDesc"), -97);
+	menu.addMenu(CDSettingsURL, ServerText("MenuSettings"), self, ServerText("MenuSettingsDesc"), -90);
+	menu.addMenu(CyclesURL, ServerText("MenuCycles"), self, ServerText("MenuCyclesDesc"), -89);
+	menu.addMenu(MapVoterURL, ServerText("MenuMapVote"), self, ServerText("MenuMapVoteDesc"), -88);
+}
+
+final function string ServerText(string Key)
+{
+	return Localize("xVoteWebApp", Key, "CDEvolved");
 }
 
 function bool handleQuery(WebAdminQuery q)
@@ -68,23 +75,329 @@ function bool handleQuery(WebAdminQuery q)
 	switch (q.request.URI)
 	{
 		case CDInfoURL:
-			handleCDInfo(q);
-			return true;
 		case CDSettingsURL:
-			handleCDSettings(q);
-			return true;
+		case CyclesURL:
 		case StatsBoardURL:
-			handleStatsBoard(q);
-			return true;
 		case MapVoterURL:
-			handleMapVotes(q);
-			return true;
+			break;
+		default:
+			return false;
 	}
-	return false;
+
+	Notices.Length = 0;
+	NoticeWarn.Length = 0;
+	PickLanguage(q);
+
+	switch (q.request.URI)
+	{
+		case CDInfoURL:     handleCDInfo(q); break;
+		case CDSettingsURL: handleCDSettings(q); break;
+		case CyclesURL:     handleCycles(q); break;
+		case StatsBoardURL: handleStatsBoard(q); break;
+		case MapVoterURL:   handleMapVotes(q); break;
+	}
+	return true;
 }
 
 /* ==============================================================================================================================
- *	Page frame and helpers
+ *	Language
+ * ============================================================================================================================== */
+
+final function LoadText()
+{
+	local int i, L;
+	local string Code, Key;
+
+	LangCodes.Length = 0;
+	TextKeys.Length = 0;
+	TextValues.Length = 0;
+	for (i = 0; i < class'CD_WebText'.default.Entries.Length; i++)
+	{
+		Code = class'CD_WebText'.default.Entries[i].L;
+		Key = class'CD_WebText'.default.Entries[i].K;
+		if (LangCodes.Find(Code) == INDEX_NONE)
+		{
+			LangCodes.AddItem(Code);
+		}
+		if (Key == "")
+		{
+			// continues the text before
+			L = TextValues.Length - 1;
+			if (L >= 0)
+			{
+				TextValues[L] = TextValues[L] $ DecodeText(class'CD_WebText'.default.Entries[i].T);
+			}
+			continue;
+		}
+		TextKeys.AddItem(Code $ "|" $ Key);
+		TextValues.AddItem(DecodeText(class'CD_WebText'.default.Entries[i].T));
+	}
+	BaseLang = LangCodes.Find("INT");
+	if (BaseLang == INDEX_NONE)
+	{
+		BaseLang = LangCodes.Length;
+		LangCodes.AddItem("INT");
+	}
+}
+
+final function int FindLang(string Code)
+{
+	local int i;
+
+	if (Code == "")
+	{
+		return INDEX_NONE;
+	}
+	for (i = 0; i < LangCodes.Length; i++)
+	{
+		if (LangCodes[i] ~= Code)
+		{
+			return i;
+		}
+	}
+	return INDEX_NONE;
+}
+
+final function PickLanguage(WebAdminQuery q)
+{
+	local string Want;
+
+	if (LangCodes.Length == 0)
+	{
+		LoadText();
+	}
+
+	Want = q.request.getVariable("lang", "");
+	if (Want ~= "auto")
+	{
+		q.session.removeString("cde.lang");
+	}
+	else if (FindLang(Want) != INDEX_NONE)
+	{
+		q.session.putString("cde.lang", LangCodes[FindLang(Want)]);
+	}
+
+	ChosenLang = q.session.getString("cde.lang", "");
+	Lang = FindLang(ChosenLang);
+	if (Lang == INDEX_NONE)
+	{
+		ChosenLang = "";
+		Lang = LangFromHeader(q.request.GetHeader("Accept-Language", ""));
+	}
+	if (Lang == INDEX_NONE)
+	{
+		Lang = BaseLang;
+	}
+}
+
+// "ja,en-US;q=0.9,en;q=0.8" -> the first language we have.
+final function int LangFromHeader(string Header)
+{
+	local array<string> Parts;
+	local string Tag, Code;
+	local int i, L;
+
+	ParseStringIntoArray(Locs(Header), Parts, ",", true);
+	for (i = 0; i < Parts.Length; i++)
+	{
+		Tag = Parts[i];
+		if (InStr(Tag, ";") != INDEX_NONE)
+		{
+			Tag = Left(Tag, InStr(Tag, ";"));
+		}
+		Tag = Repl(Tag, " ", "");
+		if (Left(Tag, 2) == "zh")
+		{
+			Code = (InStr(Tag, "tw") != INDEX_NONE || InStr(Tag, "hk") != INDEX_NONE || InStr(Tag, "hant") != INDEX_NONE) ? "CHT" : "CHN";
+		}
+		else
+		{
+			switch (Left(Tag, 2))
+			{
+				case "en": Code = "INT"; break;
+				case "ja": Code = "JPN"; break;
+				case "ko": Code = "KOR"; break;
+				case "ru": Code = "RUS"; break;
+				case "pt": Code = "PTB"; break;
+				case "th": Code = "THA"; break;
+				case "de": Code = "DEU"; break;
+				case "fr": Code = "FRA"; break;
+				case "es": Code = "ESN"; break;
+				case "pl": Code = "POL"; break;
+				case "it": Code = "ITA"; break;
+				default:   Code = ""; break;
+			}
+		}
+		L = FindLang(Code);
+		if (L != INDEX_NONE)
+		{
+			return L;
+		}
+	}
+	return INDEX_NONE;
+}
+
+// Text of the visitor's language as HTML; English when it has none.
+final function string T(string Key)
+{
+	return TextIn(Lang, Key);
+}
+
+final function string TextIn(int L, string Key)
+{
+	local int i;
+
+	i = TextKeys.Find(LangCodes[L] $ "|" $ Key);
+	if (i == INDEX_NONE && L != BaseLang)
+	{
+		i = TextKeys.Find(LangCodes[BaseLang] $ "|" $ Key);
+	}
+	if (i != INDEX_NONE)
+	{
+		return TextValues[i];
+	}
+	return Esc(ServerText(Key));
+}
+
+final function string HelpText(string OptionName)
+{
+	local string S;
+	local int i;
+
+	i = TextKeys.Find(LangCodes[Lang] $ "|H." $ OptionName);
+	if (i == INDEX_NONE)
+	{
+		i = TextKeys.Find(LangCodes[BaseLang] $ "|H." $ OptionName);
+	}
+	if (i != INDEX_NONE)
+	{
+		return TextValues[i];
+	}
+	S = Localize("CD_SettingHelp", OptionName, "CDEvolved");
+	return (InStr(S, "?INT?") != INDEX_NONE) ? "" : Esc(S);
+}
+
+// "%s" etc. in a text replaced by a value (escaped).
+static final function string Fmt(string Html, string Tag, coerce string Value)
+{
+	return Repl(Html, Tag, Esc(Value));
+}
+
+// CD_WebText stores characters outside a small safe set as %uXXXX.
+static final function string DecodeText(string S)
+{
+	local string R;
+	local int p;
+
+	while (S != "")
+	{
+		p = InStr(S, "%u");
+		if (p == INDEX_NONE)
+		{
+			return R $ S;
+		}
+		R $= Left(S, p) $ HtmlChar(HexValue(Mid(S, p + 2, 4)));
+		S = Mid(S, p + 6);
+	}
+	return R;
+}
+
+static final function int HexValue(string H)
+{
+	local int i, V, D;
+
+	for (i = 0; i < Len(H); i++)
+	{
+		D = InStr("0123456789ABCDEF", Caps(Mid(H, i, 1)));
+		if (D < 0)
+		{
+			return 63; // '?'
+		}
+		V = V * 16 + D;
+	}
+	return V;
+}
+
+static final function string HtmlChar(int Code)
+{
+	switch (Code)
+	{
+		case 34: return "&quot;";
+		case 38: return "&amp;";
+		case 39: return "&#39;";
+		case 60: return "&lt;";
+		case 62: return "&gt;";
+	}
+	if (Code >= 32 && Code < 127)
+	{
+		return Chr(Code);
+	}
+	return "&#" $ Code $ ";";
+}
+
+// Text from the game (player names, values, cycle names) as HTML: the
+// special characters and everything outside ASCII as character references.
+static final function string Esc(coerce string S)
+{
+	local string R, C;
+	local int i, n, A;
+
+	n = Len(S);
+	for (i = 0; i < n; i++)
+	{
+		C = Mid(S, i, 1);
+		A = Asc(C);
+		if (A >= 32 && A < 127 && A != 34 && A != 38 && A != 39 && A != 60 && A != 62)
+		{
+			R $= C;
+		}
+		else
+		{
+			R $= HtmlChar(A);
+		}
+	}
+	return R;
+}
+
+// A form value.  The pages are read as windows-1252, so browsers send other
+// characters as "&#N;": turned back into the characters here.
+final function string Arg(WebAdminQuery q, string Field, optional string Def)
+{
+	local string S, R, Num;
+	local int p, e;
+
+	S = q.request.getVariable(Field, Def);
+	while (S != "")
+	{
+		p = InStr(S, "&#");
+		if (p == INDEX_NONE)
+		{
+			return R $ S;
+		}
+		e = InStr(Mid(S, p), ";");
+		Num = (e > 2) ? Mid(S, p + 2, e - 2) : "";
+		if (Num != "" && Len(Num) <= 7 && string(int(Num)) == Num && int(Num) > 0)
+		{
+			R $= Left(S, p) $ Chr(int(Num));
+			S = Mid(S, p + e + 1);
+		}
+		else
+		{
+			R $= Left(S, p + 2);
+			S = Mid(S, p + 2);
+		}
+	}
+	return R;
+}
+
+final function Note(string Html, optional bool bWarn)
+{
+	Notices.AddItem(Html);
+	NoticeWarn.AddItem(bWarn ? 1 : 0);
+}
+
+/* ==============================================================================================================================
+ *	Page frame
  * ============================================================================================================================== */
 
 final function IncludeFile(WebAdminQuery q, string file)
@@ -103,15 +416,14 @@ final function IncludeFile(WebAdminQuery q, string file)
 	q.response.IncludeUHTM(webadmin.Path $ "/" $ file);
 }
 
-// Opens the page the way the WebAdmin's own pages do: header, then the content
-// div.  Close it with SendFooter, which also closes the content div before the
-// navigation and the footer.
-final function SendHeader(WebAdminQuery q, string Title, string Description)
+// The WebAdmin's header, then the content div with the CD tabs, the language
+// menu and the notices.  Close it with SendFooter.
+final function SendHeader(WebAdminQuery q, string TitleKey, string DescKey, string PageURL)
 {
 	local IQueryHandler handler;
 
-	q.response.Subst("page.title", Title);
-	q.response.Subst("page.description", Description);
+	q.response.Subst("page.title", T(TitleKey));
+	q.response.Subst("page.description", T(DescKey));
 	foreach webadmin.handlers(handler)
 	{
 		handler.decoratePage(q);
@@ -122,17 +434,85 @@ final function SendHeader(WebAdminQuery q, string Title, string Description)
 		q.response.Subst("privilege.log", webadmin.renderPrivilegeLog(q));
 	}
 	IncludeFile(q, "header.inc");
-	q.response.SendText("<div id=\"content\">");
-	q.response.SendText(StyleBlock());
-	q.response.SendText("<div class=\"cde\">");
+	q.response.SendText("<div id=\"content\">" $ StyleBlock() $ CommonScript() $ "<div class=\"cde\">");
+	q.response.SendText(TopBar(PageURL) $ NoticeBlock());
 }
 
 final function SendFooter(WebAdminQuery q)
 {
 	q.response.SendText("</div></div>");
 	IncludeFile(q, "navigation.inc");
+	q.response.SendText(NavScript());
 	IncludeFile(q, "footer.inc");
 	q.response.ClearSubst();
+}
+
+final function SendNotRunning(WebAdminQuery q, string TitleKey, string DescKey, string PageURL)
+{
+	SendHeader(q, TitleKey, DescKey, PageURL);
+	q.response.SendText("<p class=\"cde-p\">" $ T("NotRunningText") $ "</p>");
+	SendFooter(q);
+}
+
+final function string TopBar(string PageURL)
+{
+	local string S;
+	local int i;
+
+	S = "<div class=\"cde-top\"><div class=\"cde-tabs\">";
+	S $= Tab(CDInfoURL, "TabStatus", PageURL);
+	S $= Tab(CDSettingsURL, "TabSettings", PageURL);
+	S $= Tab(CyclesURL, "TabCycles", PageURL);
+	S $= Tab(StatsBoardURL, "TabRecords", PageURL);
+	S $= Tab(MapVoterURL, "TabMapVote", PageURL);
+	S $= "</div><label class=\"cde-lang\">" $ T("LanguageLabel") $ " <select class=\"cde-in\" onchange=\"cdeLang(this.value)\">";
+	S $= "<option value=\"auto\"" $ ((ChosenLang == "") ? " selected=\"selected\"" : "") $ ">" $ T("LangAuto") $ "</option>";
+	for (i = 0; i < LangCodes.Length; i++)
+	{
+		S $= "<option value=\"" $ LangCodes[i] $ "\"" $ ((ChosenLang ~= LangCodes[i]) ? " selected=\"selected\"" : "") $ ">" $ TextIn(i, "LanguageName") $ "</option>";
+	}
+	S $= "</select></label></div>";
+	return S;
+}
+
+final function string Tab(string URL, string Key, string PageURL)
+{
+	return "<a href=\"" $ webadmin.Path $ URL $ "\"" $ ((URL == PageURL) ? " class=\"on\"" : "") $ ">" $ T(Key) $ "</a>";
+}
+
+final function string NoticeBlock()
+{
+	local string S;
+	local int i;
+
+	for (i = 0; i < Notices.Length; i++)
+	{
+		S $= "<div class=\"cde-note" $ ((NoticeWarn[i] != 0) ? " warn" : "") $ "\">" $ Notices[i] $ "</div>";
+	}
+	return S;
+}
+
+// Puts the visitor's language on the CD entries of the WebAdmin menu.
+final function string NavScript()
+{
+	local string S;
+
+	S = "<div id=\"cdeNav\" style=\"display:none\">";
+	S $= NavItem(CDInfoURL, "MenuInfo", "MenuInfoDesc");
+	S $= NavItem(StatsBoardURL, "MenuRecords", "MenuRecordsDesc");
+	S $= NavItem(CDSettingsURL, "MenuSettings", "MenuSettingsDesc");
+	S $= NavItem(CyclesURL, "MenuCycles", "MenuCyclesDesc");
+	S $= NavItem(MapVoterURL, "MenuMapVote", "MenuMapVoteDesc");
+	S $= "</div><script type=\"text/javascript\">(function(){var d=document.getElementById('cdeNav');if(!d)return;";
+	S $= "var l=d.getElementsByTagName('span');for(var i=0;i<l.length;i++){";
+	S $= "var a=document.querySelector('#menu a[href=\"'+l[i].getAttribute('data-u')+'\"]');if(!a)continue;";
+	S $= "a.title=l[i].getAttribute('data-d');var s=a.getElementsByTagName('span')[0];(s||a).textContent=l[i].textContent;}})();</script>";
+	return S;
+}
+
+final function string NavItem(string URL, string Key, string DescKey)
+{
+	return "<span data-u=\"" $ webadmin.Path $ URL $ "\" data-d=\"" $ T(DescKey) $ "\">" $ T(Key) $ "</span>";
 }
 
 // One accent colour (the amber of the in-game UI) on the WebAdmin's dark page.
@@ -141,55 +521,97 @@ final function string StyleBlock()
 	local string S;
 
 	S = "<style type=\"text/css\">";
-	S $= ".cde{max-width:1180px;color:#ddd;font-size:13px;line-height:1.45}";
-	S $= ".cde h3.cde-h{margin:22px 0 8px;padding:0 0 0 9px;border-left:3px solid #e3a33a;color:#eee;font-size:15px;font-weight:600;text-transform:none;background:none}";
-	S $= ".cde h3.cde-h:first-child{margin-top:4px}";
+	S $= ".cde{max-width:1220px;color:#ddd;font-size:13px;line-height:1.45}";
+	S $= ".cde a{color:#e3a33a}";
+	S $= ".cde .cde-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #3a3a3a;margin:0 0 12px}";
+	S $= ".cde .cde-tabs{display:flex;flex-wrap:wrap}";
+	S $= ".cde .cde-tabs a{color:#bbb;text-decoration:none;padding:7px 14px;border-bottom:2px solid transparent;margin-bottom:-1px;font-weight:600}";
+	S $= ".cde .cde-tabs a:hover{color:#fff;background:rgba(255,255,255,.04)}";
+	S $= ".cde .cde-tabs a.on{color:#e3a33a;border-bottom-color:#e3a33a}";
+	S $= ".cde .cde-lang{color:#999;font-size:12px;padding-bottom:4px}";
+	S $= ".cde .cde-lang select{width:auto;margin-left:4px}";
+	S $= ".cde .cde-note{margin:0 0 8px;padding:7px 12px;border-left:3px solid #e3a33a;background:rgba(227,163,58,.08);color:#eee}";
+	S $= ".cde .cde-note.warn{border-left-color:#d9534f;background:rgba(217,83,79,.1)}";
+	S $= ".cde h3.cde-h{margin:20px 0 8px;padding:0 0 0 9px;border-left:3px solid #e3a33a;color:#eee;font-size:15px;font-weight:600;text-transform:none;background:none}";
 	S $= ".cde .cde-tools{float:right;font-size:12px;font-weight:400;color:#aaa}";
-	S $= ".cde .cde-tools a{color:#e3a33a;margin-left:12px}";
+	S $= ".cde .cde-tools a{margin-left:12px}";
 	S $= ".cde p.cde-p{margin:0 0 10px;color:#aaa}";
+	S $= ".cde .cde-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 10px}";
 	S $= ".cde .cde-cards{display:flex;flex-wrap:wrap;gap:10px}";
 	S $= ".cde .cde-card{flex:1 1 150px;background:rgba(0,0,0,.4);border:1px solid #333;padding:8px 12px;min-width:140px}";
 	S $= ".cde .cde-card .k{display:block;color:#999;font-size:11px;letter-spacing:.04em}";
 	S $= ".cde .cde-card .v{display:block;color:#f2f2f2;font-size:16px;margin-top:2px;word-break:break-word}";
+	S $= ".cde .cde-acts{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}";
+	S $= ".cde .cde-act{background:rgba(0,0,0,.4);border:1px solid #333;padding:8px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}";
+	S $= ".cde .cde-act .k{color:#999;font-size:12px;margin-right:4px}";
 	S $= ".cde table.cde-t{width:100%;border-collapse:collapse;background:rgba(0,0,0,.4);border:1px solid #333}";
-	S $= ".cde table.cde-t th{background:#1d1d1d;color:#e3a33a;text-align:left;font-weight:600;padding:6px 8px;border-bottom:1px solid #444;white-space:nowrap}";
+	S $= ".cde table.cde-t th{text-transform:none;letter-spacing:0;background:#1d1d1d;color:#e3a33a;text-align:left;font-weight:600;padding:6px 8px;border-bottom:1px solid #444;white-space:nowrap}";
+	S $= ".cde table.cde-t th[data-sort]{cursor:pointer}";
+	S $= ".cde table.cde-t th[data-dir]{color:#fff;text-decoration:underline}";
 	S $= ".cde table.cde-t td{padding:5px 8px;border-bottom:1px solid #262626;vertical-align:top;word-break:break-word}";
 	S $= ".cde table.cde-t tr:hover td{background:rgba(227,163,58,.06)}";
+	S $= ".cde table.cde-t tr.cath th{background:#262626;color:#eee;border-top:1px solid #3a3a3a;font-size:12px;letter-spacing:.05em}";
+	S $= ".cde table.cde-t tr.cur td{background:rgba(227,163,58,.1)}";
+	S $= ".cde tr.def{display:none}.cde.showdef tr.def{display:table-row}";
 	S $= ".cde td.num,.cde th.num{text-align:right;white-space:nowrap}";
+	S $= ".cde td.val{white-space:nowrap}";
 	S $= ".cde td.mono{font-family:Consolas,monospace;white-space:nowrap}";
+	S $= ".cde td.code{font-family:Consolas,monospace;word-break:break-all;font-size:12px}";
 	S $= ".cde td.key{white-space:nowrap;color:#eee}";
-	S $= ".cde table.modes td{word-break:break-all}";
-	S $= ".cde table.modes .chip{white-space:normal}";
+	S $= ".cde td.key .help{white-space:normal;display:block;max-width:420px;margin-top:2px}";
+	S $= ".cde table.modes td{word-break:normal}";
+	S $= ".cde table.modes .chip{white-space:normal;overflow-wrap:anywhere}";
 	S $= ".cde td.acts{white-space:nowrap;width:1%}";
 	S $= ".cde td.acts .chip,.cde td.acts button{display:block;margin:0 0 4px;text-align:center;width:100%}";
 	S $= ".cde .staged{color:#e3a33a}";
 	S $= ".cde .muted{color:#777}";
 	S $= ".cde .help{color:#9a9a9a;font-size:12px}";
-	S $= ".cde .chip{display:inline-block;background:#262626;border:1px solid #3a3a3a;padding:0 6px;margin:1px 3px 1px 0;font-size:12px;white-space:nowrap}";
+	S $= ".cde .chip{display:inline-block;background:#262626;border:1px solid #3a3a3a;padding:0 6px;margin:1px 3px 1px 0;font-size:12px;white-space:nowrap;color:#ddd;text-decoration:none}";
+	S $= ".cde .chip.bad{border-color:#d9534f;color:#f19a97}";
+	S $= ".cde .len{display:inline-block;width:16px;text-align:center;font-size:11px;margin-right:2px;background:#262626;color:#555;border:1px solid #333}";
+	S $= ".cde .len.y{color:#eee;border-color:#666}";
 	S $= ".cde .tier{display:inline-block;min-width:20px;text-align:center;font-weight:700;background:#e3a33a;color:#111;margin-right:6px}";
-	S $= ".cde input.cde-in,.cde textarea.cde-in{background:#111;color:#eee;border:1px solid #555;padding:3px 6px;font-size:13px;box-sizing:border-box}";
-	S $= ".cde input.cde-in{width:150px}";
+	S $= ".cde input.cde-in,.cde textarea.cde-in,.cde select.cde-in{background:#111;color:#eee;border:1px solid #555;padding:3px 6px;font-size:13px;box-sizing:border-box}";
+	S $= ".cde input.cde-in,.cde select.cde-in{width:150px}";
 	S $= ".cde input.cde-in.wide{width:100%}";
+	S $= ".cde input.cde-in.find{width:240px}";
 	S $= ".cde textarea.cde-in{width:100%;font-family:Consolas,monospace;resize:vertical}";
 	S $= ".cde .changed{border-color:#e3a33a!important;background:#1e1709!important}";
-	S $= ".cde button.cde-btn{background:#e3a33a;color:#111;border:0;padding:6px 16px;font-weight:600;cursor:pointer;margin:8px 8px 0 0;font-size:13px}";
+	S $= ".cde button.cde-btn{text-transform:none;white-space:nowrap;letter-spacing:0;background:#e3a33a;color:#111;border:0;padding:6px 16px;font-weight:600;cursor:pointer;margin:8px 8px 0 0;font-size:13px}";
+	S $= ".cde button.cde-btn:disabled{background:#333;color:#666;cursor:default}";
 	S $= ".cde button.cde-btn.sec{background:#333;color:#ddd}";
 	S $= ".cde button.cde-btn.small{padding:2px 10px;margin:0 4px 0 0;font-size:12px}";
+	S $= ".cde button.cde-btn.on{outline:1px solid #e3a33a;background:#3a2c12;color:#e3a33a}";
 	S $= ".cde dl.cde-form{display:grid;grid-template-columns:220px 1fr;gap:8px 16px;margin:0;background:rgba(0,0,0,.4);border:1px solid #333;padding:12px}";
-	S $= ".cde dl.cde-form dt{color:#ccc;padding-top:4px;margin:0}";
+	S $= ".cde dl.cde-form dt{text-transform:none;letter-spacing:0;font-size:13px;font-weight:400;color:#ccc;padding-top:4px;margin:0}";
 	S $= ".cde dl.cde-form dd{margin:0}";
-	S $= ".cde label.cde-check{color:#aaa;font-size:12px;margin-left:12px}";
+	S $= ".cde label.cde-check{color:#aaa;font-size:12px}";
+	S $= ".cde .cde-tools label.cde-check{margin-left:12px}";
 	S $= "</style>";
 	return S;
 }
 
-// HTML text and attribute values.
-static final function string Esc(coerce string S)
+// Shared page script: language menu, confirmations, copy buttons, sortable tables.
+final function string CommonScript()
 {
-	S = Repl(S, "&", "&amp;");
-	S = Repl(S, "<", "&lt;");
-	S = Repl(S, ">", "&gt;");
-	S = Repl(S, "\"", "&quot;");
+	local string S;
+
+	S = "<script type=\"text/javascript\">";
+	S $= "function cdeLang(v){location.href=location.pathname+'?lang='+encodeURIComponent(v);}";
+	S $= "document.addEventListener('submit',function(e){var b=e.submitter,m=(b&&b.getAttribute('data-confirm'))||e.target.getAttribute('data-confirm');";
+	S $= "if(m&&!confirm(m))e.preventDefault();},true);";
+	S $= "function cdeRows(t){return Array.prototype.slice.call(t.tBodies[0].rows);}";
+	S $= "document.addEventListener('click',function(e){if(!e.target.closest)return;";
+	S $= "var b=e.target.closest('[data-copy]');if(b){var x=document.getElementById(b.getAttribute('data-copy'));if(!x)return;";
+	S $= "var done=function(){var o=b.getAttribute('data-done'),w=b.textContent;if(o){b.textContent=o;setTimeout(function(){b.textContent=w;},1500);}};";
+	S $= "if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(x.value||x.textContent).then(done);}else{x.select();document.execCommand('copy');done();}return;}";
+	S $= "var th=e.target.closest('th[data-sort]');if(!th)return;var tb=th.closest('table').tBodies[0],i=Array.prototype.indexOf.call(th.parentNode.children,th),";
+	S $= "num=th.hasAttribute('data-num'),dir=th.getAttribute('data-dir')=='a'?'d':'a';";
+	S $= "Array.prototype.forEach.call(th.parentNode.children,function(c){c.removeAttribute('data-dir');});th.setAttribute('data-dir',dir);";
+	S $= "var r=Array.prototype.slice.call(tb.rows);r.sort(function(a,b){var x=a.cells[i].getAttribute('data-v')||a.cells[i].textContent,y=b.cells[i].getAttribute('data-v')||b.cells[i].textContent;";
+	S $= "if(num){x=parseFloat(x)||0;y=parseFloat(y)||0;return dir=='a'?x-y:y-x;}return dir=='a'?x.localeCompare(y):y.localeCompare(x);});";
+	S $= "r.forEach(function(x){tb.appendChild(x);});});";
+	S $= "</script>";
 	return S;
 }
 
@@ -202,14 +624,7 @@ final function CD_Survival GetCD()
 	return CD_Survival(xVH.WorldInfo.Game);
 }
 
-final function SendNotRunning(WebAdminQuery q, string Title)
-{
-	SendHeader(q, Title, "");
-	q.response.SendText("<p class=\"cde-p\">" $ Esc(NotRunningText) $ "</p>");
-	SendFooter(q);
-}
-
-// Item Index of a comma separated localized list ("Short,Medium,Long").
+// Item Index of a comma separated list ("Short,Medium,Long").
 final function string ListItem(string List, int Index)
 {
 	local array<string> Items;
@@ -222,9 +637,52 @@ final function string ListItem(string List, int Index)
 	return string(Index);
 }
 
-final function string Card(string Key, string Value)
+final function string Card(string KeyHtml, string ValueHtml)
 {
-	return "<div class=\"cde-card\"><span class=\"k\">" $ Esc(Key) $ "</span><span class=\"v\">" $ Value $ "</span></div>";
+	return "<div class=\"cde-card\"><span class=\"k\">" $ KeyHtml $ "</span><span class=\"v\">" $ ValueHtml $ "</span></div>";
+}
+
+final function string FormStart(string URL, optional string Confirm)
+{
+	return "<form method=\"post\" action=\"" $ webadmin.Path $ URL $ "\"" $ ((Confirm != "") ? " data-confirm=\"" $ Confirm $ "\"" : "") $ ">";
+}
+
+final function string Button(string Action, string LabelHtml, optional string Extra)
+{
+	return "<button class=\"cde-btn" $ Extra $ "\" type=\"submit\" name=\"action\" value=\"" $ Action $ "\">" $ LabelHtml $ "</button>";
+}
+
+final function int FindSetting(CD_Survival CD, string OptionName)
+{
+	local int i;
+
+	for (i = 0; i < CD.AllSettings.Length; i++)
+	{
+		if (CD.AllSettings[i].GetOptionName() ~= OptionName)
+		{
+			return i;
+		}
+	}
+	return INDEX_NONE;
+}
+
+final function string CurrentValue(CD_Setting Setting)
+{
+	return class'CD_SettingsCode'.static.NormalizeValue(Setting.GetCurrentIndicator());
+}
+
+final function string NextValue(CD_Setting Setting)
+{
+	return class'CD_SettingsCode'.static.NormalizeValue(Setting.GetStagedIndicator());
+}
+
+// The default of a basic setting; dynamic settings have none ("").
+final function string DefaultValue(CD_Setting Setting)
+{
+	local CD_BasicSetting Basic;
+
+	Basic = CD_BasicSetting(Setting);
+	return (Basic == None) ? "" : class'CD_SettingsCode'.static.NormalizeValue(Basic.DefaultSettingIndicator);
 }
 
 /* ==============================================================================================================================
@@ -234,38 +692,113 @@ final function string Card(string Key, string Value)
 function handleCDInfo(WebAdminQuery q)
 {
 	local CD_Survival CD;
-	local string S;
+	local string S, Action;
 
 	CD = GetCD();
 	if (CD == None)
 	{
-		SendNotRunning(q, MenuInfo);
+		SendNotRunning(q, "MenuInfo", "MenuInfoDesc", CDInfoURL);
 		return;
 	}
 
-	SendHeader(q, MenuInfo, MenuInfoDesc);
+	Action = Arg(q, "action");
+	if (Action != "")
+	{
+		RunStatusAction(q, CD, Action);
+	}
 
-	S = "<h3 class=\"cde-h\">" $ Esc(MatchHeading);
-	S $= "<span class=\"cde-tools\"><label class=\"cde-check\"><input type=\"checkbox\" id=\"cdeAuto\"/> " $ Esc(AutoRefreshText) $ "</label>";
-	S $= "<a href=\"" $ webadmin.Path $ CDInfoURL $ "\">" $ Esc(RefreshText) $ "</a></span></h3>";
-	q.response.SendText(S);
-	q.response.SendText(MatchCards(CD));
+	SendHeader(q, "MenuInfo", "MenuInfoDesc", CDInfoURL);
 
-	S = "<h3 class=\"cde-h\">" $ Esc(SettingsHeading);
-	S $= "<span class=\"cde-tools\"><a href=\"" $ webadmin.Path $ CDSettingsURL $ "\">" $ Esc(EditText) $ "</a></span></h3>";
+	S = "<h3 class=\"cde-h\">" $ T("MatchHeading");
+	S $= "<span class=\"cde-tools\"><label class=\"cde-check\"><input type=\"checkbox\" id=\"cdeAuto\"/> " $ T("AutoRefreshText") $ "</label>";
+	S $= "<a href=\"" $ webadmin.Path $ CDInfoURL $ "\">" $ T("RefreshText") $ "</a></span></h3>";
 	q.response.SendText(S);
+	q.response.SendText("<div id=\"cdeLive\">" $ MatchCards(CD) $ ActionPanel(CD));
 	q.response.SendText(SettingsSummary(CD));
+	q.response.SendText(PlayerTable(CD) $ "</div>");
 
-	q.response.SendText("<h3 class=\"cde-h\">" $ Esc(PlayersHeading) $ " (" $ CD.NumPlayers $ " / " $ CD.MaxPlayers $ ")</h3>");
-	q.response.SendText(PlayerTable(CD));
-
-	S = "<script type=\"text/javascript\">(function(){var c=document.getElementById('cdeAuto');if(!c)return;";
+	// Live update: fetches the page and swaps the live part, every 5 s while
+	// the box is ticked, but not while a menu or input in it has the focus.
+	S = "<script type=\"text/javascript\">(function(){var c=document.getElementById('cdeAuto'),t=null,root=document.querySelector('.cde');";
+	S $= "function init(){var a=document.getElementById('cdeAllSet');if(!a)return;try{a.checked=localStorage.getItem('cdeAllSet')=='1';}catch(e){}";
+	S $= "root.classList.toggle('showdef',a.checked);a.onchange=function(){try{localStorage.setItem('cdeAllSet',a.checked?'1':'0');}catch(e){}root.classList.toggle('showdef',a.checked);};}";
+	S $= "function busy(){var f=document.activeElement;return f&&f.closest&&f.closest('#cdeLive')&&(f.tagName=='SELECT'||f.tagName=='INPUT');}";
+	S $= "function tick(){if(!c.checked)return;if(busy()){t=setTimeout(tick,2000);return;}";
+	S $= "fetch(location.pathname,{credentials:'same-origin'}).then(function(r){return r.text();}).then(function(h){";
+	S $= "var n=new DOMParser().parseFromString(h,'text/html').getElementById('cdeLive'),o=document.getElementById('cdeLive');if(n&&o){o.innerHTML=n.innerHTML;init();}})";
+	S $= ".catch(function(){}).then(function(){t=setTimeout(tick,5000);});}";
 	S $= "try{c.checked=localStorage.getItem('cdeAuto')=='1';}catch(e){}";
-	S $= "function t(){if(c.checked)setTimeout(function(){if(c.checked)location.reload();},10000);}";
-	S $= "c.onchange=function(){try{localStorage.setItem('cdeAuto',c.checked?'1':'0');}catch(e){}t();};t();})();</script>";
+	S $= "c.onchange=function(){try{localStorage.setItem('cdeAuto',c.checked?'1':'0');}catch(e){}clearTimeout(t);if(c.checked)t=setTimeout(tick,500);};";
+	S $= "init();if(c.checked)t=setTimeout(tick,5000);})();</script>";
 	q.response.SendText(S);
 
 	SendFooter(q);
+}
+
+final function RunStatusAction(WebAdminQuery q, CD_Survival CD, string Action)
+{
+	local int Index, Bad, Loaded, Setting;
+	local string Tier, Before;
+	local bool bTrader;
+
+	bTrader = CD.IsInState('TraderOpen') && CD.MyKFGRI != None;
+	switch (Action)
+	{
+		case "pause":
+			if (bTrader && !CD.MyKFGRI.bStopCountDown)
+			{
+				CD.ChatCommander.RunAsWebAdmin("!cdpt");
+			}
+			if (bTrader && CD.MyKFGRI.bStopCountDown)
+				Note(T("TraderPausedMsg"));
+			else
+				Note(T("ActionFailedMsg"), true);
+			break;
+
+		case "resume":
+			if (bTrader && CD.MyKFGRI.bStopCountDown)
+			{
+				CD.ChatCommander.RunAsWebAdmin("!cdupt");
+				Note(T("TraderResumedMsg"));
+			}
+			else
+			{
+				Note(T("ActionFailedMsg"), true);
+			}
+			break;
+
+		case "skip":
+			if (bTrader)
+			{
+				CD.ChatCommander.RunAsWebAdmin("!cdst");
+				Note(T("TraderSkippedMsg"));
+			}
+			else
+			{
+				Note(T("ActionFailedMsg"), true);
+			}
+			break;
+
+		case "tier":
+			Tier = Locs(Arg(q, "tier", ""));
+			Setting = FindSetting(CD, "SpawnCycle");
+			if (Len(Tier) == 1 && InStr("sabcd", Tier) != INDEX_NONE && Setting != INDEX_NONE)
+			{
+				Before = NextValue(CD.AllSettings[Setting]);
+				CD.ChatCommander.RunAsWebAdmin("!cdsc tier:" $ Tier);
+				ReportChange(CD.AllSettings[Setting], Before, "tier:" $ Caps(Tier));
+			}
+			break;
+
+		case "profile":
+			Index = int(Arg(q, "profile", "-1"));
+			if (CD.ProfileVote != None && Index >= 0 && Index < CD.ProfileVote.Profiles.Length)
+			{
+				Loaded = CD.ChatCommander.LoadSettingsCodeAsWebAdmin(CD.ProfileVote.GetCode(Index), Bad);
+				Note(Fmt(Fmt(T("ProfileAppliedMsg"), "%s", CD.ProfileVote.Profiles[Index].Name), "%n", Loaded));
+			}
+			break;
+	}
 }
 
 final function string MatchCards(CD_Survival CD)
@@ -278,11 +811,11 @@ final function string MatchCards(CD_Survival CD)
 	StateName = CD.GetStateName();
 	switch (StateName)
 	{
-		case 'PendingMatch': StateText = StateLobby; break;
-		case 'PlayingWave':  StateText = StateWave; break;
-		case 'TraderOpen':   StateText = StateTrader; break;
-		case 'MatchEnded':   StateText = StateEnded; break;
-		default:             StateText = string(StateName); break;
+		case 'PendingMatch': StateText = T("StateLobby"); break;
+		case 'PlayingWave':  StateText = T("StateWave"); break;
+		case 'TraderOpen':   StateText = T("StateTrader"); break;
+		case 'MatchEnded':   StateText = T("StateEnded"); break;
+		default:             StateText = Esc(StateName); break;
 	}
 
 	if (GRI == None)
@@ -291,7 +824,7 @@ final function string MatchCards(CD_Survival CD)
 	}
 	else if (GRI.WaveNum >= GRI.WaveMax)
 	{
-		WaveText = BossText;
+		WaveText = T("BossText");
 	}
 	else
 	{
@@ -299,18 +832,31 @@ final function string MatchCards(CD_Survival CD)
 	}
 
 	S = "<div class=\"cde-cards\">";
-	S $= Card(MapLabel, Esc(CD.WorldInfo.GetMapName(true)));
-	S $= Card(StateLabel, Esc(StateText));
-	S $= Card(WaveLabel, Esc(WaveText));
+	S $= Card(T("MapLabel"), Esc(CD.WorldInfo.GetMapName(true)));
+	S $= Card(T("StateLabel"), StateText);
+	S $= Card(T("WaveLabel"), WaveText);
 	if (StateName == 'PlayingWave' && GRI != None)
 	{
-		S $= Card(ZedsLeftLabel, string(GRI.AIRemaining));
+		S $= Card(T("ZedsLeftLabel"), string(GRI.AIRemaining));
 	}
-	S $= Card(DifficultyLabel, Esc(ListItem(DifficultyNames, Round(CD.GameDifficulty))) $ " / " $ Esc(ListItem(LengthNames, CD.GameLength)));
-	S $= Card(CycleLabel, CycleText(CD));
-	S $= Card(VoteLabel, VoteText(CD));
+	if (StateName == 'TraderOpen' && GRI != None)
+	{
+		S $= Card(T("TraderLabel"), Clock(GRI.RemainingTime) $ (GRI.bStopCountDown ? " <span class=\"staged\">" $ T("TraderPausedText") $ "</span>" : ""));
+	}
+	S $= Card(T("DifficultyLabel"), ListItem(T("DifficultyNames"), Round(CD.GameDifficulty)) $ " / " $ ListItem(T("LengthNames"), CD.GameLength));
+	S $= Card(T("CycleLabel"), CycleText(CD));
+	S $= Card(T("VoteLabel"), VoteText(CD));
 	S $= "</div>";
 	return S;
+}
+
+static final function string Clock(int Seconds)
+{
+	local int Sec;
+
+	Seconds = Max(Seconds, 0);
+	Sec = Seconds % 60;
+	return (Seconds / 60) $ ":" $ ((Sec < 10) ? "0" : "") $ Sec;
 }
 
 // The cycle with its Tier and score (Long / Hell on Earth, as in the Tier list).
@@ -342,27 +888,86 @@ final function string VoteText(CD_Survival CD)
 	CDGRI = CD_GameReplicationInfo(CD.GameReplicationInfo);
 	if (CDGRI == None || CDGRI.VoteInfo.Kind == 0)
 	{
-		return "<span class=\"muted\">" $ Esc(NoVoteText) $ "</span>";
+		return "<span class=\"muted\">" $ T("NoVoteText") $ "</span>";
 	}
-	S = (CDGRI.VoteInfo.Kind == 1) ? VoteRetryText : VoteProfileText;
-	S = Repl(S, "%s", CDGRI.VoteInfo.Subject);
-	S $= " " $ Repl(Repl(Repl(VoteCountText, "%y", CDGRI.VoteInfo.Yes), "%n", CDGRI.VoteInfo.Needed), "%t", CDGRI.VoteInfo.SecondsLeft);
-	return Esc(S);
+	S = Fmt(T((CDGRI.VoteInfo.Kind == 1) ? "VoteRetryText" : "VoteProfileText"), "%s", CDGRI.VoteInfo.Subject);
+	S $= " " $ Fmt(Fmt(Fmt(T("VoteCountText"), "%y", CDGRI.VoteInfo.Yes), "%n", CDGRI.VoteInfo.Needed), "%t", CDGRI.VoteInfo.SecondsLeft);
+	return S;
 }
 
-final function string SettingsSummary(CD_Survival CD)
+// Trader controls while the trader is open, a random cycle of a Tier, a room profile.
+final function string ActionPanel(CD_Survival CD)
 {
-	local string S, Cur, Next;
+	local string S;
 	local int i;
 
-	S = "<table class=\"cde-t\"><thead><tr><th>" $ Esc(ColSetting) $ "</th><th>" $ Esc(ColCurrent) $ "</th><th>" $ Esc(ColNext) $ "</th></tr></thead><tbody>";
+	S = "<h3 class=\"cde-h\">" $ T("ActionsHeading") $ "</h3><p class=\"cde-p\">" $ T("ActionsHelp") $ "</p><div class=\"cde-acts\">";
+
+	S $= "<div class=\"cde-act\"><span class=\"k\">" $ T("TraderLabel") $ "</span>";
+	if (CD.IsInState('TraderOpen') && CD.MyKFGRI != None)
+	{
+		S $= FormStart(CDInfoURL);
+		S $= CD.MyKFGRI.bStopCountDown ? Button("resume", T("ResumeTraderText"), " small") : Button("pause", T("PauseTraderText"), " small");
+		S $= Button("skip", T("SkipTraderText"), " small sec") $ "</form>";
+	}
+	else
+	{
+		S $= "<span class=\"muted\">" $ T("TraderOnlyText") $ "</span>";
+	}
+	S $= "</div>";
+
+	S $= "<div class=\"cde-act\">" $ FormStart(CDInfoURL) $ "<span class=\"k\">" $ T("RandomCycleLabel") $ "</span> ";
+	S $= "<select class=\"cde-in\" name=\"tier\" style=\"width:auto\">";
+	S $= "<option>S</option><option selected=\"selected\">A</option><option>B</option><option>C</option><option>D</option></select> ";
+	S $= Button("tier", T("ApplyText"), " small") $ "</form></div>";
+
+	if (CD.ProfileVote != None && CD.ProfileVote.Profiles.Length > 0)
+	{
+		S $= "<div class=\"cde-act\">" $ FormStart(CDInfoURL) $ "<span class=\"k\">" $ T("ApplyProfileLabel") $ "</span> ";
+		S $= "<select class=\"cde-in\" name=\"profile\" style=\"width:auto\">";
+		for (i = 0; i < CD.ProfileVote.Profiles.Length; i++)
+		{
+			S $= "<option value=\"" $ i $ "\">" $ Esc(CD.ProfileVote.Profiles[i].Name) $ "</option>";
+		}
+		S $= "</select> " $ Button("profile", T("ApplyNowText"), " small") $ "</form></div>";
+	}
+	S $= "</div>";
+	return S;
+}
+
+// Settings that differ from the default and changes waiting for the next wave;
+// "Show all" shows the rest.  Dynamic settings have no default: always shown.
+final function string SettingsSummary(CD_Survival CD)
+{
+	local string S, Cur, Next, Def;
+	local int i, Shown;
+
+	S = "<h3 class=\"cde-h\">" $ T("SettingsHeading");
+	S $= "<span class=\"cde-tools\"><label class=\"cde-check\"><input type=\"checkbox\" id=\"cdeAllSet\"/> " $ T("ShowAllText") $ "</label>";
+	S $= "<a href=\"" $ webadmin.Path $ CDSettingsURL $ "\">" $ T("EditText") $ "</a></span></h3>";
+	S $= "<p class=\"cde-p\">" $ T("SummaryHelp") $ "</p>";
+	S $= "<table class=\"cde-t\"><thead><tr><th>" $ T("ColSetting") $ "</th><th>" $ T("ColCurrent") $ "</th><th>" $ T("ColNext") $ "</th><th>" $ T("ColDefault") $ "</th></tr></thead><tbody>";
 	for (i = 0; i < CD.AllSettings.Length; i++)
 	{
-		Cur = class'CD_SettingsCode'.static.NormalizeValue(CD.AllSettings[i].GetCurrentIndicator());
-		Next = class'CD_SettingsCode'.static.NormalizeValue(CD.AllSettings[i].GetStagedIndicator());
-		S $= "<tr><td class=\"key\">" $ Esc(CD.AllSettings[i].GetOptionName()) $ "</td><td>" $ Esc(Cur) $ "</td><td>";
+		Cur = CurrentValue(CD.AllSettings[i]);
+		Next = NextValue(CD.AllSettings[i]);
+		Def = DefaultValue(CD.AllSettings[i]);
+		if (Def != "" && Cur ~= Def && Next ~= Cur)
+		{
+			S $= "<tr class=\"def\">";
+		}
+		else
+		{
+			S $= "<tr>";
+			Shown++;
+		}
+		S $= "<td class=\"key\">" $ Esc(CD.AllSettings[i].GetOptionName()) $ "</td><td class=\"val\">" $ Esc(Cur) $ "</td><td class=\"val\">";
 		S $= (Next != Cur) ? "<span class=\"staged\">" $ Esc(Next) $ "</span>" : "<span class=\"muted\">-</span>";
-		S $= "</td></tr>";
+		S $= "</td><td class=\"muted\">" $ ((Def != "") ? Esc(Def) : "-") $ "</td></tr>";
+	}
+	if (Shown == 0)
+	{
+		S $= "<tr><td colspan=\"4\" class=\"muted\">" $ T("AllDefaultText") $ "</td></tr>";
 	}
 	S $= "</tbody></table>";
 	return S;
@@ -375,8 +980,11 @@ final function string PlayerTable(CD_Survival CD)
 	local string S, Perk, Level, Status;
 	local int Rows;
 
-	S = "<table class=\"cde-t\"><thead><tr><th>" $ Esc(ColName) $ "</th><th>" $ Esc(ColPerk) $ "</th><th class=\"num\">" $ Esc(ColLevel);
-	S $= "</th><th>" $ Esc(ColStatus) $ "</th><th class=\"num\">" $ Esc(ColPing) $ "</th><th>" $ Esc(ColID) $ "</th></tr></thead><tbody>";
+	S = "<h3 class=\"cde-h\">" $ T("PlayersHeading") $ " (" $ CD.NumPlayers $ " / " $ CD.MaxPlayers $ ")";
+	S $= "<span class=\"cde-tools\"><a href=\"" $ webadmin.Path $ "/current/players\">" $ T("ManagePlayersText") $ "</a></span></h3>";
+	S $= "<table class=\"cde-t\"><thead><tr><th>" $ T("ColName") $ "</th><th>" $ T("ColPerk") $ "</th><th class=\"num\">" $ T("ColLevel");
+	S $= "</th><th>" $ T("ColStatus") $ "</th><th class=\"num\">" $ T("ColKills") $ "</th><th class=\"num\">" $ T("ColDeaths");
+	S $= "</th><th class=\"num\">" $ T("ColDosh") $ "</th><th class=\"num\">" $ T("ColPing") $ "</th><th>" $ T("ColID") $ "</th></tr></thead><tbody>";
 
 	foreach CD.GameReplicationInfo.PRIArray(PRI)
 	{
@@ -391,30 +999,31 @@ final function string PlayerTable(CD_Survival CD)
 		Level = "-";
 		if (KFPRI.CurrentPerkClass != None && !PRI.bOnlySpectator)
 		{
-			Perk = KFPRI.CurrentPerkClass.default.PerkName;
+			Perk = Esc(KFPRI.CurrentPerkClass.default.PerkName);
 			Level = string(KFPRI.GetActivePerkLevel());
 		}
 
 		if (PRI.bOnlySpectator)
 		{
-			Status = StatusSpectator;
+			Status = T("StatusSpectator");
 		}
 		else if (CD.IsInState('PlayingWave'))
 		{
-			Status = (KFPRI.PlayerHealth > 0) ? StatusAlive $ " " $ KFPRI.PlayerHealthPercent $ "%" : StatusDead;
+			Status = (KFPRI.PlayerHealth > 0) ? T("StatusAlive") $ " " $ KFPRI.PlayerHealthPercent $ "%" : "<span class=\"staged\">" $ T("StatusDead") $ "</span>";
 		}
 		else
 		{
 			Status = "-";
 		}
 
-		S $= "<tr><td>" $ Esc(PRI.PlayerName) $ "</td><td>" $ Esc(Perk) $ "</td><td class=\"num\">" $ Level $ "</td><td>" $ Esc(Status);
+		S $= "<tr><td>" $ Esc(PRI.PlayerName) $ "</td><td>" $ Perk $ "</td><td class=\"num\">" $ Level $ "</td><td>" $ Status;
+		S $= "</td><td class=\"num\">" $ PRI.Kills $ "</td><td class=\"num\">" $ PRI.Deaths $ "</td><td class=\"num\">" $ int(PRI.Score);
 		S $= "</td><td class=\"num\">" $ (PRI.Ping * 4) $ "</td><td class=\"mono\">" $ Esc(class'CD_Survival'.static.ConvertID(KFPRI.UniqueId)) $ "</td></tr>";
 		Rows++;
 	}
 	if (Rows == 0)
 	{
-		S $= "<tr><td colspan=\"6\" class=\"muted\">" $ Esc(NoPlayersText) $ "</td></tr>";
+		S $= "<tr><td colspan=\"9\" class=\"muted\">" $ T("NoPlayersText") $ "</td></tr>";
 	}
 	S $= "</tbody></table>";
 	return S;
@@ -432,94 +1041,230 @@ function handleCDSettings(WebAdminQuery q)
 	CD = GetCD();
 	if (CD == None)
 	{
-		SendNotRunning(q, MenuSettings);
+		SendNotRunning(q, "MenuSettings", "MenuSettingsDesc", CDSettingsURL);
 		return;
 	}
 
-	Action = q.request.getVariable("action");
-	if (Action == "apply")
+	Action = Arg(q, "action");
+	switch (Action)
 	{
-		ApplySettings(q, CD);
-	}
-	else if (Action == "loadcode")
-	{
-		LoadCode(q, CD);
+		case "apply":         ApplySettings(q, CD); break;
+		case "loadcode":      LoadCode(q, CD); break;
+		case "saveprofile":   SaveProfile(q, CD); break;
+		case "applyprofile":  RunStatusAction(q, CD, "profile"); break;
+		case "deleteprofile": DeleteProfile(q, CD); break;
 	}
 
-	SendHeader(q, MenuSettings, MenuSettingsDesc);
-	q.response.SendText("<p class=\"cde-p\">" $ Esc(SettingsIntro) $ "</p>");
+	SendHeader(q, "MenuSettings", "MenuSettingsDesc", CDSettingsURL);
+	q.response.SendText("<p class=\"cde-p\">" $ T("SettingsIntro") $ "</p>");
 	q.response.SendText(SettingsForm(CD));
+	q.response.SendText(ProfileSection(CD));
 	q.response.SendText(CodeForms(CD));
 	SendFooter(q);
+}
+
+// 0 spawning, 1 zed health, 2 zed types, 3 boss, 4 players and trader, 5 other
+final function int CategoryOf(string OptionName)
+{
+	switch (Locs(OptionName))
+	{
+		case "spawncycle": case "maxmonsters": case "cohortsize": case "spawnpoll": case "spawnmod": case "wavesizefakes":
+		case "ztspawnmode": case "ztspawnslowdown": case "zedsteleportcloser": case "disablespawners": case "fleshpoundragespawns":
+			return 0;
+		case "trashhpfakes": case "scrakehpfakes": case "fleshpoundhpfakes": case "quarterpoundhpfakes": case "bosshpfakes":
+			return 1;
+		case "albinoalphas": case "albinocrawlers": case "albinogorefasts": case "disablerobots":
+			return 2;
+		case "boss": case "bossdifficulty": case "disableboss": case "disablebossminions":
+			return 3;
+		case "tradertime": case "autopause": case "enablereadysystem": case "startingweapontier":
+		case "startwithfullammo": case "startwithfullarmor": case "startwithfullgrenade": case "countheadshotsperpellet":
+			return 4;
+	}
+	return 5;
+}
+
+final function string CategoryKey(int Category)
+{
+	switch (Category)
+	{
+		case 0: return "CatSpawn";
+		case 1: return "CatHealth";
+		case 2: return "CatZeds";
+		case 3: return "CatBoss";
+		case 4: return "CatPlayers";
+	}
+	return "CatOther";
 }
 
 final function string SettingsForm(CD_Survival CD)
 {
 	local StructChatCommand scc;
-	local string S, Cur, Next, Hint, Help, Choices;
-	local array<string> Tokens;
+	local string S, Rows;
 	local int i, c;
 
-	S = "<form method=\"post\" action=\"" $ webadmin.Path $ CDSettingsURL $ "\">";
-	S $= "<table class=\"cde-t\"><thead><tr><th>" $ Esc(ColSetting) $ "</th><th>" $ Esc(ColCurrent) $ "</th><th>" $ Esc(ColNext);
-	S $= "</th><th>" $ Esc(ColNew) $ "</th><th>" $ Esc(ColHelp) $ "</th></tr></thead><tbody>";
+	S = "<div class=\"cde-bar\"><input class=\"cde-in find\" type=\"search\" id=\"cdeFind\" placeholder=\"" $ T("SearchPlaceholder") $ "\"/>";
+	S $= "<label class=\"cde-check\"><input type=\"checkbox\" id=\"cdeNonDef\"/> " $ T("ChangedOnlyText") $ "</label></div>";
+	S $= "<form id=\"cdeSetForm\" method=\"post\" action=\"" $ webadmin.Path $ CDSettingsURL $ "\">";
+	S $= "<table class=\"cde-t\"><thead><tr><th>" $ T("ColSetting") $ "</th><th>" $ T("ColCurrent") $ "</th><th>" $ T("ColNext");
+	S $= "</th><th>" $ T("ColNew") $ "</th><th>" $ T("ColDefault") $ "</th></tr></thead>";
 
-	for (i = 0; i < CD.AllSettings.Length; i++)
+	for (c = 0; c < 6; c++)
 	{
-		if (!CD.AllSettings[i].GetChatWriteCommand(scc))
+		Rows = "";
+		for (i = 0; i < CD.AllSettings.Length; i++)
 		{
-			continue;
+			if (CategoryOf(CD.AllSettings[i].GetOptionName()) == c && CD.AllSettings[i].GetChatWriteCommand(scc))
+			{
+				Rows $= SettingRow(CD, i, scc);
+			}
 		}
-		Cur = class'CD_SettingsCode'.static.NormalizeValue(CD.AllSettings[i].GetCurrentIndicator());
-		Next = class'CD_SettingsCode'.static.NormalizeValue(CD.AllSettings[i].GetStagedIndicator());
-		Hint = (scc.ParamHints.Length > 0) ? scc.ParamHints[0] : "";
-		Help = Localize("CD_SettingHelp", CD.AllSettings[i].GetOptionName(), "CDEvolved");
-		if (InStr(Help, "?INT?") != INDEX_NONE || InStr(Help, "?JPN?") != INDEX_NONE)
+		if (Rows != "")
 		{
-			Help = "";
+			S $= "<tbody class=\"cat\"><tr class=\"cath\"><th colspan=\"5\">" $ T(CategoryKey(c)) $ "</th></tr>" $ Rows $ "</tbody>";
 		}
+	}
+	S $= "</table>";
+	S $= Button("apply", T("ApplyText"));
+	S $= "<button class=\"cde-btn sec\" type=\"reset\">" $ T("UndoText") $ "</button>";
+	S $= "<button class=\"cde-btn sec\" type=\"button\" id=\"cdeAllDef\">" $ T("ResetAllText") $ "</button>";
+	S $= "</form>";
 
-		// Values the chat help lists one by one (true|false, boss names) become
-		// suggestions for the input.
+	// Changed inputs, default buttons, search and the non-default filter.
+	S $= "<script type=\"text/javascript\">(function(){var f=document.getElementById('cdeSetForm');if(!f)return;var ins=f.querySelectorAll('[data-o]');";
+	S $= "function mark(e){e.classList.toggle('changed',e.value!=e.getAttribute('data-o'));}";
+	S $= "function setDef(b){var i=document.getElementById(b.getAttribute('data-for'));if(i){i.value=b.getAttribute('data-def');mark(i);}}";
+	S $= "Array.prototype.forEach.call(ins,function(e){e.addEventListener('input',function(){mark(e);});e.addEventListener('change',function(){mark(e);});});";
+	S $= "f.addEventListener('reset',function(){setTimeout(function(){Array.prototype.forEach.call(ins,mark);},0);});";
+	S $= "f.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-def]');if(b)setDef(b);});";
+	S $= "document.getElementById('cdeAllDef').onclick=function(){Array.prototype.forEach.call(f.querySelectorAll('[data-def]'),setDef);};";
+	S $= "var q=document.getElementById('cdeFind'),nd=document.getElementById('cdeNonDef');";
+	S $= "function filt(){var s=(q.value||'').toLowerCase(),only=nd.checked;";
+	S $= "Array.prototype.forEach.call(f.querySelectorAll('tr.srow'),function(r){var ok=(!s||r.textContent.toLowerCase().indexOf(s)>=0)&&(!only||!r.hasAttribute('data-isdef')||r.querySelector('.changed'));r.style.display=ok?'':'none';});";
+	S $= "Array.prototype.forEach.call(f.querySelectorAll('tbody.cat'),function(b){var v=Array.prototype.some.call(b.querySelectorAll('tr.srow'),function(r){return r.style.display!='none';});b.style.display=v?'':'none';});}";
+	S $= "q.addEventListener('input',filt);nd.addEventListener('change',filt);})();</script>";
+	return S;
+}
+
+final function string SettingRow(CD_Survival CD, int i, StructChatCommand scc)
+{
+	local CD_Setting Setting;
+	local string S, OptionName, Cur, Next, Def, Hint, Choices, Id, Help;
+	local bool bList;
+	local array<string> Tokens;
+	local int c;
+
+	Setting = CD.AllSettings[i];
+	OptionName = Setting.GetOptionName();
+	Cur = CurrentValue(Setting);
+	Next = NextValue(Setting);
+	Def = DefaultValue(Setting);
+	Hint = (scc.ParamHints.Length > 0) ? scc.ParamHints[0] : "";
+	Id = "v" $ i;
+
+	Help = HelpText(OptionName);
+	S = "<tr class=\"srow\"" $ ((Def != "" && Next ~= Def) ? " data-isdef=\"1\"" : "") $ "><td class=\"key\" title=\"" $ Esc(Hint) $ "\">" $ Esc(OptionName);
+	S $= "<span class=\"help\">" $ Help;
+	if (Help == "" && Hint != "")
+	{
+		S $= " <span class=\"muted\">" $ T("AcceptsText") $ " " $ Esc(Hint) $ "</span>";
+	}
+	S $= "</span></td><td class=\"val\">" $ Esc(Cur) $ "</td><td class=\"val\">";
+	S $= (Next != Cur) ? "<span class=\"staged\">" $ Esc(Next) $ "</span>" : "<span class=\"muted\">-</span>";
+	S $= "</td><td>";
+
+	ParseStringIntoArray(Hint, Tokens, "|", true);
+	bList = Tokens.Length > 1;
+	for (c = 0; c < Tokens.Length && bList; c++)
+	{
+		bList = IsWord(Tokens[c]);
+	}
+	if (bList)
+	{
+		// a fixed list (true|false, boss names, modes)
+		S $= "<select class=\"cde-in\" name=\"" $ Id $ "\" id=\"" $ Id $ "\" data-o=\"" $ Esc(Next) $ "\">";
 		Choices = "";
-		ParseStringIntoArray(Hint, Tokens, "|", true);
 		for (c = 0; c < Tokens.Length; c++)
 		{
-			if (InStr(Tokens[c], " ") == INDEX_NONE && InStr(Tokens[c], "<") == INDEX_NONE && InStr(Tokens[c], ";") == INDEX_NONE)
+			S $= "<option value=\"" $ Esc(Locs(Tokens[c])) $ "\"" $ ((Next ~= Tokens[c]) ? " selected=\"selected\"" : "") $ ">" $ Esc(Locs(Tokens[c])) $ "</option>";
+			if (Next ~= Tokens[c])
+			{
+				Choices = "x";
+			}
+		}
+		if (Choices == "")
+		{
+			// a value outside the list (set in the ini) stays selectable
+			S $= "<option value=\"" $ Esc(Next) $ "\" selected=\"selected\">" $ Esc(Next) $ "</option>";
+		}
+		S $= "</select>";
+	}
+	else
+	{
+		// Values listed one by one (boss names, modes, cycles) are suggestions.
+		Choices = "";
+		for (c = 0; c < Tokens.Length; c++)
+		{
+			if (InStr(Tokens[c], " ") == INDEX_NONE && InStr(Tokens[c], "<") == INDEX_NONE && InStr(Tokens[c], ";") == INDEX_NONE
+				&& InStr(Tokens[c], "_") == INDEX_NONE && InStr(Tokens[c], "..") == INDEX_NONE)
 			{
 				Choices $= "<option value=\"" $ Esc(Tokens[c]) $ "\"/>";
 			}
 		}
-
-		S $= "<tr><td class=\"key\">" $ Esc(CD.AllSettings[i].GetOptionName()) $ "</td><td>" $ Esc(Cur) $ "</td><td>";
-		S $= (Next != Cur) ? "<span class=\"staged\">" $ Esc(Next) $ "</span>" : "<span class=\"muted\">-</span>";
-		S $= "</td><td><input class=\"cde-in\" type=\"text\" name=\"v" $ i $ "\" value=\"" $ Esc(Next) $ "\"";
-		if (Choices != "")
+		if (OptionName ~= "SpawnCycle")
 		{
-			S $= " list=\"cdel" $ i $ "\"";
+			Choices $= CycleChoices(CD);
 		}
-		S $= "/><input type=\"hidden\" name=\"o" $ i $ "\" value=\"" $ Esc(Next) $ "\"/>";
-		if (Choices != "")
-		{
-			S $= "<datalist id=\"cdel" $ i $ "\">" $ Choices $ "</datalist>";
-		}
-		S $= "</td><td class=\"help\">" $ Esc(Help);
-		if (Hint != "")
-		{
-			S $= "<br/><span class=\"muted\">" $ Esc(AcceptsText) $ " " $ Esc(Hint) $ "</span>";
-		}
-		S $= "</td></tr>";
+		S $= "<input class=\"cde-in\" type=\"text\" name=\"" $ Id $ "\" id=\"" $ Id $ "\" value=\"" $ Esc(Next) $ "\" data-o=\"" $ Esc(Next) $ "\"";
+		S $= (Choices != "") ? " list=\"cdel" $ i $ "\"/><datalist id=\"cdel" $ i $ "\">" $ Choices $ "</datalist>" : "/>";
 	}
-	S $= "</tbody></table>";
-	S $= "<button class=\"cde-btn\" type=\"submit\" name=\"action\" value=\"apply\">" $ Esc(ApplyText) $ "</button>";
-	S $= "<button class=\"cde-btn sec\" type=\"reset\">" $ Esc(UndoText) $ "</button>";
-	S $= "</form>";
+	S $= "<input type=\"hidden\" name=\"o" $ i $ "\" value=\"" $ Esc(Next) $ "\"/></td><td>";
+	if (Def != "")
+	{
+		S $= "<button class=\"cde-btn sec small\" type=\"button\" data-for=\"" $ Id $ "\" data-def=\"" $ Esc(Def) $ "\" title=\"" $ T("ResetRowHelp") $ "\">" $ Esc(Def) $ "</button>";
+	}
+	else
+	{
+		S $= "<span class=\"muted\">-</span>";
+	}
+	S $= "</td></tr>";
+	return S;
+}
 
-	// Mark the inputs that differ from what the page showed.
-	S $= "<script type=\"text/javascript\">(function(){var l=document.querySelectorAll('.cde input.cde-in');";
-	S $= "function m(e){if(e.value!=e.defaultValue)e.classList.add('changed');else e.classList.remove('changed');}";
-	S $= "for(var i=0;i<l.length;i++){(function(e){e.addEventListener('input',function(){m(e);});})(l[i]);}";
-	S $= "var f=document.querySelector('.cde form');if(f)f.addEventListener('reset',function(){setTimeout(function(){for(var i=0;i<l.length;i++)m(l[i]);},0);});})();</script>";
+// Letters only: one value of a fixed list.
+static final function bool IsWord(string S)
+{
+	local int i, A;
+
+	if (S == "")
+	{
+		return false;
+	}
+	for (i = 0; i < Len(S); i++)
+	{
+		A = Asc(Caps(Mid(S, i, 1)));
+		if (A < 65 || A > 90)
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+// Every preset name and the Tier picks, as suggestions for SpawnCycle.
+final function string CycleChoices(CD_Survival CD)
+{
+	local string S;
+	local int i;
+
+	S = "<option value=\"tier:S\"/><option value=\"tier:A\"/><option value=\"tier:B\"/><option value=\"tier:C\"/><option value=\"tier:D\"/>";
+	if (CD.SpawnCycleCatalog != None)
+	{
+		for (i = 0; i < CD.SpawnCycleCatalog.SpawnCyclePresetList.Length; i++)
+		{
+			S $= "<option value=\"" $ Esc(CD.SpawnCycleCatalog.SpawnCyclePresetList[i].GetName()) $ "\"/>";
+		}
+	}
 	return S;
 }
 
@@ -529,7 +1274,7 @@ final function string SettingsForm(CD_Survival CD)
 final function ApplySettings(WebAdminQuery q, CD_Survival CD)
 {
 	local StructChatCommand scc;
-	local string Shown, Wanted, SettingName;
+	local string Shown, Wanted;
 	local int i, Changed;
 
 	for (i = 0; i < CD.AllSettings.Length; i++)
@@ -538,69 +1283,170 @@ final function ApplySettings(WebAdminQuery q, CD_Survival CD)
 		{
 			continue;
 		}
-		Shown = q.request.getVariable("o" $ i, "");
-		Wanted = q.request.getVariable("v" $ i, Shown);
+		Shown = Arg(q, "o" $ i, "");
+		Wanted = Arg(q, "v" $ i, Shown);
 		Wanted = class'CD_SettingsCode'.static.NormalizeValue(Locs(Wanted));
 		if (Wanted == "" || Wanted == class'CD_SettingsCode'.static.NormalizeValue(Locs(Shown)))
 		{
 			continue;
 		}
 
-		SettingName = CD.AllSettings[i].GetOptionName();
 		if (InStr(Wanted, " ") != INDEX_NONE)
 		{
-			webadmin.addMessage(q, Repl(SpaceMsg, "%s", SettingName), MT_Warning);
+			Note(Fmt(T("SpaceMsg"), "%s", CD.AllSettings[i].GetOptionName()), true);
 			continue;
 		}
 
 		CD.ChatCommander.RunAsWebAdmin(scc.Names[0] @ Wanted);
 		Changed++;
-		ReportSetting(q, CD.AllSettings[i], Wanted);
+		ReportSetting(CD.AllSettings[i], Wanted);
 	}
 
 	if (Changed == 0)
 	{
-		webadmin.addMessage(q, NothingChangedMsg);
+		Note(T("NothingChangedMsg"));
 	}
 }
 
 // Says whether a change took effect now, waits for the next wave, or was refused.
-final function ReportSetting(WebAdminQuery q, CD_Setting Setting, string Wanted)
+final function ReportSetting(CD_Setting Setting, string Wanted)
 {
-	local string Cur, Next, Msg;
+	local string Cur, Next;
 
-	Cur = Locs(class'CD_SettingsCode'.static.NormalizeValue(Setting.GetCurrentIndicator()));
-	Next = Locs(class'CD_SettingsCode'.static.NormalizeValue(Setting.GetStagedIndicator()));
+	Cur = Locs(CurrentValue(Setting));
+	Next = Locs(NextValue(Setting));
 	Wanted = Locs(Wanted);
 
 	if (Cur == Wanted)
 	{
-		Msg = AppliedNowMsg;
+		Note(Fmt(Fmt(T("AppliedNowMsg"), "%s", Setting.GetOptionName()), "%v", Wanted));
 	}
 	else if (Next == Wanted)
 	{
-		Msg = AppliedNextMsg;
+		Note(Fmt(Fmt(T("AppliedNextMsg"), "%s", Setting.GetOptionName()), "%v", Wanted));
 	}
 	else
 	{
-		webadmin.addMessage(q, Repl(Repl(RejectedMsg, "%s", Setting.GetOptionName()), "%v", Wanted), MT_Warning);
+		Note(Fmt(Fmt(T("RejectedMsg"), "%s", Setting.GetOptionName()), "%v", Wanted), true);
+	}
+}
+
+// For a command whose result is not known in advance (tier:A picks a cycle).
+final function ReportChange(CD_Setting Setting, string Before, string Asked)
+{
+	local string Cur, Next;
+
+	Cur = CurrentValue(Setting);
+	Next = NextValue(Setting);
+	if (Next ~= Before && Cur ~= Before)
+	{
+		Note(Fmt(Fmt(T("RejectedMsg"), "%s", Setting.GetOptionName()), "%v", Asked), true);
+	}
+	else if (Cur ~= Next)
+	{
+		Note(Fmt(Fmt(T("AppliedNowMsg"), "%s", Setting.GetOptionName()), "%v", Cur));
+	}
+	else
+	{
+		Note(Fmt(Fmt(T("AppliedNextMsg"), "%s", Setting.GetOptionName()), "%v", Next));
+	}
+}
+
+final function string ProfileSection(CD_Survival CD)
+{
+	local string S;
+	local int i;
+
+	if (CD.ProfileVote == None)
+	{
+		return "";
+	}
+	S = "<h3 class=\"cde-h\">" $ T("ProfilesHeading") $ "</h3><p class=\"cde-p\">" $ T("ProfilesHelp") $ "</p>";
+	S $= "<table class=\"cde-t\"><thead><tr><th>" $ T("ColName") $ "</th><th>" $ T("ColDescription") $ "</th><th>" $ T("ColCode") $ "</th><th></th></tr></thead><tbody>";
+	for (i = 0; i < CD.ProfileVote.Profiles.Length; i++)
+	{
+		S $= "<tr><td class=\"key\">" $ Esc(CD.ProfileVote.Profiles[i].Name) $ "</td><td>" $ Esc(CD.ProfileVote.Profiles[i].Description);
+		S $= "</td><td class=\"code\">" $ Esc(CD.ProfileVote.Profiles[i].Code) $ "</td><td class=\"acts\">" $ FormStart(CDSettingsURL, T("ProfileDeleteConfirm"));
+		S $= "<input type=\"hidden\" name=\"profile\" value=\"" $ i $ "\"/>";
+		S $= "<button class=\"cde-btn small\" type=\"submit\" name=\"action\" value=\"applyprofile\" data-confirm=\"\">" $ T("ApplyNowText") $ "</button>";
+		S $= Button("deleteprofile", T("DeleteText"), " sec small") $ "</form></td></tr>";
+	}
+	if (CD.ProfileVote.Profiles.Length == 0)
+	{
+		S $= "<tr><td colspan=\"4\" class=\"muted\">" $ T("NoProfilesText") $ "</td></tr>";
+	}
+	S $= "</tbody></table>";
+
+	S $= FormStart(CDSettingsURL) $ "<dl class=\"cde-form\" style=\"margin-top:10px\"><dt>" $ T("SaveProfileHeading") $ "</dt><dd>";
+	S $= "<input class=\"cde-in\" type=\"text\" name=\"pname\" placeholder=\"" $ T("ProfileNameLabel") $ "\"/> ";
+	S $= "<input class=\"cde-in\" type=\"text\" name=\"pdesc\" style=\"width:320px\" placeholder=\"" $ T("ColDescription") $ "\"/> ";
+	S $= Button("saveprofile", T("SaveText"), " small") $ "</dd></dl></form>";
+	return S;
+}
+
+// Saves the settings as they will be at the next wave as a named profile
+// (replacing one with the same name).
+final function SaveProfile(WebAdminQuery q, CD_Survival CD)
+{
+	local string PName, PDesc;
+	local int i;
+
+	if (CD.ProfileVote == None)
+	{
 		return;
 	}
-	webadmin.addMessage(q, Repl(Repl(Msg, "%s", Setting.GetOptionName()), "%v", Wanted));
+	PName = Arg(q, "pname", "");
+	PDesc = Repl(Arg(q, "pdesc", ""), "\"", "'");
+	if (PName == "" || InStr(PName, " ") != INDEX_NONE || InStr(PName, "\"") != INDEX_NONE || InStr(PName, ",") != INDEX_NONE)
+	{
+		Note(T("ProfileNameMsg"), true);
+		return;
+	}
+
+	i = CD.ProfileVote.FindProfile(PName);
+	if (i == INDEX_NONE)
+	{
+		i = CD.ProfileVote.Profiles.Length;
+		CD.ProfileVote.Profiles.Length = i + 1;
+		CD.ProfileVote.Profiles[i].Name = PName;
+		Note(Fmt(T("ProfileSavedMsg"), "%s", PName));
+	}
+	else
+	{
+		Note(Fmt(T("ProfileReplacedMsg"), "%s", CD.ProfileVote.Profiles[i].Name));
+	}
+	CD.ProfileVote.Profiles[i].Code = class'CD_SettingsCode'.static.Build(CD.AllSettings);
+	CD.ProfileVote.Profiles[i].Description = PDesc;
+	CD.ProfileVote.SaveConfig();
+}
+
+final function DeleteProfile(WebAdminQuery q, CD_Survival CD)
+{
+	local int i;
+
+	i = int(Arg(q, "profile", "-1"));
+	if (CD.ProfileVote == None || i < 0 || i >= CD.ProfileVote.Profiles.Length)
+	{
+		return;
+	}
+	Note(Fmt(T("ProfileDeletedMsg"), "%s", CD.ProfileVote.Profiles[i].Name));
+	CD.ProfileVote.Profiles.Remove(i, 1);
+	CD.ProfileVote.SaveConfig();
 }
 
 final function string CodeForms(CD_Survival CD)
 {
 	local string S;
 
-	S = "<h3 class=\"cde-h\">" $ Esc(CodeHeading) $ "</h3>";
-	S $= "<p class=\"cde-p\">" $ Esc(CodeHelp) $ "</p>";
-	S $= "<dl class=\"cde-form\"><dt>" $ Esc(CodeCurrentLabel) $ "</dt><dd>";
-	S $= "<textarea class=\"cde-in\" rows=\"2\" readonly=\"readonly\" onclick=\"this.select()\">";
-	S $= Esc(class'CD_SettingsCode'.static.Build(CD.AllSettings)) $ "</textarea></dd>";
-	S $= "<dt>" $ Esc(CodeLoadLabel) $ "</dt><dd><form method=\"post\" action=\"" $ webadmin.Path $ CDSettingsURL $ "\">";
+	S = "<h3 class=\"cde-h\">" $ T("CodeHeading") $ "</h3>";
+	S $= "<p class=\"cde-p\">" $ T("CodeHelp") $ "</p>";
+	S $= "<dl class=\"cde-form\"><dt>" $ T("CodeCurrentLabel") $ "</dt><dd>";
+	S $= "<textarea class=\"cde-in\" id=\"cdeCode\" rows=\"2\" readonly=\"readonly\" onclick=\"this.select()\">";
+	S $= Esc(class'CD_SettingsCode'.static.Build(CD.AllSettings)) $ "</textarea>";
+	S $= "<button class=\"cde-btn sec small\" type=\"button\" data-copy=\"cdeCode\" data-done=\"" $ T("CopiedText") $ "\" style=\"margin-top:6px\">" $ T("CopyText") $ "</button></dd>";
+	S $= "<dt>" $ T("CodeLoadLabel") $ "</dt><dd>" $ FormStart(CDSettingsURL);
 	S $= "<input class=\"cde-in wide\" type=\"text\" name=\"code\" value=\"\" placeholder=\"cde1/...\"/>";
-	S $= "<button class=\"cde-btn\" type=\"submit\" name=\"action\" value=\"loadcode\">" $ Esc(LoadText) $ "</button></form></dd></dl>";
+	S $= Button("loadcode", T("LoadText")) $ "</form></dd></dl>";
 	return S;
 }
 
@@ -609,7 +1455,7 @@ final function LoadCode(WebAdminQuery q, CD_Survival CD)
 	local string Code, Msg;
 	local int Loaded, Bad;
 
-	Code = q.request.getVariable("code", "");
+	Code = Arg(q, "code", "");
 	if (Code == "")
 	{
 		return;
@@ -617,15 +1463,167 @@ final function LoadCode(WebAdminQuery q, CD_Survival CD)
 	Loaded = CD.ChatCommander.LoadSettingsCodeAsWebAdmin(Code, Bad);
 	if (Loaded == 0)
 	{
-		webadmin.addMessage(q, CodeEmptyMsg, MT_Warning);
+		Note(T("CodeEmptyMsg"), true);
 		return;
 	}
-	Msg = Repl(CodeLoadedMsg, "%n", Loaded);
+	Msg = Fmt(T("CodeLoadedMsg"), "%n", Loaded);
 	if (Bad > 0)
 	{
-		Msg $= Repl(CodeSkippedMsg, "%b", Bad);
+		Msg $= Fmt(T("CodeSkippedMsg"), "%b", Bad);
 	}
-	webadmin.addMessage(q, Msg);
+	Note(Msg);
+}
+
+/* ==============================================================================================================================
+ *	CD cycles
+ * ============================================================================================================================== */
+
+function handleCycles(WebAdminQuery q)
+{
+	local CD_Survival CD;
+	local CD_SpawnCycleCatalog Catalog;
+	local CD_CycleScorer.CycleScore Score;
+	local array<string> Defs;
+	local string S, CycleName, Next, Lens, Row;
+	local int i, Budget, Scored, Total, Setting;
+	local bool bPlay;
+
+	CD = GetCD();
+	if (CD == None || CD.SpawnCycleCatalog == None)
+	{
+		SendNotRunning(q, "MenuCycles", "MenuCyclesDesc", CyclesURL);
+		return;
+	}
+	Catalog = CD.SpawnCycleCatalog;
+	Setting = FindSetting(CD, "SpawnCycle");
+
+	if (Arg(q, "action") == "use" && Setting != INDEX_NONE)
+	{
+		CycleName = Arg(q, "cycle", "");
+		if (Catalog.FindPresetIndex(CycleName) != INDEX_NONE)
+		{
+			Next = NextValue(CD.AllSettings[Setting]);
+			CD.ChatCommander.RunAsWebAdmin("!cdsc " $ CycleName);
+			ReportChange(CD.AllSettings[Setting], Next, CycleName);
+		}
+	}
+
+	// Score a few more cycles on each request (the engine stops a script that
+	// loops too long); the page reloads itself until all are scored.
+	Total = Catalog.SpawnCyclePresetList.Length;
+	Budget = CYCLE_SCORE_BUDGET;
+	for (i = 0; i < Total; i++)
+	{
+		if (Catalog.IsPresetScored(i))
+		{
+			Scored++;
+		}
+		else if (Budget > 0)
+		{
+			Catalog.GetPresetScore(i, Score);
+			Budget--;
+			Scored++;
+		}
+	}
+	if (Scored < Total)
+	{
+		Note(Fmt(Fmt(T("ScoringText"), "%n", Scored), "%t", Total));
+	}
+
+	Next = (Setting != INDEX_NONE) ? NextValue(CD.AllSettings[Setting]) : CD.SpawnCycle;
+
+	SendHeader(q, "MenuCycles", "MenuCyclesDesc", CyclesURL);
+	S = "<p class=\"cde-p\">" $ T("CyclesIntro") $ "</p><div class=\"cde-bar\">";
+	S $= "<span><button class=\"cde-btn small sec on\" type=\"button\" data-tierf=\"\">" $ T("AllTiersText") $ "</button>";
+	S $= "<button class=\"cde-btn small sec\" type=\"button\" data-tierf=\"S\">S</button><button class=\"cde-btn small sec\" type=\"button\" data-tierf=\"A\">A</button>";
+	S $= "<button class=\"cde-btn small sec\" type=\"button\" data-tierf=\"B\">B</button><button class=\"cde-btn small sec\" type=\"button\" data-tierf=\"C\">C</button>";
+	S $= "<button class=\"cde-btn small sec\" type=\"button\" data-tierf=\"D\">D</button></span>";
+	S $= "<input class=\"cde-in find\" type=\"search\" id=\"cdeCFind\" placeholder=\"" $ T("SearchCyclesPlaceholder") $ "\"/>";
+	S $= "<label class=\"cde-check\"><input type=\"checkbox\" id=\"cdeCPlay\" checked=\"checked\"/> " $ T("PlayableOnlyText") $ " (" $ ListItem(T("LengthNames"), CD.GameLength) $ ")</label>";
+	S $= "<span class=\"muted\">" $ Repl(T("CycleCountText"), "%n", "<span id=\"cdeCCount\">" $ Total $ "</span>") $ "</span></div>";
+	S $= "<table class=\"cde-t\" id=\"cdeCycles\"><thead><tr><th data-sort=\"\" data-num=\"\">" $ T("ColTier") $ "</th><th data-sort=\"\">" $ T("ColCycle");
+	S $= "</th><th data-sort=\"\" data-num=\"\" class=\"num\">" $ T("ColScore") $ "</th><th>" $ T("ColLengths");
+	S $= "</th><th data-sort=\"\" data-num=\"\" class=\"num\">" $ T("ColZeds") $ "</th><th data-sort=\"\" data-num=\"\" class=\"num\">" $ T("ColLarge");
+	S $= "</th><th data-sort=\"\" data-num=\"\" class=\"num\">" $ T("ColPeak") $ "</th><th data-sort=\"\">" $ T("ColAuthor");
+	S $= "</th><th data-sort=\"\">" $ T("ColDate") $ "</th><th></th></tr></thead><tbody>";
+	q.response.SendText(S);
+
+	for (i = 0; i < Total; i++)
+	{
+		CycleName = Catalog.SpawnCyclePresetList[i].GetName();
+		Lens = "";
+		Catalog.SpawnCyclePresetList[i].GetShortSpawnCycleDefs(Defs);
+		Lens $= LengthBadge("S", Defs.Length > 0);
+		bPlay = (CD.GameLength == 0 && Defs.Length > 0);
+		Catalog.SpawnCyclePresetList[i].GetNormalSpawnCycleDefs(Defs);
+		Lens $= LengthBadge("M", Defs.Length > 0);
+		bPlay = bPlay || (CD.GameLength == 1 && Defs.Length > 0);
+		Catalog.SpawnCyclePresetList[i].GetLongSpawnCycleDefs(Defs);
+		Lens $= LengthBadge("L", Defs.Length > 0);
+		bPlay = bPlay || (CD.GameLength == 2 && Defs.Length > 0);
+
+		if (!(Catalog.IsPresetScored(i) && Catalog.GetPresetScore(i, Score)))
+		{
+			Score.bValid = false;
+		}
+
+		Row = "<tr data-tier=\"" $ (Score.bValid ? Esc(Score.Tier) : "") $ "\" data-play=\"" $ (bPlay ? "1" : "0") $ "\"" $ ((CycleName ~= Next) ? " class=\"cur\"" : "") $ ">";
+		if (Score.bValid)
+		{
+			Row $= "<td data-v=\"" $ TierRank(Score.Tier) $ "\"><span class=\"tier\">" $ Esc(Score.Tier) $ "</span></td><td class=\"key\">" $ Esc(CycleName);
+			Row $= "</td><td class=\"num\">" $ class'CD_CycleScorer'.static.FormatScore(Score.Score) $ "</td><td class=\"val\">" $ Lens;
+			Row $= "</td><td class=\"num\">" $ Score.TotalZeds $ "</td><td class=\"num\">" $ class'CD_CycleScorer'.static.FormatScore(Score.LargePct);
+			Row $= "</td><td class=\"num\">" $ Score.PeakLarge $ "</td>";
+		}
+		else
+		{
+			Row $= "<td data-v=\"9\" class=\"muted\">-</td><td class=\"key\">" $ Esc(CycleName) $ "</td><td class=\"num muted\">-</td><td class=\"val\">" $ Lens;
+			Row $= "</td><td class=\"num muted\">-</td><td class=\"num muted\">-</td><td class=\"num muted\">-</td>";
+		}
+		Row $= "<td>" $ Esc(Catalog.SpawnCyclePresetList[i].GetAuthor()) $ "</td><td class=\"mono\">" $ Esc(Catalog.SpawnCyclePresetList[i].GetDate()) $ "</td><td class=\"acts\">";
+		if (CycleName ~= Next)
+		{
+			Row $= "<span class=\"staged\">" $ T("InUseText") $ "</span>";
+		}
+		else if (bPlay)
+		{
+			Row $= FormStart(CyclesURL) $ "<input type=\"hidden\" name=\"cycle\" value=\"" $ Esc(CycleName) $ "\"/>" $ Button("use", T("UseText"), " small") $ "</form>";
+		}
+		Row $= "</td></tr>";
+		q.response.SendText(Row);
+	}
+
+	S = "</tbody></table>";
+	S $= "<script type=\"text/javascript\">(function(){var t=document.getElementById('cdeCycles');if(!t)return;";
+	S $= "var q=document.getElementById('cdeCFind'),p=document.getElementById('cdeCPlay'),c=document.getElementById('cdeCCount'),tier='';";
+	S $= "try{if(localStorage.getItem('cdeCPlay')=='0')p.checked=false;}catch(e){}";
+	S $= "function filt(){var s=(q.value||'').toLowerCase(),n=0;cdeRows(t).forEach(function(r){var ok=(!s||r.textContent.toLowerCase().indexOf(s)>=0)";
+	S $= "&&(!tier||r.getAttribute('data-tier')==tier)&&(!p.checked||r.getAttribute('data-play')=='1');r.style.display=ok?'':'none';if(ok)n++;});if(c)c.textContent=n;}";
+	S $= "Array.prototype.forEach.call(document.querySelectorAll('[data-tierf]'),function(b){b.onclick=function(){tier=b.getAttribute('data-tierf');";
+	S $= "Array.prototype.forEach.call(document.querySelectorAll('[data-tierf]'),function(x){x.classList.toggle('on',x==b);});filt();};});";
+	S $= "q.addEventListener('input',filt);p.addEventListener('change',function(){try{localStorage.setItem('cdeCPlay',p.checked?'1':'0');}catch(e){}filt();});filt();";
+	S $= "var h=t.tHead.rows[0].cells[2];h.click();h.click();";
+	if (Scored < Total)
+	{
+		S $= "setTimeout(function(){location.href=location.pathname;},300);";
+	}
+	S $= "})();</script>";
+	q.response.SendText(S);
+	SendFooter(q);
+}
+
+static final function string LengthBadge(string Letter, bool bHas)
+{
+	return "<span class=\"len" $ (bHas ? " y" : "") $ "\">" $ Letter $ "</span>";
+}
+
+// S first when sorting by Tier.
+static final function int TierRank(string Tier)
+{
+	local int i;
+
+	i = InStr("SABCD", Caps(Tier));
+	return (i == INDEX_NONE) ? 9 : i;
 }
 
 /* ==============================================================================================================================
@@ -638,8 +1636,8 @@ function handleStatsBoard(WebAdminQuery q)
 {
 	local CD_Survival CD;
 	local array<string> Records, Fields;
-	local string S;
-	local int i, j, Keep;
+	local string S, Team, Csv;
+	local int i, j, Keep, Shown;
 
 	// The live recorder has this map's records; the class defaults only what
 	// was in the ini when the server started.
@@ -655,11 +1653,14 @@ function handleStatsBoard(WebAdminQuery q)
 		Keep = class'CD_Recorder'.default.MaxStrage;
 	}
 
-	SendHeader(q, MenuRecords, MenuRecordsDesc);
-	q.response.SendText("<p class=\"cde-p\">" $ Esc(Repl(RecordsIntro, "%n", Keep)) $ "</p>");
+	SendHeader(q, "MenuRecords", "MenuRecordsDesc", StatsBoardURL);
+	q.response.SendText("<p class=\"cde-p\">" $ Fmt(T("RecordsIntro"), "%n", Keep) $ "</p>");
 
-	S = "<table class=\"cde-t\"><thead><tr><th>" $ Esc(ColTime) $ "</th><th>" $ Esc(ColMap) $ "</th><th>" $ Esc(ColCycle);
-	S $= "</th><th class=\"num\">MM</th><th>" $ Esc(ColOther) $ "</th><th>" $ Esc(ColTeam) $ "</th></tr></thead><tbody>";
+	S = "<div class=\"cde-bar\"><input class=\"cde-in find\" type=\"search\" id=\"cdeRFind\" placeholder=\"" $ T("FilterRecordsPlaceholder") $ "\"/>";
+	S $= "<span class=\"muted\"><span id=\"cdeRCount\">" $ Records.Length $ "</span> / " $ Records.Length $ "</span>";
+	S $= "<button class=\"cde-btn sec small\" type=\"button\" id=\"cdeCsv\">" $ T("ExportCsvText") $ "</button></div>";
+	S $= "<table class=\"cde-t\" id=\"cdeRec\"><thead><tr><th data-sort=\"\">" $ T("ColTime") $ "</th><th data-sort=\"\">" $ T("ColMap") $ "</th><th data-sort=\"\">" $ T("ColCycle");
+	S $= "</th><th data-sort=\"\" data-num=\"\" class=\"num\">MM</th><th>" $ T("ColOther") $ "</th><th>" $ T("ColTeam") $ "</th></tr></thead><tbody>";
 	q.response.SendText(S);
 
 	// Newest first.
@@ -670,20 +1671,34 @@ function handleStatsBoard(WebAdminQuery q)
 		{
 			continue;
 		}
-		S = "<tr><td class=\"mono\">" $ Esc(Fields[0]) $ "</td><td class=\"key\">" $ Esc(Fields[1]) $ "</td><td class=\"key\">" $ Esc(Fields[2]);
-		S $= "</td><td class=\"num\">" $ Esc(Fields[3]) $ "</td><td>" $ ((Fields.Length > 4) ? SettingChips(Fields[4]) : "") $ "</td><td>";
+		Team = "";
+		Csv = "";
 		for (j = 5; j < Fields.Length; j++)
 		{
-			S $= TeamMember(Fields[j]);
+			Team $= TeamMember(Fields[j], Csv);
 		}
-		S $= "</td></tr>";
+		S = "<tr><td class=\"mono\">" $ Esc(Fields[0]) $ "</td><td class=\"key\">" $ Esc(Fields[1]) $ "</td><td class=\"key\">" $ Esc(Fields[2]);
+		S $= "</td><td class=\"num\">" $ Esc(Fields[3]) $ "</td><td data-csv=\"" $ Esc((Fields.Length > 4) ? Fields[4] : "") $ "\">" $ ((Fields.Length > 4) ? SettingChips(Fields[4]) : "");
+		S $= "</td><td data-csv=\"" $ Csv $ "\">" $ Team $ "</td></tr>";
 		q.response.SendText(S);
+		Shown++;
 	}
-	if (Records.Length == 0)
+	if (Shown == 0)
 	{
-		q.response.SendText("<tr><td colspan=\"6\" class=\"muted\">" $ Esc(NoRecordsText) $ "</td></tr>");
+		q.response.SendText("<tr><td colspan=\"6\" class=\"muted\">" $ T("NoRecordsText") $ "</td></tr>");
 	}
 	q.response.SendText("</tbody></table>");
+
+	// Filter, count and CSV (with a BOM so spreadsheet programs read UTF-8).
+	S = "<script type=\"text/javascript\">(function(){var t=document.getElementById('cdeRec'),q=document.getElementById('cdeRFind');if(!t||!q)return;";
+	S $= "q.addEventListener('input',function(){var s=q.value.toLowerCase(),n=0;cdeRows(t).forEach(function(r){if(r.cells.length<2)return;";
+	S $= "var ok=!s||r.textContent.toLowerCase().indexOf(s)>=0;r.style.display=ok?'':'none';if(ok)n++;});document.getElementById('cdeRCount').textContent=n;});";
+	S $= "document.getElementById('cdeCsv').onclick=function(){var rows=[];Array.prototype.forEach.call(t.rows,function(r){if(r.style.display=='none'||r.cells.length<2)return;";
+	S $= "rows.push(Array.prototype.map.call(r.cells,function(c){var v=c.hasAttribute('data-csv')?c.getAttribute('data-csv'):c.textContent;";
+	S $= "return '\"'+v.trim().split('\"').join('\"\"')+'\"';}).join(','));});";
+	S $= "var b=new Blob([String.fromCharCode(65279)+rows.join(String.fromCharCode(13,10))],{type:'text/csv'}),a=document.createElement('a');";
+	S $= "a.href=URL.createObjectURL(b);a.download='cd-records.csv';document.body.appendChild(a);a.click();a.remove();};})();</script>";
+	q.response.SendText(S);
 	SendFooter(q);
 }
 
@@ -698,11 +1713,12 @@ final function string SettingChips(string Settings)
 	{
 		S $= "<span class=\"chip\">" $ Esc(Items[i]) $ "</span>";
 	}
-	return (S == "") ? "<span class=\"muted\">" $ Esc(DefaultSettingsText) $ "</span>" : S;
+	return (S == "") ? "<span class=\"muted\">" $ T("DefaultSettingsText") $ "</span>" : S;
 }
 
-// "ID : Perk" or "ID : Perk : Name" -> "Name (Perk)", the ID in the tooltip.
-final function string TeamMember(string Entry)
+// "ID : Perk" or "ID : Perk : Name" -> "Name Perk", the ID in the tooltip.
+// Csv gets "Name (Perk); ..." for the CSV export.
+final function string TeamMember(string Entry, out string Csv)
 {
 	local string ID, Perk, PlayerName;
 	local int p;
@@ -710,6 +1726,7 @@ final function string TeamMember(string Entry)
 	p = InStr(Entry, " : ");
 	if (p == INDEX_NONE)
 	{
+		Csv $= ((Csv != "") ? "; " : "") $ Esc(Entry);
 		return "<span class=\"chip\">" $ Esc(Entry) $ "</span>";
 	}
 	ID = Left(Entry, p);
@@ -720,7 +1737,12 @@ final function string TeamMember(string Entry)
 		PlayerName = Mid(Perk, p + 3);
 		Perk = Left(Perk, p);
 	}
-	return "<span class=\"chip\" title=\"" $ Esc(ID) $ "\">" $ Esc((PlayerName != "") ? PlayerName : ID) $ " <span class=\"staged\">" $ Esc(Perk) $ "</span></span>";
+	if (PlayerName == "")
+	{
+		PlayerName = ID;
+	}
+	Csv $= ((Csv != "") ? "; " : "") $ Esc(PlayerName $ " (" $ Perk $ ") " $ ID);
+	return "<span class=\"chip\" title=\"" $ Esc(ID) $ "\">" $ Esc(PlayerName) $ " <span class=\"staged\">" $ Esc(Perk) $ "</span></span>";
 }
 
 /* ==============================================================================================================================
@@ -734,21 +1756,21 @@ function handleMapVotes(WebAdminQuery q)
 
 	if (xVH == None)
 	{
-		SendNotRunning(q, MenuMapVote);
+		SendNotRunning(q, "MenuMapVote", "MenuMapVoteDesc", MapVoterURL);
 		return;
 	}
 
-	Action = q.request.getVariable("action");
-	Line = int(q.request.getVariable("line", "-1"));
+	Action = Arg(q, "action");
+	Line = int(Arg(q, "line", "-1"));
 
 	if (Action == "savevote")
 	{
-		xVH.VoteTime = int(q.request.getVariable("VT", string(xVH.VoteTime)));
-		xVH.MidGameVotePct = float(q.request.getVariable("MV", string(xVH.MidGameVotePct)));
-		xVH.MapWinPct = float(q.request.getVariable("VP", string(xVH.MapWinPct)));
-		xVH.MapChangeDelay = float(q.request.getVariable("SD", string(xVH.MapChangeDelay)));
+		xVH.VoteTime = int(Arg(q, "VT", string(xVH.VoteTime)));
+		xVH.MidGameVotePct = float(Arg(q, "MV", string(xVH.MidGameVotePct)));
+		xVH.MapWinPct = float(Arg(q, "VP", string(xVH.MapWinPct)));
+		xVH.MapChangeDelay = float(Arg(q, "SD", string(xVH.MapChangeDelay)));
 		xVH.SaveConfig();
-		webadmin.addMessage(q, SavedMsg);
+		Note(T("SavedMsg"));
 	}
 	else if (Action == "savemode")
 	{
@@ -758,15 +1780,15 @@ function handleMapVotes(WebAdminQuery q)
 	{
 		xVH.GameModes.Remove(Line, 1);
 		xVH.SaveConfig();
-		webadmin.addMessage(q, DeletedMsg);
+		Note(T("DeletedMsg"));
 	}
 
-	SendHeader(q, MenuMapVote, MenuMapVoteDesc);
+	SendHeader(q, "MenuMapVote", "MenuMapVoteDesc", MapVoterURL);
 	q.response.SendText(VoteSettingsForm());
 	q.response.SendText(ModeTable());
 
 	// ?mode=N edits game mode N, ?mode=new adds one.
-	Mode = (Action == "") ? q.request.getVariable("mode", "") : "";
+	Mode = (Action == "") ? Arg(q, "mode", "") : "";
 	if (Mode == "new")
 	{
 		q.response.SendText(ModeForm(-1));
@@ -782,24 +1804,24 @@ final function string VoteSettingsForm()
 {
 	local string S;
 
-	S = "<h3 class=\"cde-h\">" $ Esc(VoteSettingsHeading) $ "</h3>";
-	S $= "<form method=\"post\" action=\"" $ webadmin.Path $ MapVoterURL $ "\"><dl class=\"cde-form\">";
-	S $= FormRow(VoteTimeLabel, "VT", string(xVH.VoteTime), VoteTimeHelp);
-	S $= FormRow(MidGamePctLabel, "MV", string(xVH.MidGameVotePct), MidGamePctHelp);
-	S $= FormRow(MapWinPctLabel, "VP", string(xVH.MapWinPct), MapWinPctHelp);
-	S $= FormRow(SwitchDelayLabel, "SD", string(xVH.MapChangeDelay), SwitchDelayHelp);
-	S $= "</dl><button class=\"cde-btn\" type=\"submit\" name=\"action\" value=\"savevote\">" $ Esc(SaveText) $ "</button></form>";
+	S = "<h3 class=\"cde-h\">" $ T("VoteSettingsHeading") $ "</h3>";
+	S $= FormStart(MapVoterURL) $ "<dl class=\"cde-form\">";
+	S $= FormRow("VoteTimeLabel", "VT", string(xVH.VoteTime), "VoteTimeHelp");
+	S $= FormRow("MidGamePctLabel", "MV", string(xVH.MidGameVotePct), "MidGamePctHelp");
+	S $= FormRow("MapWinPctLabel", "VP", string(xVH.MapWinPct), "MapWinPctHelp");
+	S $= FormRow("SwitchDelayLabel", "SD", string(xVH.MapChangeDelay), "SwitchDelayHelp");
+	S $= "</dl>" $ Button("savevote", T("SaveText")) $ "</form>";
 	return S;
 }
 
-final function string FormRow(string Label, string Field, string Value, string Help, optional bool bWide)
+final function string FormRow(string LabelKey, string Field, string Value, string HelpKey, optional bool bWide)
 {
 	local string S;
 
-	S = "<dt>" $ Esc(Label) $ "</dt><dd><input class=\"cde-in" $ (bWide ? " wide" : "") $ "\" type=\"text\" name=\"" $ Field $ "\" value=\"" $ Esc(Value) $ "\"/>";
-	if (Help != "")
+	S = "<dt>" $ T(LabelKey) $ "</dt><dd><input class=\"cde-in" $ (bWide ? " wide" : "") $ "\" type=\"text\" name=\"" $ Field $ "\" value=\"" $ Esc(Value) $ "\"/>";
+	if (HelpKey != "")
 	{
-		S $= "<div class=\"help\">" $ Esc(Help) $ "</div>";
+		S $= "<div class=\"help\">" $ T(HelpKey) $ "</div>";
 	}
 	return S $ "</dd>";
 }
@@ -809,24 +1831,24 @@ final function string ModeTable()
 	local string S;
 	local int i;
 
-	S = "<h3 class=\"cde-h\">" $ Esc(ModesHeading) $ "</h3><p class=\"cde-p\">" $ Esc(ModesHelp) $ "</p>";
-	S $= "<table class=\"cde-t modes\"><thead><tr><th>" $ Esc(ColName) $ "</th><th>" $ Esc(ColShort) $ "</th><th>" $ Esc(ColClass) $ "</th><th>";
-	S $= Esc(ColMutators) $ "</th><th>" $ Esc(ColOptions) $ "</th><th>" $ Esc(ColServerName) $ "</th><th></th></tr></thead><tbody>";
+	S = "<h3 class=\"cde-h\">" $ T("ModesHeading") $ "</h3><p class=\"cde-p\">" $ T("ModesHelp") $ "</p>";
+	S $= "<table class=\"cde-t modes\"><thead><tr><th>" $ T("ColName") $ "</th><th>" $ T("ColShort") $ "</th><th>" $ T("ColClass") $ "</th><th>";
+	S $= T("ColMutators") $ "</th><th>" $ T("ColOptions") $ "</th><th>" $ T("ColServerName") $ "</th><th></th></tr></thead><tbody>";
 	for (i = 0; i < xVH.GameModes.Length; i++)
 	{
-		S $= "<tr><td>" $ Esc(xVH.GameModes[i].GameName);
-		S $= "</td><td>" $ Esc(xVH.GameModes[i].GameShortName);
-		S $= "</td><td>" $ Esc(xVH.GameModes[i].GameClass);
-		S $= "</td><td>" $ ListChips(xVH.GameModes[i].Mutators, ",");
+		S $= "<tr><td class=\"val\">" $ Esc(xVH.GameModes[i].GameName);
+		S $= "</td><td class=\"val\">" $ Esc(xVH.GameModes[i].GameShortName);
+		S $= "</td><td>" $ ClassChips(xVH.GameModes[i].GameClass, ",");
+		S $= "</td><td>" $ ClassChips(xVH.GameModes[i].Mutators, ",");
 		S $= "</td><td>" $ ListChips(xVH.GameModes[i].Options, "?");
-		S $= "</td><td>" $ Esc(xVH.GameModes[i].ServerName);
-		S $= "</td><td class=\"acts\"><form method=\"post\" action=\"" $ webadmin.Path $ MapVoterURL $ "\" onsubmit=\"return confirm('" $ Esc(DeleteConfirm) $ "');\">";
-		S $= "<a class=\"chip\" href=\"" $ webadmin.Path $ MapVoterURL $ "?mode=" $ i $ "\">" $ Esc(EditText) $ "</a>";
+		S $= "</td><td class=\"val\">" $ Esc(xVH.GameModes[i].ServerName);
+		S $= "</td><td class=\"acts\">" $ FormStart(MapVoterURL, T("DeleteConfirm"));
+		S $= "<a class=\"chip\" href=\"" $ webadmin.Path $ MapVoterURL $ "?mode=" $ i $ "\">" $ T("EditText") $ "</a>";
 		S $= "<input type=\"hidden\" name=\"line\" value=\"" $ i $ "\"/>";
-		S $= "<button class=\"cde-btn sec small\" type=\"submit\" name=\"action\" value=\"delete\">" $ Esc(DeleteText) $ "</button></form></td></tr>";
+		S $= Button("delete", T("DeleteText"), " sec small") $ "</form></td></tr>";
 	}
 	S $= "</tbody></table>";
-	S $= "<form method=\"get\" action=\"" $ webadmin.Path $ MapVoterURL $ "\"><button class=\"cde-btn\" type=\"submit\" name=\"mode\" value=\"new\">" $ Esc(AddModeText) $ "</button></form>";
+	S $= "<form method=\"get\" action=\"" $ webadmin.Path $ MapVoterURL $ "\"><button class=\"cde-btn\" type=\"submit\" name=\"mode\" value=\"new\">" $ T("AddModeText") $ "</button></form>";
 	return S;
 }
 
@@ -842,6 +1864,39 @@ final function string ListChips(string List, string Separator)
 		S $= "<span class=\"chip\">" $ Esc(Items[i]) $ "</span>";
 	}
 	return (S == "") ? "<span class=\"muted\">-</span>" : S;
+}
+
+// Classes ("Package.Class") as chips, marked when the server cannot load them:
+// such a mode fails to start.
+final function string ClassChips(string List, string Separator)
+{
+	local array<string> Items;
+	local string S;
+	local int i;
+
+	ParseStringIntoArray(List, Items, Separator, true);
+	for (i = 0; i < Items.Length; i++)
+	{
+		if (ClassExists(Items[i]))
+		{
+			S $= "<span class=\"chip\">" $ Esc(Items[i]) $ "</span>";
+		}
+		else
+		{
+			S $= "<span class=\"chip bad\" title=\"" $ T("NotFoundHelp") $ "\">" $ Esc(Items[i]) $ " - " $ T("NotFoundText") $ "</span>";
+		}
+	}
+	return (S == "") ? "<span class=\"muted\">-</span>" : S;
+}
+
+final function bool ClassExists(string Path)
+{
+	Path = Repl(Path, " ", "");
+	if (InStr(Path, ".") == INDEX_NONE)
+	{
+		return false;
+	}
+	return DynamicLoadObject(Path, class'Class', true) != None;
 }
 
 // Edit form for game mode Line, or a new mode when Line is -1.
@@ -866,17 +1921,17 @@ final function string ModeForm(int Line)
 		OP = "Difficulty=3?GameLength=2";
 	}
 
-	S = "<h3 class=\"cde-h\" id=\"cdeEdit\">" $ Esc((Line >= 0) ? EditModeHeading : NewModeHeading) $ "</h3>";
-	S $= "<form method=\"post\" action=\"" $ webadmin.Path $ MapVoterURL $ "\"><dl class=\"cde-form\">";
-	S $= FormRow(ColName, "GN", GN, GameNameHelp, true);
-	S $= FormRow(ColShort, "GS", GS, ShortNameHelp, true);
-	S $= FormRow(ColClass, "GC", GC, GameClassHelp, true);
-	S $= FormRow(ColMutators, "MM", MM, MutatorsHelp, true);
-	S $= FormRow(ColOptions, "OP", OP, OptionsHelp, true);
-	S $= FormRow(ColServerName, "SN", SN, ServerNameHelp, true);
+	S = "<h3 class=\"cde-h\" id=\"cdeEdit\">" $ T((Line >= 0) ? "EditModeHeading" : "NewModeHeading") $ "</h3>";
+	S $= FormStart(MapVoterURL) $ "<dl class=\"cde-form\">";
+	S $= FormRow("ColName", "GN", GN, "GameNameHelp", true);
+	S $= FormRow("ColShort", "GS", GS, "ShortNameHelp", true);
+	S $= FormRow("ColClass", "GC", GC, "GameClassHelp", true);
+	S $= FormRow("ColMutators", "MM", MM, "MutatorsHelp", true);
+	S $= FormRow("ColOptions", "OP", OP, "OptionsHelp", true);
+	S $= FormRow("ColServerName", "SN", SN, "ServerNameHelp", true);
 	S $= "</dl><input type=\"hidden\" name=\"line\" value=\"" $ Line $ "\"/>";
-	S $= "<button class=\"cde-btn\" type=\"submit\" name=\"action\" value=\"savemode\">" $ Esc(SaveText) $ "</button>";
-	S $= "<a class=\"chip\" href=\"" $ webadmin.Path $ MapVoterURL $ "\">" $ Esc(CancelText) $ "</a></form>";
+	S $= Button("savemode", T("SaveText"));
+	S $= "<a class=\"chip\" href=\"" $ webadmin.Path $ MapVoterURL $ "\">" $ T("CancelText") $ "</a></form>";
 	S $= "<script type=\"text/javascript\">var e=document.getElementById('cdeEdit');if(e)e.scrollIntoView();</script>";
 	return S;
 }
@@ -888,11 +1943,11 @@ final function SaveMode(WebAdminQuery q, int Line)
 {
 	local string GN, GC;
 
-	GN = q.request.getVariable("GN", "");
-	GC = q.request.getVariable("GC", "");
+	GN = Arg(q, "GN", "");
+	GC = Arg(q, "GC", "");
 	if (GN == "" || GC == "")
 	{
-		webadmin.addMessage(q, GameClassHelp, MT_Warning);
+		Note(T("GameClassHelp"), true);
 		return;
 	}
 
@@ -902,13 +1957,13 @@ final function SaveMode(WebAdminQuery q, int Line)
 		xVH.GameModes.Length = Line + 1;
 	}
 	xVH.GameModes[Line].GameName = GN;
-	xVH.GameModes[Line].GameShortName = q.request.getVariable("GS", "");
+	xVH.GameModes[Line].GameShortName = Arg(q, "GS", "");
 	xVH.GameModes[Line].GameClass = GC;
-	xVH.GameModes[Line].Mutators = q.request.getVariable("MM", "");
-	xVH.GameModes[Line].Options = q.request.getVariable("OP", "");
-	xVH.GameModes[Line].ServerName = q.request.getVariable("SN", "");
+	xVH.GameModes[Line].Mutators = Arg(q, "MM", "");
+	xVH.GameModes[Line].Options = Arg(q, "OP", "");
+	xVH.GameModes[Line].ServerName = Arg(q, "SN", "");
 	xVH.SaveConfig();
-	webadmin.addMessage(q, SavedMsg);
+	Note(T("SavedMsg"));
 }
 
 // Served as text/html: the pages use HTML5 elements (datalist) and inline styles.
@@ -926,4 +1981,5 @@ defaultproperties
 	StatsBoardURL="/current/xStatsBoard"
 	CDInfoURL="/current/xCDInfo"
 	CDSettingsURL="/settings/xCDSettings"
+	CyclesURL="/settings/xCDCycles"
 }
