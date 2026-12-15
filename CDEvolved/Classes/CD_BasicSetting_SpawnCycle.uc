@@ -19,7 +19,34 @@ protected function WriteIndicator( const out string Val )
 
 protected function string SanitizeIndicator( const string Raw )
 {
+	local string Tier, Picked;
+
 	WriteMessages.Length = 0;
+
+	// tier:A = a random preset of that Tier (#25), playable at this game length
+	if ( Left( Raw, 5 ) ~= "tier:" )
+	{
+		Tier = Caps( Mid( Raw, 5 ) );
+		if ( SpawnCycleCatalog.GetScorer().TierIndex( Tier ) == INDEX_NONE )
+		{
+			WriteMessages.AddItem("Unknown tier: " $ Mid( Raw, 5 ) $ " (S, A, B, C or D)");
+			return SpawnCycle;
+		}
+		Picked = SpawnCycleCatalog.PickRandomInTier( Tier, GameLength, SpawnCycle );
+		if ( Picked == "" )
+		{
+			WriteMessages.AddItem("No Tier " $ Tier $ " spawn cycle for this game length");
+			return SpawnCycle;
+		}
+		LoadSpawnCycle( Picked, StagedWaveInfos );
+		if ( 0 == StagedWaveInfos.length )
+		{
+			WriteMessages.AddItem("Setting SpawnCycle=" $ Picked $ " failed!");
+			return SpawnCycle;
+		}
+		WriteMessages.AddItem("SpawnCycle=" $ Picked $ " (random Tier " $ Tier $ ", old: " $ SpawnCycle $ ")");
+		return Picked;
+	}
 
 	LoadSpawnCycle( Raw, StagedWaveInfos );
 
@@ -45,5 +72,5 @@ defaultproperties
 	DefaultSettingIndicator="unmodded"
 
 	ChatCommandNames=("!cdspawncycle","!cdsc")
-	ChatWriteParamHints=("ini|name_of_spawn_cycle|unmodded")
+	ChatWriteParamHints=("ini|name_of_spawn_cycle|tier:S..D|unmodded")
 }

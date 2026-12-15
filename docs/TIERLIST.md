@@ -9,7 +9,9 @@
 |---|---|
 | ページを見る | `page/tierlist.html`（アナライザー `page/index.html` の上のリンクからも行ける）。`file://` でも開けるが、ブラウザによってはローカルのスクリプトを止めるので、`python -m http.server --directory page` などで開くと確実 |
 | データを作り直す | `node page/tierlist/build.js`（`page` で `npm run build:tierlist` でも同じ） |
-| テスト | `page` で `npm test`（`node test.js && node tierlist/test.js`） |
+| テスト | `page` で `npm test`（`node test.js && node tierlist/test.js && node editor/test.js`） |
+| ゲーム内の採点と比べる | `tools/Check-CycleScores.ps1`（ビルド後、Steam 起動中に） |
+| サイクルを作る・直す | `page/editor.html`（サイクルエディター） |
 | 重み・境界・タグの条件を変える | `page/tierlist/scoring.js` の `CONFIG`（ここだけ）→ 再生成 → テスト |
 | Tier やタグを手で直す | `page/tierlist/overrides.json` → 再生成 |
 
@@ -40,7 +42,8 @@
 ## 採点のしかた
 
 ### Wave の展開
-1. Wave の Zed 数は KF2 と同じ式で計算する：`floor(基本数 × 難易度補正 × 人数補正)`。人数の代わりに WSF を使い、7以上は `4.5 + (WSF − 6) × 0.211718`。KF2 は結果を int に代入するので切り捨て。
+1. Wave の Zed 数は KF2 と同じ式で計算する：`floor(基本数 × 難易度補正 × 人数補正)`。人数の代わりに WSF を使い、7以上は KF2 と同じ `Lerp(4.5, 10, (WSF − 6) / 26)`（1増えるごとに約0.2115）。計算は KF2 と同じ 32bit 浮動小数で行い、KF2 は結果を int に代入するので切り捨て。
+   - 本家のアナライザーは `4.5 + (WSF − 6) × 0.211718` を使っていたが、ゲームが実際に使う値（`GetRawPlayerNumMaxAIModifier` をゲーム内でログに出して確認）より少し大きく、WSF 12 の Long で Wave あたり最大1体多く数えていた。Web・ゲーム内の採点、両方のアナライザーをゲームの式に直した。
 2. スクワッドの一覧を先頭から順に繰り返し、Zed 数に達したところで最後のグループを切る（ゲームのスポーンマネージャーと同じ）。これで湧く順番がそのまま得られる。
 3. Medium は Long の Wave 1,2,4,6,7,9,10、Short は 1,4,7,10 を使う（`CD_SpawnCycle_PresetBase` と同じ）。Short 専用の4サイクル（`doom_v2_short`、`machine_solo`、`pro_short`、`su_v1_short`）は常に Short で計算する。
 4. 区分：Large＝SC・FP・QP、Medium＝Bloat・Siren・Husk・EDAR、ほかは Trash。Albino＝`AL*`（Rioter）・`GF*`（Gorefiend）・`CR*`（Elite Crawler）。`ST*`・`HU*` は EDAR（Medium）。`!` はレイジ湧き（FP・QP のみ有効）。
@@ -196,8 +199,39 @@ UTF-8 の JSON。サイクルメニューの Tier 列や `!cdsc tier:A` に使�
 - キーはクラス名（`CD_SpawnCycle_Preset.GetName()` と同じ）。
 - `tier` は手動補正込みの最終値。`autoTier` は自動判定。
 - `rank` は登録済み74サイクルの中の順位（1が最も難しい）。未登録は `null`。
-- `tags` はタグ ID の配列。表示名は `tags[].label`（日本語）。ゲーム内ではローカライズキーにするとよい。
-- UnrealScript から JSON を直接読むのは手間なので、組み込むときは `build.js` に `.uc`（`defaultproperties` の配列）や `.ini` を書き出す処理を足すのが簡単。
+- `tags` はタグ ID の配列。表示名は `tags[].label`（日本語）。
+
+ゲームはこのファイルを読まず、同じ採点を自分で計算する（次の節）。
+
+## ゲーム内の採点（`CDEvolved/Classes/CD_CycleScorer.uc`）
+
+`scoring.js` を UnrealScript に移したもの。重み・境界・Tier・タグの条件は `defaultproperties` に同じ値で持つ。`CONFIG` を変えたら、こちらも同じように変える。
+
+- **使う場所**
+  - サイクルメニュー（プリセット）：Tier 列とスコア列。どちらも並べ替えできる。右クリックの「難易度スコアを表示」で、スコア・Tier・タグと、スコアを押し上げている指標の上位3つを自分のチャットに出す。
+  - `!cdscore [サイクル名|ini]`（別名 `!cdtier`）：基準条件のスコア・Tier・タグ・上位3指標と、部屋の今の設定（長さ・難易度・WSF・MM・CS）でのスコア。名前を省くと今のサイクル。`ini` は `SpawnCycle=ini` の `SpawnCycleDefs` を採点する。
+  - `!cdsc tier:A`：その Tier のプリセットから、今のゲームの長さで遊べるものをランダムに選ぶ（今のサイクル以外を優先）。設定コードやゲーム設定ページから `tier:A` を入れても同じ。
+- **手動補正は使わない**：ゲームは `overrides.json` を読まないので、Tier は常に自動判定（`autoTier`）。今の補正はタグ `run` の追加だけなので、違いは `run` タグの有無だけ。
+- **エンジンのループ上限**：UnrealScript は1回の呼び出しでループが100万回を超えると止まる（Runaway loop）。そのため、Large の位置は1体ずつではなく「連続区間」で持ち、窓の最大値は区間の端だけを調べる。グループの読み取りも `int()`・`Repl()` などの組み込み関数で行う。採点は1サイクルずつ、最初に使ったときに行って覚えておく。
+- **確認方法**：`tools/Check-CycleScores.ps1` がゲームを `?CDScoreDump=1` で起動し、全プリセットの基準条件と High 条件（MM48 / CS8）の結果をログに書かせて、`node page/tierlist/compare-game.js` で `scoring.js` と1件ずつ比べる（スコアは±0.1まで、Tier・タグ・体数・ピーク Large は一致）。ゲームが使う人数補正（1〜32）も `scoring.js` と比べる。先に `tools/Build-CD.ps1` でビルドし、Steam を起動しておく。ゲームは書き終えると自分で終了する（ログは終了時に書き出されるため）。
+  - 2026-12-15 の結果：74サイクル×2条件の148行すべてで、スコア（差0.00）・Tier・タグ・体数・ピーク Large が一致。
+
+## サイクルエディター（`page/editor.html`）
+
+サイクルを作る・直すための Web ページ。採点はこのページと同じ `scoring.js` を使うので、編集しながらゲーム・Tier list と同じスコアが見られる。
+
+- **編集**：Wave ごとに、スクワッドを行、グループを「数＋Zed＋*（アルビノ／EDAR）＋!（レイジ）」の部品で編集する。テキスト欄で直接書いてもよい。知らない Zed コードや読めないグループはその場で示す。
+- **Wave の中身**：選んだ条件での体数、スクワッドが何周するか、Large・Medium・Albino の数と割合、同時に生きうる Large（MM 体の窓）と1回の湧きの Large（CS 体の窓）。
+- **スコア**：条件（Light / Standard / High / Max）を選ぶと、スコア・Tier・タグ・指標ごとの寄与、ゲームの74サイクル中の順位、スコアの近いサイクルを出す。
+- **ゲームの難易度と長さ**：KF2 標準の難易度（Normal / Hard / Suicidal / Hell on Earth）と長さ（Long / Medium / Short）を選べる。Wave の体数・スコア・順位はその条件で計算し直す（順位はゲームのサイクルも同じ条件で採点して比べる）。Medium・Short で使われない Wave はタブに「使われない」と出る。
+  - 「ゲームの難易度ごと」の表で、4つの難易度の体数・スコア・Tier・順位を並べて見られる。難易度で変わるのは体数で、Zed の体力・攻撃力の違いはスコアに含まない。
+- **読み込み**：ゲームの既存サイクル（一覧から選ぶ）、`.uc`・ini の `SpawnCycleDefs` 行・JSON・1行1 Wave の貼り付け、ファイル。
+- **書き出し**：
+  - ini：`[CDEvolved.CD_Survival]` に貼る `SpawnCycle=ini` と `SpawnCycleDefs=` の行。ゲームは行数とゲームの長さが一致しないと読まないので、Long・Medium・Short から選んで書き出す（Medium・Short はゲームと同じ Wave を抜き出す）。
+  - `.uc`：`CDEvolvedCycles/Classes` に置くプリセットクラス（既存と同じ形）。カタログ（`CD_SpawnCycleCatalog.InitSpawnCyclePresetList`）に登録してビルドすると一覧に出る。
+  - JSON：エディターで読み戻せる形。
+- 編集中のサイクルはブラウザの `localStorage` に自動保存する。
+- テスト：`page/editor/test.js`（`page` で `npm test` に含まれる）。ゲームの全 `.uc` を読み込み、`tierlist.json` と同じスコアになることも確かめる。
 
 ## 判断に迷った点
 
@@ -205,7 +239,7 @@ UTF-8 の JSON。サイクルメニューの Tier 列や `!cdsc tier:A` に使�
 - **ピーク密度のモデル**：「湧いた順に倒す」という単純な仮定。雑魚を先に倒す実際の動きでは Large がもっと溜まる。モデルを変えるときは `analyzeWave` と `peakBlend` を直す。
 - **Wiki との差**：Wiki は最終Waveの大型割合だけで分けるが、こちらは10指標の合成。doom_v2 系や ts_mig_v2 は、最終Wave指標を足し A の境界を60にしたことで A になったが、su_v1_short・who_v2・asp_fp_v2 は B のまま。どちらが実感に近いかは、#13・#23 の実測データで確かめる。
 - **スコアの範囲**：下限・上限で固定的に正規化したので、gg_v1 は137.5と100を超える。分布の端を切らないほうが比較に使いやすいと考えた。
-- **ゲーム内アナライザーの Wave の Zed 数**：`CD_SpawnCycleAnalyzer.GetWaveSize` は `Round` を使っているが、KF2 本体は切り捨て（`WaveTotalAI` は int）。Web 側は切り捨てにそろえた。ゲーム内の表示と1体ずれることがある。
+- **ゲーム内アナライザーの Wave の Zed 数**：`CD_SpawnCycleAnalyzer.GetWaveSize` は `Round` を使っていたが、KF2 本体は切り捨て（`WaveTotalAI` は int）。どちらも切り捨てにそろえた。
 
 ## 既存アナライザーの変更
 

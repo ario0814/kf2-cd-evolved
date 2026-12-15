@@ -179,9 +179,23 @@
   const WS_MULTI = [1.0, 2.0, 2.75, 3.5, 4.0, 4.5];
   const DIFF_MOD = [0.85, 1.0, 1.3, 1.7];
 
+  /**
+   * Wave size multiplier for a player count / WSF, as the game computes it
+   * (KFGameDifficultyInfo.GetNumPlayersModifier): above 6 it is
+   * Lerp(4.5, 10, (wsf - 6) / 26), in 32-bit floats. (The old analyzers used
+   * 4.5 + (wsf - 6) * 0.211718, which is slightly too large.)
+   */
+  function waveSizeMulti(wsf) {
+    const f = Math.fround;
+    if (wsf <= 6) return WS_MULTI[Math.max(1, wsf) - 1];
+    const alpha = f((wsf - 6) / 26);
+    return f(4.5 + f(alpha * 5.5));
+  }
+
+  /** Zeds in a wave: int(MaxAI * players mod * difficulty mod) in 32-bit floats, like the game. */
   function waveSize(waveIdx, lengthIdx, difficulty, wsf) {
-    const multi = wsf <= 6 ? WS_MULTI[Math.max(1, wsf) - 1] : WS_MULTI[5] + (wsf - 6) * 0.211718;
-    return Math.floor(multi * BASE_NUM[lengthIdx][waveIdx] * DIFF_MOD[difficulty]);
+    const f = Math.fround;
+    return Math.floor(f(f(BASE_NUM[lengthIdx][waveIdx] * waveSizeMulti(wsf)) * f(DIFF_MOD[difficulty])));
   }
 
   /** Long (10) defs -> the waves the game uses for a game length. Never mutates. */
@@ -417,6 +431,7 @@
     resolveZedCode,
     parseGroup,
     parseSquads,
+    waveSizeMulti,
     waveSize,
     defsForLength,
     maxWindowSum,

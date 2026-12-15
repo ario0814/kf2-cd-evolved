@@ -7,7 +7,7 @@
 
 class CD_ChatCommander extends Object
 	within CD_Survival
-	DependsOn(CD_Survival)
+	DependsOn(CD_Survival, CD_CycleScorer)
 	config( CDEvolved );
 
 `include(CD_BuildInfo.uci)
@@ -88,7 +88,9 @@ function PrintCDChatHelp()
 	}
 }
 
-function RunCDChatCommandIfAuthorized( Actor Sender, string CommandString )
+// bSkipAuth: run with full authority.  Only for changes the server itself
+// decided on, such as a profile that won a vote (CD_ProfileVote).
+function RunCDChatCommandIfAuthorized( Actor Sender, string CommandString, optional bool bSkipAuth )
 {
 	local CD_PlayerController CDPC;
 	local byte AuthLevel;
@@ -111,7 +113,14 @@ function RunCDChatCommandIfAuthorized( Actor Sender, string CommandString )
 		return;
 	}
 
-	AuthLevel = CDPC.GetCDPRI().AuthorityLevel;
+	if ( bSkipAuth )
+	{
+		AuthLevel = 255;
+	}
+	else
+	{
+		AuthLevel = CDPC.GetCDPRI().AuthorityLevel;
+	}
 	ParseStringIntoArray( CommandString, CommandTokens, " ", true );
 	ResponseMessage = "";
 	EchoType = 'CDEcho';
@@ -285,6 +294,11 @@ function SetupChatCommands()
 	SetupSenderCommand("!cdset", "!cdsettings", "Open the match settings menu", OpenMatchSettingsMenu);
 	SetupSimpleCommand("!cdcode", "!cdsettingscode", "Show the settings code of the current settings", ShowSettingsCode);
 	SetupSenderCommand("!cdload", "!cdloadcode", "Load settings from a settings code", LoadSettingsCode, "settings code");
+	SetupSenderCommand("!cdprofile", "!cdpf", "List the room profiles", ListProfiles);
+	SetupSenderCommand("!cdvote", "", "Start or join a vote for a room profile", VoteProfile, "profile name");
+	SetupSenderCommand("!cdyes", "", "Agree with the running profile vote", VoteYes);
+	SetupSenderCommand("!cdretry", "", "Vote to retry the wave after the team is wiped out", VoteRetry);
+	SetupSenderCommand("!cdscore", "!cdtier", "Show the difficulty score and Tier of a spawn cycle", ShowCycleScore, "cycle name|ini");
 	
 	// Omake
 	SetupSimpleCommand("!cdmia", "", "Play meow sound", PlayMeowSound);	
@@ -304,6 +318,9 @@ function SetupChatCommands()
 
 		if ( AllSettings[i].GetChatWriteCommand( scc ) )
 		{
+			// Server owners can keep setting changes to authorized players
+			// (everyone else votes for a profile instead, #8).
+			scc.AuthLevel = Max( scc.AuthLevel, class'CD_ProfileVote'.default.MinSettingsAuthLevel );
 			ChatCommands.AddItem( scc );
 		}
 	}
@@ -789,6 +806,84 @@ private function SetupSenderCommand( const string CmdName, const string SecondNa
 		return "";
 	}
 
+/***** Wave retry (#1) *****/
+	private function string VoteRetry(const array<string> Params, CD_PlayerController CDPC)
+	{
+		return (WaveRetry != None) ? WaveRetry.Vote(CDPC) : "";
+	}
+
+/***** Room profiles and voting (#8) *****/
+	/*
+	 * !cdscore [cycle|ini]: score and Tier at the baseline (Long / HoE /
+	 * WSF 12 / MM 32 / CS 6, same as the web tier list), then the score
+	 * with the room's current length, difficulty, WSF, MM and CS.
+	 */
+	private function string ShowCycleScore(const array<string> Params, CD_PlayerController CDPC)
+	{
+		local CD_CycleScorer Scorer;
+		local CD_CycleScorer.CycleScore S, Now;
+		local CD_CycleScorer.ScoreCondition Cond;
+		local array<string> Defs;
+		local string CycleName;
+		local int Index;
+
+		CycleName = (Params.Length > 0) ? Params[0] : SpawnCycle;
+		Scorer = SpawnCycleCatalog.GetScorer();
+		Cond.GameLength = GameLength;
+		Cond.Difficulty = Round(GameDifficulty);
+		Cond.WSF = (WaveSizeFakesInt > 0) ? WaveSizeFakesInt : Scorer.GetBaseline().WSF;
+		Cond.MM = (MaxMonstersInt > 0) ? MaxMonstersInt : Scorer.GetBaseline().MM;
+		Cond.CS = (CohortSizeInt > 0) ? CohortSizeInt : Scorer.GetBaseline().CS;
+
+		if (CycleName ~= "ini")
+		{
+			Defs = SpawnCycleDefs;
+			S = Scorer.ScoreDefs(Defs, Scorer.GetBaseline());
+			Now = Scorer.ScoreDefs(Defs, Cond);
+		}
+		else
+		{
+			Index = SpawnCycleCatalog.FindPresetIndex(CycleName);
+			if (Index == INDEX_NONE)
+			{
+				return "<local>CD_CycleScorer.UnknownCycleMsg</local>" $ CycleName;
+			}
+			CycleName = SpawnCycleCatalog.SpawnCyclePresetList[Index].GetName();
+			SpawnCycleCatalog.GetPresetScore(Index, S);
+			SpawnCycleCatalog.ScorePreset(Index, Cond, Now);
+		}
+		if (!S.bValid)
+		{
+			return Scorer.Describe(CycleName, S);
+		}
+		return Scorer.Describe(CycleName, S, true)
+			$ "\n<local>CD_CycleScorer.NowLabel</local> (WSF " $ Cond.WSF $ " / MM " $ Cond.MM $ " / CS " $ Cond.CS $ "): "
+			$ (Now.bValid ? class'CD_CycleScorer'.static.FormatScore(Now.Score) $ " / Tier " $ Now.Tier : "-");
+	}
+
+	private function string ListProfiles(const array<string> Params, CD_PlayerController CDPC)
+	{
+		return (ProfileVote != None) ? ProfileVote.ListProfiles() : "";
+	}
+
+	private function string VoteProfile(const array<string> Params, CD_PlayerController CDPC)
+	{
+		if (ProfileVote == None)
+		{
+			return "";
+		}
+		if (Params.Length == 0)
+		{
+			return ProfileVote.ListProfiles();
+		}
+		return ProfileVote.Vote(CDPC, Params[0]);
+	}
+
+	private function string VoteYes(const array<string> Params, CD_PlayerController CDPC)
+	{
+		return (ProfileVote != None) ? ProfileVote.Yes(CDPC) : "";
+	}
+
 /***** Settings code (#6) *****/
 	private function string ShowSettingsCode()
 	{
@@ -806,6 +901,11 @@ private function SetupSenderCommand( const string CmdName, const string SecondNa
 		if (Params.Length == 0)
 		{
 			return "<local>CD_SettingsCode.UsageMsg</local>";
+		}
+		// One message instead of one refusal per setting in the code.
+		if (CDPC.GetCDPRI().AuthorityLevel < class'CD_ProfileVote'.default.MinSettingsAuthLevel)
+		{
+			return "<local>CD_ProfileVote.NoDirectChangeMsg</local>";
 		}
 
 		Bad = class'CD_SettingsCode'.static.Parse(Params[0], Keys, Values);

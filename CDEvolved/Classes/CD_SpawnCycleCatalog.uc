@@ -6,7 +6,8 @@
 // components trying to manipulate or load SpawnCycles.
 //=============================================================================
 
-class CD_SpawnCycleCatalog extends Object;
+class CD_SpawnCycleCatalog extends Object
+	DependsOn(CD_CycleScorer);
 
 `include(CD_Log.uci)
 
@@ -21,6 +22,12 @@ var array<SpawnCycleOverview> CycleOverviews;
 var private CD_ConsolePrinter CDCP;
 var private bool EnableLogging;
 var bool bNoShooter;
+
+// Difficulty scores (#25) of the presets at the baseline, same order as
+// SpawnCyclePresetList.  Computed on first use (CD_CycleScorer).
+var private CD_CycleScorer Scorer;
+var private array<CD_CycleScorer.CycleScore> PresetScores;
+var private array<byte> PresetScored;
 
 function Initialize( const out array< class< KFPawn_Monster > > NewAIClassList, CD_ConsolePrinter NewCDCP, const bool NewEnableLogging )
 {
@@ -376,6 +383,187 @@ function bool ExistThisCycle(string CycleName, out CD_SpawnCycle_Preset SCP)
 	}
 	SCP = none;
 	return false;
+}
+
+/***** Difficulty scores (#25) *****/
+
+function CD_CycleScorer GetScorer()
+{
+	if (Scorer == None)
+	{
+		Scorer = new class'CD_CycleScorer';
+	}
+	return Scorer;
+}
+
+/* The waves a preset is scored with: Long, or the Short ones of a Short-only cycle. */
+static function bool GetScoringDefs(CD_SpawnCycle_Preset SCPreset, out array<string> Defs)
+{
+	SCPreset.GetLongSpawnCycleDefs(Defs);
+	if (Defs.Length == 0)
+	{
+		SCPreset.GetShortSpawnCycleDefs(Defs);
+	}
+	if (Defs.Length == 0)
+	{
+		SCPreset.GetNormalSpawnCycleDefs(Defs);
+	}
+	return Defs.Length > 0;
+}
+
+function int FindPresetIndex(string CycleName)
+{
+	local int i;
+
+	for (i = 0; i < SpawnCyclePresetList.Length; i++)
+	{
+		if (CycleName ~= SpawnCyclePresetList[i].GetName())
+		{
+			return i;
+		}
+	}
+	return INDEX_NONE;
+}
+
+/* Score at the baseline (Long / HoE / WSF 12 / MM 32 / CS 6), cached. */
+function bool GetPresetScore(int Index, out CD_CycleScorer.CycleScore Out)
+{
+	local array<string> Defs;
+
+	if (Index < 0 || Index >= SpawnCyclePresetList.Length)
+	{
+		return false;
+	}
+	if (PresetScores.Length != SpawnCyclePresetList.Length)
+	{
+		PresetScores.Length = 0;
+		PresetScores.Length = SpawnCyclePresetList.Length;
+		PresetScored.Length = 0;
+		PresetScored.Length = SpawnCyclePresetList.Length;
+	}
+	// One cycle at a time, on first use: scoring every cycle in one script
+	// call can pass the engine's loop limit.
+	if (PresetScored[Index] == 0)
+	{
+		PresetScored[Index] = 1;
+		if (GetScoringDefs(SpawnCyclePresetList[Index], Defs))
+		{
+			PresetScores[Index] = GetScorer().ScoreDefs(Defs, GetScorer().GetBaseline());
+		}
+	}
+	Out = PresetScores[Index];
+	return Out.bValid;
+}
+
+/* Score a preset under another condition (not cached). */
+function bool ScorePreset(int Index, CD_CycleScorer.ScoreCondition Cond, out CD_CycleScorer.CycleScore Out)
+{
+	local array<string> Defs;
+
+	if (Index < 0 || Index >= SpawnCyclePresetList.Length || !GetScoringDefs(SpawnCyclePresetList[Index], Defs))
+	{
+		return false;
+	}
+	Out = GetScorer().ScoreDefs(Defs, Cond);
+	return Out.bValid;
+}
+
+/*
+ * A random preset of a Tier (S A B C D) that can be played at GameLength,
+ * other than Exclude when there is a choice.  "" when none.
+ */
+function string PickRandomInTier(string Tier, int GameLength, string Exclude)
+{
+	local array<string> Names, Defs;
+	local CD_CycleScorer.CycleScore S;
+	local string Name0;
+	local int i;
+
+	for (i = 0; i < SpawnCyclePresetList.Length; i++)
+	{
+		if (!GetPresetScore(i, S) || !(S.Tier ~= Tier))
+		{
+			continue;
+		}
+		switch (GameLength)
+		{
+			case GL_Short:  SpawnCyclePresetList[i].GetShortSpawnCycleDefs(Defs);  break;
+			case GL_Normal: SpawnCyclePresetList[i].GetNormalSpawnCycleDefs(Defs); break;
+			default:        SpawnCyclePresetList[i].GetLongSpawnCycleDefs(Defs);   break;
+		}
+		if (Defs.Length > 0)
+		{
+			Names.AddItem(SpawnCyclePresetList[i].GetName());
+		}
+	}
+	if (Names.Length > 1)
+	{
+		Names.RemoveItem(Exclude);
+	}
+	if (Names.Length == 0)
+	{
+		return "";
+	}
+	Name0 = Names[Rand(Names.Length)];
+	return Name0;
+}
+
+/*
+ * One log line per preset and condition, for tools/Check-CycleScores.ps1:
+ * CDSCORE|<cond>|<name>|<score>|<tier>|<tags>|<largePct>|<finalLargePct>|<peakLarge>|<totalZeds>
+ * Logs presets First .. First+Count-1 and returns where to go on, or -1
+ * after the last one (then writes CDSCORE_DONE).
+ */
+function int DumpScoresToLog(int First, int Count)
+{
+	local CD_CycleScorer.CycleScore S;
+	local CD_CycleScorer.ScoreCondition High;
+	local int i, Bad;
+
+	High = GetScorer().GetBaseline();
+	High.MM = 48;
+	High.CS = 8;
+	for (i = First; i < SpawnCyclePresetList.Length && i < First + Count; i++)
+	{
+		if (GetPresetScore(i, S))
+		{
+			LogScore("standard", SpawnCyclePresetList[i].GetName(), S);
+		}
+		else
+		{
+			LogInternal("CDSCORE_ERROR|" $ SpawnCyclePresetList[i].GetName() $ "|" $ S.Error, 'CD');
+		}
+		if (ScorePreset(i, High, S))
+		{
+			LogScore("high", SpawnCyclePresetList[i].GetName(), S);
+		}
+	}
+	if (i < SpawnCyclePresetList.Length)
+	{
+		return i;
+	}
+	for (i = 0; i < SpawnCyclePresetList.Length; i++)
+	{
+		if (!GetPresetScore(i, S))
+		{
+			Bad++;
+		}
+	}
+	LogInternal("CDSCORE_DONE|" $ SpawnCyclePresetList.Length $ "|" $ Bad, 'CD');
+	return INDEX_NONE;
+}
+
+private function LogScore(string Cond, string CycleName, const out CD_CycleScorer.CycleScore S)
+{
+	local string Tags;
+	local int i;
+
+	for (i = 0; i < S.Tags.Length; i++)
+	{
+		Tags $= (i > 0 ? "," : "") $ S.Tags[i];
+	}
+	LogInternal("CDSCORE|" $ Cond $ "|" $ CycleName $ "|" $ class'CD_CycleScorer'.static.FormatScore(S.Score)
+		$ "|" $ S.Tier $ "|" $ Tags $ "|" $ S.LargePct $ "|" $ S.FinalLargePct $ "|" $ S.PeakLarge $ "|" $ S.TotalZeds, 'CD');
 }
 
 function ConvertShorterName(out string CycleName)

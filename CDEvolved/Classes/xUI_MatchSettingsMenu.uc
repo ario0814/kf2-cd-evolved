@@ -1,7 +1,7 @@
 //=============================================================================
 // xUI_MatchSettingsMenu
 //=============================================================================
-// Match settings page (ROADMAP #22).  Lists every CD setting (CD_BasicSetting
+// Game settings page (ROADMAP #22).  Lists every CD setting (CD_BasicSetting
 // and CD_DynamicSetting) as the server reports it, lets the player queue
 // changes, and applies them all at once.  Applying goes through the same chat
 // command handler as typing "!cdmm 32" in chat, so permissions, staging and
@@ -20,6 +20,7 @@ struct MatchSettingRow
 	var string Staged;    // value from the next wave (equal to Current when nothing is staged)
 	var string Hint;      // accepted values, as shown by the chat help
 	var string Pending;   // queued in this page, not sent yet ("" when none)
+	var string Help;      // what the setting does ([CD_SettingHelp] in the localization file)
 };
 
 var protected array<MatchSettingRow> Rows;
@@ -31,7 +32,12 @@ var protected bool bWaitingForList;
 var protected KFGUI_ColumnList SettingsList;
 var protected KFGUI_EditBox ValueEdit;
 var protected KFGUI_ComboBox ValueChoices;
-var protected KFGUI_Button QueueButton, ApplyButton, DiscardButton, ReloadButton, CopyCodeButton, PasteCodeButton;
+var protected KFGUI_Button QueueButton, ApplyButton, DiscardButton, ReloadButton, CopyCodeButton, PasteCodeButton, VoteButton;
+var protected KFGUI_ComboBox ProfileChoices;
+
+// Wrapped lines of the help panel, rebuilt only when its text or width changes
+var protected array<string> HelpLines;
+var protected string HelpLinesKey;
 
 var localized string NameHeader;
 var localized string CurrentHeader;
@@ -57,6 +63,11 @@ var localized string CopiedText;
 var localized string PastedText;
 var localized string PasteSkippedText;
 var localized string PasteEmptyText;
+var localized string ProfileLabelText;
+var localized string VoteButtonText;
+var localized string VoteToolTip;
+var localized string VoteSentText;
+var localized string HelpPlaceholderText;
 
 function InitMenu()
 {
@@ -76,6 +87,8 @@ function InitMenu()
 	ReloadButton = KFGUI_Button(FindComponentID('ReloadButton'));
 	CopyCodeButton = KFGUI_Button(FindComponentID('CopyCodeButton'));
 	PasteCodeButton = KFGUI_Button(FindComponentID('PasteCodeButton'));
+	VoteButton = KFGUI_Button(FindComponentID('VoteButton'));
+	ProfileChoices = KFGUI_ComboBox(FindComponentID('ProfileChoices'));
 
 	SelectedRow = INDEX_NONE;
 }
@@ -117,6 +130,7 @@ function ReceiveSetting(int Index, int Total, string OptionName, string Command,
 	Row.Current = Current;
 	Row.Staged = Staged;
 	Row.Hint = Hint;
+	Row.Help = GetHelp(OptionName);
 
 	i = FindRow(OptionName);
 	if (i != INDEX_NONE && Rows[i].Pending != "" && !(Rows[i].Pending ~= Staged))
@@ -171,6 +185,141 @@ protected function RebuildList()
 	if (SelectedRow != INDEX_NONE && SelectedRow < Rows.Length)
 	{
 		SettingsList.SelectedRowIndex = SelectedRow;
+	}
+}
+
+// Explanation of a setting, read on the client in the player's language.
+// Returns "" when the localization file has none.
+protected function string GetHelp(string OptionName)
+{
+	local string S;
+
+	S = Localize("CD_SettingHelp", OptionName, "CDEvolved");
+	if (S == "" || Left(S, 2) == "<?")
+	{
+		return "";
+	}
+	return S;
+}
+
+/* ------------------------------------------------------------------------------------------------
+ *	Help panel
+ * ------------------------------------------------------------------------------------------------ */
+
+// The row under the mouse, or else the selected row.
+protected function int HelpRow()
+{
+	local int Hover;
+
+	Hover = SettingsList.FocusMouseItem;
+	if (Hover >= 0 && Hover < Rows.Length)
+	{
+		return Hover;
+	}
+	if (SelectedRow >= 0 && SelectedRow < Rows.Length)
+	{
+		return SelectedRow;
+	}
+	return INDEX_NONE;
+}
+
+protected function bool IsNoBreakStart(string Ch)
+{
+	// Japanese punctuation stays at the end of the line before it.
+	return Ch == Chr(0x3001) || Ch == Chr(0x3002) || Ch == Chr(0xFF09) || Ch == Chr(0xFF0C)
+		|| Ch == ")" || Ch == "," || Ch == ".";
+}
+
+// Greedy wrap: breaks at the last space for spaced languages and between
+// any two characters for Japanese and Chinese.
+protected function WrapHelp(string S, float MaxWidth, float FontScalar)
+{
+	local string Line, Ch;
+	local int i, Space;
+	local float XL, YL;
+
+	HelpLines.Length = 0;
+	Line = "";
+	for (i = 0; i < Len(S); i++)
+	{
+		Ch = Mid(S, i, 1);
+		Canvas.TextSize(Line $ Ch, XL, YL, FontScalar, FontScalar);
+		if (XL <= MaxWidth || Line == "" || IsNoBreakStart(Ch))
+		{
+			Line $= Ch;
+			continue;
+		}
+		Space = InStr(Line, " ", true);
+		if (Ch == " ")
+		{
+			HelpLines.AddItem(Line);
+			Line = "";
+		}
+		else if (Space > 0)
+		{
+			HelpLines.AddItem(Left(Line, Space));
+			Line = Mid(Line, Space + 1) $ Ch;
+		}
+		else
+		{
+			HelpLines.AddItem(Line);
+			Line = Ch;
+		}
+	}
+	if (Line != "")
+	{
+		HelpLines.AddItem(Line);
+	}
+}
+
+protected function DrawHelpPanel(float FontScalar, float YL)
+{
+	local float X, Y, W, H, TextX, LineY;
+	local int i, Row, MaxLines;
+	local string HelpTitle, Text, Key;
+
+	X = 0.025 * CompPos[2];
+	Y = 0.555 * CompPos[3];
+	W = 0.95 * CompPos[2];
+	H = 0.105 * CompPos[3];
+
+	Owner.CurrentStyle.FillBox(X, Y, W, H, class'CDTheme'.default.Surface);
+	Owner.CurrentStyle.FillBox(X, Y, Owner.CurrentStyle.Px(3), H, class'CDTheme'.default.Accent);
+
+	TextX = X + Owner.CurrentStyle.Px(12);
+	Row = HelpRow();
+	if (Row == INDEX_NONE)
+	{
+		Canvas.DrawColor = class'CDTheme'.default.TextMuted;
+		DrawTextShadowHLeftVCenter(HelpPlaceholderText, TextX, Y + H * 0.5, FontScalar);
+		return;
+	}
+
+	HelpTitle = Rows[Row].OptionName;
+	Text = Rows[Row].Help;
+	if (Text == "")
+	{
+		Text = AcceptsText @ Rows[Row].Hint;
+	}
+
+	// Title on the first line, the explanation after it.
+	Key = HelpTitle $ "|" $ string(int(W));
+	if (HelpLinesKey != Key)
+	{
+		HelpLinesKey = Key;
+		WrapHelp(Text, W - Owner.CurrentStyle.Px(24), FontScalar);
+	}
+
+	LineY = Y + Owner.CurrentStyle.Px(4) + YL * 0.5;
+	Canvas.DrawColor = class'CDTheme'.default.Accent;
+	DrawTextShadowHLeftVCenter(HelpTitle, TextX, LineY, FontScalar);
+
+	MaxLines = Max(1, int((H - Owner.CurrentStyle.Px(8)) / YL) - 1);
+	Canvas.DrawColor = class'CDTheme'.default.Text;
+	for (i = 0; i < HelpLines.Length && i < MaxLines; i++)
+	{
+		LineY += YL;
+		DrawTextShadowHLeftVCenter((i == MaxLines - 1 && i < HelpLines.Length - 1) ? HelpLines[i] $ "..." : HelpLines[i], TextX, LineY, FontScalar);
 	}
 }
 
@@ -331,6 +480,33 @@ protected function DiscardPending()
 }
 
 /* ------------------------------------------------------------------------------------------------
+ *	Room profiles (#8)
+ * ------------------------------------------------------------------------------------------------ */
+
+function ReceiveProfileNames(string Names)
+{
+	local array<string> List;
+
+	ParseStringIntoArray(Names, List, ",", true);
+	ProfileChoices.Values = List;
+	if (ProfileChoices.SelectedIndex >= List.Length)
+	{
+		ProfileChoices.SelectedIndex = 0;
+	}
+}
+
+// Starts (or joins) a vote; the progress is announced in chat.
+protected function VoteForSelectedProfile()
+{
+	if (ProfileChoices.SelectedIndex < 0 || ProfileChoices.SelectedIndex >= ProfileChoices.Values.Length)
+	{
+		return;
+	}
+	GetCDPC().GetRPCHandler().VoteForProfile(ProfileChoices.Values[ProfileChoices.SelectedIndex]);
+	StatusText = VoteSentText;
+}
+
+/* ------------------------------------------------------------------------------------------------
  *	Settings code (#6)
  * ------------------------------------------------------------------------------------------------ */
 
@@ -402,6 +578,9 @@ function ButtonClicked(KFGUI_Button Sender)
 {
 	switch (Sender.ID)
 	{
+		case 'VoteButton':
+			VoteForSelectedProfile();
+			break;
 		case 'CopyCodeButton':
 			CopySettingsCode();
 			break;
@@ -448,6 +627,10 @@ function DrawMenu()
 	PasteCodeButton.ButtonText = PasteCodeButtonText;
 	PasteCodeButton.ToolTip = PasteCodeToolTip;
 	PasteCodeButton.bDisabled = bWaitingForList || Rows.Length == 0;
+	VoteButton.ButtonText = VoteButtonText;
+	VoteButton.ToolTip = VoteToolTip;
+	VoteButton.bDisabled = ProfileChoices.Values.Length == 0;
+	ProfileChoices.bVisible = ProfileChoices.Values.Length > 0;
 
 	Pending = CountPending();
 	ApplyButton.bDisabled = Pending == 0;
@@ -468,6 +651,9 @@ function DrawMenu()
 	Canvas.DrawColor = class'CDTheme'.default.TextMuted;
 	DrawTextShadowHLeftVCenter(bWaitingForList ? LoadingText : GuideText, X, Y, FontScalar);
 
+	// What the setting under the mouse (or the selected one) does
+	DrawHelpPanel(FontScalar, YL);
+
 	// Selected setting and the values it accepts
 	Y = 0.675 * CompPos[3];
 	if (SelectedRow != INDEX_NONE && SelectedRow < Rows.Length)
@@ -482,6 +668,10 @@ function DrawMenu()
 		Canvas.DrawColor = class'CDTheme'.default.TextMuted;
 		DrawTextShadowHLeftVCenter(NoSelectionText, X, Y, FontScalar);
 	}
+
+	// Label of the profile row
+	Canvas.DrawColor = class'CDTheme'.default.TextMuted;
+	DrawTextShadowHLeftVCenter(ProfileLabelText, X, 0.80 * CompPos[3], FontScalar);
 
 	// Status line above the bottom buttons
 	Y = 0.86 * CompPos[3];
@@ -511,7 +701,7 @@ defaultproperties
 		XPosition=0.025
 		YPosition=0.09
 		XSize=0.95
-		YSize=0.56
+		YSize=0.45
 		ID="Settings"
 		OnSelectedRow=SelectedSettingRow
 		bCanSortColumn=false
@@ -554,6 +744,25 @@ defaultproperties
 		OnClickLeft=ButtonClicked
 	End Object
 	Components.Add(QueueChange)
+
+	Begin Object Class=KFGUI_ComboBox Name=ProfileChoiceBox
+		ID="ProfileChoices"
+		XPosition=0.20
+		YPosition=0.79
+		XSize=0.25
+		YSize=0.05
+	End Object
+	Components.Add(ProfileChoiceBox)
+
+	Begin Object Class=KFGUI_Button Name=VoteProfile
+		ID="VoteButton"
+		XPosition=0.465
+		YPosition=0.79
+		XSize=0.225
+		YSize=0.05
+		OnClickLeft=ButtonClicked
+	End Object
+	Components.Add(VoteProfile)
 
 	Begin Object Class=KFGUI_Button Name=ApplyChanges
 		ID="ApplyButton"

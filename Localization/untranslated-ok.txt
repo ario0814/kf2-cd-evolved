@@ -7,3 +7,4 @@ KFScoreBoard.Dosh
 KFScoreBoard.Ping
 xUI_AdminMenu.IDHeader
 xUI_AdminMenu.RPWButtonText    ; mod name (Restrict Perk & Weapon)
+xUI_CycleMenu.TierHeader       ; "Tier" is used as is in Japanese too

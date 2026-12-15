@@ -1667,6 +1667,12 @@ exec function MatchSettings()
 	SetTimer(0.25f, false, 'DelayedOpenMatchSettingsMenu');
 }
 
+// The page is called "Game Settings" in the menus.
+exec function GameSettings()
+{
+	MatchSettings();
+}
+
 private function DelayedOpenMatchSettingsMenu()
 {
 	OpenCustomMenu(MatchSettingsMenuClass);
