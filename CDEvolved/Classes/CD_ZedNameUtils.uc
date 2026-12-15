@@ -241,6 +241,49 @@ static function class<KFPawn> GetZedClassFromName( string ZedName, bool albino, 
 	return none;
 }
 
+/* Full zed name ("Scrake") for a pawn class, including CD's albino / rage subclasses; "" if unknown */
+static function string GetZedNameFromClass(class<Pawn> PawnClass)
+{
+	local int i, k;
+
+	if ( PawnClass == None )
+	{
+		return "";
+	}
+	for ( i = 0; i < default.ZedInfoArray.length; i++ )
+	{
+		for ( k = 0; k < default.ZedInfoArray[i].CD_ZedClasses.length; k++ )
+		{
+			if ( default.ZedInfoArray[i].CD_ZedClasses[k] != None && ClassIsChildOf( PawnClass, default.ZedInfoArray[i].CD_ZedClasses[k] ) )
+			{
+				return default.ZedInfoArray[i].ZedName_Wave[0];
+			}
+		}
+	}
+	// Then the base game classes (albino classes extend the regular ones, so check the exact class first)
+	for ( i = 0; i < default.ZedInfoArray.length; i++ )
+	{
+		for ( k = 0; k < default.ZedInfoArray[i].OG_ZedClasses.length; k++ )
+		{
+			if ( PawnClass == default.ZedInfoArray[i].OG_ZedClasses[k] )
+			{
+				return default.ZedInfoArray[i].ZedName_Wave[0];
+			}
+		}
+	}
+	for ( i = 0; i < default.ZedInfoArray.length; i++ )
+	{
+		for ( k = 0; k < default.ZedInfoArray[i].OG_ZedClasses.length; k++ )
+		{
+			if ( default.ZedInfoArray[i].OG_ZedClasses[k] != None && ClassIsChildOf( PawnClass, default.ZedInfoArray[i].OG_ZedClasses[k] ) )
+			{
+				return default.ZedInfoArray[i].ZedName_Wave[0];
+			}
+		}
+	}
+	return "";
+}
+
 static function string GetCycleNameFromOGClass(class<KFPawn_Monster> ZedClass)
 {
 	local int index;

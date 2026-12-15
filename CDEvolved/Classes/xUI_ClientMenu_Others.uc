@@ -19,6 +19,8 @@ var KFGUI_CheckBox AlertUnusualSettingsBox;
 var KFGUI_CheckBox DisplayCDTipsBox;
 var KFGUI_CheckBox ShowPickupInfoBox;
 var KFGUI_CheckBox UseVanillaScoreboardBox;
+var KFGUI_CheckBox PracticeHUDBox;
+var KFGUI_CheckBox DeathRecapBox;
 
 var KFGUI_Button PlayPlayerDeathSoundButton;
 var KFGUI_Button PlayLargeKillSoundButton;
@@ -196,6 +198,16 @@ function DrawMenu()
 	UseVanillaScoreboardBox.bChecked = CDPC.UseVanillaScoreboard;
 	UseVanillaScoreboardBox.ToolTip=UseVanillaScoreboardToolTip;
 	DrawBoxDescription(UseVanillaScoreboardString, UseVanillaScoreboardBox, 0.9);
+
+	PracticeHUDBox = KFGUI_CheckBox(FindComponentID('PracticeHUD'));
+	PracticeHUDBox.bChecked = CDPC.ShowPracticeHUD;
+	PracticeHUDBox.ToolTip=PracticeHUDToolTip;
+	DrawBoxDescription(PracticeHUDString, PracticeHUDBox, 0.9);
+
+	DeathRecapBox = KFGUI_CheckBox(FindComponentID('DeathRecap'));
+	DeathRecapBox.bChecked = CDPC.ShowDeathRecap;
+	DeathRecapBox.ToolTip=DeathRecapToolTip;
+	DrawBoxDescription(DeathRecapString, DeathRecapBox, 0.4);
 }
 
 function ToggleCheckBox(KFGUI_CheckBox Sender)
@@ -243,8 +255,15 @@ function ToggleCheckBox(KFGUI_CheckBox Sender)
 		case 'ShowPickupInfo':
 			CDPC.ShowPickupInfo = Sender.bChecked;
 			break;
+		case 'PracticeHUD':
+			CDPC.ShowPracticeHUD = Sender.bChecked;
+			break;
+		case 'DeathRecap':
+			CDPC.ShowDeathRecap = Sender.bChecked;
+			break;
 		case 'UseVanillaScoreboard':
 			CDPC.UseVanillaScoreboard = Sender.bChecked;
+			break;
 		default:
 			`cdlog("xUI_ClientMenu_Others: ToggleCheckBox: Unknown Sender ID: " @ Sender.ID);
 			return;
@@ -552,6 +571,22 @@ defaultproperties
 		OnCheckChange=ToggleCheckBox
 	End Object
 	Components.Add(UseVanillaScoreboard)
+
+	Begin Object Class=KFGUI_CheckBox Name=PracticeHUD
+		XPosition=0.55
+		YPosition=0.50
+		ID="PracticeHUD"
+		OnCheckChange=ToggleCheckBox
+	End Object
+	Components.Add(PracticeHUD)
+
+	Begin Object Class=KFGUI_CheckBox Name=DeathRecap
+		XPosition=0.05
+		YPosition=0.60
+		ID="DeathRecap"
+		OnCheckChange=ToggleCheckBox
+	End Object
+	Components.Add(DeathRecap)
 
 	Begin Object Class=KFGUI_ComboBox Name=ScoreboardSort
 		XPosition=0.55

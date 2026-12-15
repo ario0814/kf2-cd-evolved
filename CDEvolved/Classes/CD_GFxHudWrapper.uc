@@ -47,6 +47,12 @@ var localized string CDSettingsString;
 var localized string SpectatorsString;
 var localized array<string> CDTips;
 
+// Practice HUD (ROADMAP #2) and death recap (ROADMAP #3)
+var localized string PracticeHUDTitle, PracticeAliveString, PracticeLargeString, PracticeRemainingString;
+var localized string PracticeSpawnedString, PracticeNextString, PracticeRandomString, PracticeLeftoverString;
+var localized string DeathRecapTitle;
+var const float DeathRecapSeconds;
+
 const MAX_DRAW_DISTANCE = 15;
 const TIP_REFRESH_DELAY = 5.f;
 
@@ -124,6 +130,13 @@ function PostRender()
 				DrawExtraContainer(class'KFGame.KFGFxMenu_PostGameReport'.default.PlayerStatsString, MyStats);
 			}
 			DrawVoteLeftTime();
+
+			if(CDPC.ShowPracticeHUD && CDGRI.PracticeInfo.bActive)
+				DrawPracticeHUD();
+
+			if(CDPC.DeathRecapText != "" && CDPC.WorldInfo.TimeSeconds - CDPC.DeathRecapTime < DeathRecapSeconds
+				&& (CDPC.Pawn == none || !CDPC.Pawn.IsAliveAndWell()))
+				DrawContainer(DeathRecapTitle, CDPC.DeathRecapText, Canvas.ClipX * 0.70, Canvas.ClipY * 0.36); // right side: the chat sits on the left
 		}
 	}
 }
@@ -599,6 +612,28 @@ function DrawWaveInfo()
 	GUIStyle.DrawTextShadow(WaveInfoText, WaveInfoLoc.X + (0.04 * WaveInfoSize.X), WaveInfoLoc.Y + TextOffsetY, 1, FontScale);
 }
 
+/* Practice HUD (ROADMAP #2): alive zeds against MaxMonsters, what is left, and the next squads */
+function DrawPracticeHUD()
+{
+	local string Body, Next;
+	local int Pct;
+
+	Pct = CDGRI.PracticeInfo.MaxMonsters > 0 ? (100 * CDGRI.PracticeInfo.Alive) / CDGRI.PracticeInfo.MaxMonsters : 0;
+	Body = PracticeAliveString @ CDGRI.PracticeInfo.Alive $ " / " $ CDGRI.PracticeInfo.MaxMonsters $ " (" $ Pct $ "%)";
+	Body $= "\n" $ PracticeLargeString @ CDGRI.PracticeInfo.AliveLarge;
+	Body $= "\n" $ PracticeRemainingString @ CDGRI.AIRemaining;
+	Body $= "\n" $ PracticeSpawnedString @ CDGRI.PracticeInfo.Spawned $ " / " $ CDGRI.PracticeInfo.WaveTotal;
+
+	Next = CDGRI.PracticeInfo.NextSquads == "?" ? PracticeRandomString : CDGRI.PracticeInfo.NextSquads;
+	Body $= "\n" $ PracticeNextString @ Next;
+	if (0 < CDGRI.PracticeInfo.Leftover)
+	{
+		Body $= "\n" $ PracticeLeftoverString @ CDGRI.PracticeInfo.Leftover;
+	}
+
+	DrawContainer(PracticeHUDTitle, Body, Canvas.ClipX * 0.023, Canvas.ClipY * 0.36);
+}
+
 function string GetTimeString(int TotalSeconds)
 {
 	local int Minutes, Seconds;
@@ -757,6 +792,7 @@ function string test()
 defaultproperties
 {
 	ScoreboardClass=class'KFScoreBoard'
+	DeathRecapSeconds=12.0
 	ConsoleClass=class'CDEvolved.xUI_Console'
 	BackgroundTexture=Texture2D'EngineResources.WhiteSquareTexture'
 	WeaponAmmoIcon=Texture2D'UI_FireModes_TEX.UI_FireModeSelect_BulletSingle'

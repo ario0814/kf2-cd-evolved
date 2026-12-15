@@ -1007,6 +1007,67 @@ function SummonBossMinions( array<KFAISpawnSquad> NewMinionSquad, int NewMaxBoss
 	super.SummonBossMinions(NewMinionSquad, NewMaxBossMinions, bUseLivingPlayerScale);
 }
 
+/*
+ * Practice HUD (ROADMAP #2): the next Count squads of the current wave as cycle
+ * text ("2SC_1FP*, 4CY"), and how many zeds are left over from a squad that did
+ * not fit under MaxMonsters / the cohort size. "?" when the wave uses the
+ * game's own random squads.
+ */
+function string GetUpcomingSquadsText(int Count, out int LeftoverCount)
+{
+	local array<string> Squads;
+	local CD_AIWaveInfo WaveInfo;
+	local int WaveIdx, i, n;
+	local string s;
+
+	LeftoverCount = LeftoverSpawnSquad.Length;
+	WaveIdx = MyKFGRI.WaveNum - 1;
+	if ( WaveIdx < 0 || Outer.SpawnCycleWaveInfos.length <= WaveIdx )
+	{
+		return "?";
+	}
+
+	// Squads not used yet in this pass, in order
+	for ( i = 0; i < AvailableSquads.Length && Squads.Length < Count; i++ )
+	{
+		Squads.AddItem( SquadText( CD_AISpawnSquad(AvailableSquads[i]) ) );
+	}
+
+	// Then the wave starts over from its first squad
+	WaveInfo = Outer.SpawnCycleWaveInfos[WaveIdx];
+	n = WaveInfo.CustomSquads.Length;
+	for ( i = 0; 0 < n && Squads.Length < Count && i < Count; i++ )
+	{
+		Squads.AddItem( SquadText( WaveInfo.CustomSquads[i % n] ) );
+	}
+
+	JoinArray( Squads, s, ", " );
+	return s;
+}
+
+function string SquadText(CD_AISpawnSquad Squad)
+{
+	local array<string> Elems;
+	local string ZedName, s;
+	local int i;
+
+	if ( Squad == None )
+	{
+		return "?";
+	}
+	for ( i = 0; i < Squad.CustomMonsterList.Length; i++ )
+	{
+		class'CD_ZedNameUtils'.static.GetZedName( "short", Squad.CustomMonsterList[i], ZedName );
+		if ( ZedName == "" )
+		{
+			ZedName = string( Squad.CustomMonsterList[i].Type );
+		}
+		Elems.AddItem( Squad.CustomMonsterList[i].Num $ ZedName );
+	}
+	JoinArray( Elems, s, "_" );
+	return s;
+}
+
 function bool IsLarge(EAIType AIType)
 {
 	switch(AIType)
