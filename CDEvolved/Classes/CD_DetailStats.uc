@@ -16,6 +16,11 @@
 // reached MaxMonsters and how long they stayed there, peak and average zeds
 // alive, the spawn backlog, the team's totals, the wave's length and result.
 // A retried wave (#1) gets a new record with the next attempt number.
+//
+// Contribution (#23 scoring, see CD_Contribution): for each wave attempt and
+// player, the time alive, zed points (normal and large), stuns, heals given,
+// ZED time extensions, supplies, damage taken, grabs and deaths; turned into
+// four indices against what each player's perk is expected to do.
 //=============================================================================
 
 class CD_DetailStats extends Object
@@ -52,6 +57,39 @@ struct WaveRec
 	var int Deaths;
 };
 
+/* One player's part in one wave attempt (contribution) */
+struct ContribWave
+{
+	var int Attempt;      // index in TeamWaves
+	var name Perk;        // the perk while alive (last seen)
+	var float Alive;      // seconds alive during the wave
+	var float ZedPts;     // normal zeds: share of each zed's health x its worth
+	var float LargePts;   // large zeds and bosses, plus stuns of them
+	var int Stuns;        // stuns and knockdowns, any zed
+	var int LargeStuns;
+	var int Heal;         // HP healed on others (after the cap)
+	var int ZTExt;        // ZED time extensions
+	var float ZTPts;
+	var int Supplies;     // ammo, armor or grenades handed out
+	var int Taken;        // HP and armor lost
+	var int Grabs;
+	var int Deaths;
+};
+
+/* A player's contribution over some wave attempts */
+struct ContribResult
+{
+	var int P;            // index in Players
+	var name Perk;        // the perk played longest
+	var float PerkAlive;
+	var float Act[4];     // clear, large, support points; survival: damage-taken equivalent
+	var float Expect[4];
+	var float Idx[4];     // -1: nothing to compare with
+	var float Total;      // -1: nothing to compare with
+	var bool bSolo;       // compared with base rates, not with a team
+	var ContribWave Sum;
+};
+
 struct DeathRec
 {
 	var int Wave;
@@ -69,9 +107,12 @@ struct PlayerDetail
 	var array<DeathRec> Deaths;
 	// totals at the end of the last recorded wave, to get per-wave kills and deaths
 	var int LastKills, LastDeaths, LastLargeKills;
+	var array<ContribWave> Contrib;
+	var ContribWave Cur;  // the wave attempt running now
 };
 
 var array<PlayerDetail> Players;
+var ContribWave EmptyContrib; // never set: to clear a record
 
 struct TeamWaveRec
 {
@@ -172,6 +213,16 @@ function RecordHit(Controller C, const out RecapHit Hit)
 	Players[i].Taken[k].Hits += 1;
 	Players[i].Taken[k].HealthLost += Hit.HealthLost;
 	Players[i].Taken[k].ArmorLost += Hit.ArmorLost;
+	if ( bTeamWaveActive )
+	{
+		Players[i].Cur.Taken += Hit.HealthLost + Hit.ArmorLost;
+	}
+	// the hit that wiped the team ended the wave before it got here: it belongs to that wave
+	else if ( TeamWaves.Length > 0 && WorldInfo.RealTimeSeconds - LastTeamWaveEndTime < 0.5f
+		&& Players[i].Contrib.Length > 0 && Players[i].Contrib[Players[i].Contrib.Length - 1].Attempt == TeamWaves.Length - 1 )
+	{
+		Players[i].Contrib[Players[i].Contrib.Length - 1].Taken += Hit.HealthLost + Hit.ArmorLost;
+	}
 }
 
 function RecordDeath(Controller C, string Killer)
@@ -187,6 +238,313 @@ function RecordDeath(Controller C, string Killer)
 	D.Wave = MyKFGRI.WaveNum;
 	D.Killer = Killer;
 	Players[i].Deaths.AddItem(D);
+}
+
+/* ---------------------------------------------------------- contribution */
+
+/* Health a player took off a zed (CD_Survival.ScoreDamage), past-health overkill left out */
+function RecordZedDamage(Controller C, KFPawn_Monster Zed, int Amount, bool bNewStun)
+{
+	local int i;
+	local float Pts;
+	local bool bLarge;
+
+	if ( !bTeamWaveActive || Zed == None )
+	{
+		return;
+	}
+	i = FindPlayer(C);
+	if ( i == INDEX_NONE )
+	{
+		return;
+	}
+	bLarge = Zed.bLargeZed || Zed.IsABoss();
+	if ( Amount > 0 && Zed.HealthMax > 0 )
+	{
+		Pts = FMin(float(Amount) / float(Zed.HealthMax), 1.f) * class'CD_Contribution'.static.ZedWorth(Zed);
+		if ( bLarge )
+		{
+			Players[i].Cur.LargePts += Pts;
+		}
+		else
+		{
+			Players[i].Cur.ZedPts += Pts;
+		}
+	}
+	if ( bNewStun )
+	{
+		Players[i].Cur.Stuns += 1;
+		if ( bLarge )
+		{
+			Players[i].Cur.LargeStuns += 1;
+			Players[i].Cur.LargePts += class'CD_Contribution'.default.LargeStunPoints;
+		}
+	}
+}
+
+/* A kill that extended ZED time (CD_Survival.CheckZedTimeOnKill): the extension is time every living player gets */
+function RecordZTExtension(Controller C, int LivingPlayers)
+{
+	local int i;
+
+	i = FindPlayer(C);
+	if ( !bTeamWaveActive || i == INDEX_NONE )
+	{
+		return;
+	}
+	Players[i].Cur.ZTExt += 1;
+	Players[i].Cur.ZTPts += class'CD_Contribution'.default.ZTPointsPerPlayer * Max(LivingPlayers, 1);
+}
+
+/* A teammate took ammo, armor or grenades from this player (CD_PlayerController.PerformedUseAction) */
+function RecordSupply(Controller Supplier)
+{
+	local int i;
+
+	i = FindPlayer(Supplier);
+	if ( bTeamWaveActive && i != INDEX_NONE )
+	{
+		Players[i].Cur.Supplies += 1;
+	}
+}
+
+/* A zed grabbed this player (CD_Pawn_Human.DoSpecialMove) */
+function RecordGrab(Controller C)
+{
+	local int i;
+
+	i = FindPlayer(C);
+	if ( bTeamWaveActive && i != INDEX_NONE )
+	{
+		Players[i].Cur.Grabs += 1;
+	}
+}
+
+/* Points of one wave attempt on each axis; survival is the damage-taken equivalent (less is better) */
+static function AxisPoints(const out ContribWave W, out array<float> Pts)
+{
+	Pts.Length = 4;
+	Pts[0] = W.ZedPts;
+	Pts[1] = W.LargePts;
+	Pts[2] = float(W.Heal) / class'CD_Contribution'.default.HealHPPerPoint + W.ZTPts
+		+ W.Supplies * class'CD_Contribution'.default.SupplyPoints;
+	Pts[3] = W.Taken + W.Deaths * class'CD_Contribution'.default.DeathBurden + W.Grabs * class'CD_Contribution'.default.GrabBurden;
+}
+
+static function AddWave(out ContribWave Sum, const out ContribWave W)
+{
+	Sum.Alive += W.Alive;
+	Sum.ZedPts += W.ZedPts;
+	Sum.LargePts += W.LargePts;
+	Sum.Stuns += W.Stuns;
+	Sum.LargeStuns += W.LargeStuns;
+	Sum.Heal += W.Heal;
+	Sum.ZTExt += W.ZTExt;
+	Sum.ZTPts += W.ZTPts;
+	Sum.Supplies += W.Supplies;
+	Sum.Taken += W.Taken;
+	Sum.Grabs += W.Grabs;
+	Sum.Deaths += W.Deaths;
+}
+
+/* Every player's indices over one wave attempt (Only >= 0) or all of them; players never alive in a wave are left out */
+function ComputeContribution(int Only, out array<ContribResult> Res)
+{
+	local int a, First, Last, i, k, j, ax, n;
+	local array<int> Who, Rec;
+	local array<float> W, Pts, Team, Den;
+	local ContribResult R;
+	local ContribWave CW;
+	local float Ex, WSum, BaseRate;
+	local bool bSolo;
+
+	Res.Length = 0;
+	for ( i = 0; i < Players.Length; i++ )
+	{
+		R.P = i;
+		Res.AddItem(R);
+	}
+	First = Only >= 0 ? Only : 0;
+	Last = Only >= 0 ? Only : TeamWaves.Length - 1;
+	Team.Length = 4;
+	Den.Length = 4;
+
+	for ( a = First; a <= Last; a++ )
+	{
+		Who.Length = 0;
+		Rec.Length = 0;
+		for ( i = 0; i < Players.Length; i++ )
+		{
+			for ( k = 0; k < Players[i].Contrib.Length; k++ )
+			{
+				if ( Players[i].Contrib[k].Attempt == a && Players[i].Contrib[k].Alive >= 1.f )
+				{
+					Who.AddItem(i);
+					Rec.AddItem(k);
+					break;
+				}
+			}
+		}
+		n = Who.Length;
+		if ( n == 0 )
+		{
+			continue;
+		}
+		bSolo = n == 1;
+		for ( ax = 0; ax < 4; ax++ )
+		{
+			Team[ax] = 0.f;
+			Den[ax] = 0.f;
+		}
+		for ( j = 0; j < n; j++ )
+		{
+			CW = Players[Who[j]].Contrib[Rec[j]];
+			AxisPoints(CW, Pts);
+			class'CD_Contribution'.static.PerkWeights(CW.Perk, W);
+			for ( ax = 0; ax < 4; ax++ )
+			{
+				Team[ax] += Pts[ax];
+				Den[ax] += W[ax] * CW.Alive;
+			}
+		}
+		for ( j = 0; j < n; j++ )
+		{
+			i = Who[j];
+			CW = Players[i].Contrib[Rec[j]];
+			AxisPoints(CW, Pts);
+			class'CD_Contribution'.static.PerkWeights(CW.Perk, W);
+			R = Res[i];
+			AddWave(R.Sum, CW);
+			if ( CW.Alive > R.PerkAlive )
+			{
+				R.PerkAlive = CW.Alive;
+				R.Perk = CW.Perk;
+			}
+			R.bSolo = R.bSolo || bSolo;
+			for ( ax = 0; ax < 4; ax++ )
+			{
+				if ( bSolo )
+				{
+					// alone: points per minute against a base rate; nobody to support
+					if ( ax == 2 || ( ax == 1 && Team[1] <= 0.f && TeamWaves[a].LargeKills == 0 ) )
+					{
+						continue;
+					}
+					BaseRate = ax == 0 ? class'CD_Contribution'.default.SoloClearRate
+						: ( ax == 1 ? class'CD_Contribution'.default.SoloLargeRate : class'CD_Contribution'.default.SoloBurdenRate );
+					Ex = BaseRate * CW.Alive / 60.f * W[ax];
+				}
+				else
+				{
+					// with a team: the team's total, shared by perk weight and time alive
+					if ( Team[ax] <= 0.f || Den[ax] <= 0.f )
+					{
+						continue;
+					}
+					Ex = Team[ax] * W[ax] * CW.Alive / Den[ax];
+				}
+				R.Act[ax] += Pts[ax];
+				R.Expect[ax] += Ex;
+			}
+			Res[i] = R;
+		}
+	}
+
+	for ( i = Res.Length - 1; i >= 0; i-- )
+	{
+		if ( Res[i].Sum.Alive <= 0.f )
+		{
+			Res.Remove(i, 1);
+			continue;
+		}
+		for ( ax = 0; ax < 3; ax++ )
+		{
+			Res[i].Idx[ax] = Res[i].Expect[ax] > 0.f ? FMin(Res[i].Act[ax] / Res[i].Expect[ax], class'CD_Contribution'.default.IndexCap) : -1.f;
+		}
+		// survival: less taken than expected is better
+		Res[i].Idx[3] = Res[i].Expect[3] > 0.f
+			? FMin(Res[i].Expect[3] / FMax(Res[i].Act[3], Res[i].Expect[3] / class'CD_Contribution'.default.IndexCap), class'CD_Contribution'.default.IndexCap)
+			: -1.f;
+		// total: the perk's own weights for clear, large and support, plus survival
+		class'CD_Contribution'.static.PerkWeights(Res[i].Perk, W);
+		Ex = 0.f;
+		WSum = 0.f;
+		for ( ax = 0; ax < 3; ax++ )
+		{
+			if ( Res[i].Idx[ax] >= 0.f )
+			{
+				Ex += W[ax] * Res[i].Idx[ax];
+				WSum += W[ax];
+			}
+		}
+		if ( WSum > 0.f && Res[i].Idx[3] >= 0.f )
+		{
+			Res[i].Total = (1.f - class'CD_Contribution'.default.SurvivalShare) * Ex / WSum + class'CD_Contribution'.default.SurvivalShare * Res[i].Idx[3];
+		}
+		else if ( WSum > 0.f )
+		{
+			Res[i].Total = Ex / WSum;
+		}
+		else
+		{
+			Res[i].Total = Res[i].Idx[3];
+		}
+	}
+}
+
+private function int ByTotal(ContribResult A, ContribResult B)
+{
+	return A.Total < B.Total ? -1 : 0;
+}
+
+/* One chat line at the end of a wave: the best of each axis, or alone, your own indices */
+function string LastContribSummary()
+{
+	local array<ContribResult> R;
+	local int a, ax, i, Best;
+	local array<string> Parts;
+	local string s;
+
+	a = TeamWaves.Length - 1;
+	if ( a < 0 || TeamWaves[a].bBoss )
+	{
+		return "";
+	}
+	ComputeContribution(a, R);
+	if ( R.Length == 0 )
+	{
+		return "";
+	}
+	if ( R.Length == 1 )
+	{
+		for ( ax = 0; ax < 4; ax++ )
+		{
+			if ( R[0].Idx[ax] >= 0.f )
+			{
+				Parts.AddItem( class'CD_Contribution'.static.AxisKey(ax) $ " " $ class'CD_Contribution'.static.IndexText(R[0].Idx[ax]) );
+			}
+		}
+		JoinArray(Parts, s, ", ");
+		return Parts.Length == 0 ? "" : "<local>CD_DetailStats.ContribSoloString</local>" $ s $ " <local>CD_DetailStats.ContribEstimateString</local>";
+	}
+	for ( ax = 0; ax < 4; ax++ )
+	{
+		Best = INDEX_NONE;
+		for ( i = 0; i < R.Length; i++ )
+		{
+			if ( R[i].Idx[ax] >= 0.f && ( Best == INDEX_NONE || R[i].Idx[ax] > R[Best].Idx[ax] ) )
+			{
+				Best = i;
+			}
+		}
+		if ( Best != INDEX_NONE )
+		{
+			Parts.AddItem( class'CD_Contribution'.static.AxisKey(ax) $ " " $ Players[R[Best].P].PlayerName
+				$ " (" $ class'CD_Contribution'.static.IndexText(R[Best].Idx[ax]) $ ")" );
+		}
+	}
+	JoinArray(Parts, s, ", ");
+	return Parts.Length == 0 ? "" : "<local>CD_DetailStats.ContribMVPString</local>" $ s;
 }
 
 /* A zed killed by a player (CD_Survival.Killed): large zeds only */
@@ -286,6 +644,10 @@ function TeamWaveStart(int LivingPlayers, int MM, int WaveTotal)
 	R.AllSpawnedAt = -1.f;
 	R.TraderBefore = LastTeamWaveEndTime > 0.f ? WorldInfo.RealTimeSeconds - LastTeamWaveEndTime : 0.f;
 	CurTeam = R;
+	for ( k = 0; k < Players.Length; k++ )
+	{
+		Players[k].Cur = EmptyContrib;
+	}
 	TeamWaveStartTime = WorldInfo.RealTimeSeconds;
 	LastTeamSampleTime = TeamWaveStartTime;
 	bLastSampleAtMM = false;
@@ -296,6 +658,8 @@ function TeamWaveStart(int LivingPlayers, int MM, int WaveTotal)
 function TeamSample(int Alive, int LargeAlive, int MM, int Waiting, bool bAllSpawned)
 {
 	local float Now, Elapsed;
+	local KFPlayerController KFPC;
+	local int i;
 
 	if ( !bTeamWaveActive )
 	{
@@ -303,6 +667,24 @@ function TeamSample(int Alive, int LargeAlive, int MM, int Waiting, bool bAllSpa
 	}
 	Now = WorldInfo.RealTimeSeconds;
 	Elapsed = Now - TeamWaveStartTime;
+	// contribution: time alive and the perk played
+	foreach WorldInfo.AllControllers(class'KFPlayerController', KFPC)
+	{
+		if ( KFPC.Pawn == None || !KFPC.Pawn.IsAliveAndWell() || KFPC.PlayerReplicationInfo == None || KFPC.PlayerReplicationInfo.bOnlySpectator )
+		{
+			continue;
+		}
+		i = FindPlayer(KFPC);
+		if ( i == INDEX_NONE )
+		{
+			continue;
+		}
+		Players[i].Cur.Alive += Now - LastTeamSampleTime;
+		if ( KFPC.GetPerk() != None )
+		{
+			Players[i].Cur.Perk = KFPC.GetPerk().Class.Name;
+		}
+	}
 	if ( bLastSampleAtMM )
 	{
 		CurTeam.TimeAtMM += Now - LastTeamSampleTime;
@@ -326,11 +708,18 @@ function TeamSample(int Alive, int LargeAlive, int MM, int Waiting, bool bAllSpa
 }
 
 /* A player died (CD_Survival.Killed, before the game checks for the wave end) */
-function TeamPlayerDied()
+function TeamPlayerDied(Controller C)
 {
+	local int i;
+
 	if ( bTeamWaveActive )
 	{
 		CurTeam.Deaths += 1;
+		i = FindPlayer(C);
+		if ( i != INDEX_NONE )
+		{
+			Players[i].Cur.Deaths += 1;
+		}
 	}
 }
 
@@ -353,6 +742,7 @@ function TeamWaveEnd(EWaveEndCondition WinCondition, int LivingPlayers, int Spaw
 {
 	local KFPlayerController KFPC;
 	local float Now;
+	local int i;
 
 	if ( !bTeamWaveActive )
 	{
@@ -384,7 +774,21 @@ function TeamWaveEnd(EWaveEndCondition WinCondition, int LivingPlayers, int Spaw
 			CurTeam.DamageDealt += KFPC.MatchStats.GetDamageDealtInWave();
 			CurTeam.DamageTaken += KFPC.MatchStats.GetDamageTakenInWave();
 			CurTeam.HealsGiven += KFPC.MatchStats.GetHealGivenInWave();
+			i = FindPlayer(KFPC, false);
+			if ( i != INDEX_NONE )
+			{
+				Players[i].Cur.Heal = KFPC.MatchStats.GetHealGivenInWave();
+			}
 		}
+	}
+	for ( i = 0; i < Players.Length; i++ )
+	{
+		if ( Players[i].Cur.Alive > 0.f || Players[i].Cur.ZedPts > 0.f || Players[i].Cur.LargePts > 0.f )
+		{
+			Players[i].Cur.Attempt = TeamWaves.Length;
+			Players[i].Contrib.AddItem(Players[i].Cur);
+		}
+		Players[i].Cur = EmptyContrib;
 	}
 	TeamWaves.AddItem(CurTeam);
 	LastTeamWaveEndTime = Now;
@@ -454,6 +858,8 @@ function SendTo(CD_PlayerController CDPC)
 		CDPC.ClientReceiveDetailStats(1, "");
 		CDPC.ClientReceiveDetailStats(2, "");
 		CDPC.ClientReceiveDetailStats(3, "");
+		CDPC.ClientReceiveDetailStats(4, "");
+		CDPC.ClientReceiveDetailStats(5, "");
 		return;
 	}
 
@@ -503,6 +909,53 @@ function SendTo(CD_PlayerController CDPC)
 	}
 	JoinArray(Rows, s, ROWSEP);
 	CDPC.ClientReceiveDetailStats(3, s);
+
+	SendContribTo(CDPC, i);
+}
+
+/* 4: everyone's indices, best total first; 5: this player's numbers and their share of the team's */
+function SendContribTo(CD_PlayerController CDPC, int Me)
+{
+	local array<ContribResult> R;
+	local array<string> Rows;
+	local ContribWave Mine, Team, One;
+	local int k, ax;
+	local string s;
+
+	ComputeContribution(-1, R);
+	R.Sort(ByTotal);
+	for ( k = 0; k < R.Length; k++ )
+	{
+		s = Clean(Players[R[k].P].PlayerName) $ (R[k].P == Me ? " *" : "") $ "\n" $ R[k].Perk;
+		for ( ax = 0; ax < 4; ax++ )
+		{
+			s $= "\n" $ class'CD_Contribution'.static.IndexText(R[k].Idx[ax]);
+		}
+		s $= "\n" $ class'CD_Contribution'.static.IndexText(R[k].Total);
+		Rows.AddItem(s);
+		One = R[k].Sum;
+		AddWave(Team, One);
+		if ( R[k].P == Me )
+		{
+			Mine = One;
+		}
+	}
+	JoinArray(Rows, s, ROWSEP);
+	CDPC.ClientReceiveDetailStats(4, s);
+
+	Rows.Length = 0;
+	Rows.AddItem( "<local>CD_DetailStats.ItemZed</local>\n" $ Sec(Mine.ZedPts) $ "\n" $ Pct(Round(Mine.ZedPts * 10.f), Round(Team.ZedPts * 10.f)) );
+	Rows.AddItem( "<local>CD_DetailStats.ItemLarge</local>\n" $ Sec(Mine.LargePts) $ "\n" $ Pct(Round(Mine.LargePts * 10.f), Round(Team.LargePts * 10.f)) );
+	Rows.AddItem( "<local>CD_DetailStats.ItemStuns</local>\n" $ Mine.Stuns $ " (" $ Mine.LargeStuns $ ")\n" $ Pct(Mine.Stuns, Team.Stuns) );
+	Rows.AddItem( "<local>CD_DetailStats.ItemHeal</local>\n" $ Mine.Heal $ "\n" $ Pct(Mine.Heal, Team.Heal) );
+	Rows.AddItem( "<local>CD_DetailStats.ItemZT</local>\n" $ Mine.ZTExt $ "\n" $ Pct(Mine.ZTExt, Team.ZTExt) );
+	Rows.AddItem( "<local>CD_DetailStats.ItemSupply</local>\n" $ Mine.Supplies $ "\n" $ Pct(Mine.Supplies, Team.Supplies) );
+	Rows.AddItem( "<local>CD_DetailStats.ItemTaken</local>\n" $ Mine.Taken $ "\n" $ Pct(Mine.Taken, Team.Taken) );
+	Rows.AddItem( "<local>CD_DetailStats.ItemGrabs</local>\n" $ Mine.Grabs $ "\n" $ Pct(Mine.Grabs, Team.Grabs) );
+	Rows.AddItem( "<local>CD_DetailStats.ItemDeaths</local>\n" $ Mine.Deaths $ "\n" $ Pct(Mine.Deaths, Team.Deaths) );
+	Rows.AddItem( "<local>CD_DetailStats.ItemAlive</local>\n" $ class'CD_Leaderboard'.static.FormatTime(Mine.Alive) $ "\n" $ Pct(Round(Mine.Alive), Round(Team.Alive)) );
+	JoinArray(Rows, s, ROWSEP);
+	CDPC.ClientReceiveDetailStats(5, s);
 }
 
 private function int ByDamageTaken(DamageTakenRec A, DamageTakenRec B)
@@ -536,6 +989,7 @@ function WriteJSON(bool bVictory)
 	local array<WeaponDamage> WDL;
 	local int i, k;
 	local string s, Stamp;
+	local array<ContribResult> Contribs;
 
 	if ( bTeamWaveActive )
 	{
@@ -566,6 +1020,7 @@ function WriteJSON(bool bVictory)
 	Out.AddItem("  ],");
 	Out.AddItem("  \"players\": [");
 
+	ComputeContribution(-1, Contribs);
 	for ( i = 0; i < Players.Length; i++ )
 	{
 		Out.AddItem("    {");
@@ -636,7 +1091,16 @@ function WriteJSON(bool bVictory)
 			Items.AddItem("{\"wave\": " $ Players[i].Deaths[k].Wave $ ", \"killer\": \"" $ Esc(Plain(Players[i].Deaths[k].Killer)) $ "\"}");
 		}
 		JoinArray(Items, s, ", ");
-		Out.AddItem("      \"deaths\": [" $ s $ "]");
+		Out.AddItem("      \"deaths\": [" $ s $ "],");
+
+		Out.AddItem("      \"contribution\": " $ ContribJSON(i, Contribs) $ ",");
+		Items.Length = 0;
+		for ( k = 0; k < Players[i].Contrib.Length; k++ )
+		{
+			Items.AddItem( ContribWaveJSON(Players[i].Contrib[k]) );
+		}
+		JoinArray(Items, s, ", ");
+		Out.AddItem("      \"contribWaves\": [" $ s $ "]");
 		Out.AddItem( i < Players.Length - 1 ? "    }," : "    }" );
 	}
 	Out.AddItem("  ]");
@@ -657,6 +1121,36 @@ function WriteJSON(bool bVictory)
 		LogInternal("Match stats written to " $ F.Filename, 'CD');
 	}
 	F.Destroy();
+}
+
+/* One player's indices over the match as JSON (null where there was nothing to compare) */
+function string ContribJSON(int P, const out array<ContribResult> R)
+{
+	local int k;
+
+	for ( k = 0; k < R.Length; k++ )
+	{
+		if ( R[k].P == P )
+		{
+			return "{\"perk\": \"" $ R[k].Perk $ "\", \"vsTeam\": " $ (R[k].bSolo ? "false" : "true")
+				$ ", \"clear\": " $ class'CD_Contribution'.static.IndexJSON(R[k].Idx[0])
+				$ ", \"large\": " $ class'CD_Contribution'.static.IndexJSON(R[k].Idx[1])
+				$ ", \"support\": " $ class'CD_Contribution'.static.IndexJSON(R[k].Idx[2])
+				$ ", \"survival\": " $ class'CD_Contribution'.static.IndexJSON(R[k].Idx[3])
+				$ ", \"total\": " $ class'CD_Contribution'.static.IndexJSON(R[k].Total) $ "}";
+		}
+	}
+	return "null";
+}
+
+static function string ContribWaveJSON(ContribWave W)
+{
+	return "{\"attempt\": " $ W.Attempt $ ", \"perk\": \"" $ W.Perk $ "\", \"alive\": " $ Sec(W.Alive)
+		$ ", \"zedPoints\": " $ class'CD_SpawnManager'.static.FormatFloatToTwoDecimalPlaces(W.ZedPts)
+		$ ", \"largePoints\": " $ class'CD_SpawnManager'.static.FormatFloatToTwoDecimalPlaces(W.LargePts)
+		$ ", \"stuns\": " $ W.Stuns $ ", \"largeStuns\": " $ W.LargeStuns $ ", \"heal\": " $ W.Heal
+		$ ", \"ztExtensions\": " $ W.ZTExt $ ", \"supplies\": " $ W.Supplies $ ", \"taken\": " $ W.Taken
+		$ ", \"grabs\": " $ W.Grabs $ ", \"deaths\": " $ W.Deaths $ "}";
 }
 
 /* JSON string escaping */

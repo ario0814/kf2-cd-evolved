@@ -623,6 +623,7 @@ public reliable server simulated function RequestInfo(name Info, string Arg)
 		case 'Players': Cmd = "!cdpi";      break;
 		case 'RPW':     Cmd = "!rpwinfo";   break;
 		case 'Version': Cmd = "!cdversion"; break;
+		case 'Leaderboard': Cmd = "!cdlb"; break;
 		case 'Stats':
 			if (InStr("|acc|dmgd|dmgt|dosh|hs|hsacc|healsg|healsr|larg|hu|shotsf|shotsh|", "|" $ Arg $ "|") != INDEX_NONE)
 				Cmd = "!cds" @ Arg;

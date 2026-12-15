@@ -319,6 +319,7 @@ function SetupChatCommands()
 
 	// Info
 	SetupSimpleCommand("!cdversion", "", "Display mod version", GetCDVersionChatString);
+	SetupSimpleCommand("!cdlb", "!cdleaderboard", "Display the leaderboard", GetLeaderboardChatString);
 	SetupSimpleCommand("!cdpi", "!cdplayerinfo", "Display Players' skills and weapons info", DisplayPlayerInfo);
 	SetupParamCommand("!cdinfo", "", "full|basic|dynamic|albino|start|boss", "Display CD config", GetCDInfoChatStringCommand);
 	SetupParamCommand("!cdsca", "!cdspawncycleanalyze", "cycle name\nwaveX\nwsfX", "Display Spawn Cycle Analysis", SCACommand);

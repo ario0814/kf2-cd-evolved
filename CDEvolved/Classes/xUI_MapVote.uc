@@ -6,6 +6,9 @@ var KFGUI_ColumnList CurrentVotes, MapList, GameModeList;
 var KFGUI_ColumnList StatsList, CategoryKillList, WeapDmgList, ZedKillList;
 var KFGUI_ColumnList TakenList, LargeList, WaveList, DeathList; // Details (ROADMAP #23)
 var KFGUI_Button Details;
+var KFGUI_ColumnList ContribList, ContribItemList; // Contribution (ROADMAP #23)
+var KFGUI_TextField ContribNote;
+var KFGUI_Button Contrib;
 var KFGUI_RightClickMenu MapRClicker;
 var editinline export KFGUI_RightClickMenu MapRightClick;
 var KFGUI_Button TeamAward, PlayerStats, MapVote, CloseButton;
@@ -63,6 +66,7 @@ var localized string StatsString;
 var localized string CategoryString;
 var localized string DeathsString;
 var localized string DetailsButtonText, TakenSourceString, HitsString, ArmorString, UnragedString, AvgTTKString, WaveColumnString, DeathCauseString, DetailWaitingString;
+var localized string ContribButtonText, ContribPlayerString, ContribPerkString, ContribItemString, ContribValueString, ContribShareString, ContribNoteString, ContribSoloNoteString;
 
 function InitMenu()
 {
@@ -115,6 +119,21 @@ function InitMenu()
 	WaveList.Columns.AddItem(newFColumnItem(DeathsString, 0.13));
 	DeathList.Columns.AddItem(newFColumnItem(DeathCauseString, 1.0));
 
+	//	Contribution (ROADMAP #23)
+	ContribList     = KFGUI_ColumnList(FindComponentID('ContribTeam'));
+	ContribItemList = KFGUI_ColumnList(FindComponentID('ContribItems'));
+	ContribNote     = KFGUI_TextField(FindComponentID('ContribNote'));
+	ContribList.Columns.AddItem(newFColumnItem(ContribPlayerString, 0.27));
+	ContribList.Columns.AddItem(newFColumnItem(ContribPerkString, 0.18));
+	ContribList.Columns.AddItem(newFColumnItem(ParseLocalizedPropertyPath("CDEvolved.CD_DetailStats.AxisClear"), 0.11));
+	ContribList.Columns.AddItem(newFColumnItem(ParseLocalizedPropertyPath("CDEvolved.CD_DetailStats.AxisLarge"), 0.11));
+	ContribList.Columns.AddItem(newFColumnItem(ParseLocalizedPropertyPath("CDEvolved.CD_DetailStats.AxisSupport"), 0.11));
+	ContribList.Columns.AddItem(newFColumnItem(ParseLocalizedPropertyPath("CDEvolved.CD_DetailStats.AxisSurvival"), 0.11));
+	ContribList.Columns.AddItem(newFColumnItem(ParseLocalizedPropertyPath("CDEvolved.CD_DetailStats.AxisTotal"), 0.11));
+	ContribItemList.Columns.AddItem(newFColumnItem(ContribItemString, 0.52));
+	ContribItemList.Columns.AddItem(newFColumnItem(ContribValueString, 0.26));
+	ContribItemList.Columns.AddItem(newFColumnItem(ContribShareString, 0.22));
+
 	//	MapVote
 	CurrentVotes = KFGUI_ColumnList(FindComponentID('Votes'));
 	MapList      = KFGUI_ColumnList(FindComponentID('Maps'));
@@ -144,6 +163,9 @@ function InitMenu()
 
 	Details = KFGUI_Button(FindComponentID('Details'));
 	Details.ButtonText = DetailsButtonText;
+
+	Contrib = KFGUI_Button(FindComponentID('Contrib'));
+	Contrib.ButtonText = ContribButtonText;
 
 	MapVote = KFGUI_Button(FindComponentID('MapVote'));
 	MapVote.ButtonText = MapVoteButtonText;
@@ -255,6 +277,7 @@ function DrawMenu()
 	if(CurState == 'TeamAward')        S = TeamAwardButtonText;
 	else if(CurState == 'PlayerStats') S = PlayerStatsButtonText;
 	else if(CurState == 'Details')     S = DetailsButtonText;
+	else if(CurState == 'Contrib')     S = ContribButtonText;
 	else if(CurState == 'MapVote')     S = MapVoteButtonText;
 	else CurState = 'MapVote';
 	Canvas.SetDrawColor(250, 250, 250, 255);
@@ -431,6 +454,22 @@ function DrawMenu()
 		}
 	}
 
+	//	Contribution (ROADMAP #23)
+	else if(CurState == 'Contrib')
+	{
+		if(GetCDPC().bDetailDirty)
+		{
+			GetCDPC().bDetailDirty = false;
+			FillContribList();
+			FillDetailList(ContribItemList, 5);
+		}
+		else if(GetCDPC().DetailRows.Length < 6)
+		{
+			Canvas.DrawColor = class'CDTheme'.default.TextMuted;
+			DrawTextShadowHLeftVCenter(DetailWaitingString, X, Y + 2*YL, FontScalar);
+		}
+	}
+
 	//	Map Vote
 	else if(CurState == 'MapVote')
 	{
@@ -493,6 +532,40 @@ final function FillDetailList(KFGUI_ColumnList L, int Section)
 	}
 }
 
+/* Everyone's indices: the perk column comes as a class name and is shown in the player's language */
+final function FillContribList()
+{
+	local array<string> Rows, Cols;
+	local int i;
+	local class<KFPerk> PerkClass;
+
+	ContribList.EmptyList();
+	if(GetCDPC().DetailRows.Length > 4 && GetCDPC().DetailRows[4] != "")
+	{
+		ParseStringIntoArray(GetCDPC().DetailRows[4], Rows, "|", true);
+		for(i=0; i<Rows.Length; i++)
+		{
+			ParseStringIntoArray(Rows[i], Cols, "\n", false);
+			if(Cols.Length > 1 && Left(Cols[1], 7) == "KFPerk_")
+			{
+				PerkClass = class<KFPerk>(DynamicLoadObject("KFGame." $ Cols[1], class'Class', true));
+				if(PerkClass != None)
+					Cols[1] = PerkClass.default.PerkName;
+			}
+			ContribList.AddLine(JoinCols(Cols));
+		}
+	}
+	ContribNote.SetText(Rows.Length == 1 ? ContribSoloNoteString : ContribNoteString);
+}
+
+static final function string JoinCols(array<string> Cols)
+{
+	local string S;
+
+	JoinArray(Cols, S, "\n", false);
+	return S;
+}
+
 final function ToggleComponents()
 {
 	TeamAward.bDisabled   = CurState == 'TeamAward' || !GetCDGRI().bMatchIsOver;
@@ -506,6 +579,11 @@ final function ToggleComponents()
 	LargeList.bVisible = CurState == 'Details';
 	WaveList.bVisible  = CurState == 'Details';
 	DeathList.bVisible = CurState == 'Details';
+	Contrib.bDisabled     = CurState == 'Contrib' || GetCDGRI().WaveNum < 1;
+	Contrib.bSelected     = CurState == 'Contrib';
+	ContribList.bVisible     = CurState == 'Contrib';
+	ContribItemList.bVisible = CurState == 'Contrib';
+	ContribNote.bVisible     = CurState == 'Contrib';
 	MapVote.bDisabled     = CurState == 'MapVote';
 	MapVote.bSelected = MapVote.bDisabled;
 
@@ -658,6 +736,10 @@ function ButtonClicked(KFGUI_Button Sender)
 			break;
 		case 'Details':
 			CurState = 'Details';
+			GetCDPC().ServerRequestDetailStats();
+			break;
+		case 'Contrib':
+			CurState = 'Contrib';
 			GetCDPC().ServerRequestDetailStats();
 			break;
 		case 'MapVote':
@@ -815,6 +897,40 @@ defaultproperties
 		OnDblClickedItem=IgnoreClick
 	End Object
 
+//	Contribution (ROADMAP #23)
+	Begin Object Class=KFGUI_ColumnList Name=ContribTeamList
+		XPosition=0.340
+		YPosition=0.240
+		XSize=0.560
+		YSize=0.200
+		ID="ContribTeam"
+		bCanSortColumn=false
+		OnClickedItem=IgnoreClick
+		OnDblClickedItem=IgnoreClick
+	End Object
+	Begin Object Class=KFGUI_ColumnList Name=ContribItemsList
+		XPosition=0.340
+		YPosition=0.583
+		XSize=0.560
+		YSize=0.277
+		ID="ContribItems"
+		bCanSortColumn=false
+		OnClickedItem=IgnoreClick
+		OnDblClickedItem=IgnoreClick
+	End Object
+	Begin Object Class=KFGUI_TextField Name=ContribNoteBox
+		ID="ContribNote"
+		Text=""
+		TextColor=(R=150, G=160, B=173, A=255) // CDTheme.TextMuted
+		FontScale=0.90
+		XPosition=0.340
+		YPosition=0.448
+		XSize=0.560
+		YSize=0.128
+		LineSplitter="<LINEBREAK>"
+		bShowScrollbar=true
+	End Object
+
 //	MapVote
 	Begin Object Class=KFGUI_ColumnList Name=CurrentVotesList
 		XPosition=0.340 //0.015
@@ -858,53 +974,64 @@ defaultproperties
 	Begin Object Class=KFGUI_Button Name=TeamAward
 		XPosition=0.369
 		YPosition=0.896
-		XSize=0.099
+		XSize=0.082
 		YSize=0.045
-		FontScale=1.5
+		FontScale=1.3
 		ID="TeamAward"
 		OnClickLeft=ButtonClicked
 		TextColor=(R=255, G=255, B=255, A=255)
 	End Object
 
 	Begin Object Class=KFGUI_Button Name=PlayerStats
-		XPosition=0.470
+		XPosition=0.453
 		YPosition=0.896
-		XSize=0.099
+		XSize=0.082
 		YSize=0.045
-		FontScale=1.5
+		FontScale=1.3
 		ID="PlayerStats"
 		OnClickLeft=ButtonClicked
 		TextColor=(R=255, G=255, B=255, A=255)
 	End Object
 
 	Begin Object Class=KFGUI_Button Name=Details
-		XPosition=0.571
+		XPosition=0.537
 		YPosition=0.896
-		XSize=0.099
+		XSize=0.082
 		YSize=0.045
-		FontScale=1.5
+		FontScale=1.3
 		ID="Details"
 		OnClickLeft=ButtonClicked
 		TextColor=(R=255, G=255, B=255, A=255)
 	End Object
 
-	Begin Object Class=KFGUI_Button Name=MapVote
-		XPosition=0.672
+	Begin Object Class=KFGUI_Button Name=Contrib
+		XPosition=0.621
 		YPosition=0.896
-		XSize=0.099
+		XSize=0.082
 		YSize=0.045
-		FontScale=1.5
+		FontScale=1.3
+		ID="Contrib"
+		OnClickLeft=ButtonClicked
+		TextColor=(R=255, G=255, B=255, A=255)
+	End Object
+
+	Begin Object Class=KFGUI_Button Name=MapVote
+		XPosition=0.705
+		YPosition=0.896
+		XSize=0.082
+		YSize=0.045
+		FontScale=1.3
 		ID="MapVote"
 		OnClickLeft=ButtonClicked
 		TextColor=(R=255, G=255, B=255, A=255)
 	End Object
 
 	Begin Object Class=KFGUI_Button Name=Close
-		XPosition=0.773
+		XPosition=0.789
 		YPosition=0.896
-		XSize=0.098
+		XSize=0.082
 		YSize=0.045
-		FontScale=1.5
+		FontScale=1.3
 		ID="Close"
 		OnClickLeft=ButtonClicked
 		TextColor=(R=255, G=255, B=255, A=255)
@@ -920,6 +1047,10 @@ defaultproperties
 	Components.Add(WaveList)
 	Components.Add(DeathList)
 	Components.Add(Details)
+	Components.Add(ContribTeamList)
+	Components.Add(ContribItemsList)
+	Components.Add(ContribNoteBox)
+	Components.Add(Contrib)
 	Components.Add(CurrentVotesList)
 	Components.Add(MapList)
 	Components.Add(GameModeCombo)
