@@ -222,6 +222,6 @@ Tier list の客観スコアは Web（JavaScript）側だけでも作れるの�
     - `Accessed array 'CD_PlayerController_0.PerkList' out of bounds (7/6)`（`KFPlayerController.CheckCurrentPerkAllowed`）
     - `Accessed None`（`CD_GFxHUD_ObjectiveConatiner.SetActive`）
 - 2026-12-15：パッケージを `CDEvolved*` に改名し、UIを独自デザイン（EvolvedStyle）に刷新した。ビルドはエラー0・警告0。ゲーム内でロビーのCD設定パネル、クライアント設定、スポーンサイクルメニューの新しい見た目を確認した。スコアボードと試合中のHUDは、まだ画面で確認していない。
-- 2026-12-15：スコアボード、試合中のHUD（サマリー、次のマップまでのタイマー）、試合結果画面を画面で確認した。結果画面の報酬の枠と下のバーの端を、テーマに合わせて描き直した（ビルドのみ、画面では未確認）。
-  - **本家の外部サーバーへ試合記録が送信される。** 試合が終わると `CD_HTTPRequestHandler.PostRecord` が `https://cd-eapi.vercel.app/api/records` に送信し、応答 200 が返った（テストの1試合分が送られた）。既定値の `bDisableCDRecordOnline=False` のままだと送信される。この PC のテスト用 `KFCDEvolved.ini` は True に変更済み。同日、コード側で送信を止めた。送信先は `KFCDEvolved.ini` の `[CDEvolved.CD_HTTPRequestHandler] RecordServerURL` で設定し、既定は空で何も送らない。本家のURLはコードから削除した（ビルドのみ、ゲーム内では未確認）。自前の記録サーバーは #23（個人戦績）で用意する。
+- 2026-12-15：スコアボード、試合中のHUD（サマリー、次のマップまでのタイマー）、試合結果画面を画面で確認した。結果画面の報酬の枠と下のバーの端を、テーマに合わせて描き直し、画面で確認した。
+  - **本家の外部サーバーへ試合記録が送信される。** 試合が終わると `CD_HTTPRequestHandler.PostRecord` が `https://cd-eapi.vercel.app/api/records` に送信し、応答 200 が返った（テストの1試合分が送られた）。既定値の `bDisableCDRecordOnline=False` のままだと送信される。（確認のため、この PC のテスト用 `KFCDEvolved.ini` は既定の False に戻してある。）同日、コード側で送信を止めた。送信先は `KFCDEvolved.ini` の `[CDEvolved.CD_HTTPRequestHandler] RecordServerURL` で設定し、既定は空で何も送らない。本家のURLはコードから削除した。`bDisableCDRecordOnline=False`（既定）のまま1試合を終えても、ログに送信の記録は残らず、何も送られないことを確認した。自前の記録サーバーは #23（個人戦績）で用意する。
   - 開発用に `Binaries\Win64\steam_appid.txt`（232090）を置いた。KFGame.exe を直接起動しても Steam に差し戻されなくなる。ただし Steam クライアントが起動していないと「STEAM is required」で終了する。ゲームを強制終了した直後も、Steam に接続できず起動に失敗することがある。
