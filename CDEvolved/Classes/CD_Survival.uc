@@ -363,6 +363,7 @@ function UpdatePracticeInfo()
 	local CD_GameReplicationInfo.PracticeHUDInfo Info;
 	local KFPawn_Monster P;
 	local CD_SpawnManager CDSM;
+	local int AliveLarge, MM;
 
 	if ( CDGRI == None )
 	{
@@ -370,18 +371,28 @@ function UpdatePracticeInfo()
 	}
 
 	CDSM = CD_SpawnManager( SpawnManager );
-	if ( !bDisablePracticeHUD && MyKFGRI.bWaveIsActive && !MyKFGRI.bMatchIsOver && CDSM != None && !MyKFGRI.IsBossWave() )
+	if ( MyKFGRI.bWaveIsActive && !MyKFGRI.bMatchIsOver && CDSM != None )
 	{
-		Info.bActive = true;
-		Info.Alive = AIAliveCount;
 		foreach WorldInfo.AllPawns( class'KFPawn_Monster', P )
 		{
 			if ( P.IsAliveAndWell() && ( P.IsA('KFPawn_ZedScrake') || P.IsA('KFPawn_ZedFleshpound') ) )
 			{
-				Info.AliveLarge++;
+				AliveLarge++;
 			}
 		}
-		Info.MaxMonsters = CDSM.GetMaxMonsters();
+		MM = CDSM.GetMaxMonsters();
+		// team analysis (#11), whether or not anyone shows the practice HUD
+		if ( DetailStats != None )
+		{
+			DetailStats.TeamSample( AIAliveCount, AliveLarge, MM, CDSM.LeftoverSpawnSquad.Length, CDSM.IsFinishedSpawning() );
+		}
+	}
+	if ( !bDisablePracticeHUD && MyKFGRI.bWaveIsActive && !MyKFGRI.bMatchIsOver && CDSM != None && !MyKFGRI.IsBossWave() )
+	{
+		Info.bActive = true;
+		Info.Alive = AIAliveCount;
+		Info.AliveLarge = AliveLarge;
+		Info.MaxMonsters = MM;
 		Info.Spawned = NumAISpawnsQueued;
 		Info.WaveTotal = CDSM.WaveTotalAI;
 		Info.NextSquads = CDSM.GetUpcomingSquadsText( 3, Info.Leftover );
@@ -1381,6 +1392,14 @@ function Killed( Controller Killer, Controller KilledPlayer, Pawn KilledPawn, cl
 	{
 		DetailStats.RecordKill( Killer, KFPM );
 	}
+	if ( DetailStats != None && KFPM != None && MyKFGRI.bWaveIsActive )
+	{
+		DetailStats.TeamZedKilled( KFPM );
+	}
+	if ( DetailStats != None && KFPawn_Human(KilledPawn) != None && PlayerController(KilledPlayer) != None )
+	{
+		DetailStats.TeamPlayerDied();
+	}
 
 //	Large Kill Sound & Ticker
 	if (CDPC != None && KFPM != None && KFPM.bLargeZed)
@@ -1484,6 +1503,12 @@ function WaveEnded( EWaveEndCondition WinCondition )
 {
 	local string CDSettingChangeMessage;
 
+	// The team record of this wave (#11); a retry starts a new one.
+	if ( DetailStats != None )
+	{
+		DetailStats.TeamWaveEnd( WinCondition, GetLivingPlayerCount(), NumAISpawnsQueued );
+	}
+
 	// A wipe the players may retry (#1) does not end the match yet.
 	if ( WinCondition == WEC_TeamWipedOut && WaveRetry != None && WaveRetry.HandleTeamWipe() )
 	{
@@ -1561,6 +1586,11 @@ function StartWave()
 	super.StartWave();
 
 	PlayerCountToRec = GetLivingPlayerCount();
+
+	if ( DetailStats != None && CD_SpawnManager( SpawnManager ) != None )
+	{
+		DetailStats.TeamWaveStart( GetLivingPlayerCount(), CD_SpawnManager( SpawnManager ).GetMaxMonsters(), CD_SpawnManager( SpawnManager ).WaveTotalAI );
+	}
 
 	// If this is the first wave, print CD's settings
 	if ( 1 == WaveNum )
@@ -1852,6 +1882,11 @@ private function DisplayBriefWaveStatsInChat()
 	local CD_PlayerController CDPC;
 
 	s = CD_SpawnManager( SpawnManager ).GetWaveAverageSpawnrate();
+	// how soon the zeds reached MaxMonsters (#11), in chat: the summary box holds two lines
+	if ( DetailStats != None && DetailStats.LastTeamWaveSummary() != "" )
+	{
+		BroadcastLocalizedEcho( DetailStats.LastTeamWaveSummary() );
+	}
 
 	foreach WorldInfo.AllControllers(class'CD_PlayerController', CDPC)
 	{

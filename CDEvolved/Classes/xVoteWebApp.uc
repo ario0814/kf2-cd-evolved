@@ -36,6 +36,7 @@ var array<string> TextValues;
 var int Lang;           // language of the page being served
 var int BaseLang;       // INT
 var string ChosenLang;  // the visitor's own choice, "" = automatic
+var string I18nScript;  // CDEvolved/Web/cde-i18n.js, decoded once
 
 // Results of the action on this request, shown at the top of the page.
 var array<string> Notices;
@@ -160,22 +161,13 @@ final function int FindLang(string Code)
 
 final function PickLanguage(WebAdminQuery q)
 {
-	local string Want;
-
+	
 	if (LangCodes.Length == 0)
 	{
 		LoadText();
 	}
 
-	Want = q.request.getVariable("lang", "");
-	if (Want ~= "auto")
-	{
-		q.session.removeString("cde.lang");
-	}
-	else if (FindLang(Want) != INDEX_NONE)
-	{
-		q.session.putString("cde.lang", LangCodes[FindLang(Want)]);
-	}
+	StoreLanguage(q, q.request.getVariable("lang", ""));
 
 	ChosenLang = q.session.getString("cde.lang", "");
 	Lang = FindLang(ChosenLang);
@@ -187,6 +179,19 @@ final function PickLanguage(WebAdminQuery q)
 	if (Lang == INDEX_NONE)
 	{
 		Lang = BaseLang;
+	}
+}
+
+// The visitor's choice of language: a code we have, or "auto" for the browser's.
+final function StoreLanguage(WebAdminQuery q, string Want)
+{
+	if (Want ~= "auto")
+	{
+		q.session.removeString("cde.lang");
+	}
+	else if (FindLang(Want) != INDEX_NONE)
+	{
+		q.session.putString("cde.lang", LangCodes[FindLang(Want)]);
 	}
 }
 
@@ -275,6 +280,19 @@ final function string HelpText(string OptionName)
 	}
 	S = Localize("CD_SettingHelp", OptionName, "CDEvolved");
 	return (InStr(S, "?INT?") != INDEX_NONE) ? "" : Esc(S);
+}
+
+// Display name of a CD setting in the visitor's language (the option name when there is none).
+final function string SettingLabel(string OptionName)
+{
+	local int i;
+
+	i = TextKeys.Find(LangCodes[Lang] $ "|N." $ OptionName);
+	if (i == INDEX_NONE)
+	{
+		i = TextKeys.Find(LangCodes[BaseLang] $ "|N." $ OptionName);
+	}
+	return (i != INDEX_NONE) ? TextValues[i] : Esc(OptionName);
 }
 
 // "%s" etc. in a text replaced by a value (escaped).
@@ -442,7 +460,6 @@ final function SendFooter(WebAdminQuery q)
 {
 	q.response.SendText("</div></div>");
 	IncludeFile(q, "navigation.inc");
-	q.response.SendText(NavScript());
 	IncludeFile(q, "footer.inc");
 	q.response.ClearSubst();
 }
@@ -457,7 +474,6 @@ final function SendNotRunning(WebAdminQuery q, string TitleKey, string DescKey, 
 final function string TopBar(string PageURL)
 {
 	local string S;
-	local int i;
 
 	S = "<div class=\"cde-top\"><div class=\"cde-tabs\">";
 	S $= Tab(CDInfoURL, "TabStatus", PageURL);
@@ -465,13 +481,7 @@ final function string TopBar(string PageURL)
 	S $= Tab(CyclesURL, "TabCycles", PageURL);
 	S $= Tab(StatsBoardURL, "TabRecords", PageURL);
 	S $= Tab(MapVoterURL, "TabMapVote", PageURL);
-	S $= "</div><label class=\"cde-lang\">" $ T("LanguageLabel") $ " <select class=\"cde-in\" onchange=\"cdeLang(this.value)\">";
-	S $= "<option value=\"auto\"" $ ((ChosenLang == "") ? " selected=\"selected\"" : "") $ ">" $ T("LangAuto") $ "</option>";
-	for (i = 0; i < LangCodes.Length; i++)
-	{
-		S $= "<option value=\"" $ LangCodes[i] $ "\"" $ ((ChosenLang ~= LangCodes[i]) ? " selected=\"selected\"" : "") $ ">" $ TextIn(i, "LanguageName") $ "</option>";
-	}
-	S $= "</select></label></div>";
+	S $= "</div></div>";
 	return S;
 }
 
@@ -490,29 +500,6 @@ final function string NoticeBlock()
 		S $= "<div class=\"cde-note" $ ((NoticeWarn[i] != 0) ? " warn" : "") $ "\">" $ Notices[i] $ "</div>";
 	}
 	return S;
-}
-
-// Puts the visitor's language on the CD entries of the WebAdmin menu.
-final function string NavScript()
-{
-	local string S;
-
-	S = "<div id=\"cdeNav\" style=\"display:none\">";
-	S $= NavItem(CDInfoURL, "MenuInfo", "MenuInfoDesc");
-	S $= NavItem(StatsBoardURL, "MenuRecords", "MenuRecordsDesc");
-	S $= NavItem(CDSettingsURL, "MenuSettings", "MenuSettingsDesc");
-	S $= NavItem(CyclesURL, "MenuCycles", "MenuCyclesDesc");
-	S $= NavItem(MapVoterURL, "MenuMapVote", "MenuMapVoteDesc");
-	S $= "</div><script type=\"text/javascript\">(function(){var d=document.getElementById('cdeNav');if(!d)return;";
-	S $= "var l=d.getElementsByTagName('span');for(var i=0;i<l.length;i++){";
-	S $= "var a=document.querySelector('#menu a[href=\"'+l[i].getAttribute('data-u')+'\"]');if(!a)continue;";
-	S $= "a.title=l[i].getAttribute('data-d');var s=a.getElementsByTagName('span')[0];(s||a).textContent=l[i].textContent;}})();</script>";
-	return S;
-}
-
-final function string NavItem(string URL, string Key, string DescKey)
-{
-	return "<span data-u=\"" $ webadmin.Path $ URL $ "\" data-d=\"" $ T(DescKey) $ "\">" $ T(Key) $ "</span>";
 }
 
 // One accent colour (the amber of the in-game UI) on the WebAdmin's dark page.
@@ -558,6 +545,7 @@ final function string StyleBlock()
 	S $= ".cde td.mono{font-family:Consolas,monospace;white-space:nowrap}";
 	S $= ".cde td.code{font-family:Consolas,monospace;word-break:break-all;font-size:12px}";
 	S $= ".cde td.key{white-space:nowrap;color:#eee}";
+	S $= ".cde td.key .opt{margin-left:7px;font-family:Consolas,monospace;font-size:11px;color:#8a8a8a}";
 	S $= ".cde td.key .help{white-space:normal;display:block;max-width:420px;margin-top:2px}";
 	S $= ".cde table.modes td{word-break:normal}";
 	S $= ".cde table.modes .chip{white-space:normal;overflow-wrap:anywhere}";
@@ -597,7 +585,6 @@ final function string CommonScript()
 	local string S;
 
 	S = "<script type=\"text/javascript\">";
-	S $= "function cdeLang(v){location.href=location.pathname+'?lang='+encodeURIComponent(v);}";
 	S $= "document.addEventListener('submit',function(e){var b=e.submitter,m=(b&&b.getAttribute('data-confirm'))||e.target.getAttribute('data-confirm');";
 	S $= "if(m&&!confirm(m))e.preventDefault();},true);";
 	S $= "function cdeRows(t){return Array.prototype.slice.call(t.tBodies[0].rows);}";
@@ -961,7 +948,7 @@ final function string SettingsSummary(CD_Survival CD)
 			S $= "<tr>";
 			Shown++;
 		}
-		S $= "<td class=\"key\">" $ Esc(CD.AllSettings[i].GetOptionName()) $ "</td><td class=\"val\">" $ Esc(Cur) $ "</td><td class=\"val\">";
+		S $= "<td class=\"key\">" $ SettingLabel(CD.AllSettings[i].GetOptionName()) $ "<span class=\"opt\">" $ Esc(CD.AllSettings[i].GetOptionName()) $ "</span></td><td class=\"val\">" $ Esc(Cur) $ "</td><td class=\"val\">";
 		S $= (Next != Cur) ? "<span class=\"staged\">" $ Esc(Next) $ "</span>" : "<span class=\"muted\">-</span>";
 		S $= "</td><td class=\"muted\">" $ ((Def != "") ? Esc(Def) : "-") $ "</td></tr>";
 	}
@@ -1163,7 +1150,7 @@ final function string SettingRow(CD_Survival CD, int i, StructChatCommand scc)
 	Id = "v" $ i;
 
 	Help = HelpText(OptionName);
-	S = "<tr class=\"srow\"" $ ((Def != "" && Next ~= Def) ? " data-isdef=\"1\"" : "") $ "><td class=\"key\" title=\"" $ Esc(Hint) $ "\">" $ Esc(OptionName);
+	S = "<tr class=\"srow\"" $ ((Def != "" && Next ~= Def) ? " data-isdef=\"1\"" : "") $ "><td class=\"key\" title=\"" $ Esc(Hint) $ "\">" $ SettingLabel(OptionName) $ "<span class=\"opt\">" $ Esc(OptionName) $ "</span>";
 	S $= "<span class=\"help\">" $ Help;
 	if (Help == "" && Hint != "")
 	{
@@ -1972,9 +1959,115 @@ function bool producesXhtml()
 	return false;
 }
 
-function bool unhandledQuery(WebAdminQuery q);
-function decoratePage(WebAdminQuery q);
+function bool unhandledQuery(WebAdminQuery q)
+{
+	switch (q.request.URI)
+	{
+		case "/cde/i18n.js":
+			SendI18nScript(q);
+			return true;
+		case "/cde/lang":
+			if (LangCodes.Length == 0)
+			{
+				LoadText();
+			}
+			StoreLanguage(q, q.request.getVariable("l", ""));
+			q.response.SendStandardHeaders("text/plain");
+			q.response.SendText("ok");
+			return true;
+	}
+	return false;
+}
 
+// Every WebAdmin page (the stock ones too) loads cde-i18n.js in its header:
+// it translates the page into the visitor's language and shows the language menu.
+function decoratePage(WebAdminQuery q)
+{
+	local string S;
+	local int i;
+
+	PickLanguage(q);
+	S = webadmin.SkinData;
+	S $= "<script type=\"text/javascript\" src=\"" $ webadmin.Path $ "/cde/i18n.js?l=" $ LangCodes[Lang] $ "&amp;v=" $ class'CD_WebDict'.default.Version $ "\"></script>";
+	S $= "<script type=\"text/javascript\">if(window.cdeI18n)cdeI18n.start('" $ LangCodes[Lang] $ "','" $ ChosenLang $ "','" $ JsText(T("LanguageLabel")) $ "','" $ JsText(T("LangAuto")) $ "',[";
+	for (i = 0; i < LangCodes.Length; i++)
+	{
+		S $= ((i > 0) ? "," : "") $ "['" $ LangCodes[i] $ "','" $ JsText(TextIn(i, "LanguageName")) $ "']";
+	}
+	S $= "],[" $ NavEntry(CDInfoURL, "MenuInfo", "MenuInfoDesc") $ "," $ NavEntry(StatsBoardURL, "MenuRecords", "MenuRecordsDesc");
+	S $= "," $ NavEntry(CDSettingsURL, "MenuSettings", "MenuSettingsDesc") $ "," $ NavEntry(CyclesURL, "MenuCycles", "MenuCyclesDesc");
+	S $= "," $ NavEntry(MapVoterURL, "MenuMapVote", "MenuMapVoteDesc") $ "]);</script>";
+	q.response.Subst("webadminskins.meta", S);
+}
+
+// A CD entry of the navigation in the visitor's language, for cdeI18n.start.
+final function string NavEntry(string URL, string LabelKey, string DescKey)
+{
+	return "['" $ webadmin.Path $ URL $ "','" $ JsText(T(LabelKey)) $ "','" $ JsText(T(DescKey)) $ "']";
+}
+
+// HTML text inside a '...' string of a page script.
+static final function string JsText(string Html)
+{
+	return Repl(Repl(Html, "\\", "&#92;"), "'", "&#39;");
+}
+
+// cde-i18n.js with the dictionary of the language asked for (?l=), cached by the browser.
+final function SendI18nScript(WebAdminQuery q)
+{
+	local int L;
+
+	if (LangCodes.Length == 0)
+	{
+		LoadText();
+	}
+	L = FindLang(q.request.getVariable("l", ""));
+	if (L == INDEX_NONE)
+	{
+		L = BaseLang;
+	}
+	if (I18nScript == "")
+	{
+		I18nScript = DecodeScript(JoinChunks("JS"));
+	}
+	q.response.SendStandardHeaders("application/javascript", true);
+	q.response.SendText(I18nScript, true);
+	q.response.SendText("cdeI18n.load('" $ JoinChunks("KEYS") $ "','" $ JoinChunks(LangCodes[L]) $ "');", true);
+}
+
+static final function string JoinChunks(string Part)
+{
+	local string S;
+	local int i;
+
+	for (i = 0; i < class'CD_WebDict'.default.Chunks.Length; i++)
+	{
+		if (class'CD_WebDict'.default.Chunks[i].L == Part)
+		{
+			S $= class'CD_WebDict'.default.Chunks[i].S;
+		}
+	}
+	return S;
+}
+
+// %uXXXX back to the characters (the page script is ASCII).
+static final function string DecodeScript(string S)
+{
+	local string R;
+	local int Pos, p;
+
+	Pos = 0;
+	while (true)
+	{
+		p = InStr(S, "%u",,, Pos);
+		if (p == INDEX_NONE)
+		{
+			return R $ Mid(S, Pos);
+		}
+		R $= Mid(S, Pos, p - Pos) $ Chr(HexValue(Mid(S, p + 2, 4)));
+		Pos = p + 6;
+	}
+}
 defaultproperties
 {
 	MapVoterURL="/settings/xMapVoter"
