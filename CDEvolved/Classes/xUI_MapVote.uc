@@ -4,6 +4,8 @@ var xVotingReplication RepInfo;
 
 var KFGUI_ColumnList CurrentVotes, MapList, GameModeList;
 var KFGUI_ColumnList StatsList, CategoryKillList, WeapDmgList, ZedKillList;
+var KFGUI_ColumnList TakenList, LargeList, WaveList, DeathList; // Details (ROADMAP #23)
+var KFGUI_Button Details;
 var KFGUI_RightClickMenu MapRClicker;
 var editinline export KFGUI_RightClickMenu MapRightClick;
 var KFGUI_Button TeamAward, PlayerStats, MapVote, CloseButton;
@@ -60,6 +62,7 @@ var localized string TrashKillsString;
 var localized string StatsString;
 var localized string CategoryString;
 var localized string DeathsString;
+var localized string DetailsButtonText, TakenSourceString, HitsString, ArmorString, UnragedString, AvgTTKString, WaveColumnString, DeathCauseString, DetailWaitingString;
 
 function InitMenu()
 {
@@ -89,6 +92,29 @@ function InitMenu()
 	ZedKillList.Columns.AddItem(newFColumnItem(KillsString, 0.25));
 	ZedKillList.Columns.AddItem(newFColumnItem("%", 0.25));
 
+	//	Details (ROADMAP #23)
+	TakenList = KFGUI_ColumnList(FindComponentID('Taken'));
+	LargeList = KFGUI_ColumnList(FindComponentID('Large'));
+	WaveList  = KFGUI_ColumnList(FindComponentID('Wave'));
+	DeathList = KFGUI_ColumnList(FindComponentID('Death'));
+	TakenList.Columns.AddItem(newFColumnItem(TakenSourceString, 0.40));
+	TakenList.Columns.AddItem(newFColumnItem(HitsString, 0.12));
+	TakenList.Columns.AddItem(newFColumnItem("HP", 0.16));
+	TakenList.Columns.AddItem(newFColumnItem(ArmorString, 0.16));
+	TakenList.Columns.AddItem(newFColumnItem("%", 0.16));
+	LargeList.Columns.AddItem(newFColumnItem("ZED", 0.30));
+	LargeList.Columns.AddItem(newFColumnItem(KillsString, 0.20));
+	LargeList.Columns.AddItem(newFColumnItem(UnragedString, 0.25));
+	LargeList.Columns.AddItem(newFColumnItem(AvgTTKString, 0.25));
+	WaveList.Columns.AddItem(newFColumnItem(WaveColumnString, 0.12));
+	WaveList.Columns.AddItem(newFColumnItem(DamageDealtString, 0.20));
+	WaveList.Columns.AddItem(newFColumnItem(DamageTakenString, 0.16));
+	WaveList.Columns.AddItem(newFColumnItem(KillsString, 0.13));
+	WaveList.Columns.AddItem(newFColumnItem(LargeKillsString, 0.13));
+	WaveList.Columns.AddItem(newFColumnItem(HealsGivenString, 0.13));
+	WaveList.Columns.AddItem(newFColumnItem(DeathsString, 0.13));
+	DeathList.Columns.AddItem(newFColumnItem(DeathCauseString, 1.0));
+
 	//	MapVote
 	CurrentVotes = KFGUI_ColumnList(FindComponentID('Votes'));
 	MapList      = KFGUI_ColumnList(FindComponentID('Maps'));
@@ -97,7 +123,9 @@ function InitMenu()
 	MapRClicker = KFGUI_RightClickMenu(FindComponentID('RClick'));
 	
 	MapList.Columns.AddItem(newFColumnItem(ColumnMapName,1.f));
-	GameModeList.Columns.AddItem(newFColumnItem(ColumnGameMode,1.f));
+	// the game mode list is not created (see the commented-out FindComponentID above)
+	if(GameModeList != None)
+		GameModeList.Columns.AddItem(newFColumnItem(ColumnGameMode,1.f));
 	CurrentVotes.Columns.AddItem(newFColumnItem(ColumnGame,0.3));
 	CurrentVotes.Columns.AddItem(newFColumnItem(ColumnMapName,0.47));
 	CurrentVotes.Columns.AddItem(newFColumnItem(ColumnNumVotes,0.23));
@@ -113,6 +141,9 @@ function InitMenu()
 
 	PlayerStats = KFGUI_Button(FindComponentID('PlayerStats'));
 	PlayerStats.ButtonText = PlayerStatsButtonText;
+
+	Details = KFGUI_Button(FindComponentID('Details'));
+	Details.ButtonText = DetailsButtonText;
 
 	MapVote = KFGUI_Button(FindComponentID('MapVote'));
 	MapVote.ButtonText = MapVoteButtonText;
@@ -223,6 +254,7 @@ function DrawMenu()
 	Y += YL;
 	if(CurState == 'TeamAward')        S = TeamAwardButtonText;
 	else if(CurState == 'PlayerStats') S = PlayerStatsButtonText;
+	else if(CurState == 'Details')     S = DetailsButtonText;
 	else if(CurState == 'MapVote')     S = MapVoteButtonText;
 	else CurState = 'MapVote';
 	Canvas.SetDrawColor(250, 250, 250, 255);
@@ -381,6 +413,24 @@ function DrawMenu()
 		}
 	}
 
+	//	Details (ROADMAP #23)
+	else if(CurState == 'Details')
+	{
+		if(GetCDPC().bDetailDirty)
+		{
+			GetCDPC().bDetailDirty = false;
+			FillDetailList(TakenList, 0);
+			FillDetailList(LargeList, 1);
+			FillDetailList(WaveList, 2);
+			FillDetailList(DeathList, 3);
+		}
+		else if(GetCDPC().DetailRows.Length == 0)
+		{
+			Canvas.DrawColor = class'CDTheme'.default.TextMuted;
+			DrawTextShadowHLeftVCenter(DetailWaitingString, X, Y + 2*YL, FontScalar);
+		}
+	}
+
 	//	Map Vote
 	else if(CurState == 'MapVote')
 	{
@@ -429,12 +479,33 @@ function DrawMenu()
 	}
 }
 
+final function FillDetailList(KFGUI_ColumnList L, int Section)
+{
+	local array<string> Rows;
+	local int i;
+
+	L.EmptyList();
+	if(Section < GetCDPC().DetailRows.Length && GetCDPC().DetailRows[Section] != "")
+	{
+		ParseStringIntoArray(GetCDPC().DetailRows[Section], Rows, "|", true);
+		for(i=0; i<Rows.Length; i++)
+			L.AddLine(Rows[i]);
+	}
+}
+
 final function ToggleComponents()
 {
 	TeamAward.bDisabled   = CurState == 'TeamAward' || !GetCDGRI().bMatchIsOver;
 	PlayerStats.bDisabled = CurState == 'PlayerStats' || GetCDGRI().WaveNum < 1;
 	TeamAward.bSelected   = CurState == 'TeamAward';
 	PlayerStats.bSelected = CurState == 'PlayerStats';
+	Details.bDisabled     = CurState == 'Details' || GetCDGRI().WaveNum < 1;
+	Details.bSelected     = CurState == 'Details';
+
+	TakenList.bVisible = CurState == 'Details';
+	LargeList.bVisible = CurState == 'Details';
+	WaveList.bVisible  = CurState == 'Details';
+	DeathList.bVisible = CurState == 'Details';
 	MapVote.bDisabled     = CurState == 'MapVote';
 	MapVote.bSelected = MapVote.bDisabled;
 
@@ -585,6 +656,10 @@ function ButtonClicked(KFGUI_Button Sender)
 		case 'PlayerStats':
 			CurState = 'PlayerStats';
 			break;
+		case 'Details':
+			CurState = 'Details';
+			GetCDPC().ServerRequestDetailStats();
+			break;
 		case 'MapVote':
 			CurState = 'MapVote';
 			break;
@@ -698,6 +773,48 @@ defaultproperties
 		OnDblClickedItem=IgnoreClick
 	End Object
 
+//	Details (ROADMAP #23)
+	Begin Object Class=KFGUI_ColumnList Name=TakenList
+		XPosition=0.340
+		YPosition=0.240
+		XSize=0.367
+		YSize=0.332
+		ID="Taken"
+		bCanSortColumn=false
+		OnClickedItem=IgnoreClick
+		OnDblClickedItem=IgnoreClick
+	End Object
+	Begin Object Class=KFGUI_ColumnList Name=DeathList
+		XPosition=0.717
+		YPosition=0.240
+		XSize=0.183
+		YSize=0.332
+		ID="Death"
+		bCanSortColumn=false
+		OnClickedItem=IgnoreClick
+		OnDblClickedItem=IgnoreClick
+	End Object
+	Begin Object Class=KFGUI_ColumnList Name=LargeList
+		XPosition=0.340
+		YPosition=0.583
+		XSize=0.240
+		YSize=0.277
+		ID="Large"
+		bCanSortColumn=false
+		OnClickedItem=IgnoreClick
+		OnDblClickedItem=IgnoreClick
+	End Object
+	Begin Object Class=KFGUI_ColumnList Name=WaveList
+		XPosition=0.590
+		YPosition=0.583
+		XSize=0.310
+		YSize=0.277
+		ID="Wave"
+		bCanSortColumn=false
+		OnClickedItem=IgnoreClick
+		OnDblClickedItem=IgnoreClick
+	End Object
+
 //	MapVote
 	Begin Object Class=KFGUI_ColumnList Name=CurrentVotesList
 		XPosition=0.340 //0.015
@@ -741,7 +858,7 @@ defaultproperties
 	Begin Object Class=KFGUI_Button Name=TeamAward
 		XPosition=0.369
 		YPosition=0.896
-		XSize=0.124
+		XSize=0.099
 		YSize=0.045
 		FontScale=1.5
 		ID="TeamAward"
@@ -750,9 +867,9 @@ defaultproperties
 	End Object
 
 	Begin Object Class=KFGUI_Button Name=PlayerStats
-		XPosition=0.495
+		XPosition=0.470
 		YPosition=0.896
-		XSize=0.124
+		XSize=0.099
 		YSize=0.045
 		FontScale=1.5
 		ID="PlayerStats"
@@ -760,10 +877,21 @@ defaultproperties
 		TextColor=(R=255, G=255, B=255, A=255)
 	End Object
 
-	Begin Object Class=KFGUI_Button Name=MapVote
-		XPosition=0.621
+	Begin Object Class=KFGUI_Button Name=Details
+		XPosition=0.571
 		YPosition=0.896
-		XSize=0.124
+		XSize=0.099
+		YSize=0.045
+		FontScale=1.5
+		ID="Details"
+		OnClickLeft=ButtonClicked
+		TextColor=(R=255, G=255, B=255, A=255)
+	End Object
+
+	Begin Object Class=KFGUI_Button Name=MapVote
+		XPosition=0.672
+		YPosition=0.896
+		XSize=0.099
 		YSize=0.045
 		FontScale=1.5
 		ID="MapVote"
@@ -772,9 +900,9 @@ defaultproperties
 	End Object
 
 	Begin Object Class=KFGUI_Button Name=Close
-		XPosition=0.747
+		XPosition=0.773
 		YPosition=0.896
-		XSize=0.124
+		XSize=0.098
 		YSize=0.045
 		FontScale=1.5
 		ID="Close"
@@ -787,6 +915,11 @@ defaultproperties
 	Components.Add(CategoryKillList)
 	Components.Add(WeapDmgList)
 	Components.Add(ZedKillList)
+	Components.Add(TakenList)
+	Components.Add(LargeList)
+	Components.Add(WaveList)
+	Components.Add(DeathList)
+	Components.Add(Details)
 	Components.Add(CurrentVotesList)
 	Components.Add(MapList)
 	Components.Add(GameModeCombo)

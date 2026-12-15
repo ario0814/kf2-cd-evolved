@@ -186,6 +186,7 @@ var CD_ConsolePrinter GameInfo_CDCP;
 var CD_SpawnCycleCatalog SpawnCycleCatalog;
 var CD_ChatCommander ChatCommander;
 var CD_StatsSystem StatsSystem;
+var CD_DetailStats DetailStats;
 
 var bool AlreadyLoadedIniWaveInfos;
 var int PausedRemainingTime;
@@ -285,6 +286,8 @@ var config bool bDisableCDRecordOnline;
 var config bool bDisableCustomPostGameMenu;
 // Practice HUD (ROADMAP #2): True hides alive zeds / MM / next squads from everyone
 var config bool bDisablePracticeHUD;
+// Detailed stats (ROADMAP #23): write each match as JSON to KFGame/Stats
+var config bool bWriteMatchStatsJSON;
 var config int INIVer;
 var config int MaxUpgrade;
 var config CDSettings DefaultCDSettings;
@@ -410,6 +413,7 @@ event InitGame( string Options, out string ErrorMessage )
 	ChatCommander = new(self) class'CD_ChatCommander';
 	ChatCommander.SetupChatCommands();
 	StatsSystem = new(self) class'CD_StatsSystem';
+	DetailStats = new(self) class'CD_DetailStats';
 	SpawnCycleAnalyzer = new(self) class'CD_SpawnCycleAnalyzer';
 	TraderHelper = Spawn(class'CD_TraderItemsHelper');
 	PickupTracker = Spawn(class'CD_DroppedPickupTracker', Self);
@@ -441,6 +445,11 @@ function InitConfig()
 	{
 		MaxUpgrade = 1;
 		INIVer = 3;
+	}
+	if(INIVer < 4)
+	{
+		bWriteMatchStatsJSON = true;
+		INIVer = 4;
 	}
 }
 
@@ -1331,6 +1340,11 @@ function Killed( Controller Killer, Controller KilledPlayer, Pawn KilledPawn, cl
 	CDPC = CD_PlayerController(Killer);
 	KFPM = KFPawn_Monster(KilledPawn);
 
+	if ( DetailStats != None && KFPM != None && PlayerController(Killer) != None && MyKFGRI.bWaveIsActive )
+	{
+		DetailStats.RecordKill( Killer, KFPM );
+	}
+
 //	Large Kill Sound & Ticker
 	if (CDPC != None && KFPM != None && KFPM.bLargeZed)
 	{
@@ -1417,6 +1431,11 @@ function EndOfMatch(bool bVictory)
 {
 	super.EndOfMatch(bVictory);
 
+	if ( DetailStats != None && bWriteMatchStatsJSON )
+	{
+		DetailStats.WriteJSON(bVictory);
+	}
+
 	if ( !bVictory && WaveNum < WaveMax )
 	{
 		CD_SpawnManager( SpawnManager ).WaveEnded();
@@ -1432,6 +1451,11 @@ function WaveEnded( EWaveEndCondition WinCondition )
 	if ( WinCondition == WEC_TeamWipedOut && WaveRetry != None && WaveRetry.HandleTeamWipe() )
 	{
 		return;
+	}
+
+	if ( DetailStats != None )
+	{
+		DetailStats.RecordWaveEnd();
 	}
 
 	if(WaveNum == WaveMax - 1 && WinCondition != WEC_TeamWipedOut)
