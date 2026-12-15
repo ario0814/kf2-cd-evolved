@@ -288,6 +288,11 @@ var config int MaxUpgrade;
 var config CDSettings DefaultCDSettings;
 
 var CD_AuthorityHandler AuthorityHandler;
+var CD_ProfileVote ProfileVote;
+var CD_WaveRetry WaveRetry;
+
+// ?CDScoreDump=1: next preset to write to the log
+var int ScoreDumpNext;
 var CD_DroppedPickupTracker PickupTracker;
 var CD_GameReplicationInfo CDGRI;
 var CD_SpawnCycleAnalyzer SpawnCycleAnalyzer;
@@ -298,7 +303,7 @@ var xVotingHandler xMut;
 var array<PickupSetting> PickupSettings;
 var int DeadBoss;
 var int PlayerCountToRec;
-var bool bUsedEndCurrentWave, bUsedSetWave, bUsedWinMatch, bUsedEnableCheats;
+var bool bUsedEndCurrentWave, bUsedSetWave, bUsedWinMatch, bUsedEnableCheats, bUsedWaveRetry;
 var bool bShouldRecord;
 var bool bIsUTM;
 var string HelpURL, ServerIP;
@@ -311,6 +316,28 @@ delegate int ClampIntCDOption( const out int raw );
 delegate float ClampFloatCDOption( const out float raw );
 delegate bool StringReferencePredicate( const out string value );
 
+/* A few cycles per tick: the engine stops one script call after 1,000,000 loop iterations. */
+function ScoreDumpTick()
+{
+	local int p;
+
+	if ( ScoreDumpNext == 0 && CDDI != None )
+	{
+		// The game's own wave size modifiers, to check the scorer's formula
+		for ( p = 1; p <= 32; p++ )
+		{
+			LogInternal("CDSCORE_MOD|" $ p $ "|" $ CDDI.GetRawPlayerNumMaxAIModifier( p ), 'CD');
+		}
+	}
+	ScoreDumpNext = SpawnCycleCatalog.DumpScoresToLog( ScoreDumpNext, 4 );
+	if ( ScoreDumpNext == INDEX_NONE )
+	{
+		ClearTimer( nameof(ScoreDumpTick) );
+		// Quit so the log is written out (it is buffered); only with ?CDScoreDump.
+		ConsoleCommand( "exit" );
+	}
+}
+
 event InitGame( string Options, out string ErrorMessage )
 {
  	Super.InitGame( Options, ErrorMessage );
@@ -320,6 +347,14 @@ event InitGame( string Options, out string ErrorMessage )
 
 	SpawnCycleCatalog = new class'CD_SpawnCycleCatalog';
 	SpawnCycleCatalog.Initialize( AIClassList, GameInfo_CDCP, bLogControlledDifficulty );
+
+	// ?CDScoreDump=1 writes every cycle's difficulty score to the log and
+	// quits (tools/Check-CycleScores.ps1 compares it with the web tier list).
+	if ( HasOption( Options, "CDScoreDump" ) )
+	{
+		ScoreDumpNext = 0;
+		SetTimer( 0.05, true, nameof(ScoreDumpTick) );
+	}
 
 	GameInfo_CDCP.Print( "Version " $ `CD_VERSION $ " (" $ `CD_AUTHOR_TIMESTAMP $ ") loaded" );
 	
@@ -346,6 +381,8 @@ event InitGame( string Options, out string ErrorMessage )
 	if(WorldInfo.NetMode != NM_Client)
 	{
 		AuthorityHandler = Spawn(class'CD_AuthorityHandler', self);
+		ProfileVote = Spawn(class'CD_ProfileVote', self);
+		WaveRetry = Spawn(class'CD_WaveRetry', self);
 		Recorder = Spawn(class'CD_Recorder', self);
 	}
 
@@ -1062,6 +1099,42 @@ function RestartPlayer(Controller P)
 
 	Player = CD_Pawn_Human(P.Pawn);	
 	Player.ModifyInventory(bStartwithFullAmmo, bStartwithFullGrenade, bStartwithFullArmor, StartingWeaponTierInt);
+
+	// Respawning for a wave retry: back to what the player had when the wave started.
+	if (WaveRetry != None)
+	{
+		WaveRetry.RestoreIfPending(P);
+	}
+}
+
+// Wave retry (#1, CD_WaveRetry): removes the zeds and the dropped weapons,
+// then opens the trader before the same wave again.  The players respawn
+// when the trader opens and get their checkpoint back in RestartPlayer.
+function BeginWaveRetry(int ReplayWave)
+{
+	local KFDroppedPickup Pickup;
+
+	bUsedWaveRetry = true;
+	Ext_KillZeds();
+	foreach DynamicActors(class'KFDroppedPickup', Pickup)
+	{
+		Pickup.Destroy();
+	}
+
+	bWaveStarted = false;
+	WaveNum = ReplayWave - 1;
+	MyKFGRI.WaveNum = WaveNum;
+	GotoState('TraderOpen', 'Begin');
+
+	// The same trader handling as after a won wave (see WaveEnded).
+	if ( bAutoPause )
+	{
+		BroadcastLocalizedEcho( PauseTraderTime() );
+	}
+	if ( bEnableReadySystem )
+	{
+		ChatCommander.UnreadyAllPlayers();
+	}
 }
 
 /* --------------------------------------------------------------------------------------------------------------------------------- */
@@ -1319,6 +1392,12 @@ function WaveEnded( EWaveEndCondition WinCondition )
 {
 	local string CDSettingChangeMessage;
 
+	// A wipe the players may retry (#1) does not end the match yet.
+	if ( WinCondition == WEC_TeamWipedOut && WaveRetry != None && WaveRetry.HandleTeamWipe() )
+	{
+		return;
+	}
+
 	if(WaveNum == WaveMax - 1 && WinCondition != WEC_TeamWipedOut)
 	{
 		MatchEndRecord(true);
@@ -1362,6 +1441,12 @@ function StartWave()
 	local string CDSettingChangeMessage;
 
 	RefleshWebInfo();
+
+	// Save what everyone has, for a retry of this wave (#1).
+	if ( WaveRetry != None )
+	{
+		WaveRetry.TakeCheckpoint( WaveNum + 1 );
+	}
 
 	if ( ApplyStagedConfig( CDSettingChangeMessage, "<local>CD_Survival.ApplySettingString</local>" ) )
 	{
@@ -1604,6 +1689,9 @@ private function MatchInfo GetMatchInfoForRecord(bool bVictory){
 	}
 	if(bUsedEnableCheats){
 		CheatMessages.AddItem("\"EnableCheats\"");
+	}
+	if(bUsedWaveRetry){
+		CheatMessages.AddItem("\"WaveRetry\"");
 	}
 
 	MI.CheatMessages = CheatMessages;

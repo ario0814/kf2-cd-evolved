@@ -1,5 +1,6 @@
 class xUI_CycleMenu_Preset extends KFGUI_MultiComponent
-	within xUI_CycleMenu;
+	within xUI_CycleMenu
+	DependsOn(CD_CycleScorer);
 	
 `include(CD_UTF16LE.uci)
 
@@ -18,26 +19,31 @@ function InitMenu()
 
 	CycleList = KFGUI_ColumnList(FindComponentID('Cycle'));
 	CycleList.Columns.AddItem(newFColumnItem("", 0.025f));
-	CycleList.Columns.AddItem(newFColumnItem(class'xUI_AdminMenu'.default.NameHeader, 0.475f));
-	CycleList.Columns.AddItem(newFColumnItem(AuthorHeader, 0.30f));
-	CycleList.Columns.AddItem(newFColumnItem(DateHeader, 0.20f));
+	CycleList.Columns.AddItem(newFColumnItem(class'xUI_AdminMenu'.default.NameHeader, 0.355f));
+	CycleList.Columns.AddItem(newFColumnItem(TierHeader, 0.07f));
+	CycleList.Columns.AddItem(newFColumnItem(ScoreHeader, 0.09f));
+	CycleList.Columns.AddItem(newFColumnItem(AuthorHeader, 0.27f));
+	CycleList.Columns.AddItem(newFColumnItem(DateHeader, 0.19f));
 	CycleRClicker = KFGUI_RightClickMenu(FindComponentID('CycleRClicker'));
 
-	CycleRightClick.ItemRows.Add(12);
+	CycleRightClick.ItemRows.Add(13);
 	CycleRightClick.ItemRows[0].Text = AddToFavorites;
 	for(i=1; i<11; i++)
 	{
 		CycleRightClick.ItemRows[i].Text = Repl(AnalyzeWaveString, "%s", string(i));
 	}
 	CycleRightClick.ItemRows[11].Text = AnalyzeMatchString;
+	CycleRightClick.ItemRows[12].Text = ScoreDetailsString;
 }
 
 function DrawMenu()
 {
 	local int i, skipped;
-	local string S;
+	local string S, SortS, TierS, ScoreS;
 	local bool bFavorite;
 	local CD_SpawnCycle_Preset SpawnCyclePreset;
+	local CD_SpawnCycleCatalog Catalog;
+	local CD_CycleScorer.CycleScore Score;
 
 	Super.DrawMenu();
 	
@@ -49,9 +55,10 @@ function DrawMenu()
 	if(CycleList.ListCount != GetCDPC().SpawnCycleCatalog.SpawnCyclePresetList.length)
 	{
 		CycleList.EmptyList();
-		for(i=0; i<GetCDPC().SpawnCycleCatalog.SpawnCyclePresetList.length; i++)
+		Catalog = GetCDPC().SpawnCycleCatalog;
+		for(i=0; i<Catalog.SpawnCyclePresetList.length; i++)
 		{
-			SpawnCyclePreset = GetCDPC().SpawnCycleCatalog.SpawnCyclePresetList[i];
+			SpawnCyclePreset = Catalog.SpawnCyclePresetList[i];
 			S = SpawnCyclePreset.GetName();
 			bFavorite = (FavoriteCycles.Find(S) != INDEX_NONE);
 			if(FavoriteFilter.bChecked && !bFavorite)
@@ -59,10 +66,28 @@ function DrawMenu()
 				++skipped;
 				continue;
 			}
+			// Difficulty score at the baseline (#25), computed once per cycle
+			if (Catalog.GetPresetScore(i, Score))
+			{
+				TierS = Score.Tier;
+				ScoreS = class'CD_CycleScorer'.static.FormatScore(Score.Score);
+			}
+			else
+			{
+				TierS = "-";
+				ScoreS = "-";
+			}
+			// Sort keys: hardest Tier first, scores as numbers
+			SortS = (bFavorite ? "0" : "1") $ "\n" $ S
+				$ "\n" $ (Score.bValid ? string(Catalog.GetScorer().TierIndex(Score.Tier)) : "9")
+				$ "\n" $ (Score.bValid ? class'CD_CycleScorer'.static.ScoreSortKey(Score.Score) : "00000")
+				$ "\n" $ SpawnCyclePreset.GetAuthor()
+				$ "\n" $ SpawnCyclePreset.GetDate();
 			S = (bFavorite ? `HEART_EMOJI : "") $ "\n" $ S;
+			S $= "\n" $ TierS $ "\n" $ ScoreS;
 			S $= "\n" $ SpawnCyclePreset.GetAuthor();
 			S $= "\n" $ SpawnCyclePreset.GetDate();
-			CycleList.AddLine(S);
+			CycleList.AddLine(S, 0, SortS);
 		}
 	}
 }
@@ -106,6 +131,27 @@ function ClickedRow(int Row)
 		SetAnalyzeOptions(CycleName, 0, 12);
 		RunAnalyze();
 	}
+	else if(Row == 12)
+	{
+		ShowScoreDetails(CycleName);
+	}
+}
+
+/* Score, Tier, tags and the metrics that add the most, in the chat (this player only). */
+function ShowScoreDetails(string CycleName)
+{
+	local CD_SpawnCycleCatalog Catalog;
+	local CD_CycleScorer.CycleScore Score;
+	local int Index;
+
+	Catalog = GetCDPC().SpawnCycleCatalog;
+	Index = Catalog.FindPresetIndex(CycleName);
+	if (Index == INDEX_NONE)
+	{
+		return;
+	}
+	Catalog.GetPresetScore(Index, Score);
+	GetCDPC().ClientMessage(GetCDPC().LocalizeSentence(Catalog.GetScorer().Describe(CycleName, Score, true)), 'CDEcho');
 }
 
 function ToggleFavorite(string CycleName)

@@ -4,6 +4,6 @@
   "description": "Web spawn cycle analyzer and tier list for CD Evolved",
   "scripts": {
     "build:tierlist": "node tierlist/build.js",
-    "test": "node test.js && node tierlist/test.js"
+    "test": "node test.js && node tierlist/test.js && node editor/test.js"
   }
 }

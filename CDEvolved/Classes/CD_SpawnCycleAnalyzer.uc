@@ -685,12 +685,13 @@ static function int GetWaveSize(int WaveIdx, int PlayerCount, int GameLength, in
 
 	WaveSizeMulti = (PlayerCount <= 6)
 		? default.WSMulti[PlayerCount-1]
-		: default.WSMulti[5] + (float(PlayerCount - 6)*0.211718f);
+		: Lerp(default.WSMulti[5], 10.f, float(PlayerCount - 6) / 26.f); // same as GetNumPlayersModifier
 
 	BaseZedNum = default.BZNumArray[GameLength].Num[WaveIdx];
 	DifficultyMod = default.DMod[GameDifficulty];
 
-	return Round(BaseZedNum * DifficultyMod * WaveSizeMulti);
+	// The game truncates (WaveTotalAI is an int)
+	return int(BaseZedNum * WaveSizeMulti * DifficultyMod);
 }
 
 function int GetNumber(string s, out string ZedName)

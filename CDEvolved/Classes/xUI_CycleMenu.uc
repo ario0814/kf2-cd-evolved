@@ -25,6 +25,7 @@ var localized string FavoriteFilterToolTip;
 var localized string AddToFavorites, RemoveFromFavorites;
 var localized string AnalyzeWaveString, AnalyzeMatchString;
 var localized string AuthorHeader, DateHeader;
+var localized string TierHeader, ScoreHeader, ScoreDetailsString;
 
 var localized string PresetButtonText, AnalyzerButtonText;
 

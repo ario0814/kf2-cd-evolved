@@ -155,14 +155,15 @@ function calcWaveSize(waveNum, gameLength, difficulty, wsf){
       return defaultMultiplier[wsf-1];
     }
     else{
-      return defaultMultiplier[5] + (wsf-6)*0.211718;
+      // same as the game: Lerp(4.5, 10, (wsf-6)/26) in 32-bit floats
+      return Math.fround(4.5 + Math.fround(Math.fround((wsf-6)/26) * 5.5));
     }
   };
 
   const multiplier = calcMultiplier();
   const baseNum = defaultBaseNum[gameLength][waveNum];
   const difficultyMod = defaultDifficultyMod[difficulty];
-  return Math.floor(multiplier * baseNum * difficultyMod);
+  return Math.floor(Math.fround(Math.fround(baseNum * multiplier) * Math.fround(difficultyMod)));
 }
 
 /**

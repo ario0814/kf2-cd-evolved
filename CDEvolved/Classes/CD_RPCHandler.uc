@@ -416,6 +416,11 @@ public reliable server simulated function RequestMatchSettings()
 		return;
 	}
 
+	if (CD.ProfileVote != None)
+	{
+		ReceiveProfileNames(CD.ProfileVote.GetProfileNames());
+	}
+
 	for (i = 0; i < CD.AllSettings.Length; i++)
 	{
 		Command = "";
@@ -477,6 +482,31 @@ public reliable server simulated function ApplyMatchSettings(string Lines)
 	}
 
 	RequestMatchSettings();
+}
+
+protected reliable client simulated function ReceiveProfileNames(string Names)
+{
+	local xUI_MatchSettingsMenu Menu;
+
+	Menu = xUI_MatchSettingsMenu(GetCDPC().GetGUIController().FindActiveMenu('MatchSettingsMenu'));
+	if (Menu != None)
+	{
+		Menu.ReceiveProfileNames(Names);
+	}
+}
+
+// The menu's profile vote button: the same as typing "!cdvote <name>".
+public reliable server simulated function VoteForProfile(string ProfileName)
+{
+	local CD_Survival CD;
+
+	CD = GetCD();
+	if (CD != None && ProfileName != "" && InStr(ProfileName, " ") == INDEX_NONE)
+	{
+		CD.ChatCommander.RunCDChatCommandIfAuthorized(GetCDPC(), "!cdvote" @ ProfileName);
+		// A vote that passed has changed the settings: refresh the menu.
+		RequestMatchSettings();
+	}
 }
 
 // Settings code (#6) of the current settings, for the menu's Copy button.

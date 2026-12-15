@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CD Evolved - サイクルエディター</title>
+    <link rel="stylesheet" href="tierlist/tierlist.css">
+    <link rel="stylesheet" href="editor/editor.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">CD EVOLVED</div>
+      <nav class="tabs">
+        <a class="tab link" href="tierlist.html">Tier list</a>
+        <a class="tab link" href="index.html">アナライザー</a>
+        <a class="tab selected" href="editor.html">サイクルエディター</a>
+      </nav>
+    </header>
+
+    <main class="editor">
+      <!-- left: the cycle, import and export -->
+      <aside class="side">
+        <section class="panel">
+          <div class="panel-head">サイクル</div>
+          <div class="panel-body form">
+            <label>名前 <input id="m-name" type="text" placeholder="my_cycle_v1" spellcheck="false"></label>
+            <label>作者 <input id="m-author" type="text" spellcheck="false"></label>
+            <label>日付 <input id="m-date" type="text" placeholder="2026-12-15" spellcheck="false"></label>
+            <div class="row">
+              <span class="muted">長さ</span>
+              <button class="btn" data-length="10">Long（10 Wave）</button>
+              <button class="btn" data-length="4">Short 専用（4 Wave）</button>
+            </div>
+            <p class="hint">Long で作ると、Medium・Short ではゲームと同じ Wave を抜き出して使います（Medium: 1,2,4,6,7,9,10 / Short: 1,4,7,10）。</p>
+            <div class="row">
+              <button class="btn" id="new-long">新規（Long）</button>
+              <button class="btn" id="new-short">新規（Short）</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">読み込み</div>
+          <div class="panel-body form">
+            <label>既存のサイクル
+              <select id="import-preset"></select>
+            </label>
+            <button class="btn" id="import-preset-go">このサイクルを読み込む</button>
+            <label>貼り付け（.uc / ini の SpawnCycleDefs / JSON / 1行1Wave）
+              <textarea id="import-text" rows="5" spellcheck="false"></textarea>
+            </label>
+            <div class="row">
+              <button class="btn" id="import-text-go">貼り付けを読み込む</button>
+              <label class="btn file">ファイルを開く<input id="import-file" type="file" accept=".uc,.ini,.json,.txt"></label>
+            </div>
+            <p class="msg" id="import-msg" role="status"></p>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">書き出し</div>
+          <div class="panel-body form">
+            <div class="row" id="export-kinds">
+              <button class="btn" data-export="ini">ini（SpawnCycle=ini）</button>
+              <button class="btn" data-export="uc">.uc（プリセット）</button>
+              <button class="btn" data-export="json">JSON</button>
+            </div>
+            <div class="row" id="export-len-row">
+              <span class="muted">ini の長さ</span>
+              <select id="export-len">
+                <option value="long">Long（10行）</option>
+                <option value="medium">Medium（7行）</option>
+                <option value="short">Short（4行）</option>
+              </select>
+            </div>
+            <textarea id="export-text" rows="8" readonly spellcheck="false"></textarea>
+            <div class="row">
+              <button class="btn" id="export-copy">コピー</button>
+              <button class="btn" id="export-save">保存</button>
+            </div>
+            <p class="hint" id="export-hint"></p>
+          </div>
+        </section>
+      </aside>
+
+      <!-- middle: waves -->
+      <section class="waves">
+        <nav class="wave-tabs" id="wave-tabs" aria-label="Wave"></nav>
+        <section class="panel">
+          <div class="panel-head wave-head">
+            <span id="wave-title">Wave 1</span>
+            <span class="head-actions">
+              <button class="btn small" id="wave-copy-prev" title="前のWaveの内容をこのWaveに写します">前のWaveを写す</button>
+              <button class="btn small" id="wave-clear">空にする</button>
+            </span>
+          </div>
+          <div class="panel-body">
+            <div id="squads" class="squads"></div>
+            <div class="row">
+              <button class="btn" id="squad-add">＋ スクワッドを追加</button>
+            </div>
+            <label class="raw">テキストで編集（スクワッドは「,」、グループは「_」で区切る。* はアルビノ／EDAR、! はレイジ）
+              <textarea id="wave-raw" rows="4" spellcheck="false"></textarea>
+            </label>
+            <ul class="problems" id="wave-problems"></ul>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">このWaveの中身 <span class="muted" id="wave-cond"></span></div>
+          <div class="panel-body" id="wave-numbers"></div>
+        </section>
+      </section>
+
+      <!-- right: score -->
+      <aside class="side score-side">
+        <section class="panel">
+          <div class="panel-head">難易度スコア</div>
+          <div class="panel-body">
+            <div class="cond-label">WSF / MM / CS</div>
+            <div class="presets" id="cond-presets"></div>
+            <div class="cond-label">ゲームの難易度</div>
+            <div class="presets row" id="game-diff"></div>
+            <div class="cond-label">ゲームの長さ</div>
+            <div class="presets row" id="game-len"></div>
+            <p class="muted cond-note" id="cond-note"></p>
+            <div id="score"></div>
+            <div class="cond-label">ゲームの難易度ごと（同じ WSF / MM / CS・長さ）</div>
+            <div id="diff-table"></div>
+            <p class="muted cond-note">ゲームの難易度で変わるのは Wave の体数です（Normal は HoE の半分ほど）。スコアはサイクルの中身（Large の割合や密度）の難しさを表し、難易度による Zed の体力・攻撃力の違いは含みません。行をクリックするとその難易度で表示します。</p>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="foot">採点は Tier list・ゲーム内（!cdscore、サイクルメニュー）と同じ基準です。編集中のサイクルはこのブラウザに自動で保存されます。</footer>
+
+    <script src="tierlist/data/bundle.js"></script>
+    <script src="tierlist/scoring.js"></script>
+    <script src="editor/model.js"></script>
+    <script src="editor/editor.js"></script>
+  </body>
+</html>

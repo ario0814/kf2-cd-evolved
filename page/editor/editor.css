@@ -1,0 +1,149 @@
+/* CD Evolved cycle editor - on top of tierlist.css (same colours, docs/UI.md). */
+main.editor {
+  max-width: none;
+  grid-template-columns: 300px minmax(0, 1fr) 330px;
+  align-items: start;
+}
+@media (max-width: 1200px) {
+  main.editor { grid-template-columns: minmax(0, 1fr); }
+}
+
+.side { display: grid; gap: 12px; }
+.score-side { position: sticky; top: 12px; }
+
+.form { display: grid; gap: 8px; }
+.form label { display: grid; gap: 3px; color: var(--muted); font-size: 12px; }
+.form input[type="text"], .form select, textarea { width: 100%; }
+textarea {
+  background: var(--sunken);
+  color: var(--text);
+  border: 1px solid var(--border);
+  font: 12px/1.45 var(--mono);
+  padding: 5px 6px;
+  resize: vertical;
+}
+.row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.btn.small { padding: 1px 8px; font-size: 12px; }
+.btn.file { position: relative; overflow: hidden; color: var(--text); font-size: 14px; display: inline-block; }
+.btn.file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.msg { margin: 0; font-size: 12px; min-height: 1em; }
+.msg.error { color: var(--negative); }
+.msg.ok { color: var(--positive); }
+
+/* wave tabs */
+.wave-tabs { display: flex; flex-wrap: wrap; gap: 0; border: 1px solid var(--border); background: var(--surface); }
+.wave-tab {
+  background: none;
+  border: none;
+  border-right: 1px solid var(--border);
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font: inherit;
+  padding: 6px 12px 4px;
+  cursor: pointer;
+  text-align: left;
+}
+.wave-tab:hover { background: var(--hover); color: var(--text); }
+.wave-tab.selected { color: var(--accent); border-bottom-color: var(--accent); }
+.wave-tab .sub { display: block; font: 11px var(--mono); color: var(--muted); }
+.wave-tab.bad .sub { color: var(--negative); }
+.waves { display: grid; gap: 12px; }
+.wave-head { display: flex; align-items: center; }
+.head-actions { margin-left: auto; display: flex; gap: 6px; font-weight: 400; }
+
+/* squads */
+.squads { display: grid; gap: 4px; margin-bottom: 8px; }
+.squad {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-left: 3px solid transparent;
+  padding: 4px 6px;
+}
+.squad.has-large { border-left-color: var(--muted); }
+.squad .idx { font: 11px var(--mono); color: var(--muted); }
+.squad .groups { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.squad .total { font: 11px var(--mono); color: var(--muted); width: 34px; text-align: right; }
+.squad .acts { display: flex; gap: 2px; align-items: center; }
+.icon {
+  background: none;
+  border: 1px solid transparent;
+  color: var(--muted);
+  font: inherit;
+  padding: 0 6px;
+  cursor: pointer;
+}
+.icon:hover { color: var(--text); border-color: var(--border); background: var(--hover); }
+
+.group {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  background: var(--sunken);
+}
+.group.large { border-color: var(--muted); }
+.group.bad { border-color: var(--negative); }
+.group input[type="number"] { width: 44px; border: none; background: transparent; padding: 2px 2px 2px 6px; }
+.group select { border: none; background: transparent; padding: 2px; max-width: 128px; }
+.group .flag {
+  background: none;
+  border: none;
+  border-left: 1px solid var(--border);
+  color: var(--disabled);
+  font: 12px var(--mono);
+  padding: 2px 6px;
+  cursor: pointer;
+}
+.group .flag.on { color: var(--accent); }
+.group .flag:disabled { visibility: hidden; }
+.group .raw-bad { font: 12px var(--mono); color: var(--negative); padding: 2px 6px; }
+.add-group { font-size: 12px; }
+
+.raw { display: grid; gap: 3px; color: var(--muted); font-size: 12px; margin-top: 10px; }
+.problems { margin: 6px 0 0; padding-left: 18px; font-size: 12px; }
+.problems li.error { color: var(--negative); }
+.problems li.warning { color: var(--muted); }
+
+/* numbers */
+.numbers { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.num-box { background: var(--raised); border: 1px solid var(--border); padding: 6px 8px; }
+.num-box .k { color: var(--muted); font-size: 12px; }
+.num-box .v { font: 18px var(--mono); }
+.num-box .s { color: var(--muted); font-size: 11px; }
+.stack { display: flex; height: 10px; border: 1px solid var(--border); background: var(--sunken); margin: 10px 0 4px; }
+.stack span { display: block; height: 100%; }
+.stack .Large { background: var(--text); }
+.stack .Medium { background: var(--muted); }
+.stack .Trash { background: var(--disabled); }
+.legend { color: var(--muted); font-size: 12px; display: flex; gap: 14px; flex-wrap: wrap; }
+.legend i { display: inline-block; width: 10px; height: 10px; margin-right: 4px; vertical-align: -1px; border: 1px solid var(--border); }
+.zeds { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px; }
+.zeds .tag { color: var(--text); }
+
+/* score */
+.score-top { display: flex; gap: 12px; align-items: center; margin: 12px 0; }
+.score-num { font: 34px var(--mono); line-height: 1; }
+.score-sub { color: var(--muted); font-size: 12px; }
+.parts { width: 100%; margin-top: 8px; }
+.parts td { padding: 3px 4px; font-size: 12px; white-space: normal; }
+.parts td.num { white-space: nowrap; }
+.parts .bar { width: 60px; margin-left: 0; }
+.near { margin-top: 10px; font-size: 12px; }
+.near .cycle-chip { margin: 2px 0; }
+.score-error { color: var(--negative); }
+
+/* ---- game difficulty / length ---------------------------------------- */
+.cond-label { margin: 10px 0 4px; font-size: 11px; color: var(--muted); letter-spacing: .04em; }
+.cond-label:first-child { margin-top: 0; }
+.cond-note { margin: 6px 0 10px; font-size: 11px; }
+.wave-tab.unused { color: var(--disabled); }
+.wave-tab.unused .sub { color: var(--disabled); }
+.diff-table { width: 100%; }
+.diff-table th, .diff-table td { padding: 4px 6px; font-size: 12px; }
+.diff-table td.num, .diff-table th.num { text-align: right; font-family: var(--mono); }
+.diff-table tbody tr { cursor: pointer; border-left: 2px solid transparent; }
+.diff-table tbody tr:hover { background: var(--hover); }
+.diff-table .tier { min-width: 22px; padding: 1px 0; font-size: 12px; }
