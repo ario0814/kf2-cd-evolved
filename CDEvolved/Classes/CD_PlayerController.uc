@@ -62,7 +62,7 @@ var config bool ShowDeathRecap;
 var string DeathRecapText;
 var float DeathRecapTime;
 // Detailed stats (ROADMAP #23): rows sent by CD_DetailStats.SendTo
-var array<string> DetailRows; // 0 damage taken, 1 large zeds, 2 waves, 3 deaths
+var array<string> DetailRows; // 0 damage taken, 1 large zeds, 2 waves, 3 deaths, 4-5 contribution, 6-9 another player's Player Stats
 var bool bDetailDirty;
 // Running vote (CD_GameReplicationInfo.VoteInfo) this player has agreed with
 var int VotedSerial;
@@ -1673,20 +1673,38 @@ reliable client function ClientShowDeathRecap(string Body, string ChatLine)
 	ClientMessage(LocalizeSentence(ChatLine), 'CDEcho');
 }
 
-/* Detailed stats (ROADMAP #23): the result screen asks for this player's numbers */
-reliable server function ServerRequestDetailStats()
+/* Detailed stats (ROADMAP #23): the result screen asks for one player's numbers,
+   its own or, when the room shares stats (ShareStats), another player's */
+simulated function RequestDetailStats(optional PlayerReplicationInfo Target)
 {
-	if ( CD_Survival(WorldInfo.Game) != None && CD_Survival(WorldInfo.Game).DetailStats != None )
+	DetailRows.Length = 0;
+	bDetailDirty = false;
+	ServerRequestDetailStats(Target);
+}
+
+reliable server function ServerRequestDetailStats(optional PlayerReplicationInfo Target)
+{
+	local CD_Survival CD;
+	local Controller TC;
+
+	CD = CD_Survival(WorldInfo.Game);
+	if ( CD == None || CD.DetailStats == None )
 	{
-		CD_Survival(WorldInfo.Game).DetailStats.SendTo(self);
+		return;
 	}
+	TC = self;
+	if ( Target != None && CD.bShareStats && Controller(Target.Owner) != None )
+	{
+		TC = Controller(Target.Owner);
+	}
+	CD.DetailStats.SendTo(self, TC);
 }
 
 reliable client function ClientReceiveDetailStats(byte Section, string Rows)
 {
-	if ( DetailRows.Length < 6 )
+	if ( DetailRows.Length < 10 )
 	{
-		DetailRows.Length = 6;
+		DetailRows.Length = 10;
 	}
 	DetailRows[Section] = LocalizeSentence(Rows);
 	bDetailDirty = true;

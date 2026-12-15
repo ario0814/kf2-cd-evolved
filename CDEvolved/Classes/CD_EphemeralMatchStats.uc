@@ -69,6 +69,11 @@ function RecordZedKill(Class<Pawn> PawnClass, class<DamageType> DT)
 			return;
 		}
 
+		if(MonsterClass.static.IsLargeZed())
+		{
+			return; // counted in TotalLargeZedKills
+		}
+
 		switch(MonsterClass)
 		{
 			case class'KFGameContent.KFPawn_ZedBloat':

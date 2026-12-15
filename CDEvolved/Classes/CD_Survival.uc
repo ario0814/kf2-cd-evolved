@@ -138,6 +138,10 @@ var bool bCountHeadshotsPerPellet;
 var config string EnableReadySystem;
 var bool bEnableReadySystem;
 
+// result screen: whether players can see each other's stats (ROADMAP #23)
+var config string ShareStats;
+var bool bShareStats;
+
 var config string TraderTime;
 var int TraderTimeInt;
 
@@ -172,6 +176,7 @@ var CD_BasicSetting FleshpoundRageSpawnsSetting;
 var CD_BasicSetting SpawnCycleSetting;
 var CD_BasicSetting TraderTimeSetting;
 var CD_BasicSetting EnableReadySystemSetting;
+var CD_BasicSetting ShareStatsSetting;
 var CD_BasicSetting ZedsTeleportCloserSetting;
 var CD_BasicSetting ZTSpawnModeSetting;
 
@@ -597,6 +602,9 @@ function SetupBasicSettings()
 
 	ZTSpawnModeSetting = new(self) class'CD_BasicSetting_ZTSpawnMode';
 	RegisterBasicSetting( ZTSpawnModeSetting );
+
+	ShareStatsSetting = new(self) class'CD_BasicSetting_ShareStats';
+	RegisterBasicSetting( ShareStatsSetting );
 }
 
 function SetupDynamicSettings()
@@ -676,6 +684,7 @@ function SetupGRI()
 
 	else
 	{
+		CDGRI.bShareStats = bShareStats;
 		CDGRI.MaxUpgrade = MaxUpgrade;
 		CDGRI.bEnableSolePerksSystem = bSolePerksSystem;
 	}
@@ -1436,7 +1445,7 @@ function Killed( Controller Killer, Controller KilledPlayer, Pawn KilledPawn, cl
 
 	if ( DetailStats != None && KFPM != None && PlayerController(Killer) != None && MyKFGRI.bWaveIsActive )
 	{
-		DetailStats.RecordKill( Killer, KFPM );
+		DetailStats.RecordKill( Killer, KFPM, damageType );
 	}
 	if ( DetailStats != None && KFPM != None && MyKFGRI.bWaveIsActive )
 	{
@@ -1926,6 +1935,7 @@ private function DisplayBriefWaveStatsInChat()
 {
 	local string s;
 	local CD_PlayerController CDPC;
+	local string ContribLine;
 
 	s = CD_SpawnManager( SpawnManager ).GetWaveAverageSpawnrate();
 	// how soon the zeds reached MaxMonsters (#11), in chat: the summary box holds two lines
@@ -1933,10 +1943,29 @@ private function DisplayBriefWaveStatsInChat()
 	{
 		BroadcastLocalizedEcho( DetailStats.LastTeamWaveSummary() );
 	}
-	// contribution (#23): the best of each axis, or alone, your own indices
-	if ( DetailStats != None && DetailStats.LastContribSummary() != "" )
+	// contribution (#23): the best of each axis, or alone, your own indices;
+	// when the room does not share stats, each player gets only their own
+	if ( DetailStats != None )
 	{
-		BroadcastLocalizedEcho( DetailStats.LastContribSummary() );
+		if ( bShareStats )
+		{
+			ContribLine = DetailStats.LastContribSummary();
+			if ( ContribLine != "" )
+			{
+				BroadcastLocalizedEcho( ContribLine );
+			}
+		}
+		else
+		{
+			foreach WorldInfo.AllControllers(class'CD_PlayerController', CDPC)
+			{
+				ContribLine = DetailStats.LastContribSummary( CDPC );
+				if ( ContribLine != "" )
+				{
+					CDPC.LocalizedClientMessage( ContribLine, 'CDEcho' );
+				}
+			}
+		}
 	}
 
 	foreach WorldInfo.AllControllers(class'CD_PlayerController', CDPC)

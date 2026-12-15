@@ -60,6 +60,24 @@ protected function string SanitizeIndicator( const string Raw )
 	// TODO throw a fatal error
 }
 
+// string(bool) follows the game language (Japanese gives 正/誤), so bool settings
+// are always written as plain true / false.  Values already saved in any game
+// language (正, 真, 참, Да, Tak, Igaz, -1 ...) are still read as true.
+protected final function string CanonicalBool( const string Raw )
+{
+	local string S;
+
+	S = Locs( Raw );
+	if ( S == "true" || S == "1" || S == "-1" || S == "yes" || S == "on"
+		|| S == "tak" || S == "igaz" || S == Locs( string( true ) )
+		|| S == Chr( 0x6B63 ) || S == Chr( 0x771F ) || S == Chr( 0xCC38 )
+		|| S == ( Chr( 0x434 ) $ Chr( 0x430 ) ) || S == ( Chr( 0x414 ) $ Chr( 0x430 ) ) )
+	{
+		return "true";
+	}
+	return "false";
+}
+
 function string GetCurrentIndicator()
 {
 	return ReadIndicator();

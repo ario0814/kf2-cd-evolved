@@ -1071,6 +1071,7 @@ final function int CategoryOf(string OptionName)
 			return 3;
 		case "tradertime": case "autopause": case "enablereadysystem": case "startingweapontier":
 		case "startwithfullammo": case "startwithfullarmor": case "startwithfullgrenade": case "countheadshotsperpellet":
+		case "sharestats":
 			return 4;
 	}
 	return 5;
