@@ -21,7 +21,8 @@ function analyzeCycle(spawnCycle, gameLength, difficulty, wsf){
   };
 
   // find target spawn cycle definition and apply game length
-  const targetSpawnCycleDefs = spawnCycleDefs[spawnCycle];
+  // copy: extractDefsByGameLen splices the array it gets
+  const targetSpawnCycleDefs = spawnCycleDefs[spawnCycle].slice();
   const cycleDefsApplyedGameLen = extractDefsByGameLen(targetSpawnCycleDefs, gameLength);
   
   // analyze for each wave
@@ -333,6 +334,11 @@ function parseGroupInfo(group){
       groupInfo.categoryName = 'Large';
       groupInfo.groupName = 'Scrakes';
       break;
+    case 'AS':
+      groupInfo.zedName = 'Abomination Spawn';
+      groupInfo.categoryName = 'Trash';
+      groupInfo.groupName = 'Other';
+      break;
     case 'QP':
     case 'MF':
       groupInfo.zedName = 'Quarterpound';
@@ -404,7 +410,7 @@ function addPctPropertyToAnalysis(analysis, waveSize){
   return analysis;
 }
 
-module.exports  = {
+if (typeof module !== 'undefined') module.exports  = {
   extractDefsByGameLen,
   calcWaveSize,
   analyzeWave

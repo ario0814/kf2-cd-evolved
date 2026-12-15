@@ -7,7 +7,8 @@ let bAllSuccess = true;
 describe("calcWaveSize", () => {
   it("(2, 2, 3, 12)", () => {
     const actually = utils.calcWaveSize(2, 2, 3, 12);
-    const expected = 314;
+    // 32 * 1.7 * (4.5 + 6 * 0.211718) = 313.9; KF2 stores WaveTotalAI as an int (truncates)
+    const expected = 313;
     expect(actually).toBe(expected);
   });
 });
@@ -22,7 +23,11 @@ describe("analyzeWave", () => {
       'Cyst': 20,
       'Crawler': 194
     };
-    expect(utils.analyzeWave(waveDef, waveSize)).toEqual(expectedOutput);
+    const empty = () => ({ category: {}, type: {}, group: {} });
+    const { waveAnalysis } = utils.analyzeWave(waveDef, waveSize, empty());
+    const counts = {};
+    for (const zed of Object.keys(waveAnalysis.type)) counts[zed] = waveAnalysis.type[zed].num;
+    expect(counts).toEqual(expectedOutput);
   });
 });
 
@@ -108,6 +113,10 @@ function deepEqual(obj1, obj2){
     }
   }
   return true;
+}
+
+if(!bAllSuccess){
+  process.exitCode = 1;
 }
 
 console.log(
