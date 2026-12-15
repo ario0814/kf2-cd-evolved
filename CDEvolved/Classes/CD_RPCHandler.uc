@@ -3,7 +3,7 @@
  * @brief Handles remote procedure call functionality for CD_PlayerController.
  */
 class CD_RPCHandler extends ReplicationInfo
-	DependsOn(CD_Domain);
+	DependsOn(CD_Domain, CD_ChatCommander);
 
 `include(CD_Log.uci)
 
@@ -396,6 +396,106 @@ public reliable server simulated function SetDisableCustomPostGameMenu(bool bDis
 {
 	GetCD().bDisableCustomPostGameMenu = bDisable;
 	GetCD().SaveConfig();
+}
+
+/* ==============================================================================================================================
+ *	Match settings menu (#22)
+ * ============================================================================================================================== */
+
+// Sends every CD setting to the owner's match settings menu, one row per call.
+public reliable server simulated function RequestMatchSettings()
+{
+	local CD_Survival CD;
+	local StructChatCommand scc;
+	local string Command, Hint;
+	local int i;
+
+	CD = GetCD();
+	if (CD == None)
+	{
+		return;
+	}
+
+	for (i = 0; i < CD.AllSettings.Length; i++)
+	{
+		Command = "";
+		Hint = "";
+		if (CD.AllSettings[i].GetChatWriteCommand(scc))
+		{
+			if (scc.Names.Length > 0) Command = scc.Names[0];
+			if (scc.ParamHints.Length > 0) Hint = scc.ParamHints[0];
+		}
+
+		ReceiveMatchSetting(i, CD.AllSettings.Length, CD.AllSettings[i].GetOptionName(), Command,
+			CD.AllSettings[i].GetCurrentIndicator(), CD.AllSettings[i].GetStagedIndicator(), Hint);
+	}
+}
+
+protected reliable client simulated function ReceiveMatchSetting(int Index, int Total, string OptionName, string Command,
+	string Current, string Staged, string Hint)
+{
+	local xUI_MatchSettingsMenu Menu;
+
+	Menu = xUI_MatchSettingsMenu(GetCDPC().GetGUIController().FindActiveMenu('MatchSettingsMenu'));
+	if (Menu != None)
+	{
+		Menu.ReceiveSetting(Index, Total, OptionName, Command, Current, Staged, Hint);
+	}
+}
+
+// Applies the changes made in the match settings menu.  Each line is the chat
+// write command of one setting and its new value.  The lines go through the
+// same handler as chat commands, so permissions, staging and the moment the
+// change takes effect are exactly the same as typing them in chat.
+public reliable server simulated function ApplyMatchSettings(string Lines)
+{
+	local CD_Survival CD;
+	local array<string> Commands, Tokens;
+	local int i;
+
+	CD = GetCD();
+	if (CD == None)
+	{
+		return;
+	}
+
+	ParseStringIntoArray(Lines, Commands, Chr(10), true);
+	for (i = 0; i < Commands.Length && i < CD.AllSettings.Length; i++)
+	{
+		ParseStringIntoArray(Commands[i], Tokens, " ", true);
+		if (Tokens.Length != 2 || !IsSettingWriteCommand(CD, Tokens[0]))
+		{
+			`cdlog("ApplyMatchSettings: ignored line: " $ Commands[i]);
+			continue;
+		}
+		// Chat lower-cases the whole message; keep the registered command name as
+		// is (names are compared case-sensitively) and lower-case only the value.
+		CD.ChatCommander.RunCDChatCommandIfAuthorized(GetCDPC(), Tokens[0] @ Locs(Tokens[1]));
+	}
+
+	RequestMatchSettings();
+}
+
+private function bool IsSettingWriteCommand(CD_Survival CD, string CommandName)
+{
+	local StructChatCommand scc;
+	local int i, j;
+
+	for (i = 0; i < CD.AllSettings.Length; i++)
+	{
+		if (!CD.AllSettings[i].GetChatWriteCommand(scc))
+		{
+			continue;
+		}
+		for (j = 0; j < scc.Names.Length; j++)
+		{
+			if (scc.Names[j] ~= CommandName)
+			{
+				return true;
+			}
+		}
+	}
+	return false;
 }
 
 defaultproperties

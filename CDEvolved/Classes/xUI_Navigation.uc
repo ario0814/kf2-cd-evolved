@@ -6,6 +6,7 @@ class xUI_Navigation extends KFGUI_MultiComponent
 var KFGUI_Button ClientMenuButton;
 var KFGUI_Button AutoTraderMenuButton;
 var KFGUI_Button CycleMenuButton;
+var KFGUI_Button MatchSettingsMenuButton;
 var KFGUI_Button PlayersMenuButton;
 var KFGUI_Button AdminMenuButton;
 var KFGUI_Button CloseButton;
@@ -49,6 +50,11 @@ public function DrawMenu()
 	CycleMenuButton.ButtonText = CDPC.default.CycleMenuClass.default.Title;
 	CycleMenuButton.bDisabled = isThisMenu(CDPC.default.CycleMenuClass);
 	CycleMenuButton.bSelected = CycleMenuButton.bDisabled;
+
+	MatchSettingsMenuButton = KFGUI_Button(FindComponentID('MatchSettingsMenuButton'));
+	MatchSettingsMenuButton.ButtonText = CDPC.default.MatchSettingsMenuClass.default.Title;
+	MatchSettingsMenuButton.bDisabled = isThisMenu(CDPC.default.MatchSettingsMenuClass);
+	MatchSettingsMenuButton.bSelected = MatchSettingsMenuButton.bDisabled;
 
 	PlayersMenuButton = KFGUI_Button(FindComponentID('PlayersMenuButton'));
 	PlayersMenuButton.ButtonText = CDPC.default.PlayersMenuClass.default.Title;
@@ -115,6 +121,13 @@ private function ButtonClicked(KFGUI_Button Sender)
 			if(!isThisMenu(CDPC.default.CycleMenuClass))
 			{
 				Owner.OpenMenu(CDPC.default.CycleMenuClass, true);
+				DoClose();
+			}
+			break;
+		case('MatchSettingsMenuButton'):
+			if(!isThisMenu(CDPC.default.MatchSettingsMenuClass))
+			{
+				Owner.OpenMenu(CDPC.default.MatchSettingsMenuClass, true);
 				DoClose();
 			}
 			break;
@@ -186,9 +199,20 @@ defaultproperties
 	End Object
 	Components.Add(CycleMenu)
 
-	Begin Object Class=KFGUI_Button Name=PlayersMenu
+	Begin Object Class=KFGUI_Button Name=MatchSettingsMenu
 		XPosition=0.08
 		YPosition=0.249
+		XSize=0.92
+		YSize=0.058
+		ID="MatchSettingsMenuButton"
+		OnClickLeft=ButtonClicked
+		TextColor=(R=255, G=255, B=255, A=255)
+	End Object
+	Components.Add(MatchSettingsMenu)
+
+	Begin Object Class=KFGUI_Button Name=PlayersMenu
+		XPosition=0.08
+		YPosition=0.307
 		XSize=0.92
 		YSize=0.058
 		ID="PlayersMenuButton"
@@ -199,7 +223,7 @@ defaultproperties
 
 	Begin Object Class=KFGUI_Button Name=AdminMenu
 		XPosition=0.08
-		YPosition=0.307
+		YPosition=0.365
 		XSize=0.92
 		YSize=0.058
 		ID="AdminMenuButton"

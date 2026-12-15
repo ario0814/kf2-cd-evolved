@@ -282,6 +282,7 @@ function SetupChatCommands()
 	SetupSenderCommand("!cdwho", "", "Display participants info", OpenPlayersMenu);
 	SetupSenderCommand("!cdrs", "!cdresetsettings", "Reset strange CD settings", ResetSettings);
 	SetupSenderCommand("!cdscp", "!cdspawncyclepreset", "Display Spawn Cycle Presets", OpenCycleMenu);
+	SetupSenderCommand("!cdset", "!cdsettings", "Open the match settings menu", OpenMatchSettingsMenu);
 	
 	// Omake
 	SetupSimpleCommand("!cdmia", "", "Play meow sound", PlayMeowSound);	
@@ -777,6 +778,12 @@ private function SetupSenderCommand( const string CmdName, const string SecondNa
 	private function string OpenCycleMenu(const array<string> Params, CD_PlayerController CDPC)
 	{
 		CDPC.CycleOption();
+		return "";
+	}
+
+	private function string OpenMatchSettingsMenu(const array<string> Params, CD_PlayerController CDPC)
+	{
+		CDPC.MatchSettings();
 		return "";
 	}
 

@@ -60,6 +60,16 @@ protected function string SanitizeIndicator( const string Raw )
 	// TODO throw a fatal error
 }
 
+function string GetCurrentIndicator()
+{
+	return ReadIndicator();
+}
+
+function string GetStagedIndicator()
+{
+	return StagedIndicator;
+}
+
 function bool HasStagedChanges()
 {
 	return ReadIndicator() != StagedIndicator;
