@@ -21,12 +21,12 @@
 param(
     [string]$KF2Root = 'D:\SteamLibrary\steamapps\common\killingfloor2',
     [string]$UserGameDir = (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'My Games\KillingFloor2\KFGame'),
-    # Dependency order matters: CombinedCD2 needs SpawnCycle and CustomHUD, CombinedCDContent needs CombinedCD2.
-    [string[]]$Packages = @('CustomHUD', 'SpawnCycle', 'CombinedCD2', 'CombinedCDContent'),
+    # Dependency order matters: CDEvolved needs CDEvolvedCycles and CDEvolvedUI, CDEvolvedContent needs CDEvolved.
+    [string[]]$Packages = @('CDEvolvedUI', 'CDEvolvedCycles', 'CDEvolved', 'CDEvolvedContent'),
     [switch]$Full,
     [switch]$Launch,
     [string]$Map = 'KF-Nuked',
-    [string]$GameMode = 'CombinedCD2.CD_Survival'
+    [string]$GameMode = 'CDEvolved.CD_Survival'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -103,11 +103,16 @@ if ($header -lt 0) {
     $lines.Add('ModOutputDir=..\..\KFGame\Unpublished\BrewedPC\Script')
     $header = $lines.Count - 3
 }
-# Drop existing entries for our packages, then re-add them in order right after the header.
+# Drop existing entries for our packages and for packages whose source folder is gone
+# (for example after a rename), then re-add ours in order right after the header.
 $end = $lines.FindIndex($header + 1, [Predicate[string]] { param($l) $l.Trim().StartsWith('[') })
 if ($end -lt 0) { $end = $lines.Count }
 for ($i = $end - 1; $i -gt $header; $i--) {
-    if ($lines[$i] -match '^\s*ModPackages\s*=\s*(\S+)\s*$' -and $Packages -contains $Matches[1]) { $lines.RemoveAt($i) }
+    if ($lines[$i] -match '^\s*ModPackages\s*=\s*(\S+)\s*$') {
+        $name = $Matches[1]
+        if ($Packages -contains $name) { $lines.RemoveAt($i) }
+        elseif (-not (Test-Path (Join-Path $SrcDir $name))) { Write-Host "Removing stale ModPackages entry: $name"; $lines.RemoveAt($i) }
+    }
 }
 $insert = $header + 1
 foreach ($pkg in $Packages) { $lines.Insert($insert, "ModPackages=$pkg"); $insert++ }

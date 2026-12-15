@@ -6,15 +6,15 @@ modPackages:
   path: "D:\\workspace\\CD-Combined-Edition"
   output: "C:\\Users\\maima\\Documents\\My Games\\KillingFloor2\\KFGame\\Unpublished\\BrewedPC\\Script"
   packages:
-    - "CustomHUD"
-    - "SpawnCycle"
-    - "CombinedCD2"
-    - "CombinedCDContent"
+    - "CDEvolvedUI"
+    - "CDEvolvedCycles"
+    - "CDEvolved"
+    - "CDEvolvedContent"
 launchOptions:
   gamePath: "F:/SteamLibrary/steamapps/common/killingfloor2/Binaries/Win64/KFGame.exe"
   languageForCooking: "asp"
   mapName: "KF-SubSynth"
-  gameMode: "CombinedCD2.CD_Survival"
+  gameMode: "CDEvolved.CD_Survival"
   mutators:
     - "FriendlyHUD.FriendlyHUDMutator"
   difficulty: 3
