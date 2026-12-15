@@ -13,7 +13,7 @@
 | 重み・境界・タグの条件を変える | `page/tierlist/scoring.js` の `CONFIG`（ここだけ）→ 再生成 → テスト |
 | Tier やタグを手で直す | `page/tierlist/overrides.json` → 再生成 |
 
-サイクルを追加・変更したら、`build.js` を実行して生成物をコミットする。生成物が古いと「published tierlist.json is up to date」のテストが落ちる。
+サイクルを追加・変更したら、`build.js` を実行して生成物をコミットする。生成物が古いと「published tierlist.json is up to date」や「published ini matches tierlist.json」のテストが落ちる。
 
 ## ファイル
 
@@ -26,6 +26,7 @@
 | `page/tierlist/test.js` | 採点と `.uc` 読み込みのテスト |
 | `page/tierlist.html`, `page/tierlist/app.js`, `page/tierlist/tierlist.css` | Web ページ |
 | `page/tierlist/data/tierlist.json` | **生成物：ゲーム側が読むデータ**（下記） |
+| `page/tierlist/data/KFCDEvolved_CycleTier.ini` | **生成物：同じデータの UnrealScript 用 ini**（下記） |
 | `page/tierlist/data/cycles.json` | 生成物：全サイクルの作者・日付・カタログ登録の有無・Wave定義 |
 | `page/tierlist/data/bundle.js` | 生成物：ページ用（サイクル＋補正＋Wiki） |
 | `page/cycleDefs.js`, `page/spawnCycle.json` | 生成物：既存アナライザー用の Wave 定義 |
@@ -185,7 +186,7 @@ UTF-8 の JSON。サイクルメニューの Tier 列や `!cdsc tier:A` に使�
  "tags": [ { "id": "husk", "label": "Husk多め" }, ... ],
  "cycles": {
   "ts_mig_v3": {
-   "score": 70.7, "tier": "A", "autoTier": "A", "rank": 24,
+   "score": 70.7, "tier": "A", "autoTier": "A", "rank": 20,
    "tags": ["sc_heavy", "albino"], "inCatalog": true, "length": "long",
    "largePct": 18.48, "finalLargePct": 27.25, "peakLarge": 12, "wiki": "超難関"
   }
@@ -197,7 +198,57 @@ UTF-8 の JSON。サイクルメニューの Tier 列や `!cdsc tier:A` に使�
 - `tier` は手動補正込みの最終値。`autoTier` は自動判定。
 - `rank` は登録済み74サイクルの中の順位（1が最も難しい）。未登録は `null`。
 - `tags` はタグ ID の配列。表示名は `tags[].label`（日本語）。ゲーム内ではローカライズキーにするとよい。
-- UnrealScript から JSON を直接読むのは手間なので、組み込むときは `build.js` に `.uc`（`defaultproperties` の配列）や `.ini` を書き出す処理を足すのが簡単。
+
+### UnrealScript 用の ini（`page/tierlist/data/KFCDEvolved_CycleTier.ini`）
+
+`tierlist.json` と同じ内容を、config クラスでそのまま読める形にしたもの。`build.js` が一緒に書き出す。
+
+```ini
+[CDEvolved.CD_CycleTierList]
+Version=1
+BaselineGameLength=Long
+BaselineDifficulty=3
+BaselineWSF=12
+BaselineMM=32
+BaselineCS=6
+TierBounds=(Tier=S,Min=80.0)
+...
+TagIds=husk
+...
+Cycles=(Cycle="ts_mig_v3",Score=70.7,Tier=A,AutoTier=A,Rank=20,InCatalog=True,bShort=False,Tags=(sc_heavy,albino),LargePct=18.48,FinalLargePct=27.25,PeakLarge=12)
+```
+
+受け側のクラスはまだない。想定している宣言（`build.js` の `iniText` のコメントと同じ）：
+
+```unrealscript
+class CD_CycleTierList extends Object
+	config(CDEvolved_CycleTier);   // KFCDEvolved_CycleTier.ini
+
+struct CycleTierInfo
+{
+	var string Cycle;
+	var float Score;
+	var name Tier, AutoTier;
+	var int Rank;                   // 0 = カタログ外
+	var bool InCatalog, bShort;
+	var array<name> Tags;           // タグがないサイクルは Tags 自体を書かない
+	var float LargePct, FinalLargePct;
+	var int PeakLarge;
+};
+struct TierBound { var name Tier; var float Min; };
+
+var config int Version;
+var config string BaselineGameLength;
+var config int BaselineDifficulty, BaselineWSF, BaselineMM, BaselineCS;
+var config array<TierBound> TierBounds;   // 上から順に Score >= Min。どれにも当たらなければ D
+var config array<name> TagIds;
+var config array<CycleTierInfo> Cycles;   // 難しい順
+```
+
+- セクション名・ファイル名・クラス名を変えるときは `build.js` の `INI_SECTION` と `INI_NAME` を直す。
+- 中身は ASCII だけ（日本語の表示名は入れない。Tier やタグの表示名はローカライズ側で ID から引く）。そのため KF2 の ini で問題になる UTF-16 と UTF-8 の違いは起きない。改行は CRLF で書く（git の autocrlf で LF になっても KF2 は読める）。
+- `Wiki` の分類は日本語なので ini には入れていない。
+- サーバーの Config フォルダーに置く設定ファイルなので、配布時に既存の ini を上書きするか、ワークショップの中身から読ませるかは組み込み時に決める。値を `.uc` の `defaultproperties` に焼き込む方式に切り替えることもできる（`iniText` と同じ要領で書き出せる）。
 
 ## 判断に迷った点
 
