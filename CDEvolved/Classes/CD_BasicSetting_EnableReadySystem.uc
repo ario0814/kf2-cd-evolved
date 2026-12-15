@@ -39,7 +39,7 @@ protected function WriteIndicator( const out string Val )
 
 protected function string SanitizeIndicator( const string Raw )
 {
-	return string( bool( Raw ) );
+	return CanonicalBool( Raw );
 }
 
 defaultproperties

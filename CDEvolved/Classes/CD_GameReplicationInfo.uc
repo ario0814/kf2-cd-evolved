@@ -48,12 +48,14 @@ struct CDVoteInfo
 };
 var CDVoteInfo VoteInfo;
 
+var bool bShareStats; // the room lets players see each other's stats on the result screen
+
 replication
 {
 	if((Role == ROLE_Authority) && bNetDirty)
 		FirstCommando, FirstMedic, bEnableSolePerksSystem, CDInfoParams, CDFinalParams,
 		DamageDealer, Healer, Precision, Headpopper, ZedSlayer, LargeKiller, HuskKiller, Guardian,
-		MaxUpgrade, PracticeInfo, VoteInfo;
+		MaxUpgrade, PracticeInfo, VoteInfo, bShareStats;
 }
 
 simulated function bool ShouldSetBossCamOnBossSpawn()
@@ -122,4 +124,5 @@ function bool BossWaveComes()
 defaultproperties
 {
 	TraderDialogManagerClass=class'CD_TraderDialogManager'
+	bShareStats=true
 }

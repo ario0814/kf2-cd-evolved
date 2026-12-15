@@ -9,6 +9,9 @@ var KFGUI_Button Details;
 var KFGUI_ColumnList ContribList, ContribItemList; // Contribution (ROADMAP #23)
 var KFGUI_TextField ContribNote;
 var KFGUI_Button Contrib;
+var KFGUI_ComboBox PlayerChoice;                 // whose numbers the stats tabs show (ShareStats)
+var array<PlayerReplicationInfo> ChoicePRIs;
+var PlayerReplicationInfo ViewPRI;
 var KFGUI_RightClickMenu MapRClicker;
 var editinline export KFGUI_RightClickMenu MapRightClick;
 var KFGUI_Button TeamAward, PlayerStats, MapVote, CloseButton;
@@ -66,6 +69,7 @@ var localized string StatsString;
 var localized string CategoryString;
 var localized string DeathsString;
 var localized string DetailsButtonText, TakenSourceString, HitsString, ArmorString, UnragedString, AvgTTKString, WaveColumnString, DeathCauseString, DetailWaitingString;
+var localized string PlayerChoiceToolTip;
 var localized string ContribButtonText, ContribPlayerString, ContribPerkString, ContribItemString, ContribValueString, ContribShareString, ContribNoteString, ContribSoloNoteString;
 
 function InitMenu()
@@ -73,6 +77,10 @@ function InitMenu()
 	GameModeCombo = KFGUI_ComboBox(FindComponentID('Filter'));
 	GameModeCombo.LabelString = GameModeLabelString;
 	GameModeCombo.ToolTip = GameModeToolTip;
+
+	PlayerChoice = KFGUI_ComboBox(FindComponentID('PlayerChoice'));
+	PlayerChoice.LabelString = ContribPlayerString;
+	PlayerChoice.ToolTip = PlayerChoiceToolTip;
 
 	Super.InitMenu();
 
@@ -190,11 +198,7 @@ function DrawMenu()
 {
 	local float X, Y, W, H, XL, YL, FontScalar, BorderSize, gap, sc;
 	local string S;
-	local string WeapName;
 	local CDInfoForFrontend CDI;
-	local array<WeaponDamage> WDL;
-	local array<ZedKillType> ZedKills;
-	local int i, TotalKills, Headshots;
 
 	//	BackGround
 	Owner.CurrentStyle.FillBox(0, 0, Canvas.ClipX, Canvas.ClipY, class'CDTheme'.static.WithAlpha(class'CDTheme'.default.Sunken, 140));
@@ -348,91 +352,23 @@ function DrawMenu()
 	//	Player Stats
 	else if(CurState == 'PlayerStats')
 	{
-		if(!bListUpdate)
+		if(ViewingOther())
+		{
+			if(GetCDPC().bDetailDirty)
+			{
+				GetCDPC().bDetailDirty = false;
+				FillOtherPlayerStats();
+			}
+			else if(GetCDPC().DetailRows.Length == 0)
+			{
+				Canvas.DrawColor = class'CDTheme'.default.TextMuted;
+				DrawTextShadowHLeftVCenter(DetailWaitingString, X, Y + 2*YL, FontScalar);
+			}
+		}
+		else if(!bListUpdate)
 		{
 			bListUpdate = true;
-			TotalKills = GetCDPC().GetCDPRI().Kills;
-
-			//	Stats
-			StatsList.EmptyList();
-			if(GetCDPC().ShotsFired > 0)
-			{
-				StatsList.AddLine(HitAccuracyString $ "\n" $
-					class'CD_SpawnManager'.static.FormatFloatToTwoDecimalPlaces(100*(float(GetCDPC().ShotsHit))/(float(GetCDPC().ShotsFired))) $ "%");
-			}
-			if(GetCDPC().ShotsHit > 0)
-			{
-				if(CDI.CHSPP) Headshots = GetCDPC().ShotsHitHeadshot;
-				else Headshots = GetCDPC().MatchStats.TotalHeadShots + GetCDPC().MatchStats.GetHeadShotsInWave();
-				
-				StatsList.AddLine(HSAccuracyString $ "\n" $
-					class'CD_SpawnManager'.static.FormatFloatToTwoDecimalPlaces(100*float(Headshots)/float(GetCDPC().ShotsFired)) $ "%");
-			}
-			StatsList.AddLine(DamageDealtString $ "\n" $
-				class'CD_Object'.static.AddCommaToInt( GetCDPC().MatchStats.TotalDamageDealt + GetCDPC().MatchStats.GetDamageDealtInWave() ));
-			StatsList.AddLine(DamageTakenString $ "\n" $
-				class'CD_Object'.static.AddCommaToInt( GetCDPC().MatchStats.TotalDamageTaken + GetCDPC().MatchStats.GetDamageTakenInWave() ));
-			StatsList.AddLine(HealsGivenString $ "\n" $
-				class'CD_Object'.static.AddCommaToInt( GetCDPC().MatchStats.TotalAmountHealGiven + GetCDPC().MatchStats.GetHealGivenInWave() ));
-			StatsList.AddLine(HealsReceivedString $ "\n" $
-				class'CD_Object'.static.AddCommaToInt( GetCDPC().MatchStats.TotalAmountHealReceived + GetCDPC().MatchStats.GetHealReceivedInWave() ));
-			StatsList.AddLine(ParseLocalizedPropertyPath("KFGame.EphemeralMatchStats.EPB_Dosh") $ "\n" $
-				class'CD_Object'.static.AddCommaToInt( GetCDPC().MatchStats.TotalDoshEarned + GetCDPC().MatchStats.GetDoshEarnedInWave() ));
-			StatsList.AddLine(DeathsString $ "\n" $ string(GetCDPC().GetCDPRI().Deaths));
-
-			if(TotalKills > 0)
-			{
-				//	Category Kills
-				CategoryKillList.EmptyList();
-				CategoryKillList.AddLine(TotalKillsString $ "\n" $ string(TotalKills));
-				i = GetCDPC().MatchStats.TotalLargeZedKills;
-				CategoryKillList.AddLine(LargeKillsString $ "\n" $ string(i) $ "\n" $
-										 class'CD_SpawnManager'.static.FormatFloatToOneDecimalPlace(float(i*100)/float(TotalKills)));
-				i = CD_EphemeralMatchStats(GetCDPC().MatchStats).MediumKills;
-				CategoryKillList.AddLine(MediumKillsString $ "\n" $ string(i) $ "\n" $
-										 class'CD_SpawnManager'.static.FormatFloatToOneDecimalPlace(float(i*100)/float(TotalKills)));
-				i = CD_EphemeralMatchStats(GetCDPC().MatchStats).TrashKills;
-				CategoryKillList.AddLine(TrashKillsString $ "\n" $ string(i) $ "\n" $
-										 class'CD_SpawnManager'.static.FormatFloatToOneDecimalPlace(float(i*100)/float(TotalKills)));
-				i = CD_EphemeralMatchStats(GetCDPC().MatchStats).RobotKills;
-				if(i>0)
-				{
-					CategoryKillList.AddLine(RobotKillsString $ "\n" $ string(i) $ "\n" $
-										 	 class'CD_SpawnManager'.static.FormatFloatToOneDecimalPlace(float(i*100)/float(TotalKills)));
-				}
-				i = CD_EphemeralMatchStats(GetCDPC().MatchStats).BossKills;
-				if(i>0)
-				{
-					CategoryKillList.AddLine(BossKillsString $ "\n" $ string(i) $ "\n" $
-										 	 class'CD_SpawnManager'.static.FormatFloatToOneDecimalPlace(float(i*100)/float(TotalKills)));
-				}
-
-				//	Zed Kills
-				ZedKillList.EmptyList();
-				ZedKills = GetCDPC().MatchStats.ZedKillsArray;
-				for(i=0; i<ZedKills.length; i++)
-				{
-					ZedKillList.AddLine(ZedKills[i].MonsterClass.static.GetLocalizedName() $ "\n" $
-										string(ZedKills[i].KillCount) $ "\n" $
-										class'CD_SpawnManager'.static.FormatFloatToOneDecimalPlace(float(ZedKills[i].KillCount*100)/float(TotalKills)));
-				}
-			}
-
-			//	Weapon Damage
-			WeapDmgList.EmptyList();
-			WDL = GetCDPC().MatchStats.WeaponDamageList;
-			for(i=0; i<WDL.length; i++)
-			{
-				WeapName = class'CD_Object'.static.GetWeapName(WDL[i].WeaponDef);
-
-				if(WeapName == "")
-				{
-					continue;
-				}
-
-				WeapDmgList.AddLine(WeapName $ "\n" $ class'CD_Object'.static.AddCommaToInt(WDL[i].DamageAmount) $ "\n" $
-									string(WDL[i].Headshots) $ "\n" $ string(WDL[i].LargeZedKills) $ "\n" $ string(WDL[i].Kills));
-			}
+			FillOwnPlayerStats(CDI.CHSPP);
 		}
 	}
 
@@ -555,7 +491,236 @@ final function FillContribList()
 			ContribList.AddLine(JoinCols(Cols));
 		}
 	}
-	ContribNote.SetText(Rows.Length == 1 ? ContribSoloNoteString : ContribNoteString);
+	ContribNote.SetText(ChoicePRIs.Length <= 1 ? ContribSoloNoteString : ContribNoteString);
+}
+
+/* Player Stats from this machine's own numbers */
+final function FillOwnPlayerStats(bool bHeadshotsPerPellet)
+{
+	local CD_PlayerController PC;
+	local EphemeralMatchStats MS;
+	local CD_EphemeralMatchStats CMS;
+	local array<ZedKillType> ZedKills;
+	local array<WeaponDamage> WDL;
+	local int Headshots;
+
+	PC = GetCDPC();
+	MS = PC.MatchStats;
+	CMS = CD_EphemeralMatchStats(MS);
+	Headshots = bHeadshotsPerPellet ? PC.ShotsHitHeadshot : MS.TotalHeadShots + MS.GetHeadShotsInWave();
+	ZedKills = MS.ZedKillsArray;
+	WDL = MS.WeaponDamageList;
+	FillPlayerStatsLists(PC.GetCDPRI().Kills, PC.ShotsFired, PC.ShotsHit, Headshots,
+		MS.TotalDamageDealt + MS.GetDamageDealtInWave(), MS.TotalDamageTaken + MS.GetDamageTakenInWave(),
+		MS.TotalAmountHealGiven + MS.GetHealGivenInWave(), MS.TotalAmountHealReceived + MS.GetHealReceivedInWave(),
+		MS.TotalDoshEarned + MS.GetDoshEarnedInWave(), PC.GetCDPRI().Deaths,
+		MS.TotalLargeZedKills, CMS != None ? CMS.MediumKills : 0, CMS != None ? CMS.TrashKills : 0,
+		CMS != None ? CMS.RobotKills : 0, CMS != None ? CMS.BossKills : 0, ZedKills, WDL);
+}
+
+/* Player Stats of another player, from the numbers the server sent (CD_DetailStats.SendPlayerStatsTo) */
+final function FillOtherPlayerStats()
+{
+	local array<string> Rows, Cols, N, Cat;
+	local array<ZedKillType> ZedKills;
+	local array<WeaponDamage> WDL;
+	local ZedKillType ZK;
+	local WeaponDamage WD;
+	local int i;
+
+	if(GetCDPC().DetailRows.Length < 10)
+	{
+		return;
+	}
+	ParseStringIntoArray(GetCDPC().DetailRows[6], N, "\n", false);
+	ParseStringIntoArray(GetCDPC().DetailRows[7], Cat, "\n", false);
+	if(N.Length < 10)
+	{
+		return;
+	}
+	Cat.Length = 5;
+
+	ParseStringIntoArray(GetCDPC().DetailRows[9], Rows, "|", true);
+	for(i=0; i<Rows.Length; i++)
+	{
+		ParseStringIntoArray(Rows[i], Cols, "\n", false);
+		if(Cols.Length < 2)
+			continue;
+		ZK.MonsterClass = class<KFPawn_Monster>(DynamicLoadObject(Cols[0], class'Class', true));
+		ZK.KillCount = int(Cols[1]);
+		if(ZK.MonsterClass != None)
+			ZedKills.AddItem(ZK);
+	}
+
+	ParseStringIntoArray(GetCDPC().DetailRows[8], Rows, "|", true);
+	for(i=0; i<Rows.Length; i++)
+	{
+		ParseStringIntoArray(Rows[i], Cols, "\n", false);
+		if(Cols.Length < 5)
+			continue;
+		WD.WeaponDef = class<KFWeaponDefinition>(DynamicLoadObject(Cols[0], class'Class', true));
+		WD.DamageAmount = int(Cols[1]);
+		WD.HeadShots = int(Cols[2]);
+		WD.LargeZedKills = int(Cols[3]);
+		WD.Kills = int(Cols[4]);
+		if(WD.WeaponDef != None)
+			WDL.AddItem(WD);
+	}
+
+	FillPlayerStatsLists(int(N[0]), int(N[1]), int(N[2]), int(N[3]), int(N[4]), int(N[5]), int(N[6]), int(N[7]), int(N[8]), int(N[9]),
+		int(Cat[0]), int(Cat[1]), int(Cat[2]), int(Cat[3]), int(Cat[4]), ZedKills, WDL);
+}
+
+final function FillPlayerStatsLists(int TotalKills, int Fired, int Hit, int Headshots, int Dealt, int Taken, int HealGiven, int HealReceived,
+	int Dosh, int Deaths, int LargeKills, int MediumKills, int TrashKills, int RobotKills, int BossKills,
+	const out array<ZedKillType> ZedKills, const out array<WeaponDamage> WDL)
+{
+	local int i;
+	local string WeapName;
+
+	StatsList.EmptyList();
+	CategoryKillList.EmptyList();
+	ZedKillList.EmptyList();
+	WeapDmgList.EmptyList();
+
+	//	Stats
+	if(Fired > 0)
+	{
+		StatsList.AddLine(HitAccuracyString $ "\n" $
+			class'CD_SpawnManager'.static.FormatFloatToTwoDecimalPlaces(100*float(Hit)/float(Fired)) $ "%");
+	}
+	if(Hit > 0)
+	{
+		StatsList.AddLine(HSAccuracyString $ "\n" $
+			class'CD_SpawnManager'.static.FormatFloatToTwoDecimalPlaces(100*float(Headshots)/float(Fired)) $ "%");
+	}
+	StatsList.AddLine(DamageDealtString $ "\n" $ class'CD_Object'.static.AddCommaToInt(Dealt));
+	StatsList.AddLine(DamageTakenString $ "\n" $ class'CD_Object'.static.AddCommaToInt(Taken));
+	StatsList.AddLine(HealsGivenString $ "\n" $ class'CD_Object'.static.AddCommaToInt(HealGiven));
+	StatsList.AddLine(HealsReceivedString $ "\n" $ class'CD_Object'.static.AddCommaToInt(HealReceived));
+	StatsList.AddLine(ParseLocalizedPropertyPath("KFGame.EphemeralMatchStats.EPB_Dosh") $ "\n" $ class'CD_Object'.static.AddCommaToInt(Dosh));
+	StatsList.AddLine(DeathsString $ "\n" $ string(Deaths));
+
+	if(TotalKills > 0)
+	{
+		//	Category Kills
+		CategoryKillList.AddLine(TotalKillsString $ "\n" $ string(TotalKills));
+		CategoryKillList.AddLine(LargeKillsString $ "\n" $ string(LargeKills) $ "\n" $ KillShare(LargeKills, TotalKills));
+		CategoryKillList.AddLine(MediumKillsString $ "\n" $ string(MediumKills) $ "\n" $ KillShare(MediumKills, TotalKills));
+		CategoryKillList.AddLine(TrashKillsString $ "\n" $ string(TrashKills) $ "\n" $ KillShare(TrashKills, TotalKills));
+		if(RobotKills > 0)
+			CategoryKillList.AddLine(RobotKillsString $ "\n" $ string(RobotKills) $ "\n" $ KillShare(RobotKills, TotalKills));
+		if(BossKills > 0)
+			CategoryKillList.AddLine(BossKillsString $ "\n" $ string(BossKills) $ "\n" $ KillShare(BossKills, TotalKills));
+
+		//	Zed Kills
+		for(i=0; i<ZedKills.length; i++)
+		{
+			if(ZedKills[i].MonsterClass == None)
+				continue;
+			ZedKillList.AddLine(ZedKills[i].MonsterClass.static.GetLocalizedName() $ "\n" $
+								string(ZedKills[i].KillCount) $ "\n" $ KillShare(ZedKills[i].KillCount, TotalKills));
+		}
+	}
+
+	//	Weapon Damage
+	for(i=0; i<WDL.length; i++)
+	{
+		WeapName = class'CD_Object'.static.GetWeapName(WDL[i].WeaponDef);
+		if(WeapName == "")
+			continue;
+		WeapDmgList.AddLine(WeapName $ "\n" $ class'CD_Object'.static.AddCommaToInt(WDL[i].DamageAmount) $ "\n" $
+							string(WDL[i].Headshots) $ "\n" $ string(WDL[i].LargeZedKills) $ "\n" $ string(WDL[i].Kills));
+	}
+}
+
+static final function string KillShare(int Part, int Whole)
+{
+	return class'CD_SpawnManager'.static.FormatFloatToOneDecimalPlace(float(Part*100)/float(Whole));
+}
+
+/* ------------------------------------------------- whose numbers the stats tabs show */
+final function bool StatsShared()
+{
+	return GetCDGRI() != None && GetCDGRI().bShareStats;
+}
+
+final function bool ViewingOther()
+{
+	return ViewPRI != None && ViewPRI != GetPlayer().PlayerReplicationInfo && StatsShared();
+}
+
+/* The players to pick from: you first, then the others in the game (not spectators) */
+final function RefreshPlayerChoices()
+{
+	local array<PlayerReplicationInfo> L;
+	local PlayerReplicationInfo PRI, Me;
+	local int i;
+	local bool bSame;
+
+	Me = GetPlayer().PlayerReplicationInfo;
+	if(Me == None || GetCDGRI() == None)
+		return;
+	L.AddItem(Me);
+	for(i=0; i<GetCDGRI().PRIArray.Length; i++)
+	{
+		PRI = GetCDGRI().PRIArray[i];
+		if(PRI != None && PRI != Me && !PRI.bOnlySpectator && !PRI.bBot)
+			L.AddItem(PRI);
+	}
+	bSame = L.Length == ChoicePRIs.Length && PlayerChoice.Values.Length == L.Length;
+	for(i=0; bSame && i<L.Length; i++)
+	{
+		bSame = L[i] == ChoicePRIs[i] && PlayerChoice.Values[i] == L[i].PlayerName;
+	}
+	if(bSame)
+		return;
+
+	ChoicePRIs = L;
+	PlayerChoice.Values.Length = L.Length;
+	for(i=0; i<L.Length; i++)
+	{
+		PlayerChoice.Values[i] = L[i].PlayerName;
+	}
+	if(ViewPRI == None || ChoicePRIs.Find(ViewPRI) == INDEX_NONE)
+	{
+		// the player shown left: back to your own numbers
+		bSame = ViewPRI != None;
+		ViewPRI = Me;
+		if(bSame)
+			RequestStats();
+	}
+	PlayerChoice.SelectedIndex = ChoicePRIs.Find(ViewPRI);
+}
+
+function PlayerChosen(KFGUI_ComboBox Sender)
+{
+	if(Sender.SelectedIndex < 0 || Sender.SelectedIndex >= ChoicePRIs.Length)
+		return;
+	if(ChoicePRIs[Sender.SelectedIndex] == ViewPRI)
+		return;
+	ViewPRI = ChoicePRIs[Sender.SelectedIndex];
+	RequestStats();
+}
+
+/* Ask the server for the numbers the current tab shows, for the player picked */
+final function RequestStats()
+{
+	bListUpdate = false;
+	if(CurState == 'Details' || CurState == 'Contrib' || (CurState == 'PlayerStats' && ViewingOther()))
+	{
+		StatsList.EmptyList();
+		CategoryKillList.EmptyList();
+		ZedKillList.EmptyList();
+		WeapDmgList.EmptyList();
+		TakenList.EmptyList();
+		LargeList.EmptyList();
+		WaveList.EmptyList();
+		DeathList.EmptyList();
+		ContribList.EmptyList();
+		ContribItemList.EmptyList();
+		GetCDPC().RequestDetailStats(ViewingOther() ? ViewPRI : None);
+	}
 }
 
 static final function string JoinCols(array<string> Cols)
@@ -595,6 +760,10 @@ final function ToggleComponents()
 	CurrentVotes.bVisible  = CurState == 'MapVote';
 	MapList.bVisible       = CurState == 'MapVote';
 	GameModeCombo.bVisible = CurState == 'MapVote';
+
+	RefreshPlayerChoices();
+	PlayerChoice.bVisible = (CurState == 'PlayerStats' || CurState == 'Details' || CurState == 'Contrib')
+		&& StatsShared() && ChoicePRIs.Length > 1;
 }
 
 function DrawTeamAwardIcon(string IconPath, float X, float Y, float YL)
@@ -733,14 +902,15 @@ function ButtonClicked(KFGUI_Button Sender)
 			break;
 		case 'PlayerStats':
 			CurState = 'PlayerStats';
+			RequestStats();
 			break;
 		case 'Details':
 			CurState = 'Details';
-			GetCDPC().ServerRequestDetailStats();
+			RequestStats();
 			break;
 		case 'Contrib':
 			CurState = 'Contrib';
-			GetCDPC().ServerRequestDetailStats();
+			RequestStats();
 			break;
 		case 'MapVote':
 			CurState = 'MapVote';
@@ -961,6 +1131,15 @@ defaultproperties
 		OnSelectedRow=SelectedModeRow
 		bCanSortColumn=false
 	End Object
+	Begin Object Class=KFGUI_ComboBox Name=PlayerChoiceCombo
+		XPosition=0.525
+		YPosition=0.196
+		XSize=0.182
+		YSize=0.038
+		OnComboChanged=PlayerChosen
+		ID="PlayerChoice"
+	End Object
+
 	Begin Object Class=KFGUI_ComboBox Name=GameModeCombo
 		XPosition=0.630
 		YPosition=0.220
@@ -1054,6 +1233,7 @@ defaultproperties
 	Components.Add(CurrentVotesList)
 	Components.Add(MapList)
 	Components.Add(GameModeCombo)
+	Components.Add(PlayerChoiceCombo)
 	Components.Add(TeamAward)
 	Components.Add(PlayerStats)
 	Components.Add(MapVote)

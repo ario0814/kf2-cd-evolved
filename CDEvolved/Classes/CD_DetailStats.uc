@@ -90,6 +90,19 @@ struct ContribResult
 	var ContribWave Sum;
 };
 
+struct ZedKillRec     // kills of one zed class, kept on the server: the game counts them only on the player's own machine
+{
+	var class<KFPawn_Monster> Cls;
+	var int Kills;
+};
+
+struct WeapKillRec
+{
+	var class<KFWeaponDefinition> Def;
+	var int Kills;
+	var int LargeKills;
+};
+
 struct DeathRec
 {
 	var int Wave;
@@ -109,6 +122,8 @@ struct PlayerDetail
 	var int LastKills, LastDeaths, LastLargeKills;
 	var array<ContribWave> Contrib;
 	var ContribWave Cur;  // the wave attempt running now
+	var array<ZedKillRec> ZedKills;
+	var array<WeapKillRec> WeapKills;
 };
 
 var array<PlayerDetail> Players;
@@ -498,9 +513,10 @@ private function int ByTotal(ContribResult A, ContribResult B)
 }
 
 /* One chat line at the end of a wave: the best of each axis, or alone, your own indices */
-function string LastContribSummary()
+function string LastContribSummary(optional Controller Only)
 {
 	local array<ContribResult> R;
+	local ContribResult One;
 	local int a, ax, i, Best;
 	local array<string> Parts;
 	local string s;
@@ -515,17 +531,39 @@ function string LastContribSummary()
 	{
 		return "";
 	}
-	if ( R.Length == 1 )
+	// alone, or one player's own line when the room does not share stats
+	if ( R.Length == 1 || Only != None )
 	{
+		Best = 0;
+		if ( Only != None )
+		{
+			Best = INDEX_NONE;
+			for ( i = 0; i < R.Length; i++ )
+			{
+				if ( Players[R[i].P].C == Only )
+				{
+					Best = i;
+				}
+			}
+			if ( Best == INDEX_NONE )
+			{
+				return "";
+			}
+		}
+		One = R[Best];
 		for ( ax = 0; ax < 4; ax++ )
 		{
-			if ( R[0].Idx[ax] >= 0.f )
+			if ( One.Idx[ax] >= 0.f )
 			{
-				Parts.AddItem( class'CD_Contribution'.static.AxisKey(ax) $ " " $ class'CD_Contribution'.static.IndexText(R[0].Idx[ax]) );
+				Parts.AddItem( class'CD_Contribution'.static.AxisKey(ax) $ " " $ class'CD_Contribution'.static.IndexText(One.Idx[ax]) );
 			}
 		}
 		JoinArray(Parts, s, ", ");
-		return Parts.Length == 0 ? "" : "<local>CD_DetailStats.ContribSoloString</local>" $ s $ " <local>CD_DetailStats.ContribEstimateString</local>";
+		if ( Parts.Length == 0 )
+		{
+			return "";
+		}
+		return "<local>CD_DetailStats.ContribSoloString</local>" $ s $ (One.bSolo ? " <local>CD_DetailStats.ContribEstimateString</local>" : "");
 	}
 	for ( ax = 0; ax < 4; ax++ )
 	{
@@ -547,19 +585,59 @@ function string LastContribSummary()
 	return Parts.Length == 0 ? "" : "<local>CD_DetailStats.ContribMVPString</local>" $ s;
 }
 
-/* A zed killed by a player (CD_Survival.Killed): large zeds only */
-function RecordKill(Controller Killer, KFPawn_Monster Zed)
+/* A zed killed by a player (CD_Survival.Killed): kills per zed class and per weapon, then the large zeds */
+function RecordKill(Controller Killer, KFPawn_Monster Zed, optional class<DamageType> DT)
 {
 	local int i, k;
 	local string ZedName;
 	local LargeKillRec R;
+	local class<KFPawn_Monster> Cls;
+	local class<KFDamageType> KFDT;
+	local ZedKillRec ZK;
+	local WeapKillRec WK;
 
-	if ( Zed == None || !Zed.bLargeZed )
+	if ( Zed == None )
 	{
 		return;
 	}
 	i = FindPlayer(Killer);
 	if ( i == INDEX_NONE )
+	{
+		return;
+	}
+
+	Cls = class<KFPawn_Monster>( class'CD_ZedNameUtils'.static.CheckPawnClassRemap( Zed.Class, "CD_DetailStats.RecordKill", false ) );
+	if ( Cls == None )
+	{
+		Cls = Zed.Class;
+	}
+	k = Players[i].ZedKills.Find('Cls', Cls);
+	if ( k == INDEX_NONE )
+	{
+		ZK.Cls = Cls;
+		k = Players[i].ZedKills.Length;
+		Players[i].ZedKills.AddItem(ZK);
+	}
+	Players[i].ZedKills[k].Kills += 1;
+
+	KFDT = class<KFDamageType>(DT);
+	if ( KFDT != None && KFDT.default.WeaponDef != None )
+	{
+		k = Players[i].WeapKills.Find('Def', KFDT.default.WeaponDef);
+		if ( k == INDEX_NONE )
+		{
+			WK.Def = KFDT.default.WeaponDef;
+			k = Players[i].WeapKills.Length;
+			Players[i].WeapKills.AddItem(WK);
+		}
+		Players[i].WeapKills[k].Kills += 1;
+		if ( Cls.static.IsLargeZed() )
+		{
+			Players[i].WeapKills[k].LargeKills += 1;
+		}
+	}
+
+	if ( !Zed.bLargeZed )
 	{
 		return;
 	}
@@ -843,23 +921,27 @@ function string TeamWaveJSON(TeamWaveRec R)
 
 /* ------------------------------------------------------- sending to client */
 
-/* The three Details lists of one player, sent to that player */
-function SendTo(CD_PlayerController CDPC)
+/* The Details and Contribution lists of one player (Target, the requester by default),
+   sent to the requester; for another player also the Player Stats numbers */
+function SendTo(CD_PlayerController CDPC, optional Controller Target)
 {
 	local int i, k, TotalHP, TotalAR;
 	local array<string> Rows;
 	local string s;
 	local array<DamageTakenRec> Taken;
+	local byte b;
 
-	i = FindPlayer(CDPC);
+	if ( Target == None )
+	{
+		Target = CDPC;
+	}
+	i = FindPlayer(Target, Target == CDPC);
 	if ( i == INDEX_NONE )
 	{
-		CDPC.ClientReceiveDetailStats(0, "");
-		CDPC.ClientReceiveDetailStats(1, "");
-		CDPC.ClientReceiveDetailStats(2, "");
-		CDPC.ClientReceiveDetailStats(3, "");
-		CDPC.ClientReceiveDetailStats(4, "");
-		CDPC.ClientReceiveDetailStats(5, "");
+		for ( b = 0; b < 10; b++ )
+		{
+			CDPC.ClientReceiveDetailStats(b, "");
+		}
 		return;
 	}
 
@@ -911,6 +993,110 @@ function SendTo(CD_PlayerController CDPC)
 	CDPC.ClientReceiveDetailStats(3, s);
 
 	SendContribTo(CDPC, i);
+	SendPlayerStatsTo(CDPC, i, Target);
+}
+
+/* 6-9: the Player Stats tab for another player (the player's own numbers come from their own machine).
+   6: kills, shots fired, hits, headshots, damage dealt, damage taken, heals given, heals received, dosh, deaths
+   7: large, medium, trash, robot and boss kills; 8: weapon path, damage, headshots, large kills, kills; 9: zed path, kills */
+function SendPlayerStatsTo(CD_PlayerController CDPC, int i, Controller Target)
+{
+	local KFPlayerController KFPC;
+	local EphemeralMatchStats MS;
+	local array<string> Rows;
+	local string s;
+	local int k, w, HS, Large, Medium, Trash, Robot, BossK, Kills, LargeKills;
+	local class<KFPawn_Monster> Cls;
+	local array<WeaponDamage> WDL;
+	local array<class<KFWeaponDefinition> > Done;
+
+	KFPC = KFPlayerController(Target);
+	if ( Target == CDPC || KFPC == None || KFPC.MatchStats == None || KFPC.PlayerReplicationInfo == None )
+	{
+		CDPC.ClientReceiveDetailStats(6, "");
+		CDPC.ClientReceiveDetailStats(7, "");
+		CDPC.ClientReceiveDetailStats(8, "");
+		CDPC.ClientReceiveDetailStats(9, "");
+		return;
+	}
+	MS = KFPC.MatchStats;
+
+	if ( CD_Survival(WorldInfo.Game) != None && CD_Survival(WorldInfo.Game).bCountHeadshotsPerPellet )
+	{
+		HS = KFPC.ShotsHitHeadshot;
+	}
+	else
+	{
+		HS = MS.TotalHeadShots + MS.GetHeadShotsInWave();
+	}
+	CDPC.ClientReceiveDetailStats(6, KFPC.PlayerReplicationInfo.Kills $ "\n" $ KFPC.ShotsFired $ "\n" $ KFPC.ShotsHit $ "\n" $ HS
+		$ "\n" $ (MS.TotalDamageDealt + MS.GetDamageDealtInWave()) $ "\n" $ (MS.TotalDamageTaken + MS.GetDamageTakenInWave())
+		$ "\n" $ (MS.TotalAmountHealGiven + MS.GetHealGivenInWave()) $ "\n" $ (MS.TotalAmountHealReceived + MS.GetHealReceivedInWave())
+		$ "\n" $ (MS.TotalDoshEarned + MS.GetDoshEarnedInWave()) $ "\n" $ KFPC.PlayerReplicationInfo.Deaths);
+
+	for ( k = 0; k < Players[i].ZedKills.Length; k++ )
+	{
+		Cls = Players[i].ZedKills[k].Cls;
+		if ( Cls == None )
+		{
+			continue;
+		}
+		if ( Cls.static.IsABoss() )
+		{
+			BossK += Players[i].ZedKills[k].Kills;
+		}
+		else if ( ClassIsChildOf(Cls, class'KFGameContent.KFPawn_ZedDAR') )
+		{
+			Robot += Players[i].ZedKills[k].Kills;
+		}
+		else if ( Cls.static.IsLargeZed() )
+		{
+			Large += Players[i].ZedKills[k].Kills;
+		}
+		else if ( ClassIsChildOf(Cls, class'KFGameContent.KFPawn_ZedBloat') || ClassIsChildOf(Cls, class'KFGameContent.KFPawn_ZedHusk')
+			|| ClassIsChildOf(Cls, class'KFGameContent.KFPawn_ZedSiren') )
+		{
+			Medium += Players[i].ZedKills[k].Kills;
+		}
+		else
+		{
+			Trash += Players[i].ZedKills[k].Kills;
+		}
+		Rows.AddItem( PathName(Cls) $ "\n" $ Players[i].ZedKills[k].Kills );
+	}
+	CDPC.ClientReceiveDetailStats(7, Large $ "\n" $ Medium $ "\n" $ Trash $ "\n" $ Robot $ "\n" $ BossK);
+	JoinArray(Rows, s, ROWSEP);
+	CDPC.ClientReceiveDetailStats(9, s);
+
+	// damage and headshots per weapon are recorded on the server; kills per weapon come from RecordKill
+	Rows.Length = 0;
+	WDL = MS.WeaponDamageList;
+	for ( k = 0; k < WDL.Length; k++ )
+	{
+		if ( WDL[k].WeaponDef == None )
+		{
+			continue;
+		}
+		Kills = 0;
+		LargeKills = 0;
+		w = Players[i].WeapKills.Find('Def', WDL[k].WeaponDef);
+		if ( w != INDEX_NONE )
+		{
+			Kills = Players[i].WeapKills[w].Kills;
+			LargeKills = Players[i].WeapKills[w].LargeKills;
+		}
+		Done.AddItem(WDL[k].WeaponDef);
+		Rows.AddItem( PathName(WDL[k].WeaponDef) $ "\n" $ WDL[k].DamageAmount $ "\n" $ WDL[k].HeadShots $ "\n" $ LargeKills $ "\n" $ Kills );
+	}
+	for ( w = 0; w < Players[i].WeapKills.Length; w++ )
+	{
+		if ( Done.Find(Players[i].WeapKills[w].Def) == INDEX_NONE )
+		{
+			Rows.AddItem( PathName(Players[i].WeapKills[w].Def) $ "\n0\n0\n" $ Players[i].WeapKills[w].LargeKills $ "\n" $ Players[i].WeapKills[w].Kills );
+		}
+	}
+	JoinArray(Rows, s, ROWSEP);
+	CDPC.ClientReceiveDetailStats(8, s);
 }
 
 /* 4: everyone's indices, best total first; 5: this player's numbers and their share of the team's */
@@ -921,11 +1107,23 @@ function SendContribTo(CD_PlayerController CDPC, int Me)
 	local ContribWave Mine, Team, One;
 	local int k, ax;
 	local string s;
+	local bool bShare;
 
+	bShare = CD_Survival(WorldInfo.Game) == None || CD_Survival(WorldInfo.Game).bShareStats;
 	ComputeContribution(-1, R);
 	R.Sort(ByTotal);
 	for ( k = 0; k < R.Length; k++ )
 	{
+		One = R[k].Sum;
+		AddWave(Team, One);
+		if ( R[k].P == Me )
+		{
+			Mine = One;
+		}
+		else if ( !bShare )
+		{
+			continue;
+		}
 		s = Clean(Players[R[k].P].PlayerName) $ (R[k].P == Me ? " *" : "") $ "\n" $ R[k].Perk;
 		for ( ax = 0; ax < 4; ax++ )
 		{
@@ -933,12 +1131,6 @@ function SendContribTo(CD_PlayerController CDPC, int Me)
 		}
 		s $= "\n" $ class'CD_Contribution'.static.IndexText(R[k].Total);
 		Rows.AddItem(s);
-		One = R[k].Sum;
-		AddWave(Team, One);
-		if ( R[k].P == Me )
-		{
-			Mine = One;
-		}
 	}
 	JoinArray(Rows, s, ROWSEP);
 	CDPC.ClientReceiveDetailStats(4, s);
