@@ -9,3 +9,4 @@ xUI_AdminMenu.IDHeader
 xUI_AdminMenu.RPWButtonText    ; mod name (Restrict Perk & Weapon)
 xUI_CycleMenu.TierHeader       ; "Tier" is used as is in Japanese too
 CD_DeathRecap.Kind_EMP        ; "EMP" is an abbreviation
+xUI_MapVote.WaveColumnString   ; "Wave" is used as is in Japanese too

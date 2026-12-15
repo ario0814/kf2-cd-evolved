@@ -61,6 +61,9 @@ var config bool ShowPracticeHUD;
 var config bool ShowDeathRecap;
 var string DeathRecapText;
 var float DeathRecapTime;
+// Detailed stats (ROADMAP #23): rows sent by CD_DetailStats.SendTo
+var array<string> DetailRows; // 0 damage taken, 1 large zeds, 2 waves, 3 deaths
+var bool bDetailDirty;
 var localized string PracticeHUDOnString, PracticeHUDOffString;
 
 var string CDEchoMessageColor;
@@ -1665,6 +1668,25 @@ reliable client function ClientShowDeathRecap(string Body, string ChatLine)
 	DeathRecapText = LocalizeSentence(Body);
 	DeathRecapTime = WorldInfo.TimeSeconds;
 	ClientMessage(LocalizeSentence(ChatLine), 'CDEcho');
+}
+
+/* Detailed stats (ROADMAP #23): the result screen asks for this player's numbers */
+reliable server function ServerRequestDetailStats()
+{
+	if ( CD_Survival(WorldInfo.Game) != None && CD_Survival(WorldInfo.Game).DetailStats != None )
+	{
+		CD_Survival(WorldInfo.Game).DetailStats.SendTo(self);
+	}
+}
+
+reliable client function ClientReceiveDetailStats(byte Section, string Rows)
+{
+	if ( DetailRows.Length < 4 )
+	{
+		DetailRows.Length = 4;
+	}
+	DetailRows[Section] = LocalizeSentence(Rows);
+	bDetailDirty = true;
 }
 
 /* Practice HUD (ROADMAP #2): console command to turn it on / off */

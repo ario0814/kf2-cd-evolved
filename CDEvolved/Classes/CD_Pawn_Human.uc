@@ -45,12 +45,20 @@ event TakeDamage(int Damage, Controller InstigatedBy, vector HitLocation, vector
 	Hit.Source = class'CD_DeathRecap'.static.SourceOf( InstigatedBy, CDPC, DamageCauser );
 	Hit.Kind = class'CD_DeathRecap'.static.KindOf( DamageType );
 	RecapHits.AddItem(Hit);
+	if ( CD_Survival(WorldInfo.Game) != None && CD_Survival(WorldInfo.Game).DetailStats != None )
+	{
+		CD_Survival(WorldInfo.Game).DetailStats.RecordHit( CDPC, Hit );
+	}
 	class'CD_DeathRecap'.static.Prune( RecapHits, WorldInfo.TimeSeconds );
 
 	if ( Health <= 0 )
 	{
 		Body = class'CD_DeathRecap'.static.Build( RecapHits, WorldInfo.TimeSeconds, ChatLine );
 		CDPC.ClientShowDeathRecap( Body, ChatLine );
+		if ( CD_Survival(WorldInfo.Game) != None && CD_Survival(WorldInfo.Game).DetailStats != None )
+		{
+			CD_Survival(WorldInfo.Game).DetailStats.RecordDeath( CDPC, class'CD_DeathRecap'.static.Label( Hit.Source, Hit.Kind ) );
+		}
 		RecapHits.Length = 0;
 	}
 }
