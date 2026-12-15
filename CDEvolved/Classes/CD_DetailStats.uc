@@ -10,6 +10,12 @@
 // Players read their own numbers on the result screen (Details tab, sent by
 // SendTo); at the end of the match everything is written as JSON to
 // KFGame/Stats (WriteJSON).
+//
+// Team analysis (ROADMAP #11): one record per wave attempt, sampled every
+// half second while the wave runs (TeamSample): how soon the zeds alive first
+// reached MaxMonsters and how long they stayed there, peak and average zeds
+// alive, the spawn backlog, the team's totals, the wave's length and result.
+// A retried wave (#1) gets a new record with the next attempt number.
 //=============================================================================
 
 class CD_DetailStats extends Object
@@ -66,6 +72,41 @@ struct PlayerDetail
 };
 
 var array<PlayerDetail> Players;
+
+struct TeamWaveRec
+{
+	var int Wave;
+	var int Attempt;          // 2 and up for a retried wave
+	var bool bBoss;
+	var string Result;        // cleared, wiped, won, unfinished
+	var int Players;          // living players at the start
+	var int PlayersAlive;     // at the end
+	var int MaxMonsters;
+	var int WaveTotal;
+	var int Spawned;
+	var float TraderBefore;   // seconds of trader time before this wave (0 for the first)
+	var float Duration;       // seconds
+	var float MMReachedAt;    // seconds until the zeds alive first reached MaxMonsters, -1 if never
+	var float TimeAtMM;       // seconds with the zeds alive at MaxMonsters
+	var float AllSpawnedAt;   // seconds until the whole wave had spawned, -1 if not
+	var int PeakAlive;
+	var float AliveSum;       // over the samples, for the average
+	var int Samples;
+	var int PeakLargeAlive;
+	var int PeakWaiting;      // zeds that could not spawn yet (MaxMonsters, no spawn point)
+	var int ZedKills;
+	var int LargeKills;
+	var int Deaths;
+	var int DamageDealt;
+	var int DamageTaken;
+	var int HealsGiven;
+};
+
+var array<TeamWaveRec> TeamWaves;
+var TeamWaveRec CurTeam;
+var bool bTeamWaveActive;
+var float TeamWaveStartTime, LastTeamSampleTime, LastTeamWaveEndTime;
+var bool bLastSampleAtMM;
 
 // Row separator in the strings sent to clients; columns are separated by "\n" (KFGUI_ColumnList.AddLine)
 const ROWSEP = "|";
@@ -216,6 +257,186 @@ function RecordWaveEnd()
 	}
 }
 
+/* ------------------------------------------------------------ team waves */
+
+/* CD_Survival.StartWave, after the spawn manager has set up the wave */
+function TeamWaveStart(int LivingPlayers, int MM, int WaveTotal)
+{
+	local TeamWaveRec R;
+	local int k;
+
+	if ( bTeamWaveActive )
+	{
+		TeamWaveEnd(WEC_TeamWipedOut, 0, 0, "unfinished");
+	}
+	R.Wave = MyKFGRI.WaveNum;
+	R.Attempt = 1;
+	for ( k = 0; k < TeamWaves.Length; k++ )
+	{
+		if ( TeamWaves[k].Wave == R.Wave )
+		{
+			R.Attempt = TeamWaves[k].Attempt + 1;
+		}
+	}
+	R.bBoss = MyKFGRI.IsBossWave();
+	R.Players = LivingPlayers;
+	R.MaxMonsters = MM;
+	R.WaveTotal = WaveTotal;
+	R.MMReachedAt = -1.f;
+	R.AllSpawnedAt = -1.f;
+	R.TraderBefore = LastTeamWaveEndTime > 0.f ? WorldInfo.RealTimeSeconds - LastTeamWaveEndTime : 0.f;
+	CurTeam = R;
+	TeamWaveStartTime = WorldInfo.RealTimeSeconds;
+	LastTeamSampleTime = TeamWaveStartTime;
+	bLastSampleAtMM = false;
+	bTeamWaveActive = true;
+}
+
+/* Every half second during a wave (CD_Survival.UpdatePracticeInfo) */
+function TeamSample(int Alive, int LargeAlive, int MM, int Waiting, bool bAllSpawned)
+{
+	local float Now, Elapsed;
+
+	if ( !bTeamWaveActive )
+	{
+		return;
+	}
+	Now = WorldInfo.RealTimeSeconds;
+	Elapsed = Now - TeamWaveStartTime;
+	if ( bLastSampleAtMM )
+	{
+		CurTeam.TimeAtMM += Now - LastTeamSampleTime;
+	}
+	LastTeamSampleTime = Now;
+	bLastSampleAtMM = MM > 0 && Alive >= MM;
+	if ( bLastSampleAtMM && CurTeam.MMReachedAt < 0.f )
+	{
+		CurTeam.MMReachedAt = Elapsed;
+	}
+	if ( bAllSpawned && CurTeam.AllSpawnedAt < 0.f )
+	{
+		CurTeam.AllSpawnedAt = Elapsed;
+	}
+	CurTeam.MaxMonsters = Max(CurTeam.MaxMonsters, MM);
+	CurTeam.PeakAlive = Max(CurTeam.PeakAlive, Alive);
+	CurTeam.PeakLargeAlive = Max(CurTeam.PeakLargeAlive, LargeAlive);
+	CurTeam.PeakWaiting = Max(CurTeam.PeakWaiting, Waiting);
+	CurTeam.AliveSum += Alive;
+	CurTeam.Samples += 1;
+}
+
+/* A player died (CD_Survival.Killed, before the game checks for the wave end) */
+function TeamPlayerDied()
+{
+	if ( bTeamWaveActive )
+	{
+		CurTeam.Deaths += 1;
+	}
+}
+
+/* Any zed killed during a wave (CD_Survival.Killed) */
+function TeamZedKilled(KFPawn_Monster Zed)
+{
+	if ( !bTeamWaveActive || Zed == None )
+	{
+		return;
+	}
+	CurTeam.ZedKills += 1;
+	if ( Zed.bLargeZed )
+	{
+		CurTeam.LargeKills += 1;
+	}
+}
+
+/* CD_Survival.WaveEnded (before a retry is offered), or the end of the match */
+function TeamWaveEnd(EWaveEndCondition WinCondition, int LivingPlayers, int Spawned, optional string Result)
+{
+	local KFPlayerController KFPC;
+	local float Now;
+
+	if ( !bTeamWaveActive )
+	{
+		return;
+	}
+	Now = WorldInfo.RealTimeSeconds;
+	if ( bLastSampleAtMM )
+	{
+		CurTeam.TimeAtMM += Now - LastTeamSampleTime;
+	}
+	CurTeam.Duration = Now - TeamWaveStartTime;
+	CurTeam.PlayersAlive = LivingPlayers;
+	CurTeam.Spawned = Spawned;
+	if ( Result == "" )
+	{
+		switch ( WinCondition )
+		{
+			case WEC_WaveWon:      Result = "cleared"; break;
+			case WEC_TeamWipedOut: Result = "wiped";   break;
+			case WEC_GameWon:      Result = "won";     break;
+			default:               Result = string(WinCondition);
+		}
+	}
+	CurTeam.Result = Result;
+	foreach WorldInfo.AllControllers(class'KFPlayerController', KFPC)
+	{
+		if ( KFPC.MatchStats != None )
+		{
+			CurTeam.DamageDealt += KFPC.MatchStats.GetDamageDealtInWave();
+			CurTeam.DamageTaken += KFPC.MatchStats.GetDamageTakenInWave();
+			CurTeam.HealsGiven += KFPC.MatchStats.GetHealGivenInWave();
+		}
+	}
+	TeamWaves.AddItem(CurTeam);
+	LastTeamWaveEndTime = Now;
+	bTeamWaveActive = false;
+}
+
+/* One line for the wave end summary: how soon MaxMonsters was reached and the share of time at it */
+function string LastTeamWaveSummary()
+{
+	local TeamWaveRec R;
+
+	if ( TeamWaves.Length == 0 )
+	{
+		return "";
+	}
+	R = TeamWaves[TeamWaves.Length - 1];
+	if ( R.bBoss || R.MaxMonsters <= 0 )
+	{
+		return "";
+	}
+	if ( R.MMReachedAt < 0.f )
+	{
+		return "<local>CD_DetailStats.MMNotReachedString</local>";
+	}
+	return "<local>CD_DetailStats.MMReachedString</local>" $ class'CD_SpawnManager'.static.FormatFloatToOneDecimalPlace(R.MMReachedAt)
+		$ "<local>CD_DetailStats.SecondsString</local>, <local>CD_DetailStats.AtMMString</local>" $ Pct(Round(R.TimeAtMM * 10.f), Round(R.Duration * 10.f));
+}
+
+static function string Sec(float f)
+{
+	return class'CD_SpawnManager'.static.FormatFloatToOneDecimalPlace(f);
+}
+
+/* The team record of one wave attempt as JSON */
+function string TeamWaveJSON(TeamWaveRec R)
+{
+	return "{\"wave\": " $ R.Wave $ ", \"attempt\": " $ R.Attempt $ ", \"boss\": " $ (R.bBoss ? "true" : "false")
+		$ ", \"result\": \"" $ R.Result $ "\", \"players\": " $ R.Players $ ", \"playersAlive\": " $ R.PlayersAlive
+		$ ", \"maxMonsters\": " $ R.MaxMonsters $ ", \"waveTotal\": " $ R.WaveTotal $ ", \"spawned\": " $ R.Spawned
+		$ ", \"traderBefore\": " $ Sec(R.TraderBefore) $ ", \"duration\": " $ Sec(R.Duration)
+		$ ", \"mmReachedAt\": " $ (R.MMReachedAt < 0.f ? "null" : Sec(R.MMReachedAt))
+		$ ", \"timeAtMM\": " $ Sec(R.TimeAtMM)
+		$ ", \"timeAtMMPct\": " $ (R.Duration > 0.f ? Sec(100.f * R.TimeAtMM / R.Duration) : "0")
+		$ ", \"allSpawnedAt\": " $ (R.AllSpawnedAt < 0.f ? "null" : Sec(R.AllSpawnedAt))
+		$ ", \"peakAlive\": " $ R.PeakAlive $ ", \"avgAlive\": " $ (R.Samples > 0 ? Sec(R.AliveSum / R.Samples) : "0")
+		$ ", \"peakLargeAlive\": " $ R.PeakLargeAlive $ ", \"peakWaiting\": " $ R.PeakWaiting
+		$ ", \"zedKills\": " $ R.ZedKills $ ", \"largeKills\": " $ R.LargeKills $ ", \"deaths\": " $ R.Deaths
+		$ ", \"damageDealt\": " $ R.DamageDealt $ ", \"damageTaken\": " $ R.DamageTaken $ ", \"healsGiven\": " $ R.HealsGiven
+		$ ", \"killsPerMinute\": " $ (R.Duration > 0.f ? Sec(60.f * R.ZedKills / R.Duration) : "0")
+		$ ", \"damagePerSecond\": " $ (R.Duration > 0.f ? Sec(R.DamageDealt / R.Duration) : "0") $ "}";
+}
+
 /* ------------------------------------------------------- sending to client */
 
 /* The three Details lists of one player, sent to that player */
@@ -316,14 +537,18 @@ function WriteJSON(bool bVictory)
 	local int i, k;
 	local string s, Stamp;
 
-	if ( Players.Length == 0 )
+	if ( bTeamWaveActive )
+	{
+		TeamWaveEnd(WEC_TeamWipedOut, 0, NumAISpawnsQueued, "unfinished");
+	}
+	if ( Players.Length == 0 && TeamWaves.Length == 0 )
 	{
 		return;
 	}
 
 	Stamp = TimeStamp();
 	Out.AddItem("{");
-	Out.AddItem("  \"version\": 1,");
+	Out.AddItem("  \"version\": 2,");
 	Out.AddItem("  \"mod\": \"CD Evolved " $ `CD_VERSION $ "\",");
 	Out.AddItem("  \"time\": \"" $ Stamp $ "\",");
 	Out.AddItem("  \"map\": \"" $ Esc(WorldInfo.GetMapName(true)) $ "\",");
@@ -333,6 +558,12 @@ function WriteJSON(bool bVictory)
 	Out.AddItem("  \"waveReached\": " $ MyKFGRI.WaveNum $ ",");
 	Out.AddItem("  \"victory\": " $ (bVictory ? "true" : "false") $ ",");
 	Out.AddItem("  \"settingsCode\": \"" $ Esc(class'CD_SettingsCode'.static.Build(AllSettings)) $ "\",");
+	Out.AddItem("  \"teamWaves\": [");
+	for ( i = 0; i < TeamWaves.Length; i++ )
+	{
+		Out.AddItem("    " $ TeamWaveJSON(TeamWaves[i]) $ (i < TeamWaves.Length - 1 ? "," : ""));
+	}
+	Out.AddItem("  ],");
 	Out.AddItem("  \"players\": [");
 
 	for ( i = 0; i < Players.Length; i++ )

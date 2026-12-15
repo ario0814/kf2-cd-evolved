@@ -9,14 +9,21 @@
   pick one per visitor (their choice, or the browser's language).
 
   This script copies the [xVoteWebApp] and [CD_SettingHelp] sections of every
-  Localization\<LANG>\CDEvolved.<ext> into an UnrealScript class.  The help
-  keys get the prefix "H.".  The text is stored as ASCII: every character
+  Localization\<LANG>\CDEvolved.<ext>, and the [CD_SettingName] section of
+  CDEvolvedWeb.<ext>, into an UnrealScript class.  The help keys get the
+  prefix "H.", the setting names "N.".  The text is stored as ASCII: every character
   outside a small safe set becomes %uXXXX (its UTF-16 code unit), which
   xVoteWebApp turns into an HTML character reference.  Long texts are split
   into several entries; an entry with an empty key continues the one before.
 
-  Build-CD.ps1 runs this before compiling.  Do not edit CD_WebText.uc by hand:
-  change the localization files and build again.
+  It also writes CD_WebDict.uc: the script CDEvolved\Web\cde-i18n.js, which
+  shows the stock WebAdmin pages in the visitor's language, and its dictionary,
+  the [WebAdminText] section of every CDEvolvedWeb.<ext> (keys T_ text, P_ text
+  with %s values, B_ whole paragraph, G_ missing stock tooltip).  The English
+  of a key is its INT value.
+
+  Build-CD.ps1 runs this before compiling.  Do not edit CD_WebText.uc or
+  CD_WebDict.uc by hand: change the localization files and build again.
 
 .EXAMPLE
   .\tools\Make-WebText.ps1
@@ -27,7 +34,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$Sections = [ordered]@{ 'xVoteWebApp' = ''; 'CD_SettingHelp' = 'H.' }
+$Sections = [ordered]@{ 'xVoteWebApp' = ''; 'CD_SettingHelp' = 'H.'; 'CD_SettingName' = 'N.'; 'WebAdminText' = 'W.' }
 $Out = Join-Path $RepoRoot 'CDEvolved\Classes\CD_WebText.uc'
 $MaxChunk = 900
 
@@ -44,7 +51,7 @@ function Read-Sections([string]$Path) {
         if ($value.Length -ge 2 -and $value.StartsWith('"') -and $value.EndsWith('"')) {
             $value = $value.Substring(1, $value.Length - 2)
         }
-        $result[$key] = $value
+        $result[$key] = $value.Replace('\"', '"')
     }
     return $result
 }
@@ -58,12 +65,21 @@ function Get-Tokens([string]$Text) {
 }
 
 $langs = [ordered]@{}
+$dicts = [ordered]@{}
 $dirs = Get-ChildItem (Join-Path $RepoRoot 'Localization') -Directory | Sort-Object { if ($_.Name -eq 'INT') { '' } else { $_.Name } }
 foreach ($dir in $dirs) {
     $file = Get-ChildItem $dir.FullName -Filter 'CDEvolved.*' -File | Select-Object -First 1
     if (-not $file) { continue }
     $keys = Read-Sections $file.FullName
     if (-not ($keys.Keys | Where-Object { $_ -notlike 'H.*' })) { continue }   # no WebAdmin text in this language
+    $web = Get-ChildItem $dir.FullName -Filter 'CDEvolvedWeb.*' -File | Select-Object -First 1
+    $dict = [ordered]@{}
+    if ($web) {
+        foreach ($kv in (Read-Sections $web.FullName).GetEnumerator()) {
+            if ($kv.Key -like 'W.*') { $dict[$kv.Key.Substring(2)] = $kv.Value } else { $keys[$kv.Key] = $kv.Value }
+        }
+    }
+    $dicts[$dir.Name] = $dict
     $langs[$dir.Name] = $keys
 }
 if (-not $langs.Contains('INT')) { throw 'Localization\INT has no [xVoteWebApp] section.' }
@@ -113,4 +129,85 @@ if ($old -ne $body) {
     Write-Host "Wrote $Out ($n entries, $($langs.Keys -join ', '))"
 } else {
     Write-Host "CD_WebText.uc is up to date ($n entries, $($langs.Keys -join ', '))"
+}
+
+# ---- CD_WebDict.uc: the page script and the stock WebAdmin dictionary ----
+
+# Stricter than Get-Tokens: the dictionary sits in a JavaScript '...' string,
+# and "~" separates its entries.
+function Get-DictText([string]$Text) {
+    $sb = New-Object Text.StringBuilder
+    foreach ($c in $Text.ToCharArray()) {
+        if ($c -match '[A-Za-z0-9 .:!?_\-+*#@]') { [void]$sb.Append($c) }
+        else { [void]$sb.Append(('%u{0:X4}' -f [int]$c)) }
+    }
+    return $sb.ToString()
+}
+
+$DictOut = Join-Path $RepoRoot 'CDEvolved\Classes\CD_WebDict.uc'
+$ScriptFile = Join-Path $RepoRoot 'CDEvolved\Web\cde-i18n.js'
+$intDict = $dicts['INT']
+if (-not $intDict -or $intDict.Count -eq 0) { throw 'Localization\INT\CDEvolvedWeb.int has no [WebAdminText] section.' }
+
+$dictKeys = @($intDict.Keys)
+$data = [ordered]@{}
+$data['KEYS'] = ($dictKeys | ForEach-Object { $_.Substring(0, 1) + (Get-DictText $intDict[$_]) }) -join '~'
+foreach ($lang in $langs.Keys) {
+    $d = $dicts[$lang]
+    $vals = foreach ($k in $dictKeys) {
+        $v = if ($d -and $d.Contains($k)) { $d[$k] } else { '' }
+        # English as is needs no entry, except our text for the missing stock tooltips
+        if ($v -ceq $intDict[$k] -and -not $k.StartsWith('G')) { $v = '' }
+        Get-DictText $v
+    }
+    $data[$lang] = $vals -join '~'
+}
+$script = [IO.File]::ReadAllText($ScriptFile, [Text.Encoding]::UTF8).Replace("`r`n", "`n")
+$data['JS'] = (Get-Tokens $script) -join ''
+
+$md5 = [Security.Cryptography.MD5]::Create()
+$all = ($data.Values -join '|')
+$version = (($md5.ComputeHash([Text.Encoding]::ASCII.GetBytes($all)) | Select-Object -First 4 | ForEach-Object { $_.ToString('x2') }) -join '')
+
+$d2 = New-Object System.Collections.Generic.List[string]
+$d2.Add('// Generated by tools/Make-WebText.ps1 from CDEvolved/Web/cde-i18n.js and the')
+$d2.Add('// [WebAdminText] sections of Localization/<LANG>/CDEvolvedWeb.<ext>.  Do not')
+$d2.Add('// edit: change those files and build again (Build-CD.ps1 runs the script).')
+$d2.Add('//')
+$d2.Add('// L "JS": the page script, %uXXXX for every character outside a safe set.')
+$d2.Add('// L "KEYS": the English of every entry, "<kind><text>" joined by "~".')
+$d2.Add('// L <language>: the translations in the same order ("" = not translated).')
+$d2.Add('// The texts are split into chunks; the chunks of one L follow each other.')
+$d2.Add('')
+$d2.Add('class CD_WebDict extends Object')
+$d2.Add("`tabstract;")
+$d2.Add('')
+$d2.Add('struct WebDictChunk')
+$d2.Add('{')
+$d2.Add("`tvar string L;")
+$d2.Add("`tvar string S;")
+$d2.Add('};')
+$d2.Add('')
+$d2.Add('var string Version;')
+$d2.Add('var array<WebDictChunk> Chunks;')
+$d2.Add('')
+$d2.Add('defaultproperties')
+$d2.Add('{')
+$d2.Add("`tVersion=""$version""")
+$m = 0
+foreach ($kv in $data.GetEnumerator()) {
+    $text = $kv.Value
+    for ($i = 0; $i -lt $text.Length -or $i -eq 0; $i += $MaxChunk) {
+        $part = $text.Substring($i, [Math]::Min($MaxChunk, $text.Length - $i))
+        $d2.Add("`tChunks($m)=(L=""$($kv.Key)"",S=""$part"")"); $m++
+    }
+}
+$d2.Add('}')
+$dbody = ($d2 -join "`r`n") + "`r`n"
+$dold = if (Test-Path $DictOut) { [IO.File]::ReadAllText($DictOut) } else { '' }
+if ($dold -ne $dbody) {
+    [IO.File]::WriteAllText($DictOut, $dbody, (New-Object Text.ASCIIEncoding))
+    Write-Host "Wrote $DictOut ($($dictKeys.Count) entries, $m chunks, version $version)"
+} else {
+    Write-Host "CD_WebDict.uc is up to date ($($dictKeys.Count) entries, version $version)"
 }
