@@ -525,6 +525,18 @@ modは `Localize()` でゲーム本体の言語設定に従うため、KF2が公
 - 「このサーバーでは次から表示しない」をクライアントに保存（サーバーのアドレスごと）。`!cdwelcome` でいつでも開ける。
 - 画像の指示書：`docs/WELCOME-IMAGE.md`（Gemini 向けのプロンプト3案、構図の安全範囲、置き場所）。
 - 確認：1人プレイで表示、6言語の切り替え（日本語・韓国語・ロシア語の文字）、「次から表示しない」、プレイで閉じる。
+- 画像のローテーション：既定で3枚（`config/web/images/cdevolved/welcome-1.png`〜`3.png`、Gemini で作成、1024×512）。開くたびに次の1枚から始め（クライアントが `WelcomeImageNext` に保存。`ImageOrder=random` で無作為）、開いている間は `ImageSeconds`（既定9秒）ごとにフェードで次へ。右下に枚数分の目印（今の1枚は次の切り替えまでに満ちる）。画像は1枚ずつ順にダウンロードし、届いたものから使う。`ImageURLs` で枚数・名前・外部 URL を変えられる。`Make-Dist.ps1` が `dist\server\Web` に、`New-CDServer.ps1` がサーバーの `KFGame\Web` にコピーする（Workshop には Web のファイルを入れられないため）。
+- 画像の配信：KF2 標準の `/images/`（ImageServer）は `Content-Length` を返さず、ゲームの画像ダウンロード（`KFHTTPImageDownloader`）は "HTTP error" で失敗していた。CD がサーバー内の画像を `/cdguide/img/<images 以下のパス>` で配信し、`IncludeBinaryFile` の中身を `SendBinary` で数えるだけの `CD_WebFileCounter` でサイズを求めて `Content-Length` を付ける。`bHideGuide` でもこの道は残す。
+- 確認（テスト用サーバーに接続）：画像の表示、9秒ごとの切り替え（廊下 → 波形 → 部隊）、接続し直すと次の画像から始まること、`/cdguide/img/` の `Content-Length` と中身がファイルと一致、`..` などは 404。
+- 未確認：ガイドのボタンで Steam オーバーレイが開くか。
+
+#### 35. コマンド一覧と初心者ガイド（2026-12-16）
+- Web 画面に「コマンド」と「ガイド」を追加（メニューは 戦績・Tier list・アナライザー・サイクルエディター・コマンド・ガイド）。6言語、既定は英語。
+- コマンド一覧（`page/commands.html`）：`page/commands/build.js` が mod のソース（`CD_ChatCommander.uc` と各設定クラス、翻訳ファイルの設定の説明と名前）から `data.js` を作る。50コマンドと45設定。別名、引数、使える人（全員／管理者／設定の権限）、分類、要約と詳しい説明、使用例、設定は読み取りと変更の書き方。検索、分類と使える人の絞り込み、クリックでコピー、`#cmd-cdmm` のようなリンク。
+- 初心者ガイド（`page/guide.html`）：CD とは、試合の流れ、キーとメニュー、よく使うコマンド、主な設定の意味、Tier list と戦績、チャットのルール。
+- サーバーからの配信：`tools/Make-GuideWeb.ps1` が2ページを `CD_GuideWebFiles.uc` に入れ、`CD_GuideWeb` がログインなしで `/cdguide/`（ガイド）と `/cdguide/commands.html` で配る。`?lang=` で言語を指定でき、ウェルカム画面からは選んだ言語で開く。`bHideGuide=True` で止める。`GuideURL` で別の場所のガイドを使える。
+- テスト：`page/commands/test.js`（`data.js` がソースと一致するか、全項目に6言語の文言があるか、`CD_GuideWebFiles.uc` から単独版が組み立てられるか）。テスト用サーバーで `/cdguide/` が日本語で表示されることを確認。
+- 気づいた点：`TraderTime` の説明は「チャットからは変更できない」だが、ソースでは制限がコメントアウトされていて変更コマンドが登録されている。どちらに合わせるか未定。
 
 ## 実装フェーズ
 

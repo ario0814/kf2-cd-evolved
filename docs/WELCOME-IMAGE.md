@@ -8,11 +8,13 @@
 |---|---|
 | 作る大きさ | **2048 × 1024**（横:縦 = 2:1）で作り、最後に **1024 × 512** に縮小して使う |
 | 形式 | PNG（24bit、透過なし）。1MB 以下が目安 |
-| 置き場所 | サーバーの `KFGame\Web\images\cdevolved\welcome.png`（既定の場所。KF2 の Web サーバーが `/images/` で配信します） |
-| 別の場所に置くとき | `KFCDEvolved.ini` の `[CDEvolved.CD_Welcome]` に `ImageURL=http://…/welcome.png` |
+| 置き場所 | サーバーの `KFGame\Web\images\cdevolved\`。既定では `welcome-1.png`〜`welcome-3.png` の3枚を順番に使います（リポジトリの `config\web\images\cdevolved\` にあり、`tools\New-CDServer.ps1` がサーバーへコピーします） |
+| 枚数や名前を変えるとき | `KFCDEvolved.ini` の `[CDEvolved.CD_Welcome]` に `ImageURLs=` を1行1枚で書く（`my.png` なら同じフォルダ、`http://…` なら外部） |
+| 切り替え | `ImageOrder=next`（既定。開くたびに次の1枚から）か `random`。`ImageSeconds` 秒ごとにフェードで次の画像へ（未設定は9秒、負の数で切り替えない） |
 
 - ゲームが読める画像は PNG と BMP だけです。JPEG や WebP は表示されません。
 - **http** の URL を使ってください。https で読めるかは確認していません。
+- 外部に置くときは、サーバーが `Content-Length` を返す必要があります。ゲームの画像ダウンロードは、これがないと失敗します。KF2 標準の `/images/` はこれを返さないので、CD はサーバー内の画像を `/cdguide/img/` から `Content-Length` 付きで配信しています。
 - 縦横を2の累乗（1024×512）にしておくと、ゲーム内で確実に表示されます。
 - 既定の場所を使う場合、サーバーの WebAdmin（Web サーバー）が有効で、そのポートにプレイヤーが接続できる必要があります。
 
@@ -73,6 +75,6 @@ Cinematic wide banner, 2:1 aspect ratio, 2048x1024. Long abandoned laboratory co
 
 ## 6. 入れたあとの確認
 
-1. 縮小した `welcome.png` を `KFGame\Web\images\cdevolved\` に置く（サーバーの再起動は不要）。
-2. ブラウザで `http://<サーバーのIP>:<WebAdminのポート>/images/cdevolved/welcome.png` を開き、表示されるか確かめる。
+1. 縮小した画像を `KFGame\Web\images\cdevolved\` に置く（`welcome-1.png` などの名前で上書きするか、`ImageURLs` に書く。サーバーの再起動は不要）。
+2. ブラウザで `http://<サーバーのIP>:<WebAdminのポート>/cdguide/img/cdevolved/welcome-1.png` を開き、表示されるか確かめる。
 3. ゲームでサーバーに入る。チャットに `!cdwelcome` と打てば、いつでも画面を開き直せます。

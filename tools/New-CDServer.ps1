@@ -14,6 +14,9 @@
          -LocalPackage <dir>   copies a package folder (dist\package from Make-Dist.ps1) into
                                KFGame\BrewedPC\CDEvolved and KFGame\Localization, for testing
                                before the Workshop upload. Players then need the files too.
+       Either way it copies the welcome screen pictures (config\web\images\cdevolved\welcome-1.png
+       to welcome-3.png) into KFGame\Web\images\cdevolved, where the server's web server serves
+       them (Workshop items carry no web files). Other files there are left alone.
     3. Turns on the WebAdmin (KFWeb.ini), sets the server name, and an admin password: a new
        random one written to <ServerDir>\CDEvolved-<n>-admin.txt unless -AdminPasswordFile
        names a file that holds one (the password never goes on the command line).
@@ -172,6 +175,20 @@ if ($WorkshopId) {
     $changed += "KFGame\BrewedPC\CDEvolved (copied from $pkg)"
 }
 if (Write-Ini $engPath $eng) { $changed += $engPath }
+
+# welcome screen pictures (CD_Welcome): served from KFGame\Web by the server's web server
+$webSrc = Join-Path $PSScriptRoot '..\config\web'
+if (Test-Path $webSrc) {
+    $webSrc = (Resolve-Path $webSrc).Path
+    Get-ChildItem $webSrc -Recurse -File | ForEach-Object {
+        $to = Join-Path $ServerDir ('KFGame\Web' + $_.FullName.Substring($webSrc.Length))
+        if (-not (Test-Path $to) -or (Get-FileHash $to).Hash -ne (Get-FileHash $_.FullName).Hash) {
+            New-Item -ItemType Directory -Force (Split-Path $to) | Out-Null
+            Copy-Item $_.FullName $to -Force
+            $changed += $to
+        }
+    }
+}
 
 # ---------------------------------------------------------------------------
 # 3. WebAdmin, server name, admin password

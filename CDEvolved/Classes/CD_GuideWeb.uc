@@ -82,6 +82,11 @@ static function string GuideLocation(WorldInfo WI)
 
 static function Serve(WebResponse R, string Sub, string Root)
 {
+	if ( Left(Sub, 5) ~= "/img/" )
+	{
+		SendImage(R, Mid(Sub, 5));
+		return;
+	}
 	if ( Sub == "" )
 	{
 		R.Redirect(Root $ "/");
@@ -96,6 +101,31 @@ static function Serve(WebResponse R, string Sub, string Root)
 	{
 		R.HTTPError(404);
 	}
+}
+
+/* A picture from KFGame/Web/images/<Path> (the welcome screen's), with Content-Length */
+static function SendImage(WebResponse R, string Path)
+{
+	local CD_WebFileCounter Counter;
+	local string File, Ext;
+
+	File = "/images/" $ Path;
+	Ext = Caps(Right(Path, 4));
+	if ( Path == "" || InStr(Path, "..") != INDEX_NONE || InStr(Path, "\\") != INDEX_NONE || InStr(Path, ":") != INDEX_NONE
+		|| (Ext != ".PNG" && Ext != ".BMP" && Ext != ".JPG") || !R.FileExists(File) )
+	{
+		R.HTTPError(404);
+		return;
+	}
+	Counter = new class'CD_WebFileCounter';
+	if ( !Counter.IncludeBinaryFile(File) || Counter.Total <= 0 )
+	{
+		R.HTTPError(404);
+		return;
+	}
+	R.AddHeader("Content-Length: " $ Counter.Total);
+	R.SendStandardHeaders(Ext == ".PNG" ? "image/png" : (Ext == ".BMP" ? "image/bmp" : "image/jpeg"), true);
+	R.IncludeBinaryFile(File);
 }
 
 static function bool SendFile(WebResponse R, string File, bool bCache)

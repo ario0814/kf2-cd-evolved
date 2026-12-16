@@ -54,6 +54,7 @@ ServerSubscribedWorkshopItems=<アイテムID>
 - `Start-CDEvolved-1.cmd` で起動する。ポートはゲーム 7777（UDP）、クエリ 27015（UDP）、WebAdmin 8080（TCP）。
 - 同じ PC で2つ目以降は `-Instance 2` など。設定フォルダ（`KFGame\Config\CDEvolved-2`）とポート（7778 / 27016 / 8081）が分かれる。
 - Workshop に上げる前に試すときは、`-WorkshopId` の代わりに `-LocalPackage .\dist\package`（`Make-Dist.ps1` で作る）。この場合はプレイヤーにも同じファイルが要る。
+- ウェルカム画面の画像3枚（`config\web\images\cdevolved\welcome-1.png`〜`3.png`）を、サーバーの `KFGame\Web\images\cdevolved\` にコピーする。Workshop のアイテムには Web のファイルを入れられないため。手で用意するサーバーでは、`dist\server\Web` の中身を `KFGame\Web` にコピーする。
 
 ## 5. 公開後
 - 公開範囲を「公開」に切り替える。

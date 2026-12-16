@@ -6,7 +6,8 @@ class CD_GuideWebApp extends WebApplication;
 
 function Query(WebRequest Request, WebResponse Response)
 {
-	if ( class'CD_GuideWeb'.default.bHideGuide )
+	// the welcome screen's pictures (/cdguide/img/...) stay available without the guide
+	if ( class'CD_GuideWeb'.default.bHideGuide && !(Left(Request.URI, 5) ~= "/img/") )
 	{
 		Response.HTTPError(404);
 		return;
