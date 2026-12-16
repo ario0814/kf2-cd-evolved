@@ -341,6 +341,7 @@ var CD_TraderItemsHelper TraderHelper;
 var CD_Recorder Recorder;
 var CD_Leaderboard Leaderboard;
 var CD_HealthLog HealthLog;
+var CD_ChatLog ChatLog;
 var CD_Badges Badges;
 var CD_CycleStats CycleStats;   // measured cycle scores and recommendations (#25)
 var xVotingHandler xMut;
@@ -515,6 +516,8 @@ event InitGame( string Options, out string ErrorMessage )
 		Recorder = Spawn(class'CD_Recorder', self);
 		Leaderboard = Spawn(class'CD_Leaderboard', self);
 		HealthLog = Spawn(class'CD_HealthLog', self);
+		ChatLog = new(self) class'CD_ChatLog';
+		ChatLog.MapName = string(WorldInfo.GetPackageName());
 		Badges = Spawn(class'CD_Badges', self);
 		CycleStats = Spawn(class'CD_CycleStats', self);
 		if ( SpawnCycleCatalog != None )
@@ -1041,8 +1044,22 @@ function SendAuthList(CD_PlayerController CDPC)
 
 /* --------------------------------------------------------------------------------------------------------------------------------- */
 
+event PostLogin( PlayerController NewPlayer )
+{
+	super.PostLogin(NewPlayer);
+
+	if ( ChatLog != None && NewPlayer != None && NewPlayer.PlayerReplicationInfo != None && !NewPlayer.PlayerReplicationInfo.bBot )
+	{
+		ChatLog.Add("J", class'CD_ChatLog'.static.IdOf(NewPlayer.PlayerReplicationInfo), NewPlayer.PlayerReplicationInfo.PlayerName, "");
+	}
+}
+
 function Logout( Controller Exiting )
 {
+	if ( ChatLog != None && PlayerController(Exiting) != None && Exiting.PlayerReplicationInfo != None && !Exiting.PlayerReplicationInfo.bBot )
+	{
+		ChatLog.Add("Q", class'CD_ChatLog'.static.IdOf(Exiting.PlayerReplicationInfo), Exiting.PlayerReplicationInfo.PlayerName, "");
+	}
 	if ( HealthLog != None && Exiting != None && Exiting.PlayerReplicationInfo != None )
 	{
 		HealthLog.Note( "Logout: " $ Exiting.PlayerReplicationInfo.PlayerName );
@@ -2622,6 +2639,24 @@ function BroadcastTeam( Controller Sender, coerce string Msg, optional name Type
 
 event Broadcast(Actor Sender, coerce string Msg, optional name Type)
 {
+	local PlayerReplicationInfo PRI;
+
+	if ( Type == 'Say' && ChatLog != None )
+	{
+		PRI = (Controller(Sender) != None) ? Controller(Sender).PlayerReplicationInfo : PlayerReplicationInfo(Sender);
+		if ( PRI != None && !ChatLog.OnChat(PRI, Msg) )
+		{
+			// Muted (CD_ChatLog): only the sender sees the line.
+			if ( PlayerController(Sender) != None )
+			{
+				BroadcastHandler.BroadcastText(PRI, PlayerController(Sender), Msg, Type);
+			}
+			Msg = Locs(Msg);
+			ChatCommander.RunCDChatCommandIfAuthorized( Sender, Msg );
+			return;
+		}
+	}
+
 	super.Broadcast(Sender, Msg, Type);
 
 	if ( Type == 'Say')

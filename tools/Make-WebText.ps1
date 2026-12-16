@@ -11,7 +11,8 @@
   This script copies the [xVoteWebApp] and [CD_SettingHelp] sections of every
   Localization\<LANG>\CDEvolved.<ext>, and the [CD_SettingName] section of
   CDEvolvedWeb.<ext>, into an UnrealScript class.  The help keys get the
-  prefix "H.", the setting names "N.".  The text is stored as ASCII: every character
+  prefix "H.", the setting names "N.".  The [xUI_Welcome] section (the in-game
+  welcome screen, which has its own language choice) gets "U.".  The text is stored as ASCII: every character
   outside a small safe set becomes %uXXXX (its UTF-16 code unit), which
   xVoteWebApp turns into an HTML character reference.  Long texts are split
   into several entries; an entry with an empty key continues the one before.
@@ -34,7 +35,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$Sections = [ordered]@{ 'xVoteWebApp' = ''; 'CD_SettingHelp' = 'H.'; 'CD_SettingName' = 'N.'; 'WebAdminText' = 'W.' }
+$Sections = [ordered]@{ 'xVoteWebApp' = ''; 'CD_SettingHelp' = 'H.'; 'CD_SettingName' = 'N.'; 'WebAdminText' = 'W.'; 'xUI_Welcome' = 'U.' }
 $Out = Join-Path $RepoRoot 'CDEvolved\Classes\CD_WebText.uc'
 $MaxChunk = 900
 
@@ -164,6 +165,8 @@ foreach ($lang in $langs.Keys) {
 }
 $script = [IO.File]::ReadAllText($ScriptFile, [Text.Encoding]::UTF8).Replace("`r`n", "`n")
 $data['JS'] = (Get-Tokens $script) -join ''
+$chat = [IO.File]::ReadAllText((Join-Path $RepoRoot 'CDEvolved\Web\cde-chat.js'), [Text.Encoding]::UTF8).Replace("`r`n", "`n")
+$data['CHAT'] = (Get-Tokens $chat) -join ''
 
 $md5 = [Security.Cryptography.MD5]::Create()
 $all = ($data.Values -join '|')
@@ -175,6 +178,7 @@ $d2.Add('// [WebAdminText] sections of Localization/<LANG>/CDEvolvedWeb.<ext>.  
 $d2.Add('// edit: change those files and build again (Build-CD.ps1 runs the script).')
 $d2.Add('//')
 $d2.Add('// L "JS": the page script, %uXXXX for every character outside a safe set.')
+$d2.Add('// L "CHAT": the script of the CD Chat page (CDEvolved/Web/cde-chat.js), the same way.')
 $d2.Add('// L "KEYS": the English of every entry, "<kind><text>" joined by "~".')
 $d2.Add('// L <language>: the translations in the same order ("" = not translated).')
 $d2.Add('// The texts are split into chunks; the chunks of one L follow each other.')

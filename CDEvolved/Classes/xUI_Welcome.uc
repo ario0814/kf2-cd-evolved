@@ -1,0 +1,640 @@
+//=============================================================================
+// xUI_Welcome
+// The welcome screen after joining (sent by CD_Welcome): a picture with the
+// server's name, the main settings, the server's message, buttons to the
+// newcomer guide and the chat command list (web pages of CD_GuideWeb, opened in
+// the Steam overlay), a quick start, a language choice (English by default,
+// texts from the [xUI_Welcome] section of every language, baked into
+// CD_WebText by tools/Make-WebText.ps1) and "don't show again on this server".
+// Without a picture it draws its own banner.
+//=============================================================================
+class xUI_Welcome extends KFGUI_Page;
+
+var protected KFGUI_Button LangButtons[6];
+var protected KFGUI_Button GuideButton, CommandsButton, MenuButton, LinkButton, PlayButton, HideButton;
+var protected KFHTTPImageDownloader Downloader;
+var protected Texture2D Picture;
+var protected bool bPictureAsked;
+var protected float OpenTime;
+var protected string TextLang;
+var protected array<string> TextKeys, TextValues;
+
+var const string LangCodes[6];
+var const string LangFolders[6];
+var const string LangNames[6];
+
+function InitMenu()
+{
+	local int i;
+
+	Super.InitMenu();
+	for (i = 0; i < ArrayCount(LangButtons); i++)
+	{
+		LangButtons[i] = NewButton(name("Lang" $ i));
+		LangButtons[i].ButtonText = class'CD_StatsWeb'.static.Decode(LangNames[i]);
+		LangButtons[i].DrawOverride = DrawChip;
+	}
+	GuideButton = NewButton('Guide');
+	GuideButton.DrawOverride = DrawPrimary;
+	GuideButton.TextColor = class'CDTheme'.default.OnAccent;
+	CommandsButton = NewButton('Commands');
+	MenuButton = NewButton('Menu');
+	LinkButton = NewButton('Link');
+	PlayButton = NewButton('Play');
+	PlayButton.DrawOverride = DrawPrimary;
+	PlayButton.TextColor = class'CDTheme'.default.OnAccent;
+	HideButton = NewButton('Hide');
+	HideButton.ButtonText = "";
+	HideButton.DrawOverride = DrawToggle;
+}
+
+protected function KFGUI_Button NewButton(name ButtonID)
+{
+	local KFGUI_Button B;
+
+	B = new(Self) class'KFGUI_Button';
+	B.ID = ButtonID;
+	B.OnClickLeft = ButtonClicked;
+	AddComponent(B);
+	return B;
+}
+
+function ShowMenu()
+{
+	local CD_PlayerController PC;
+
+	Super.ShowMenu();
+	OpenTime = GetPlayer().WorldInfo.RealTimeSeconds;
+	PC = CD_PlayerController(GetPlayer());
+	if (PC != None && !bPictureAsked && PC.WelcomeImage != "")
+	{
+		bPictureAsked = true;
+		Downloader = new(Self) class'KFHTTPImageDownloader';
+		Downloader.DownloadImageFromURL(PC.ResolveServerURL(PC.WelcomeImage), PictureDone);
+	}
+}
+
+function PictureDone(bool bWasSuccessful)
+{
+	if (bWasSuccessful && Downloader != None)
+	{
+		Picture = Downloader.TheTexture;
+	}
+}
+
+function ButtonClicked(KFGUI_Button Sender)
+{
+	local CD_PlayerController PC;
+	local int i;
+
+	PC = CD_PlayerController(GetPlayer());
+	if (PC == None)
+	{
+		return;
+	}
+	for (i = 0; i < ArrayCount(LangButtons); i++)
+	{
+		if (Sender == LangButtons[i])
+		{
+			PC.WelcomeLang = LangCodes[i];
+			PC.SaveConfig();
+			return;
+		}
+	}
+	switch (Sender.ID)
+	{
+		case 'Guide':
+			PC.OpenWelcomeGuide("");
+			break;
+		case 'Commands':
+			PC.OpenWelcomeGuide("commands.html");
+			break;
+		case 'Menu':
+			DoClose();
+			PC.ClientOption();
+			break;
+		case 'Link':
+			if (PC.WelcomeLinkURL != "")
+				PC.OnlineSub.OpenURL(PC.WelcomeLinkURL);
+			break;
+		case 'Hide':
+			PC.SetWelcomeHidden(!PC.IsWelcomeHidden());
+			break;
+		case 'Play':
+			DoClose();
+			break;
+	}
+}
+
+/* ---------------------------------------------------------------------------
+   Texts in the chosen language
+   --------------------------------------------------------------------------- */
+
+protected function int LangIndex()
+{
+	local CD_PlayerController PC;
+	local int i;
+
+	PC = CD_PlayerController(GetPlayer());
+	if (PC != None)
+	{
+		for (i = 0; i < ArrayCount(LangCodes); i++)
+		{
+			if (LangCodes[i] ~= PC.WelcomeLang)
+				return i;
+		}
+	}
+	return 0;
+}
+
+protected function LoadTexts()
+{
+	local string Folder, L, K;
+	local int i, j, Last;
+
+	Folder = LangFolders[LangIndex()];
+	if (TextLang == Folder)
+	{
+		return;
+	}
+	TextLang = Folder;
+	TextKeys.Length = 0;
+	TextValues.Length = 0;
+	Last = INDEX_NONE;
+	for (i = 0; i < class'CD_WebText'.default.Entries.Length; i++)
+	{
+		K = class'CD_WebText'.default.Entries[i].K;
+		if (K == "")
+		{
+			if (Last != INDEX_NONE)
+				TextValues[Last] $= class'CD_StatsWeb'.static.Decode(class'CD_WebText'.default.Entries[i].T);
+			continue;
+		}
+		Last = INDEX_NONE;
+		L = class'CD_WebText'.default.Entries[i].L;
+		if (Left(K, 2) != "U." || (L != Folder && L != "INT"))
+			continue;
+		K = Mid(K, 2);
+		j = TextKeys.Find(K);
+		if (j == INDEX_NONE)
+		{
+			j = TextKeys.Length;
+			TextKeys.AddItem(K);
+			TextValues.AddItem("");
+		}
+		else if (L == "INT" && Folder != "INT")
+		{
+			continue;   // the chosen language is already there
+		}
+		TextValues[j] = class'CD_StatsWeb'.static.Decode(class'CD_WebText'.default.Entries[i].T);
+		Last = j;
+	}
+}
+
+protected function string U(string Key)
+{
+	local int i;
+
+	i = TextKeys.Find(Key);
+	return (i != INDEX_NONE) ? TextValues[i] : Key;
+}
+
+/* ---------------------------------------------------------------------------
+   Drawing
+   --------------------------------------------------------------------------- */
+
+protected function Color Fade(Color C, float A)
+{
+	C.A = byte(float(C.A) * A);
+	return C;
+}
+
+protected function Place(KFGUI_Button B, float X, float Y, float W, float H)
+{
+	B.XPosition = X / CompPos[2];
+	B.YPosition = Y / CompPos[3];
+	B.XSize = W / CompPos[2];
+	B.YSize = H / CompPos[3];
+}
+
+function DrawMenu()
+{
+	local CD_PlayerController PC;
+	local float SW, SH, PW, PH, PX, PY, HH, A, T, Pad, FS, XL, YL, X, Y, W, LW, RX, RW, BarH, BH, CW, Sc;
+	local int i, n;
+	local string S;
+
+	PC = CD_PlayerController(GetPlayer());
+	if (PC == None)
+	{
+		return;
+	}
+	LoadTexts();
+
+	SW = CompPos[2];
+	SH = CompPos[3];
+	T = PC.WorldInfo.RealTimeSeconds - OpenTime;
+	A = FClamp(T / 0.35, 0.f, 1.f);
+	Canvas.Font = Owner.CurrentStyle.PickFont(FS);
+	Canvas.TextSize("Ag", XL, YL, FS, FS);
+
+	PW = FMin(SW * 0.74, SH * 1.5);
+	PH = FMin(SH * 0.88, PW * 0.68);
+	PX = (SW - PW) * 0.5;
+	PY = (SH - PH) * 0.5 + (1.f - A) * SH * 0.02;
+	Pad = PW * 0.022;
+	HH = PW * 0.30;
+
+	// dim the game behind
+	Owner.CurrentStyle.FillBox(0, 0, SW, SH, MakeColor(4, 6, 9, byte(205 * A)));
+	Owner.CurrentStyle.FillBox(PX, PY, PW, PH, Fade(class'CDTheme'.default.Backdrop, A));
+
+	DrawHero(PC, PX, PY, PW, HH, T, A, FS, YL);
+
+	// language chips, top right of the picture
+	CW = YL * 4.2;
+	for (i = 0; i < ArrayCount(LangButtons); i++)
+	{
+		Place(LangButtons[i], PX + PW - Pad - (ArrayCount(LangButtons) - i) * (CW + Owner.CurrentStyle.Px(4)), PY + Pad * 0.8, CW, YL * 1.35);
+		LangButtons[i].bSelected = (i == LangIndex());
+	}
+
+	// body: overview and message on the left, newcomer panel on the right
+	Y = PY + HH + Pad;
+	BarH = YL * 2.6;
+	LW = PW * 0.55 - Pad * 1.5;
+	X = PX + Pad;
+	RX = X + LW + Pad;
+	RW = PX + PW - Pad - RX;
+
+	Y = DrawSectionHead(U("OverviewHead"), X, Y, LW, YL, FS, A);
+	Y = DrawOverview(PC, X, Y, LW, YL, FS, A);
+	S = PC.WelcomeText;
+	if (S != "")
+	{
+		Y = DrawSectionHead(U("MotdHead"), X, Y + YL * 0.6, LW, YL, FS, A);
+		Canvas.DrawColor = Fade(class'CDTheme'.default.Text, A);
+		DrawWrapped(S, X + Pad * 0.4, Y + YL * 0.2, LW - Pad * 0.8, FS, YL * 1.15, int((PY + PH - BarH - Y) / (YL * 1.15)) - 1);
+	}
+
+	// newcomer panel
+	Y = PY + HH + Pad;
+	H_Panel(RX, Y, RW, PY + PH - BarH - Pad - Y, A);
+	Canvas.DrawColor = Fade(class'CDTheme'.default.Accent, A);
+	Owner.CurrentStyle.DrawTextShadow(U("NewHead"), RX + Pad, Y + YL * 0.6, 1, FS * 1.15);
+	Canvas.DrawColor = Fade(class'CDTheme'.default.TextMuted, A);
+	Y = DrawWrapped(U("NewText"), RX + Pad, Y + YL * 2.1, RW - Pad * 2, FS * 0.92, YL * 1.05, 3);
+	BH = YL * 2.2;
+	Y += YL * 0.6;
+	W = RW - Pad * 2;
+	Place(GuideButton, RX + Pad, Y, W, BH);
+	GuideButton.ButtonText = U("BtnGuide");
+	GuideButton.bDisabled = !PC.HasWelcomeGuide();
+	Y += BH + Owner.CurrentStyle.Px(6);
+	Place(CommandsButton, RX + Pad, Y, (W - Owner.CurrentStyle.Px(6)) * 0.5, BH * 0.8);
+	CommandsButton.ButtonText = U("BtnCommands");
+	CommandsButton.bDisabled = !PC.HasWelcomeGuide();
+	Place(MenuButton, RX + Pad + (W + Owner.CurrentStyle.Px(6)) * 0.5, Y, (W - Owner.CurrentStyle.Px(6)) * 0.5, BH * 0.8);
+	MenuButton.ButtonText = U("BtnMenu");
+	Y += BH * 0.8 + YL * 0.3;
+	Canvas.DrawColor = Fade(class'CDTheme'.default.TextDisabled, A);
+	Sc = FS * 0.8;
+	Owner.CurrentStyle.DrawTextShadow(PC.HasWelcomeGuide() ? U("WebNote") : U("NoGuide"), RX + Pad, Y, 1, Sc);
+	Y += YL * 1.3;
+	// as many quick start lines as fit in the panel
+	n = int((PY + PH - BarH - Pad - Y - YL * 1.6) / (YL * 1.45));
+	if (n > 0)
+	{
+		Y = DrawSectionHead(U("QuickHead"), RX + Pad, Y, W, YL, FS, A);
+		for (i = 1; i <= Min(n, 4); i++)
+		{
+			Y = DrawQuick(U("Quick" $ i), RX + Pad, Y, W, YL, FS, A);
+		}
+	}
+
+	// bottom bar
+	Y = PY + PH - BarH;
+	Owner.CurrentStyle.FillBox(PX, Y, PW, BarH, Fade(class'CDTheme'.default.Surface, A));
+	Owner.CurrentStyle.FillBox(PX, Y, PW, Owner.CurrentStyle.Px(1), Fade(class'CDTheme'.default.Border, A));
+	BH = BarH * 0.62;
+	Place(HideButton, PX + Pad, Y + (BarH - BH) * 0.5, PW * 0.42, BH);
+	Place(PlayButton, PX + PW - Pad - PW * 0.18, Y + (BarH - BH) * 0.5, PW * 0.18, BH);
+	PlayButton.ButtonText = U("BtnPlay");
+	LinkButton.bVisible = PC.WelcomeLinkURL != "";
+	Place(LinkButton, PX + PW - Pad * 2 - PW * 0.32, Y + (BarH - BH) * 0.5, PW * 0.14, BH);
+	LinkButton.ButtonText = PC.WelcomeLinkName != "" ? PC.WelcomeLinkName : "Link";
+	Canvas.DrawColor = Fade(class'CDTheme'.default.TextDisabled, A);
+	Canvas.TextSize(U("Reopen"), XL, YL, FS * 0.8, FS * 0.8);
+	Owner.CurrentStyle.DrawTextShadow(U("Reopen"), PX + PW * 0.46, Y + (BarH - YL) * 0.5, 1, FS * 0.8);
+
+	// frame on top of everything
+	Owner.CurrentStyle.OutlineBox(PX, PY, PW, PH, Fade(class'CDTheme'.default.Border, A));
+}
+
+protected function H_Panel(float X, float Y, float W, float H, float A)
+{
+	Owner.CurrentStyle.FillBox(X, Y, W, H, Fade(class'CDTheme'.default.Surface, A));
+	Owner.CurrentStyle.OutlineBox(X, Y, W, H, Fade(class'CDTheme'.default.Border, A));
+	Owner.CurrentStyle.FillBox(X, Y, Owner.CurrentStyle.Px(3), H, Fade(class'CDTheme'.default.Accent, A));
+}
+
+/* The picture (cropped to fill, slowly zooming out) or a drawn banner, the
+   name and the tag line */
+protected function DrawHero(CD_PlayerController PC, float X, float Y, float W, float H, float T, float A, float FS, float YL)
+{
+	local float TexA, HeroA, UL, VL, U0, V0, Z, Sc, XL, TL, F, BarW, BarH;
+	local int i, Steps;
+	local string ServerTitle;
+
+	if (Picture != None && Picture.SizeX > 0 && Picture.SizeY > 0)
+	{
+		TexA = float(Picture.SizeX) / float(Picture.SizeY);
+		HeroA = W / H;
+		if (TexA > HeroA)
+		{
+			VL = Picture.SizeY;
+			UL = VL * HeroA;
+		}
+		else
+		{
+			UL = Picture.SizeX;
+			VL = UL / HeroA;
+		}
+		Z = 1.07 - 0.07 * FMin(T / 12.f, 1.f);
+		UL /= Z;
+		VL /= Z;
+		U0 = (Picture.SizeX - UL) * 0.5;
+		V0 = (Picture.SizeY - VL) * 0.4;
+		Canvas.SetPos(X, Y);
+		Canvas.DrawColor = MakeColor(255, 255, 255, byte(255 * A));
+		Canvas.DrawTile(Picture, W, H, U0, V0, UL, VL);
+	}
+	else
+	{
+		// a drawn banner: dark surface with rising "wave" bars in amber
+		Owner.CurrentStyle.FillBox(X, Y, W, H, Fade(class'CDTheme'.default.Surface, A));
+		BarW = W * 0.011;
+		for (i = 0; i < 44; i++)
+		{
+			F = 0.5 + 0.5 * Sin(i * 0.9 + T * 0.8) * Cos(i * 0.37 - T * 0.5);
+			BarH = H * (0.12 + 0.55 * F * (float(i) / 44.f));
+			Owner.CurrentStyle.FillBox(X + W * 0.42 + i * BarW * 1.3, Y + H - BarH, BarW, BarH,
+				MakeColor(245, 166, 35, byte((18 + 40 * F) * A)));
+		}
+		// a light sweeping down
+		F = (T % 5.f) / 5.f;
+		Owner.CurrentStyle.FillBox(X, Y + H * F, W, Owner.CurrentStyle.Px(2), MakeColor(245, 166, 35, byte(40 * A * (1.f - F))));
+	}
+
+	// shade at the bottom for the text
+	Steps = 24;
+	for (i = 0; i < Steps; i++)
+	{
+		F = float(i + 1) / float(Steps);
+		Owner.CurrentStyle.FillBox(X, Y + H * (0.40 + 0.60 * float(i) / float(Steps)), W, H * 0.60 / float(Steps) + 1,
+			MakeColor(16, 19, 24, byte(235 * F * F * A)));
+	}
+	// shade at the top for the chips
+	Owner.CurrentStyle.FillBox(X, Y, W, H * 0.16, MakeColor(16, 19, 24, byte(90 * A)));
+
+	// tag line and name
+	Canvas.DrawColor = Fade(class'CDTheme'.default.Accent, A);
+	Owner.CurrentStyle.DrawTextShadow("CD EVOLVED", X + W * 0.022, Y + W * 0.018, 1, FS * 0.95);
+	ServerTitle = PC.WelcomeTitle != "" ? PC.WelcomeTitle : PC.WorldInfo.GRI.ServerName;
+	Sc = FS * 2.1;
+	Canvas.TextSize(ServerTitle, XL, TL, Sc, Sc);
+	if (XL > W * 0.9)
+	{
+		Sc *= (W * 0.9) / XL;
+		Canvas.TextSize(ServerTitle, XL, TL, Sc, Sc);
+	}
+	Canvas.DrawColor = Fade(class'CDTheme'.default.Text, A);
+	Owner.CurrentStyle.DrawTextShadow(ServerTitle, X + W * 0.022, Y + H - TL - YL * 1.9, 2, Sc);
+	Canvas.DrawColor = Fade(class'CDTheme'.default.TextMuted, A);
+	Owner.CurrentStyle.DrawTextShadow(U("Tagline"), X + W * 0.022, Y + H - YL * 1.65, 1, FS);
+	// accent bar along the bottom edge, growing in
+	Owner.CurrentStyle.FillBox(X, Y + H - Owner.CurrentStyle.Px(3), W * 0.22 * FMin(T / 0.6, 1.f), Owner.CurrentStyle.Px(3), Fade(class'CDTheme'.default.Accent, A));
+}
+
+protected function float DrawSectionHead(string Label, float X, float Y, float W, float YL, float FS, float A)
+{
+	Canvas.DrawColor = Fade(class'CDTheme'.default.Accent, A);
+	Owner.CurrentStyle.DrawTextShadow(Caps(Label), X, Y, 1, FS * 0.85);
+	Owner.CurrentStyle.FillBox(X, Y + YL * 1.05, W, Owner.CurrentStyle.Px(1), Fade(class'CDTheme'.default.Border, A));
+	return Y + YL * 1.45;
+}
+
+protected function float DrawOverview(CD_PlayerController PC, float X, float Y, float W, float YL, float FS, float A)
+{
+	local CD_GameReplicationInfo GRI;
+	local CDInfoForFrontend I;
+	local int n, k;
+	local string S;
+
+	GRI = CD_GameReplicationInfo(PC.WorldInfo.GRI);
+	if (GRI == None)
+	{
+		return Y;
+	}
+	I = GRI.CDInfoParams;
+	Y = DrawRow(U("RowCycle"), I.SC, X, Y, W, YL, FS, A, true);
+	Y = DrawRow(U("RowMM"), I.MM, X, Y, W, YL, FS, A, true);
+	Y = DrawRow(U("RowWSF"), I.WSF, X, Y, W, YL, FS, A, true);
+	Y = DrawRow(U("RowSpawn"), I.CS $ " / " $ I.SP, X, Y, W, YL, FS, A, false);
+	S = U("Diff" $ Clamp(GRI.GameDifficulty, 0, 3)) $ "  /  " $ U("Len" $ Clamp(GRI.GameLength, 0, 2));
+	Y = DrawRow(U("RowMatch"), S, X, Y, W, YL, FS, A, false);
+	for (k = 0; k < GRI.PRIArray.Length; k++)
+	{
+		if (GRI.PRIArray[k] != None && !GRI.PRIArray[k].bBot && !GRI.PRIArray[k].bOnlySpectator)
+			n++;
+	}
+	Y = DrawRow(U("RowPlayers"), string(n) $ (GRI.MaxHumanCount > 0 ? " / " $ GRI.MaxHumanCount : ""), X, Y, W, YL, FS, A, false);
+	return Y;
+}
+
+protected function float DrawRow(string Label, string Value, float X, float Y, float W, float YL, float FS, float A, bool bStrong)
+{
+	local float XL, TL, Sc;
+
+	Canvas.DrawColor = Fade(class'CDTheme'.default.TextMuted, A);
+	Owner.CurrentStyle.DrawTextShadow(Label, X + W * 0.01, Y, 1, FS * 0.92);
+	Sc = bStrong ? FS * 1.05 : FS * 0.95;
+	if (Value == "")
+		Value = "-";
+	Canvas.TextSize(Value, XL, TL, Sc, Sc);
+	if (XL > W * 0.5)
+	{
+		Sc *= (W * 0.5) / XL;
+		Canvas.TextSize(Value, XL, TL, Sc, Sc);
+	}
+	Canvas.DrawColor = Fade(bStrong ? class'CDTheme'.default.Text : class'CDTheme'.default.TextMuted, A);
+	if (bStrong)
+		Canvas.DrawColor = Fade(class'CDTheme'.default.Text, A);
+	Owner.CurrentStyle.DrawTextShadow(Value, X + W - XL - W * 0.01, Y + (YL - TL) * 0.5, 1, Sc);
+	Owner.CurrentStyle.FillBox(X, Y + YL * 1.2, W, Owner.CurrentStyle.Px(1), Fade(class'CDTheme'.default.Surface, A));
+	return Y + YL * 1.4;
+}
+
+/* "!cdm|text": a key cap and its meaning */
+protected function float DrawQuick(string Line, float X, float Y, float W, float YL, float FS, float A)
+{
+	local int i;
+	local string KeyText, Desc;
+	local float XL, TL, Sc, CapW;
+
+	i = InStr(Line, "|");
+	if (i == INDEX_NONE)
+		return Y;
+	KeyText = Left(Line, i);
+	Desc = Mid(Line, i + 1);
+	Sc = FS * 0.9;
+	Canvas.TextSize(KeyText, XL, TL, Sc, Sc);
+	CapW = FMax(XL + YL * 0.8, YL * 3.6);
+	Owner.CurrentStyle.DrawPanel(X, Y, CapW, YL * 1.3, Fade(class'CDTheme'.default.Sunken, A), Fade(class'CDTheme'.default.Border, A));
+	Owner.CurrentStyle.FillBox(X, Y + YL * 1.3 - Owner.CurrentStyle.Px(2), CapW, Owner.CurrentStyle.Px(2), Fade(class'CDTheme'.default.Accent, A * 0.7));
+	Canvas.DrawColor = Fade(class'CDTheme'.default.Accent, A);
+	Owner.CurrentStyle.DrawTextShadow(KeyText, X + (CapW - XL) * 0.5, Y + (YL * 1.3 - TL) * 0.5, 1, Sc);
+	Canvas.DrawColor = Fade(class'CDTheme'.default.Text, A);
+	Sc = FS * 0.88;
+	Canvas.TextSize(Desc, XL, TL, Sc, Sc);
+	if (XL > W - CapW - YL * 0.6)
+		Sc *= (W - CapW - YL * 0.6) / XL;
+	Owner.CurrentStyle.DrawTextShadow(Desc, X + CapW + YL * 0.5, Y + (YL * 1.3 - TL) * 0.5, 1, Sc);
+	return Y + YL * 1.45;
+}
+
+/* Wraps at spaces, or between any two characters when a word does not fit
+   (Japanese, Chinese).  Returns the Y below the last line. */
+protected function float DrawWrapped(string S, float X, float Y, float W, float Sc, float LineH, int MaxLines)
+{
+	local array<string> Paras;
+	local string P, Line, Ch;
+	local int i, j, LastSpace, Lines;
+	local float XL, YL;
+
+	ParseStringIntoArray(Repl(S, Chr(13), ""), Paras, Chr(10), false);
+	for (i = 0; i < Paras.Length && (MaxLines <= 0 || Lines < MaxLines); i++)
+	{
+		P = Paras[i];
+		while (P != "" && (MaxLines <= 0 || Lines < MaxLines))
+		{
+			Line = "";
+			LastSpace = INDEX_NONE;
+			for (j = 0; j < Len(P); j++)
+			{
+				Ch = Mid(P, j, 1);
+				Canvas.TextSize(Line $ Ch, XL, YL, Sc, Sc);
+				if (XL > W && Line != "")
+					break;
+				if (Ch == " ")
+					LastSpace = j;
+				Line $= Ch;
+			}
+			if (j < Len(P) && LastSpace > 0)
+			{
+				Line = Left(P, LastSpace);
+				j = LastSpace + 1;
+			}
+			Owner.CurrentStyle.DrawTextShadow(Line, X, Y, 1, Sc);
+			Y += LineH;
+			Lines++;
+			P = Mid(P, j);
+		}
+		if (P == "" && Paras[i] == "")
+			Y += LineH * 0.5;
+	}
+	return Y;
+}
+
+/* ---------------------------------------------------------------------------
+   Button looks
+   --------------------------------------------------------------------------- */
+
+function bool DrawPrimary(Canvas C, KFGUI_Button B)
+{
+	local Color Col;
+
+	Col = class'CDTheme'.default.Accent;
+	if (B.bDisabled)
+	{
+		Owner.CurrentStyle.DrawPanel(0, 0, B.CompPos[2], B.CompPos[3], class'CDTheme'.default.Sunken, class'CDTheme'.default.Raised);
+		return true;
+	}
+	if (B.bFocused || B.bIsHighlighted)
+	{
+		Col = MakeColor(255, 190, 80, 255);
+	}
+	Owner.CurrentStyle.FillBox(0, 0, B.CompPos[2], B.CompPos[3], Col);
+	Owner.CurrentStyle.FillBox(0, B.CompPos[3] - Owner.CurrentStyle.Px(3), B.CompPos[2], Owner.CurrentStyle.Px(3), MakeColor(0, 0, 0, 60));
+	return true;
+}
+
+function bool DrawChip(Canvas C, KFGUI_Button B)
+{
+	if (B.bSelected)
+	{
+		Owner.CurrentStyle.FillBox(0, 0, B.CompPos[2], B.CompPos[3], class'CDTheme'.default.AccentSoft);
+		Owner.CurrentStyle.OutlineBox(0, 0, B.CompPos[2], B.CompPos[3], class'CDTheme'.default.Accent);
+	}
+	else
+	{
+		Owner.CurrentStyle.FillBox(0, 0, B.CompPos[2], B.CompPos[3], MakeColor(10, 12, 16, (B.bFocused || B.bIsHighlighted) ? 230 : 170));
+		Owner.CurrentStyle.OutlineBox(0, 0, B.CompPos[2], B.CompPos[3], (B.bFocused || B.bIsHighlighted) ? class'CDTheme'.default.Accent : class'CDTheme'.default.Border);
+	}
+	return true;
+}
+
+/* "Don't show again": a box with a check and the label */
+function bool DrawToggle(Canvas C, KFGUI_Button B)
+{
+	local CD_PlayerController PC;
+	local float H, BoxSize, FS, XL, YL;
+	local string Label;
+
+	PC = CD_PlayerController(GetPlayer());
+	H = B.CompPos[3];
+	BoxSize = H * 0.62;
+	Owner.CurrentStyle.DrawPanel(0, (H - BoxSize) * 0.5, BoxSize, BoxSize, class'CDTheme'.default.Sunken,
+		(B.bFocused || B.bIsHighlighted) ? class'CDTheme'.default.Accent : class'CDTheme'.default.Border);
+	if (PC != None && PC.IsWelcomeHidden())
+	{
+		Owner.CurrentStyle.FillBox(BoxSize * 0.22, (H - BoxSize) * 0.5 + BoxSize * 0.22, BoxSize * 0.56, BoxSize * 0.56, class'CDTheme'.default.Accent);
+	}
+	C.Font = Owner.CurrentStyle.PickFont(FS);
+	Label = U("DontShow");
+	C.TextSize(Label, XL, YL, FS * 0.9, FS * 0.9);
+	C.DrawColor = class'CDTheme'.default.Text;
+	Owner.CurrentStyle.DrawTextShadow(Label, BoxSize * 1.5, (H - YL) * 0.5, 1, FS * 0.9);
+	return true;
+}
+
+defaultproperties
+{
+	ID="WelcomeMenu"
+	XPosition=0
+	YPosition=0
+	XSize=1
+	YSize=1
+	bNoBackground=true
+	bAlwaysTop=true
+	bOnlyThisFocus=true
+	bUnique=true
+	LangCodes(0)="en"
+	LangCodes(1)="ja"
+	LangCodes(2)="zh-CN"
+	LangCodes(3)="zh-TW"
+	LangCodes(4)="ko"
+	LangCodes(5)="ru"
+	LangFolders(0)="INT"
+	LangFolders(1)="JPN"
+	LangFolders(2)="CHN"
+	LangFolders(3)="CHT"
+	LangFolders(4)="KOR"
+	LangFolders(5)="RUS"
+	LangNames(0)="English"
+	LangNames(1)="%u65E5%u672C%u8A9E"
+	LangNames(2)="%u7B80%u4F53%u4E2D%u6587"
+	LangNames(3)="%u7E41%u9AD4%u4E2D%u6587"
+	LangNames(4)="%uD55C%uAD6D%uC5B4"
+	LangNames(5)="%u0420%u0443%u0441%u0441%u043A%u0438%u0439"
+}

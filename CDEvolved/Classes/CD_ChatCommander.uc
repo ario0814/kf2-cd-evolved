@@ -357,6 +357,7 @@ function SetupChatCommands()
 	SetupSenderCommand("!cdrs", "!cdresetsettings", "Reset strange CD settings", ResetSettings);
 	SetupSenderCommand("!cdscp", "!cdspawncyclepreset", "Display Spawn Cycle Presets", OpenCycleMenu);
 	SetupSenderCommand("!cdset", "!cdsettings", "Open the match settings menu", OpenMatchSettingsMenu);
+	SetupSenderCommand("!cdwelcome", "!cdwc", "Open the welcome screen (server info, guide and command list)", OpenWelcome);
 	SetupSenderCommand("!cdact", "!cdactions", "Open the actions page (buttons for votes, trader and info)", OpenActionsMenu);
 	SetupSimpleCommand("!cdcode", "!cdsettingscode", "Show the settings code of the current settings", ShowSettingsCode);
 	SetupSenderCommand("!cdload", "!cdloadcode", "Load settings from a settings code", LoadSettingsCode, "settings code");
@@ -869,6 +870,12 @@ private function SetupSenderCommand( const string CmdName, const string SecondNa
 	private function string OpenMatchSettingsMenu(const array<string> Params, CD_PlayerController CDPC)
 	{
 		CDPC.MatchSettings();
+		return "";
+	}
+
+	private function string OpenWelcome(const array<string> Params, CD_PlayerController CDPC)
+	{
+		class'CD_Welcome'.static.Send(CDPC, true);
 		return "";
 	}
 
