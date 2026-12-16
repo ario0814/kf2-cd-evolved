@@ -329,6 +329,7 @@ function SetupChatCommands()
 	SetupSenderCommand("!cdh", "!cdhelp", "Display some help about CD", DisplayCDHelp, "cdr|ini");
 	SetupSenderCommand("!cdal", "!cdauthoritylevel", "Display player's authority level", DisplayAuthorityLevel);
 	SetupSenderCommand("!cdbadges", "!cdbadge", "Show your achievement badges", ShowBadges);
+	SetupSenderCommand("!cdrate", "", "Rate the cycle of the match that just ended, 1 (bad) to 5 (great)", RateCycle, "1-5");
 	SetupSenderCommand("!cdhealth", "", "Show the server health line and write the recent events to the log", ShowHealth, , AdminLevel);
 
 	// Server Interact
@@ -913,6 +914,20 @@ private function SetupSenderCommand( const string CmdName, const string SecondNa
 	private function string ShowBadges(const array<string> Params, CD_PlayerController CDPC)
 	{
 		return (Badges != None && CDPC != None) ? Badges.TotalsText(CDPC.PlayerReplicationInfo) : "";
+	}
+
+/***** Cycle rating (#25) *****/
+	private function string RateCycle(const array<string> Params, CD_PlayerController CDPC)
+	{
+		local string Why;
+
+		if (CycleStats == None || CDPC == None || CDPC.PlayerReplicationInfo == None)
+		{
+			return "";
+		}
+		Why = CycleStats.Rate(class'OnlineSubsystem'.static.UniqueNetIdToString(CDPC.PlayerReplicationInfo.UniqueId),
+			Params.Length > 0 ? int(Params[0]) : 0);
+		return (Why != "") ? Why : "<local>CD_CycleStats.RateThanks</local>" $ CycleStats.RatedCycle;
 	}
 
 /***** Server health (#24) *****/

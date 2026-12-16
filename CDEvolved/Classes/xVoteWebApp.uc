@@ -1135,7 +1135,19 @@ final function string SettingsForm(CD_Survival CD)
 	S $= "function filt(){var s=(q.value||'').toLowerCase(),only=nd.checked;";
 	S $= "Array.prototype.forEach.call(f.querySelectorAll('tr.srow'),function(r){var ok=(!s||r.textContent.toLowerCase().indexOf(s)>=0)&&(!only||!r.hasAttribute('data-isdef')||r.querySelector('.changed'));r.style.display=ok?'':'none';});";
 	S $= "Array.prototype.forEach.call(f.querySelectorAll('tbody.cat'),function(b){var v=Array.prototype.some.call(b.querySelectorAll('tr.srow'),function(r){return r.style.display!='none';});b.style.display=v?'':'none';});}";
-	S $= "q.addEventListener('input',filt);nd.addEventListener('change',filt);})();</script>";
+	S $= "q.addEventListener('input',filt);nd.addEventListener('change',filt);";
+	// #7: the table editor of a dynamic setting (waves on rows, players on columns)
+	S $= "f.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-tbl]');if(!b)return;var tr=b.closest('tr'),nx=tr.nextElementSibling;";
+	S $= "if(nx&&nx.className=='tblrow'){nx.parentNode.removeChild(nx);return;}var inp=document.getElementById(b.getAttribute('data-tbl')),W=+b.getAttribute('data-w'),P=6,v=inp.value,rows=[];";
+	S $= "if(v.toLowerCase().indexOf('table;')==0)rows=v.substr(6).split('/').map(function(r){return r.split(',');});";
+	S $= "function cell(w,p){var r=rows[Math.min(w,rows.length-1)];if(!r)return isNaN(parseFloat(v))?'':parseFloat(v);return r[Math.min(p,r.length-1)];}";
+	S $= "var h='<td colspan=\"5\"><table class=\"cde-t tbl\"><tr><th></th>';for(var p=0;p<P;p++)h+='<th>'+(p+1)+'P</th>';h+='</tr>';";
+	S $= "for(var w=0;w<W;w++){h+='<tr><th>W'+(w+1)+'</th>';for(var p=0;p<P;p++)h+='<td><input type=\"text\" size=\"4\" value=\"'+cell(w,p)+'\"/></td>';h+='</tr>';}";
+	S $= "h+='</table></td>';var n=document.createElement('tr');n.className='tblrow';n.innerHTML=h;tr.parentNode.insertBefore(n,tr.nextSibling);";
+	S $= "n.addEventListener('input',function(){var out=[];Array.prototype.forEach.call(n.querySelectorAll('table.tbl tr'),function(r,ri){if(!ri)return;";
+	S $= "var c=Array.prototype.map.call(r.querySelectorAll('input'),function(x){return x.value.trim();});while(c.length>1&&c[c.length-1]==c[c.length-2])c.pop();out.push(c.join(','));});";
+	S $= "while(out.length>1&&out[out.length-1]==out[out.length-2])out.pop();inp.value='table;'+out.join('/');mark(inp);});});";
+	S $= "})();</script>";
 	return S;
 }
 
@@ -1210,6 +1222,11 @@ final function string SettingRow(CD_Survival CD, int i, StructChatCommand scc)
 		}
 		S $= "<input class=\"cde-in\" type=\"text\" name=\"" $ Id $ "\" id=\"" $ Id $ "\" value=\"" $ Esc(Next) $ "\" data-o=\"" $ Esc(Next) $ "\"";
 		S $= (Choices != "") ? " list=\"cdel" $ i $ "\"/><datalist id=\"cdel" $ i $ "\">" $ Choices $ "</datalist>" : "/>";
+	}
+	if (CD_DynamicSetting(Setting) != None)
+	{
+		// #7: per wave and player count, written into the value as table;...
+		S $= " <button class=\"cde-btn sec small\" type=\"button\" data-tbl=\"" $ Id $ "\" data-w=\"" $ Max(1, CD.WaveMax - 1) $ "\" title=\"" $ T("TableHelp") $ "\">" $ T("TableText") $ "</button>";
 	}
 	S $= "<input type=\"hidden\" name=\"o" $ i $ "\" value=\"" $ Esc(Next) $ "\"/></td><td>";
 	if (Def != "")
@@ -1537,7 +1554,10 @@ function handleCycles(WebAdminQuery q)
 	S $= "<table class=\"cde-t\" id=\"cdeCycles\"><thead><tr><th data-sort=\"\" data-num=\"\">" $ T("ColTier") $ "</th><th data-sort=\"\">" $ T("ColCycle");
 	S $= "</th><th data-sort=\"\" data-num=\"\" class=\"num\">" $ T("ColScore") $ "</th><th>" $ T("ColLengths");
 	S $= "</th><th data-sort=\"\" data-num=\"\" class=\"num\">" $ T("ColZeds") $ "</th><th data-sort=\"\" data-num=\"\" class=\"num\">" $ T("ColLarge");
-	S $= "</th><th data-sort=\"\" data-num=\"\" class=\"num\">" $ T("ColPeak") $ "</th><th data-sort=\"\">" $ T("ColAuthor");
+	S $= "</th><th data-sort=\"\" data-num=\"\" class=\"num\">" $ T("ColPeak");
+	S $= "</th><th data-sort=\"\" data-num=\"\" class=\"num\">" $ T("ColPlayed") $ "</th><th data-sort=\"\" data-num=\"\" class=\"num\">" $ T("ColWinRate");
+	S $= "</th><th data-sort=\"\" data-num=\"\" class=\"num\">" $ T("ColDeathsPerMatch") $ "</th><th data-sort=\"\" data-num=\"\" class=\"num\">" $ T("ColRating");
+	S $= "</th><th data-sort=\"\">" $ T("ColAuthor");
 	S $= "</th><th data-sort=\"\">" $ T("ColDate") $ "</th><th></th></tr></thead><tbody>";
 	q.response.SendText(S);
 
@@ -1573,6 +1593,7 @@ function handleCycles(WebAdminQuery q)
 			Row $= "<td data-v=\"9\" class=\"muted\">-</td><td class=\"key\">" $ Esc(CycleName) $ "</td><td class=\"num muted\">-</td><td class=\"val\">" $ Lens;
 			Row $= "</td><td class=\"num muted\">-</td><td class=\"num muted\">-</td><td class=\"num muted\">-</td>";
 		}
+		Row $= MeasuredCells(CD, CycleName);
 		Row $= "<td>" $ Esc(Catalog.SpawnCyclePresetList[i].GetAuthor()) $ "</td><td class=\"mono\">" $ Esc(Catalog.SpawnCyclePresetList[i].GetDate()) $ "</td><td class=\"acts\">";
 		if (CycleName ~= Next)
 		{
@@ -1603,6 +1624,23 @@ function handleCycles(WebAdminQuery q)
 	S $= "})();</script>";
 	q.response.SendText(S);
 	SendFooter(q);
+}
+
+/* Played, won, deaths per match and rating (#25) for the room's length, "-" with no record */
+function string MeasuredCells(CD_Survival CD, string CycleName)
+{
+	local int k;
+	local CD_CycleStats.CycleStatRec R;
+
+	k = (CD.CycleStats != None) ? CD.CycleStats.Find(CycleName, CD.GameLength) : INDEX_NONE;
+	if (k == INDEX_NONE || CD.CycleStats.Stats[k].Matches == 0 && CD.CycleStats.Stats[k].RatingCount == 0)
+	{
+		return "<td class=\"num muted\" data-v=\"-1\">-</td><td class=\"num muted\" data-v=\"-1\">-</td><td class=\"num muted\" data-v=\"-1\">-</td><td class=\"num muted\" data-v=\"-1\">-</td>";
+	}
+	R = CD.CycleStats.Stats[k];
+	return "<td class=\"num\">" $ R.Matches $ "</td><td class=\"num\">" $ (R.Matches > 0 ? Round(100.f * class'CD_CycleStats'.static.WinRate(R)) $ "%" : "-")
+		$ "</td><td class=\"num\">" $ (R.Matches > 0 ? class'CD_CycleScorer'.static.FormatScore(class'CD_CycleStats'.static.AvgDeaths(R)) : "-")
+		$ "</td><td class=\"num\">" $ (R.RatingCount > 0 ? class'CD_CycleScorer'.static.FormatScore(class'CD_CycleStats'.static.AvgRating(R)) $ " (" $ R.RatingCount $ ")" : "-") $ "</td>";
 }
 
 static final function string LengthBadge(string Letter, bool bHas)
@@ -2204,6 +2242,13 @@ function decoratePage(WebAdminQuery q)
 
 	PickLanguage(q);
 	S = webadmin.SkinData;
+	// Not on the login page: the script URL needs a login, and asking for it there
+	// renews the login form's token, so the login that follows fails ("Invalid form data").
+	if (q.user == None)
+	{
+		q.response.Subst("webadminskins.meta", S);
+		return;
+	}
 	S $= "<script type=\"text/javascript\" src=\"" $ webadmin.Path $ "/cde/i18n.js?l=" $ LangCodes[Lang] $ "&amp;v=" $ class'CD_WebDict'.default.Version $ "\"></script>";
 	S $= "<script type=\"text/javascript\">if(window.cdeI18n)cdeI18n.start('" $ LangCodes[Lang] $ "','" $ ChosenLang $ "','" $ JsText(T("LanguageLabel")) $ "','" $ JsText(T("LangAuto")) $ "',[";
 	for (i = 0; i < LangCodes.Length; i++)

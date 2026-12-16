@@ -19,12 +19,14 @@ var KFGUI_ComboBox GameModeCombo;
 
 var int SelectedMapIndex, SelectedModeIndex;
 var bool bListUpdate;
+var bool bComparePast;   // FillPlayerStatsLists is showing the player's own numbers
 var bool bFirstTime;
 var name CurState;
 
 /*** Localization ***/
 //	MapVote
 var localized string WeeklyRecommendString; // the Weekly CD cycle (#12, #25)
+var localized string RecommendedCyclesString; // measured or similar cycles (#25)
 var localized string CloseButtonToolTip;
 var localized string ColumnMapName;
 var localized string ColumnGame;
@@ -69,6 +71,7 @@ var localized string TrashKillsString;
 var localized string StatsString;
 var localized string CategoryString;
 var localized string DeathsString;
+var localized string RagedString, PastAvgString;
 var localized string DetailsButtonText, TakenSourceString, HitsString, ArmorString, UnragedString, AvgTTKString, WaveColumnString, DeathCauseString, DetailWaitingString;
 var localized string PlayerChoiceToolTip;
 var localized string ContribButtonText, ContribPlayerString, ContribPerkString, ContribItemString, ContribValueString, ContribShareString, ContribNoteString, ContribSoloNoteString;
@@ -91,8 +94,9 @@ function InitMenu()
 	WeapDmgList 	 = KFGUI_ColumnList(FindComponentID('WeapDmg'));
 	ZedKillList      = KFGUI_ColumnList(FindComponentID('ZedKill'));
 
-	StatsList.Columns.AddItem(newFColumnItem(StatsString, 0.5));
-	StatsList.Columns.AddItem(newFColumnItem("", 0.5));
+	StatsList.Columns.AddItem(newFColumnItem(StatsString, 0.4));
+	StatsList.Columns.AddItem(newFColumnItem("", 0.28));
+	StatsList.Columns.AddItem(newFColumnItem(PastAvgString, 0.32));
 	CategoryKillList.Columns.AddItem(newFColumnItem(CategoryString, 0.4));
 	CategoryKillList.Columns.AddItem(newFColumnItem(KillsString, 0.25));
 	CategoryKillList.Columns.AddItem(newFColumnItem("%", 0.25));
@@ -115,10 +119,11 @@ function InitMenu()
 	TakenList.Columns.AddItem(newFColumnItem("HP", 0.16));
 	TakenList.Columns.AddItem(newFColumnItem(ArmorString, 0.16));
 	TakenList.Columns.AddItem(newFColumnItem("%", 0.16));
-	LargeList.Columns.AddItem(newFColumnItem("ZED", 0.30));
-	LargeList.Columns.AddItem(newFColumnItem(KillsString, 0.20));
-	LargeList.Columns.AddItem(newFColumnItem(UnragedString, 0.25));
-	LargeList.Columns.AddItem(newFColumnItem(AvgTTKString, 0.25));
+	LargeList.Columns.AddItem(newFColumnItem("ZED", 0.26));
+	LargeList.Columns.AddItem(newFColumnItem(KillsString, 0.16));
+	LargeList.Columns.AddItem(newFColumnItem(UnragedString, 0.22));
+	LargeList.Columns.AddItem(newFColumnItem(AvgTTKString, 0.20));
+	LargeList.Columns.AddItem(newFColumnItem(RagedString, 0.16));
 	WaveList.Columns.AddItem(newFColumnItem(WaveColumnString, 0.12));
 	WaveList.Columns.AddItem(newFColumnItem(DamageDealtString, 0.20));
 	WaveList.Columns.AddItem(newFColumnItem(DamageTakenString, 0.16));
@@ -228,7 +233,10 @@ function DrawMenu()
 	if (GetCDGRI().WeeklyInfo != "")
 		S $= "    " $ WeeklyRecommendString $ GetCDGRI().WeeklyInfo;
 	DrawTextShadowHLeftVCenter(S, X+YL, Y+(BorderSize/2)+(H*0.25), FontScalar);
-	DrawTextShadowHLeftVCenter( "MaxMonsters -"   @ CDI.MM, X+YL, Y+(BorderSize/2)+(H*0.5), FontScalar );
+	S = "MaxMonsters -" @ CDI.MM;
+	if (GetCDPC().RecommendedCycles != "")
+		S $= "    " $ RecommendedCyclesString $ GetCDPC().RecommendedCycles;
+	DrawTextShadowHLeftVCenter( S, X+YL, Y+(BorderSize/2)+(H*0.5), FontScalar );
 	DrawTextShadowHLeftVCenter( "CohortSize -"    @ CDI.CS @ "|" @
 								"SpawnPoll -"     @ CDI.SP @ "|" @
 								"WaveSizeFakes -" @ CDI.WSF, X+YL, Y+(BorderSize/2)+(H*0.75), FontScalar);
@@ -514,12 +522,85 @@ final function FillOwnPlayerStats(bool bHeadshotsPerPellet)
 	Headshots = bHeadshotsPerPellet ? PC.ShotsHitHeadshot : MS.TotalHeadShots + MS.GetHeadShotsInWave();
 	ZedKills = MS.ZedKillsArray;
 	WDL = MS.WeaponDamageList;
+	bComparePast = true;
 	FillPlayerStatsLists(PC.GetCDPRI().Kills, PC.ShotsFired, PC.ShotsHit, Headshots,
 		MS.TotalDamageDealt + MS.GetDamageDealtInWave(), MS.TotalDamageTaken + MS.GetDamageTakenInWave(),
 		MS.TotalAmountHealGiven + MS.GetHealGivenInWave(), MS.TotalAmountHealReceived + MS.GetHealReceivedInWave(),
 		MS.TotalDoshEarned + MS.GetDoshEarnedInWave(), PC.GetCDPRI().Deaths,
 		MS.TotalLargeZedKills, CMS != None ? CMS.MediumKills : 0, CMS != None ? CMS.TrashKills : 0,
 		CMS != None ? CMS.RobotKills : 0, CMS != None ? CMS.BossKills : 0, ZedKills, WDL);
+	bComparePast = false;
+	if(GetCDGRI().bMatchIsOver)
+	{
+		SaveMatchHistory(PC.ShotsFired, PC.ShotsHit, Headshots, MS.TotalDamageDealt + MS.GetDamageDealtInWave(),
+			MS.TotalDamageTaken + MS.GetDamageTakenInWave(), MS.TotalAmountHealGiven + MS.GetHealGivenInWave(),
+			PC.GetCDPRI().Kills, PC.GetCDPRI().Deaths);
+	}
+}
+
+/* The ended match goes into the player's own history once (CDEvolved_LocalData) */
+final function SaveMatchHistory(int Fired, int Hit, int Headshots, int Dealt, int Taken, int HealGiven, int Kills, int Deaths)
+{
+	local CD_PlayerController PC;
+	local CD_PlayerController.MatchHistoryEntry E;
+
+	PC = GetCDPC();
+	if(PC.bMatchHistorySaved || (Fired == 0 && Dealt == 0 && Kills == 0))
+		return;
+	PC.bMatchHistorySaved = true;
+	E.Map = PC.WorldInfo.GetMapName(true);
+	E.Cycle = GetCDGRI().CDFinalParams.SC;
+	E.Accuracy = Fired > 0 ? 100.f * float(Hit) / float(Fired) : -1.f;
+	E.HSAccuracy = Fired > 0 ? 100.f * float(Headshots) / float(Fired) : -1.f;
+	E.Dealt = Dealt;
+	E.Taken = Taken;
+	E.HealGiven = HealGiven;
+	E.Kills = Kills;
+	E.Deaths = Deaths;
+	PC.MatchHistory.AddItem(E);
+	if(PC.MatchHistory.Length > class'CD_PlayerController'.const.MATCH_HISTORY_MAX)
+		PC.MatchHistory.Remove(0, PC.MatchHistory.Length - class'CD_PlayerController'.const.MATCH_HISTORY_MAX);
+	PC.SaveConfig();
+}
+
+/* "avg 1,234 (+12%)" against the player's past matches, leaving out this one once it is saved */
+final function string PastCompare(int Which, float Now)
+{
+	local CD_PlayerController PC;
+	local float Sum, V, Avg;
+	local int i, n, Last;
+	local string s;
+
+	if(!bComparePast)
+		return "";
+	PC = GetCDPC();
+	Last = PC.MatchHistory.Length - (PC.bMatchHistorySaved ? 1 : 0);
+	for(i=0; i<Last; i++)
+	{
+		switch(Which)
+		{
+			case 0: V = PC.MatchHistory[i].Accuracy; break;
+			case 1: V = PC.MatchHistory[i].HSAccuracy; break;
+			case 2: V = PC.MatchHistory[i].Dealt; break;
+			case 3: V = PC.MatchHistory[i].Taken; break;
+			case 4: V = PC.MatchHistory[i].HealGiven; break;
+			case 5: V = PC.MatchHistory[i].Deaths; break;
+		}
+		if(V < 0.f)
+			continue;
+		Sum += V;
+		n++;
+	}
+	if(n == 0)
+		return "-";
+	Avg = Sum / float(n);
+	s = (Which <= 1) ? class'CD_SpawnManager'.static.FormatFloatToOneDecimalPlace(Avg) $ "%" : class'CD_Object'.static.AddCommaToInt(Round(Avg));
+	if(Avg > 0.f && Which != 5)
+	{
+		V = 100.f * (Now - Avg) / Avg;
+		s $= " (" $ (V >= 0.f ? "+" : "") $ Round(V) $ "%)";
+	}
+	return s $ " /" $ n;
 }
 
 /* Player Stats of another player, from the numbers the server sent (CD_DetailStats.SendPlayerStatsTo) */
@@ -591,19 +672,19 @@ final function FillPlayerStatsLists(int TotalKills, int Fired, int Hit, int Head
 	if(Fired > 0)
 	{
 		StatsList.AddLine(HitAccuracyString $ "\n" $
-			class'CD_SpawnManager'.static.FormatFloatToTwoDecimalPlaces(100*float(Hit)/float(Fired)) $ "%");
+			class'CD_SpawnManager'.static.FormatFloatToTwoDecimalPlaces(100*float(Hit)/float(Fired)) $ "%" $ "\n" $ PastCompare(0, 100*float(Hit)/float(Fired)));
 	}
 	if(Hit > 0)
 	{
 		StatsList.AddLine(HSAccuracyString $ "\n" $
-			class'CD_SpawnManager'.static.FormatFloatToTwoDecimalPlaces(100*float(Headshots)/float(Fired)) $ "%");
+			class'CD_SpawnManager'.static.FormatFloatToTwoDecimalPlaces(100*float(Headshots)/float(Fired)) $ "%" $ "\n" $ PastCompare(1, 100*float(Headshots)/float(Fired)));
 	}
-	StatsList.AddLine(DamageDealtString $ "\n" $ class'CD_Object'.static.AddCommaToInt(Dealt));
-	StatsList.AddLine(DamageTakenString $ "\n" $ class'CD_Object'.static.AddCommaToInt(Taken));
-	StatsList.AddLine(HealsGivenString $ "\n" $ class'CD_Object'.static.AddCommaToInt(HealGiven));
+	StatsList.AddLine(DamageDealtString $ "\n" $ class'CD_Object'.static.AddCommaToInt(Dealt) $ "\n" $ PastCompare(2, Dealt));
+	StatsList.AddLine(DamageTakenString $ "\n" $ class'CD_Object'.static.AddCommaToInt(Taken) $ "\n" $ PastCompare(3, Taken));
+	StatsList.AddLine(HealsGivenString $ "\n" $ class'CD_Object'.static.AddCommaToInt(HealGiven) $ "\n" $ PastCompare(4, HealGiven));
 	StatsList.AddLine(HealsReceivedString $ "\n" $ class'CD_Object'.static.AddCommaToInt(HealReceived));
 	StatsList.AddLine(ParseLocalizedPropertyPath("KFGame.EphemeralMatchStats.EPB_Dosh") $ "\n" $ class'CD_Object'.static.AddCommaToInt(Dosh));
-	StatsList.AddLine(DeathsString $ "\n" $ string(Deaths));
+	StatsList.AddLine(DeathsString $ "\n" $ string(Deaths) $ "\n" $ PastCompare(5, Deaths));
 
 	if(TotalKills > 0)
 	{

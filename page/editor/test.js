@@ -88,6 +88,15 @@ test('ini export has the waves of one game length and reads back', () => {
   assert.strictEqual(M.fromIni(M.toIni(s.waves, 'short')).waves.length, 4);
 });
 
+test('custom cycle export has every game length by name', () => {
+  const waves = Array.from({ length: 10 }, (_, i) => `${i + 1}CY_1GF`);
+  const out = M.toCustom({ name: 'My Cycle', author: 'me "x"', date: '2026-12-16' }, waves);
+  assert.ok(out.startsWith('[CDEvolved.CD_CustomCycles]\nCycleInfos=(Cycle="my_cycle",Author="me x",Date="2026-12-16")\n'));
+  assert.strictEqual((out.match(/Length="short"/g) || []).length, 4);
+  assert.strictEqual((out.match(/Length="normal"/g) || []).length, 7);
+  assert.strictEqual((out.match(/Length="long"/g) || []).length, 10);
+});
+
 test('pasted text is recognised as JSON, .uc or ini', () => {
   const c = { name: 'x', author: 'a', date: '2026-12-15', waves: M.blankWaves(4).map(() => '1CY') };
   assert.deepStrictEqual(M.fromText(M.toJson(c, c.waves)).waves, c.waves);

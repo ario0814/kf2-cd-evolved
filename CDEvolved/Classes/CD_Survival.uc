@@ -157,6 +157,15 @@ var config string LoopWaves;
 var bool bLoopWaves;
 var int LoopCount;
 var config string ExcludedVolumes;
+var config string ZedReplace;      // #9: FROM:TO,...
+var array<int> ZedRepFrom;         // ZedInfoArray index
+var array<string> ZedRepTo;        // cycle name
+var config string SpecialWave;     // #9: WAVE:ZED,...
+var array<int> SpecialWaveNums;
+var array<string> SpecialWaveZeds;
+var config string FakesMode;       // #9: ignore_humans | add_with_humans
+var bool bFakesAddHumans;
+var config string VolumeWeights;   // #10: NAME:WEIGHT,...
 var const array<string> FeatureNames;
 
 var config string TraderTime;
@@ -195,7 +204,8 @@ var CD_BasicSetting TraderTimeSetting;
 var CD_BasicSetting EnableReadySystemSetting;
 var CD_BasicSetting ShareStatsSetting;
 var CD_BasicSetting DisabledFeaturesSetting, NoZedTimeSetting, HeadshotOnlySetting, ZedSpeedSetting,
-	ZedDamageSetting, BossCountSetting, LoopWavesSetting, ExcludedVolumesSetting;
+	ZedDamageSetting, BossCountSetting, LoopWavesSetting, ExcludedVolumesSetting,
+	ZedReplaceSetting, SpecialWaveSetting, FakesModeSetting, VolumeWeightsSetting;
 var CD_BasicSetting ZedsTeleportCloserSetting;
 var CD_BasicSetting ZTSpawnModeSetting;
 
@@ -332,6 +342,7 @@ var CD_Recorder Recorder;
 var CD_Leaderboard Leaderboard;
 var CD_HealthLog HealthLog;
 var CD_Badges Badges;
+var CD_CycleStats CycleStats;   // measured cycle scores and recommendations (#25)
 var xVotingHandler xMut;
 
 var array<PickupSetting> PickupSettings;
@@ -460,6 +471,7 @@ event InitGame( string Options, out string ErrorMessage )
 
 	SpawnCycleCatalog = new class'CD_SpawnCycleCatalog';
 	SpawnCycleCatalog.Initialize( AIClassList, GameInfo_CDCP, bLogControlledDifficulty );
+	SpawnCycleCatalog.LoadCustomCycles();
 
 	// ?CDScoreDump=1 writes every cycle's difficulty score to the log and
 	// quits (tools/Check-CycleScores.ps1 compares it with the web tier list).
@@ -504,6 +516,11 @@ event InitGame( string Options, out string ErrorMessage )
 		Leaderboard = Spawn(class'CD_Leaderboard', self);
 		HealthLog = Spawn(class'CD_HealthLog', self);
 		Badges = Spawn(class'CD_Badges', self);
+		CycleStats = Spawn(class'CD_CycleStats', self);
+		if ( SpawnCycleCatalog != None )
+		{
+			CycleStats.StartScoring( SpawnCycleCatalog );
+		}
 	}
 
 	foreach DynamicActors(class'xVotingHandler', xMut)
@@ -652,6 +669,18 @@ function SetupBasicSettings()
 
 	ExcludedVolumesSetting = new(self) class'CD_BasicSetting_ExcludedVolumes';
 	RegisterBasicSetting( ExcludedVolumesSetting );
+
+	VolumeWeightsSetting = new(self) class'CD_BasicSetting_VolumeWeights';
+	RegisterBasicSetting( VolumeWeightsSetting );
+
+	ZedReplaceSetting = new(self) class'CD_BasicSetting_ZedReplace';
+	RegisterBasicSetting( ZedReplaceSetting );
+
+	SpecialWaveSetting = new(self) class'CD_BasicSetting_SpecialWave';
+	RegisterBasicSetting( SpecialWaveSetting );
+
+	FakesModeSetting = new(self) class'CD_BasicSetting_FakesMode';
+	RegisterBasicSetting( FakesModeSetting );
 }
 
 function SetupDynamicSettings()
@@ -1133,6 +1162,17 @@ function SetMonsterDefaults( KFPawn_Monster P )
 	local float DamageMod;
 	local int LivingPlayerCount;
 	local int i;
+
+	// crash fix (#24): what CD's own zed classes did, on the game's classes
+	if ( CD_SpawnManager(SpawnManager) != None )
+	{
+		CD_SpawnManager(SpawnManager).ApplyPendingRage( P );
+	}
+	if ( bDisableBossMinions && KFPawn_ZedBloatKing(P) != None )
+	{
+		// SpawnPoopMonster waits while this timer runs, so no minion ever comes out
+		P.SetTimer( 1000000.f, false, 'AllowNextPoopMonster' );
+	}
 
 	LivingPlayerCount = GetLivingPlayerCount();
 
@@ -1618,6 +1658,37 @@ State MatchEnded
 	}
 }
 
+/* Measured cycle score (#25): how the match went, the rating prompt and the next suggestions */
+function RecordCycleStats(bool bVictory)
+{
+	local CD_PlayerController CDPC;
+	local int Players, Deaths;
+	local string Rec;
+
+	if ( CycleStats == None || bIsUTM )
+	{
+		return;
+	}
+	foreach WorldInfo.AllControllers(class'CD_PlayerController', CDPC)
+	{
+		if ( CDPC.PlayerReplicationInfo != None && !CDPC.PlayerReplicationInfo.bOnlySpectator )
+		{
+			Players++;
+			Deaths += CDPC.PlayerReplicationInfo.Deaths;
+		}
+	}
+	CycleStats.RecordMatch( SpawnCycle, GameLength, bVictory, Players, Deaths );
+	if ( Players > 0 )
+	{
+		BroadcastLocalizedEcho( "<local>CD_CycleStats.RateHint</local>" );
+	}
+	Rec = CycleStats.Recommend( SpawnCycleCatalog, GameLength, SpawnCycle );
+	foreach WorldInfo.AllControllers(class'CD_PlayerController', CDPC)
+	{
+		CDPC.ClientRecommendedCycles( Rec );
+	}
+}
+
 function EndOfMatch(bool bVictory)
 {
 	super.EndOfMatch(bVictory);
@@ -1642,6 +1713,8 @@ function EndOfMatch(bool bVictory)
 	{
 		DetailStats.WriteJSON(bVictory);
 	}
+
+	RecordCycleStats( bVictory );
 
 	if ( !bVictory && WaveNum < WaveMax )
 	{
@@ -2254,7 +2327,70 @@ protected function bool ApplyStagedConfig( out string MessageToClients, const st
 
 final function int GetEffectivePlayerCount( int HumanPlayers )
 {
-	return 0 < WaveSizeFakesInt ? WaveSizeFakesInt : 1;
+	// FakesMode (#9): add_with_humans counts the human players on top of the fakes
+	return Max( 1, (0 < WaveSizeFakesInt ? WaveSizeFakesInt : 1) + (bFakesAddHumans ? HumanPlayers : 0) );
+}
+
+/* ZedReplace (#9) into ZedRepFrom / ZedRepTo */
+function ParseZedReplace()
+{
+	local array<string> Pairs, AB;
+	local int i, From;
+
+	ZedRepFrom.Length = 0;
+	ZedRepTo.Length = 0;
+	if ( ZedReplace == "" || ZedReplace ~= "none" )
+	{
+		return;
+	}
+	ParseStringIntoArray( ZedReplace, Pairs, ",", true );
+	for ( i = 0; i < Pairs.Length; i++ )
+	{
+		ParseStringIntoArray( Pairs[i], AB, ":", true );
+		if ( AB.Length != 2 )
+		{
+			continue;
+		}
+		From = class'CD_ZedNameUtils'.static.FindZedInfoByName( AB[0] );
+		if ( From != INDEX_NONE && class'CD_ZedNameUtils'.static.FindZedInfoByName( AB[1] ) != INDEX_NONE )
+		{
+			ZedRepFrom.AddItem( From );
+			ZedRepTo.AddItem( AB[1] );
+		}
+	}
+}
+
+/* SpecialWave (#9) into SpecialWaveNums / SpecialWaveZeds */
+function ParseSpecialWave()
+{
+	local array<string> Pairs, AB;
+	local int i;
+
+	SpecialWaveNums.Length = 0;
+	SpecialWaveZeds.Length = 0;
+	if ( SpecialWave == "" || SpecialWave ~= "none" )
+	{
+		return;
+	}
+	ParseStringIntoArray( SpecialWave, Pairs, ",", true );
+	for ( i = 0; i < Pairs.Length; i++ )
+	{
+		ParseStringIntoArray( Pairs[i], AB, ":", true );
+		if ( AB.Length == 2 && int(AB[0]) > 0 && class'CD_ZedNameUtils'.static.FindZedInfoByName( AB[1] ) != INDEX_NONE )
+		{
+			SpecialWaveNums.AddItem( int(AB[0]) );
+			SpecialWaveZeds.AddItem( AB[1] );
+		}
+	}
+}
+
+/* The zed a whole wave is made of (SpecialWave, #9), "" for a normal wave */
+function string SpecialWaveZed( int Wave )
+{
+	local int k;
+
+	k = SpecialWaveNums.Find( Wave );
+	return ( k == INDEX_NONE ) ? "" : SpecialWaveZeds[k];
 }
 
 final function int GetEffectivePlayerCountForZedType( KFPawn_Monster P, int HumanPlayers )
@@ -2288,6 +2424,10 @@ final function int GetEffectivePlayerCountForZedType( KFPawn_Monster P, int Huma
 
 			default:
 				FakeValue = TrashHPFakesInt;
+		}
+		if ( bFakesAddHumans )
+		{
+			FakeValue += HumanPlayers; // FakesMode (#9)
 		}
 	}
 	else
@@ -2732,8 +2872,21 @@ function CC_BeRich(KFPlayerController KFPC)
 function KFPawn LocatedSpawn(string ZedName, class<KFPawn> SpawnClass, vector SpawnLoc, rotator SpawnRot, optional KFPlayerController KFPC, optional bool AvoidOverride)
 {
 	local KFPawn KFP;
+	local class<KFMonsterDifficultyInfo> RegularDS;
+	local byte RageMode;
+
+	// crash fix (#24): spawn the game's own class (a direct Spawn makes no elite roll)
+	if ( class<KFPawn_Monster>(SpawnClass) != None )
+	{
+		SpawnClass = class'CD_SpawnManager'.static.VanillaZedClass( class<KFPawn_Monster>(SpawnClass), RegularDS, RageMode );
+	}
 
 	KFP = Spawn(SpawnClass, , , SpawnLoc, SpawnRot,,);
+
+	if ( KFP != None && RageMode != 0 )
+	{
+		KFP.ControllerClass = ( RageMode == 1 ) ? class'CD_AIController_FP_RS' : class<AIController>(class'CD_AIController_FP_NRS');
+	}
 
 	if ( KFP != None )
 	{

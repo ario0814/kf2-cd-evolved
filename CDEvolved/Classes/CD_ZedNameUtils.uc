@@ -241,6 +241,54 @@ static function class<KFPawn> GetZedClassFromName( string ZedName, bool albino, 
 	return none;
 }
 
+/* Index in ZedInfoArray of a cycle name (CY, SC, FLESHPOUND...), INDEX_NONE if unknown */
+static function int FindZedInfoByName( string ZedName )
+{
+	local int i;
+
+	ZedName = Caps(ZedName);
+	for ( i = 0; i < default.ZedInfoArray.length; i++ )
+	{
+		if ( MatchCycleName(default.ZedInfoArray[i].ZedName_Cycle, ZedName) )
+		{
+			return i;
+		}
+	}
+	return INDEX_NONE;
+}
+
+/* Index in ZedInfoArray of a pawn class (any of its variants); bSpecial: the albino variant */
+static function int FindZedInfo( class<Pawn> PawnClass, out byte bSpecial )
+{
+	local int i, k;
+
+	bSpecial = 0;
+	if ( PawnClass == None )
+	{
+		return INDEX_NONE;
+	}
+	for ( i = 0; i < default.ZedInfoArray.length; i++ )
+	{
+		for ( k = 0; k < default.ZedInfoArray[i].CD_ZedClasses.length; k++ )
+		{
+			if ( default.ZedInfoArray[i].CD_ZedClasses[k] != None && ClassIsChildOf( PawnClass, default.ZedInfoArray[i].CD_ZedClasses[k] ) )
+			{
+				bSpecial = (k == 1) ? 1 : 0;
+				return i;
+			}
+		}
+		for ( k = 0; k < default.ZedInfoArray[i].OG_ZedClasses.length; k++ )
+		{
+			if ( default.ZedInfoArray[i].OG_ZedClasses[k] != None && PawnClass == default.ZedInfoArray[i].OG_ZedClasses[k] )
+			{
+				bSpecial = (k == 1) ? 1 : 0;
+				return i;
+			}
+		}
+	}
+	return INDEX_NONE;
+}
+
 /* Full zed name ("Scrake") for a pawn class, including CD's albino / rage subclasses; "" if unknown */
 static function string GetZedNameFromClass(class<Pawn> PawnClass)
 {

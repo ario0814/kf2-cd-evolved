@@ -1,0 +1,50 @@
+# 配布の手順（Steam Workshop）
+
+CD Evolved は、ほかのスクリプト mod と同じく Steam Workshop で配る。サーバーがアイテム ID を指定すると、サーバーも、入ってくるプレイヤーも、Workshop から自動でダウンロードする。
+
+## 1. 公開前に決めること・やること
+- [ ] **ソースコードを公開する**（GPL-3.0 の条件）。GitHub などにリポジトリを公開し、その URL を `-SourceUrl` に渡す。URL は Workshop の説明文と、配布物の `SOURCE.txt` に入る。
+- [ ] **バージョン**：`CDEvolved/CD_BuildInfo.uci` の `CD_VERSION`（今は 0.1.0）と `CD_AUTHOR_TIMESTAMP`。
+- [ ] **説明文**：`config/workshop/description.txt`（BBCode）。ダブルクォート `"` は使えない（アップロードツールが `"` で区切って読むため）。`{{VERSION}}` と `{{SOURCE_URL}}` は自動で埋まる。
+- [ ] **プレビュー画像**：`config/workshop/preview.png`（512×512、1MB 未満）。作り直すときは `python tools/Make-WorkshopPreview.py config/workshop/preview.png`。
+- [ ] **翻訳**：韓国語・繁体字中国語・ロシア語は AI の下訳。説明文にもそう書いてある。
+- [ ] **複数人でのテスト**：ROADMAP の「未確認」を参照。
+
+## 2. 配布物を作る
+```powershell
+.\tools\Make-Dist.ps1 -Build -SourceUrl https://github.com/<アカウント>/<リポジトリ>
+```
+`dist\`（git 管理外）に次ができる。アップロードはしない。
+- `dist\package\`：Workshop アイテムの中身
+  - `BrewedPC\`：`CDEvolvedUI.u`、`CDEvolvedCycles.u`、`CDEvolved.u`、`CDEvolvedContent.u`、`CombinedSound.upk`
+  - `Localization\<言語>\`：`CDEvolved.<拡張子>`、`CDEvolvedContent.<拡張子>`（`CDEvolvedWeb.*` はビルドで `CD_WebDict.uc` に取り込まれるので入れない）
+  - `LICENSE.txt`、`SOURCE.txt`
+- `dist\workshop.txt`：アップロードツールの設定（タイトル、説明文、プレビュー画像、タグ `GameModes`、中身のフォルダ）
+- `dist\preview.png`
+
+スクリプトは、ソースがビルドより新しいとき（ビルドし忘れ）と、説明文にダブルクォートがあるときに止まる。
+
+## 3. アップロード（公開にあたる操作）
+Steam を起動し、KF2 を持っているアカウントでログインした状態で：
+```powershell
+& 'D:\SteamLibrary\steamapps\common\killingfloor2\Binaries\WorkshopUserTool.exe' 'D:\GameDev\Killing Floor 2 CD\dist\workshop.txt'
+```
+- 成功すると「Successfully uploaded workshop file to Steam」と出る。アイテムは Steam の「Killing Floor 2 → コミュニティハブ → ワークショップ → あなたのワークショップファイル」にある。
+- **公開範囲**：アップロード直後の公開範囲は確かめていない。アップロードしたらすぐにアイテムのページを開き、最初は「非公開」か「フレンドのみ」にしてテストする。
+- **更新**：ツールには既存アイテムを更新する処理がある。同じタイトルで再アップロードすると更新になると見られるが、まだ確かめていない。最初の更新のときに、新しいアイテムができていないか確認する。
+- Steam ワークショップの利用規約への同意を求められたら、本人が Steam 上で同意する。
+
+## 4. サーバーでの使い方
+`PCServer-KFEngine.ini`：
+```ini
+[IpDrv.TcpNetDriver]
+DownloadManagers=OnlineSubsystemSteamworks.SteamWorkshopDownload
+
+[OnlineSubsystemSteamworks.KFWorkshopSteamworks]
+ServerSubscribedWorkshopItems=<アイテムID>
+```
+起動：`KF-<マップ>?Game=CDEvolved.CD_Survival`。設定は `KFCDEvolved.ini`。Combined Edition の設定は引き継がれない。
+
+## 5. 公開後
+- 公開範囲を「公開」に切り替える。
+- 説明文の `<this item's ID>` を実際のアイテム ID に書き換えるか、そのままにする（サーバー管理者は URL から ID が分かる）。

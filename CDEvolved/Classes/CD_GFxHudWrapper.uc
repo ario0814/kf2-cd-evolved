@@ -179,11 +179,21 @@ function InitializeHUD()
 
 final protected function CreateAndSetConsoleReplacement()
 {
+    local xUI_Console LeftOver;
+
     if(ConsoleClass == none)
    		return;
     
     if(NewConsole == none)
     {
+        // #24: a CD console left over from the previous map: go back to the engine's own first
+        LeftOver = xUI_Console(ClientViewport.ViewportConsole);
+        if(LeftOver != none && LeftOver.OriginalConsole != none)
+        {
+            ClientViewport.ViewportConsole = LeftOver.OriginalConsole;
+            LeftOver.OriginalConsole.__OnReceivedNativeInputKey__Delegate = LeftOver.OriginalConsole.InputKey;
+            LeftOver.OriginalConsole.__OnReceivedNativeInputChar__Delegate = LeftOver.OriginalConsole.InputChar;
+        }
         NewConsole = new (ClientViewport) ConsoleClass;
         NewConsole.Initialized();
         OrgConsole = ClientViewport.ViewportConsole;

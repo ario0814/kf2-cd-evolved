@@ -1,0 +1,128 @@
+<#
+.SYNOPSIS
+  Puts together the Steam Workshop upload of CD Evolved in dist\ (nothing is uploaded).
+
+.DESCRIPTION
+  1. With -Build, runs Build-CD.ps1 -Full first.
+  2. Checks that the compiled packages are newer than every source file.
+  3. Copies into dist\package (the Workshop item's content, the same layout as other script mods):
+       BrewedPC\CDEvolvedUI.u, CDEvolvedCycles.u, CDEvolved.u, CDEvolvedContent.u, CombinedSound.upk
+       Localization\<LANG>\CDEvolved.<ext>, CDEvolvedContent.<ext>
+       LICENSE.txt, SOURCE.txt (GPL-3.0: where to get the source of this build)
+     CDEvolvedWeb.<ext> is left out: it is compiled into CD_WebDict.uc and not read at run time.
+  4. Writes dist\workshop.txt for Binaries\WorkshopUserTool.exe, with the description from
+     config\workshop\description.txt ({{VERSION}} and {{SOURCE_URL}} filled in) and the preview
+     image config\workshop\preview.png.
+
+  To upload (Steam must be running, signed in to an account that owns Killing Floor 2):
+     & '<KF2Root>\Binaries\WorkshopUserTool.exe' dist\workshop.txt
+
+.EXAMPLE
+  .\tools\Make-Dist.ps1 -Build -SourceUrl https://github.com/<you>/cd-evolved
+#>
+[CmdletBinding()]
+param(
+    [string]$KF2Root = 'D:\SteamLibrary\steamapps\common\killingfloor2',
+    [string]$UserGameDir = (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'My Games\KillingFloor2\KFGame'),
+    # Where the source code of this build is published (required by GPL-3.0 before uploading).
+    [string]$SourceUrl = '',
+    [string]$Title = 'CD Evolved',
+    [string]$Tags = 'GameModes',
+    [switch]$Build
+)
+
+$ErrorActionPreference = 'Stop'
+$RepoRoot = Split-Path $PSScriptRoot -Parent
+$Packages = @('CDEvolvedUI', 'CDEvolvedCycles', 'CDEvolved', 'CDEvolvedContent')
+$Script = Join-Path $UserGameDir 'Unpublished\BrewedPC\Script'
+$Brewed = Join-Path $UserGameDir 'Unpublished\BrewedPC'
+$Dist = Join-Path $RepoRoot 'dist'
+$Package = Join-Path $Dist 'package'
+$WorkshopDir = Join-Path $RepoRoot 'config\workshop'
+
+if ($Build) {
+    & (Join-Path $PSScriptRoot 'Build-CD.ps1') -Full -KF2Root $KF2Root -UserGameDir $UserGameDir
+    if ($LASTEXITCODE) { throw 'Build failed.' }
+}
+
+# --- version
+$info = Get-Content (Join-Path $RepoRoot 'CDEvolved\CD_BuildInfo.uci') -Raw -Encoding Unicode
+$Version = if ($info -match 'CD_VERSION\s+"([^"]+)"') { $Matches[1] } else { 'unknown' }
+
+# --- the compiled packages must exist and be newer than the sources
+$oldest = $null
+foreach ($p in $Packages) {
+    $u = Join-Path $Script "$p.u"
+    if (-not (Test-Path $u)) { throw "$u is missing. Build first (-Build)." }
+    $t = (Get-Item $u).LastWriteTime
+    if (-not $oldest -or $t -lt $oldest) { $oldest = $t }
+}
+$newer = Get-ChildItem $RepoRoot -Recurse -File -Include *.uc, *.uci |
+    Where-Object { $_.FullName -match '\\CDEvolved(UI|Cycles|Content)?\\' -and $_.LastWriteTime -gt $oldest }
+if ($newer) {
+    $newer | Select-Object -First 5 | ForEach-Object { Write-Warning "Newer than the build: $($_.FullName)" }
+    throw 'Sources changed after the last build. Run with -Build.'
+}
+$sound = Join-Path $Brewed 'CombinedSound.upk'
+if (-not (Test-Path $sound)) { throw "$sound is missing. Build first (-Build)." }
+
+# --- dist\package
+if (Test-Path $Dist) { Remove-Item $Dist -Recurse -Force }
+New-Item -ItemType Directory -Force (Join-Path $Package 'BrewedPC') | Out-Null
+foreach ($p in $Packages) { Copy-Item (Join-Path $Script "$p.u") (Join-Path $Package 'BrewedPC') }
+Copy-Item $sound (Join-Path $Package 'BrewedPC')
+
+foreach ($dir in Get-ChildItem (Join-Path $RepoRoot 'Localization') -Directory) {
+    $files = Get-ChildItem $dir.FullName -File | Where-Object { $_.BaseName -in @('CDEvolved', 'CDEvolvedContent') }
+    if (-not $files) { continue }
+    $to = Join-Path $Package "Localization\$($dir.Name)"
+    New-Item -ItemType Directory -Force $to | Out-Null
+    $files | ForEach-Object { Copy-Item $_.FullName $to }
+}
+
+Copy-Item (Join-Path $RepoRoot 'LICENSE') (Join-Path $Package 'LICENSE.txt')
+$sourceLine = if ($SourceUrl) { $SourceUrl } else { '(not published yet)' }
+@(
+    "CD Evolved $Version"
+    ''
+    'A Killing Floor 2 server mod derived from Controlled Difficulty - Combined Edition by asapi'
+    '(https://github.com/Asapi1020/CD-Combined-Edition), which is based on the Blackout Edition'
+    '(https://github.com/notblackout/kf2-controlled-difficulty).'
+    ''
+    'Licensed under the GNU General Public License v3.0 (LICENSE.txt).'
+    "Source code of this build: $sourceLine"
+) | Set-Content (Join-Path $Package 'SOURCE.txt') -Encoding UTF8
+
+# --- dist\workshop.txt
+$desc = Get-Content (Join-Path $WorkshopDir 'description.txt') -Raw -Encoding UTF8
+$desc = $desc.Replace('{{VERSION}}', $Version)
+if ($SourceUrl) { $desc = $desc.Replace('{{SOURCE_URL}}', $SourceUrl) }
+if ($desc.Contains('"')) { throw 'description.txt must not contain double quotes (the upload tool reads the text between quotes).' }
+$preview = Join-Path $WorkshopDir 'preview.png'
+if (-not (Test-Path $preview)) { throw "$preview is missing." }
+if ((Get-Item $preview).Length -gt 1MB) { throw 'preview.png must be smaller than 1 MB.' }
+Copy-Item $preview $Dist
+
+@(
+    "`$Description `"$($desc.Trim())`""
+    "`$Title `"$Title`""
+    "`$PreviewFile `"$(Join-Path $Dist 'preview.png')`""
+    "`$Tags `"$Tags`""
+    "`$MicroTxItem `"false`""
+    "`$PackageDirectory `"$Package`""
+) | Set-Content (Join-Path $Dist 'workshop.txt') -Encoding UTF8
+
+# --- summary
+Write-Host ''
+Write-Host "CD Evolved $Version, put together in $Dist"
+Get-ChildItem $Package -Recurse -File | ForEach-Object {
+    '  {0,-48} {1,10:N0}' -f $_.FullName.Substring($Package.Length + 1), $_.Length
+} | Write-Host
+$total = (Get-ChildItem $Package -Recurse -File | Measure-Object Length -Sum).Sum
+Write-Host ('  total {0:N1} MB (the Workshop limit is 180 MB)' -f ($total / 1MB))
+if (-not $SourceUrl -or $desc.Contains('{{SOURCE_URL}}')) {
+    Write-Warning 'No -SourceUrl: GPL-3.0 needs the source to be available. Publish it and run again with -SourceUrl before uploading.'
+}
+Write-Host ''
+Write-Host 'Upload (not done by this script):'
+Write-Host "  & '$(Join-Path $KF2Root 'Binaries\WorkshopUserTool.exe')' '$(Join-Path $Dist 'workshop.txt')'"
