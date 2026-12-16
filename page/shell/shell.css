@@ -1,0 +1,39 @@
+/* The CD Evolved frame (index.html) and the tool pages inside it.
+   Needs tierlist/tierlist.css (colours and the top bar). */
+
+/* the frame: a fixed top menu, the tool fills the rest -------------------- */
+body.shell {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.shell-bar { flex: none; position: relative; z-index: 2; }
+.shell-bar .tab { display: flex; align-items: center; }
+.shell-views { flex: 1; min-height: 0; position: relative; }
+.shell-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  background: var(--backdrop);
+}
+.shell-frame[hidden] { display: none; }
+
+/* a tool page inside the frame: its own bar becomes the sub menu ---------- */
+html.embedded .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--backdrop);
+  border-bottom: 1px solid var(--border);
+  gap: 12px;
+  min-height: 0;
+}
+html.embedded .topbar .brand,
+html.embedded .topbar .tab.link,
+html.embedded .topbar .tool-link { display: none; }
+html.embedded .topbar .tab { padding: 7px 12px 5px; font-size: 13px; }
+html.embedded .topbar.no-sub { display: none; }

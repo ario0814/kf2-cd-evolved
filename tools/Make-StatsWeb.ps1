@@ -79,6 +79,10 @@ $Version = (($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($all)) | Select-Obj
 $html = $texts['index.html']
 if ($html -notmatch '<body>') { throw 'stats.html has no <body> tag.' }
 $html = $html.Replace('<body>', '<body data-api="api/matches">')
+# the server serves the stats page on its own, without the frame of the other tools (page\shell)
+$html = [regex]::Replace($html, '(?m)^[ \t]*<(?:link|script)[^>]*"shell/[^"]*"[^>]*>(?:</script>)?\r?\n', '')
+$html = $html.Replace('<html lang="ja">', '<html lang="ja" data-standalone>')
+if ($html -match 'shell/') { throw 'stats.html still refers to shell/ files.' }
 $html = [regex]::Replace($html, '(src|href)="((?:stats|tierlist)/[^"?]+)"', { param($m) $m.Groups[1].Value + '="' + $m.Groups[2].Value + '?v=' + $Version + '"' })
 $texts['index.html'] = $html
 
