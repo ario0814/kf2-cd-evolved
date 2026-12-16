@@ -1887,6 +1887,9 @@ function StartWave()
 
 	RefleshWebInfo();
 
+	// away players (!cdafk) watch this wave
+	ChatCommander.MoveAwayPlayers();
+
 	DeadBoss = 0;
 	if ( HealthLog != None )
 	{
@@ -2691,6 +2694,20 @@ function BroadcastTeam( Controller Sender, coerce string Msg, optional name Type
 event Broadcast(Actor Sender, coerce string Msg, optional name Type)
 {
 	local PlayerReplicationInfo PRI;
+
+	// !cdreport: only the sender sees the line; the report itself is logged (kind R)
+	if ( Type == 'Say' && Left(Locs(Msg), 10) == "!cdreport " )
+	{
+		PRI = (Controller(Sender) != None) ? Controller(Sender).PlayerReplicationInfo : PlayerReplicationInfo(Sender);
+		if ( PlayerController(Sender) != None )
+		{
+			BroadcastHandler.BroadcastText(PRI, PlayerController(Sender), Msg, Type);
+		}
+		ChatCommander.RawCommand = Msg;
+		ChatCommander.RunCDChatCommandIfAuthorized( Sender, Locs(Msg) );
+		ChatCommander.RawCommand = "";
+		return;
+	}
 
 	if ( Type == 'Say' && ChatLog != None )
 	{

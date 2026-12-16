@@ -1884,6 +1884,19 @@ function handleChat(WebAdminQuery q)
 			ChatLog.SetFlagWords(Words);
 			Note(T("ChatWordsSaved"));
 			break;
+		case "rules":
+			ParseStringIntoArray(Repl(Arg(q, "rules"), Chr(13), ""), F, Chr(10), true);
+			for (i = 0; i < F.Length; i++)
+			{
+				S = TrimText(F[i]);
+				if (S != "")
+				{
+					Words.AddItem(S);
+				}
+			}
+			ChatLog.SetRules(Words);
+			Note(T("ChatRulesSaved"));
+			break;
 	}
 
 	SendHeader(q, "MenuChat", "MenuChatDesc", ChatURL);
@@ -1897,7 +1910,7 @@ function handleChat(WebAdminQuery q)
 	S $= "<h3 class=\"cde-h\" id=\"cdeChatHead\">" $ T("ChatLinesHead") $ "</h3>";
 	S $= "<div class=\"cde-bar\"><input class=\"cde-in find\" type=\"search\" id=\"cdeCFind\" placeholder=\"" $ T("ChatFindPlaceholder") $ "\"/>";
 	S $= "<select class=\"cde-in\" id=\"cdeCKind\"><option value=\"all\">" $ T("ChatShowAll") $ "</option><option value=\"chat\">" $ T("ChatShowChat");
-	S $= "</option><option value=\"flag\">" $ T("ChatShowFlagged") $ "</option></select>";
+	S $= "</option><option value=\"flag\">" $ T("ChatShowFlagged") $ "</option><option value=\"report\">" $ T("ChatShowReports") $ "</option></select>";
 	S $= "<span id=\"cdeCWho\" style=\"display:none\">" $ T("ChatPlayerFilter") $ " <span class=\"chip\" id=\"cdeCWhoName\"></span>";
 	S $= "<button class=\"cde-btn sec small\" type=\"button\" id=\"cdeCWhoClear\">" $ T("ChatClear") $ "</button></span>";
 	S $= "<span id=\"cdeCCtx\" style=\"display:none\"><span id=\"cdeCCtxText\"></span> <button class=\"cde-btn sec small\" type=\"button\" id=\"cdeCBack\">" $ T("ChatBack") $ "</button></span>";
@@ -1917,6 +1930,15 @@ function handleChat(WebAdminQuery q)
 	S $= "</textarea><div class=\"cde-bar\" style=\"margin-top:8px\"><label>" $ T("ChatAutoMute");
 	S $= " <input class=\"cde-in\" style=\"width:70px\" type=\"number\" min=\"0\" max=\"99\" name=\"automute\" value=\"" $ ChatLog.AutoMuteFlags $ "\"/></label></div>";
 	S $= "<button class=\"cde-btn\" type=\"submit\">" $ T("SaveText") $ "</button></form>";
+
+	// server rules (!cdrules)
+	S $= "<h3 class=\"cde-h\">" $ T("ChatRulesHead") $ "</h3>" $ FormStart(ChatURL) $ "<input type=\"hidden\" name=\"action\" value=\"rules\"/>";
+	S $= "<p class=\"cde-p\">" $ T("ChatRulesHelp") $ "</p><textarea class=\"cde-in\" name=\"rules\" rows=\"6\">";
+	for (i = 0; i < ChatLog.Rules.Length; i++)
+	{
+		S $= Esc(class'CD_ChatLog'.static.Dec(ChatLog.Rules[i])) $ "&#10;";
+	}
+	S $= "</textarea><button class=\"cde-btn\" type=\"submit\">" $ T("SaveText") $ "</button></form>";
 	S $= "<form id=\"cdeCAct\" method=\"post\" action=\"" $ webadmin.Path $ ChatURL $ "\" style=\"display:none\"><input type=\"hidden\" name=\"action\"/><input type=\"hidden\" name=\"id\"/><input type=\"hidden\" name=\"name\"/></form>";
 	S $= "<style type=\"text/css\">.cde table.chat tr.flag td{background:rgba(217,83,79,.12)}.cde table.chat tr.ev td{color:#999}";
 	S $= ".cde mark{background:#d9534f;color:#fff;padding:0 2px}.cde .chip.on{border-color:#5aa469;color:#9fd8a8}";
@@ -1969,7 +1991,8 @@ final function string ChatTexts()
 	S $= "',btnBan:'" $ JsText(T("ChatBtnBan")) $ "',btnUnban:'" $ JsText(T("ChatBtnUnban")) $ "',confirmBan:'" $ JsText(T("ChatConfirmBan"));
 	S $= "',confirmKick:'" $ JsText(T("ChatConfirmKick")) $ "',contextOf:'" $ JsText(T("ChatContextOf")) $ "',evMute:'" $ JsText(T("ChatEvMute"));
 	S $= "',evUnmute:'" $ JsText(T("ChatEvUnmute")) $ "',evAutomute:'" $ JsText(T("ChatEvAutomute")) $ "',evKick:'" $ JsText(T("ChatEvKick"));
-	S $= "',evBan:'" $ JsText(T("ChatEvBan")) $ "',evUnban:'" $ JsText(T("ChatEvUnban")) $ "'";
+	S $= "',evBan:'" $ JsText(T("ChatEvBan")) $ "',evUnban:'" $ JsText(T("ChatEvUnban")) $ "',reportTag:'" $ JsText(T("ChatReportTag"));
+	S $= "',reportOf:'" $ JsText(T("ChatReportOf")) $ "',reportedTag:'" $ JsText(T("ChatReportedTag")) $ "'";
 	return S;
 }
 

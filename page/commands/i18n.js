@@ -19,7 +19,7 @@
     cdsca: ['!cdsca', '!cdsca asp_v3 wave5 wsf12'], cds: ['!cds dmgd', '!cds hsacc'],
     rpwinfo: ['!rpwinfo', '!rpwinfo weapon'], cdh: ['!cdh', '!cdh cdr'], cdrate: ['!cdrate 4'],
     cdahpf: ['!cdahpf 6'], cdfs: ['!cdfs', '!cdfs fal'], cdmuc: ['!cdmuc', '!cdmuc 2'], cdaoc: ['!cdaoc', '!cdaoc true'],
-    cdload: ['!cdload <code>'], cdvote: ['!cdvote hard'], cdscore: ['!cdscore', '!cdscore asp_v3'],
+    cdload: ['!cdload <code>'], cdvote: ['!cdvote hard'], cdreport: ['!cdreport bob spamming the chat'], cdrules: ['!cdrules', '!cdrules all'], cdscore: ['!cdscore', '!cdscore asp_v3'],
     cdsz: ['!cdsz SC', '!cdsz FP!'], cdsa: ['!cdsa CR*'], cddosh: ['!cddosh', '!cddosh drone']
   };
   // a write example for settings whose first listed value is not a good one
@@ -230,14 +230,15 @@
       cdprofile: ['List the room profiles.', 'Lists the named setting sets (profiles) the server offers, such as easy, normal and hard.'],
       cdvote: ['Start or join a vote for a room profile.', 'Starts a vote to apply a profile, or agrees with a running vote for it. When a majority of players agree (spectators do not count), the profile is applied; the vote fails after a time limit.'],
       cdyes: ['Agree with the running vote.', 'Votes yes in the running profile or retry vote. The F1 key does the same.'],
+      cdreport: ['Report a player to the admins.', 'Write part of the player\'s name and the reason. Only you see the line. The report is kept in the chat log with the chat around it, so an admin can read it later on the WebAdmin page CD Chat; admins on the server also see it at once. One report every 30 seconds.'],
+      cdrules: ['Show the server rules.', 'Shows the rules the admin wrote on the WebAdmin page CD Chat, to you only. An admin can add all to show them to everyone.'],
+      cdafk: ['Mark yourself away, or back.', 'While you are away, the others do not wait for you to ready up. If you are still away when the next wave starts, you watch it as a spectator. Type it again when you are back: you are put back in the game. Readying up also ends it.'],
       cdretry: ['Vote to retry the wave after a wipe.', 'After the whole team dies, vote to go back to the start of the same wave with the Dosh, weapons and armor you had then. A majority of players starts the retry.'],
       cdscore: ['Show a cycle\'s difficulty score and Tier.', 'Shows a cycle\'s score and Tier at the standard condition (Long, Hell on Earth, WSF 12, MM 32, cohort 6), then with the room\'s current settings. Without a parameter it uses the current cycle; ini uses the cycle written in the server ini.'],
-      cdmia: ['Meow.', 'Plays a cat sound for everyone. Just for fun.'],
       cdsz: ['Spawn a zed that stands still (trader time).', 'Spawns a brain-dead zed in front of you for practice, during trader time only. The zed code is the short name used in spawn cycles (SC Scrake, FP Fleshpound, QP Quarter Pound, CR Crawler…); add * for an albino or ! for an enraged one.'],
       cdsa: ['Spawn a zed with AI (trader time).', 'Like !cdsz, but the zed moves and attacks. Trader time only.'],
       cdkz: ['Kill all zeds.', 'During trader time anyone can clear the practice zeds. During a wave it needs authority level 1 or higher and only works when at most 3 zeds are left, which ends the wave.'],
       cddosh: ['Get a Doshinegun, or a Dosh drone.', 'Gives you a Doshinegun for fun; drone spawns a Dosh drone instead.'],
-      cdongshimi: ['Show a few song lyrics.', 'Shows part of a song\'s lyrics in chat, and now and then opens a video. A joke command.']
     },
     ja: {
       cdversion: ['modのバージョンを表示します。', 'サーバーで動いている CD Evolved のバージョンを表示します。不具合を報告するときに役立ちます。'],
@@ -282,14 +283,15 @@
       cdprofile: ['部屋プロファイルを一覧表示します。', 'サーバーが用意している名前つきの設定のセット（easy、normal、hard など）を一覧表示します。'],
       cdvote: ['部屋プロファイルの投票を始める・参加します。', 'プロファイルを適用する投票を始めます（同じプロファイルの投票中なら賛成します）。プレイヤーの過半数（観戦者は数えません）が賛成すると適用され、時間切れになると失敗します。'],
       cdyes: ['進行中の投票に賛成します。', 'プロファイルやリトライの投票に賛成します。F1 キーでも同じです。'],
+      cdreport: ['プレイヤーを管理者に通報します。', 'プレイヤー名の一部と理由を書きます。この行はあなたにだけ表示されます。通報は前後のチャットと一緒にチャット記録に残り、管理者が WebAdmin の CD Chat ページであとから確認できます。サーバーにいる管理者にはその場で知らせます。通報は30秒に1回までです。'],
+      cdrules: ['サーバーのルールを表示します。', '管理者が WebAdmin の CD Chat ページに書いたルールを、あなたにだけ表示します。管理者は all を付けると全員に表示できます。'],
+      cdafk: ['離席中にする・戻ります。', '離席中は、ほかの人があなたの準備完了を待たなくなります。次の Wave の開始時にまだ離席中なら、その Wave は観戦になります。戻ったらもう一度入力すると、ゲームに戻ります。準備完了にしても離席は解除されます。'],
       cdretry: ['全滅後に Wave のリトライを投票します。', 'チームが全滅したあと、同じ Wave の最初に戻る投票をします。Dosh・武器・アーマーはその Wave の開始時の状態に戻ります。プレイヤーの過半数でリトライします。'],
       cdscore: ['サイクルの難易度スコアと Tier を表示します。', '標準の条件（Long、Hell on Earth、WSF 12、MM 32、コホート 6）でのスコアと Tier、続いて今の部屋の設定でのスコアを表示します。何も付けないと今のサイクル、ini はサーバーの ini に書いたサイクルです。'],
-      cdmia: ['にゃー。', '全員に猫の鳴き声を鳴らします。お遊びです。'],
       cdsz: ['動かないZedを湧かせます（トレーダータイム）。', '練習用に、動かないZedを目の前に湧かせます。トレーダータイム中のみです。Zed のコードはスポーンサイクルの略称です（SC Scrake、FP Fleshpound、QP Quarter Pound、CR Crawler など）。* を付けるとアルビノ、! を付けると怒った状態になります。'],
       cdsa: ['AIつきのZedを湧かせます（トレーダータイム）。', '!cdsz と同じですが、Zed が動いて攻撃します。トレーダータイム中のみです。'],
       cdkz: ['すべてのZedを倒します。', 'トレーダータイム中は誰でも練習用のZedを消せます。Wave 中は権限レベル 1 以上が必要で、残りのZedが3体以下のときだけ使え、その Wave を終わらせます。'],
       cddosh: ['Doshinegun か Dosh ドローンを出します。', 'お遊びで Doshinegun をもらいます。drone を付けると Dosh ドローンを出します。'],
-      cdongshimi: ['歌詞の一部を表示します。', 'ある歌の歌詞の一部をチャットに表示し、たまに動画を開きます。ネタのコマンドです。']
     },
     'zh-CN': {
       cdversion: ['显示 mod 版本。', '显示服务器运行的 CD Evolved 版本。报告问题时很有用。'],
@@ -334,14 +336,15 @@
       cdprofile: ['列出房间配置。', '列出服务器提供的命名设置组（配置），例如 easy、normal、hard。'],
       cdvote: ['发起或加入房间配置投票。', '发起应用某个配置的投票，或赞成正在进行的该配置投票。多数玩家（不计观战者）同意即应用；超时则投票失败。'],
       cdyes: ['赞成正在进行的投票。', '在进行中的配置或重试投票中投赞成票。F1 键作用相同。'],
+      cdreport: ['向管理员举报玩家。', '输入玩家名字的一部分和理由。这行只有你能看到。举报会连同前后的聊天保存在聊天记录中，管理员之后可在 WebAdmin 的 CD Chat 页面查看；在服务器上的管理员也会立即收到。每 30 秒最多举报一次。'],
+      cdrules: ['显示服务器规则。', '只向你显示管理员在 WebAdmin 的 CD Chat 页面写下的规则。管理员加上 all 可向所有人显示。'],
+      cdafk: ['设为暂离，或回来。', '暂离期间，其他人不用等你准备。如果下一波开始时你仍在暂离，你将以观战者身份观看该波。回来后再次输入即可回到游戏。准备完毕也会结束暂离。'],
       cdretry: ['团灭后投票重试本波。', '全队阵亡后，投票回到同一波的开始，Dosh、武器和护甲恢复为该波开始时的状态。多数玩家同意即重试。'],
       cdscore: ['显示刷怪循环的难度分数和 Tier。', '显示循环在标准条件（Long、Hell on Earth、WSF 12、MM 32、批量 6）下的分数和 Tier，然后显示在房间当前设置下的分数。不带参数时使用当前循环；ini 使用服务器 ini 中写的循环。'],
-      cdmia: ['喵。', '为所有人播放猫叫声。纯属娱乐。'],
       cdsz: ['刷出一个不动的 Zed（商人时间）。', '在你面前刷出一个不动的 Zed 用于练习，仅限商人时间。Zed 代码为刷怪循环中的简称（SC Scrake、FP Fleshpound、QP Quarter Pound、CR Crawler…）；加 * 为白化，加 ! 为狂暴。'],
       cdsa: ['刷出一个有 AI 的 Zed（商人时间）。', '与 !cdsz 相同，但 Zed 会移动和攻击。仅限商人时间。'],
       cdkz: ['消灭所有 Zed。', '商人时间内任何人都可清除练习用 Zed。波次中需要权限等级 1 或以上，且仅在剩余不超过 3 只 Zed 时可用，会结束本波。'],
       cddosh: ['获得 Doshinegun 或 Dosh 无人机。', '娱乐用，给你一把 Doshinegun；drone 改为刷出 Dosh 无人机。'],
-      cdongshimi: ['显示几句歌词。', '在聊天中显示一首歌的部分歌词，偶尔会打开一个视频。玩笑命令。']
     },
     'zh-TW': {
       cdversion: ['顯示 mod 版本。', '顯示伺服器執行的 CD Evolved 版本。回報問題時很有用。'],
@@ -386,14 +389,15 @@
       cdprofile: ['列出房間設定檔。', '列出伺服器提供的具名設定組（設定檔），例如 easy、normal、hard。'],
       cdvote: ['發起或加入房間設定檔投票。', '發起套用某個設定檔的投票，或贊成正在進行的該設定檔投票。多數玩家（不計觀戰者）同意即套用；逾時則投票失敗。'],
       cdyes: ['贊成正在進行的投票。', '在進行中的設定檔或重試投票中投贊成票。F1 鍵作用相同。'],
+      cdreport: ['向管理員檢舉玩家。', '輸入玩家名稱的一部分和理由。這行只有你看得到。檢舉會連同前後的聊天保存在聊天記錄中，管理員之後可在 WebAdmin 的 CD Chat 頁面查看；在伺服器上的管理員也會立即收到。每 30 秒最多檢舉一次。'],
+      cdrules: ['顯示伺服器規則。', '只向你顯示管理員在 WebAdmin 的 CD Chat 頁面寫下的規則。管理員加上 all 可向所有人顯示。'],
+      cdafk: ['設為暫離，或回來。', '暫離期間，其他人不用等你準備。如果下一波開始時你仍在暫離，你將以觀戰者身分觀看該波。回來後再輸入一次即可回到遊戲。準備完畢也會結束暫離。'],
       cdretry: ['團滅後投票重試本波。', '全隊陣亡後，投票回到同一波的開始，Dosh、武器和護甲恢復為該波開始時的狀態。多數玩家同意即重試。'],
       cdscore: ['顯示生怪循環的難度分數和 Tier。', '顯示循環在標準條件（Long、Hell on Earth、WSF 12、MM 32、批量 6）下的分數和 Tier，然後顯示在房間目前設定下的分數。不帶參數時使用目前循環；ini 使用伺服器 ini 中寫的循環。'],
-      cdmia: ['喵。', '為所有人播放貓叫聲。純屬娛樂。'],
       cdsz: ['生出一個不動的 Zed（商人時間）。', '在你面前生出一個不動的 Zed 用於練習，僅限商人時間。Zed 代碼為生怪循環中的簡稱（SC Scrake、FP Fleshpound、QP Quarter Pound、CR Crawler…）；加 * 為白化，加 ! 為狂暴。'],
       cdsa: ['生出一個有 AI 的 Zed（商人時間）。', '與 !cdsz 相同，但 Zed 會移動和攻擊。僅限商人時間。'],
       cdkz: ['消滅所有 Zed。', '商人時間內任何人都可清除練習用 Zed。波次中需要權限等級 1 以上，且僅在剩餘不超過 3 隻 Zed 時可用，會結束本波。'],
       cddosh: ['取得 Doshinegun 或 Dosh 無人機。', '娛樂用，給你一把 Doshinegun；drone 改為生出 Dosh 無人機。'],
-      cdongshimi: ['顯示幾句歌詞。', '在聊天中顯示一首歌的部分歌詞，偶爾會開啟一段影片。玩笑指令。']
     },
     ko: {
       cdversion: ['모드 버전을 표시합니다.', '서버에서 실행 중인 CD Evolved 버전을 표시합니다. 문제를 제보할 때 유용합니다.'],
@@ -438,14 +442,15 @@
       cdprofile: ['방 프로필 목록을 표시합니다.', '서버가 제공하는 이름 붙은 설정 묶음(프로필), 예를 들어 easy, normal, hard 를 나열합니다.'],
       cdvote: ['방 프로필 투표를 시작하거나 참여합니다.', '프로필을 적용하는 투표를 시작하거나, 진행 중인 같은 프로필 투표에 찬성합니다. 플레이어 과반수(관전자 제외)가 찬성하면 적용되고, 시간이 지나면 투표는 실패합니다.'],
       cdyes: ['진행 중인 투표에 찬성합니다.', '진행 중인 프로필 또는 재시도 투표에 찬성합니다. F1 키도 같습니다.'],
+      cdreport: ['플레이어를 관리자에게 신고합니다.', '플레이어 이름의 일부와 사유를 씁니다. 이 줄은 본인에게만 보입니다. 신고는 앞뒤 채팅과 함께 채팅 기록에 남아, 관리자가 나중에 WebAdmin의 CD Chat 페이지에서 확인할 수 있습니다. 서버에 있는 관리자에게는 바로 알립니다. 신고는 30초에 한 번까지입니다.'],
+      cdrules: ['서버 규칙을 표시합니다.', '관리자가 WebAdmin의 CD Chat 페이지에 쓴 규칙을 본인에게만 보여 줍니다. 관리자는 all 을 붙이면 모두에게 보여 줄 수 있습니다.'],
+      cdafk: ['자리 비움으로 하거나 돌아옵니다.', '자리 비움 중에는 다른 사람이 당신의 준비 완료를 기다리지 않습니다. 다음 웨이브가 시작될 때도 자리 비움이면 그 웨이브는 관전합니다. 돌아오면 다시 입력하면 게임으로 돌아갑니다. 준비 완료를 해도 자리 비움이 풀립니다.'],
       cdretry: ['전멸 후 웨이브 재시도를 투표합니다.', '팀이 전멸한 뒤, 같은 웨이브의 시작으로 돌아가는 투표를 합니다. Dosh, 무기, 방어구는 그 웨이브가 시작될 때 상태로 돌아갑니다. 플레이어 과반수가 찬성하면 재시도합니다.'],
       cdscore: ['사이클의 난이도 점수와 티어를 표시합니다.', '표준 조건(Long, Hell on Earth, WSF 12, MM 32, 코호트 6)에서의 점수와 티어, 이어서 방의 현재 설정에서의 점수를 보여 줍니다. 매개변수 없이 쓰면 현재 사이클, ini 는 서버 ini 에 적힌 사이클입니다.'],
-      cdmia: ['야옹.', '모두에게 고양이 소리를 들려줍니다. 재미로 쓰는 명령어입니다.'],
       cdsz: ['움직이지 않는 제드를 스폰합니다(상점 시간).', '연습용으로 움직이지 않는 제드를 눈앞에 스폰합니다. 상점 시간에만 됩니다. 제드 코드는 스폰 사이클의 약칭입니다(SC Scrake, FP Fleshpound, QP Quarter Pound, CR Crawler…). * 를 붙이면 알비노, ! 를 붙이면 분노 상태입니다.'],
       cdsa: ['AI가 있는 제드를 스폰합니다(상점 시간).', '!cdsz 와 같지만 제드가 움직이고 공격합니다. 상점 시간에만 됩니다.'],
       cdkz: ['모든 제드를 처치합니다.', '상점 시간에는 누구나 연습용 제드를 없앨 수 있습니다. 웨이브 중에는 권한 레벨 1 이상이 필요하고, 남은 제드가 3마리 이하일 때만 되며 그 웨이브를 끝냅니다.'],
       cddosh: ['Doshinegun 이나 Dosh 드론을 얻습니다.', '재미로 Doshinegun 을 받습니다. drone 을 붙이면 Dosh 드론을 스폰합니다.'],
-      cdongshimi: ['노래 가사 몇 줄을 표시합니다.', '어떤 노래 가사의 일부를 채팅에 보여 주고, 가끔 영상을 엽니다. 장난 명령어입니다.']
     },
     ru: {
       cdversion: ['Показать версию мода.', 'Выводит версию CD Evolved на сервере. Пригодится, когда сообщаете о проблеме.'],
@@ -490,14 +495,15 @@
       cdprofile: ['Список профилей комнаты.', 'Перечисляет именованные наборы настроек (профили) сервера, например easy, normal и hard.'],
       cdvote: ['Начать голосование за профиль или присоединиться.', 'Начинает голосование за применение профиля или поддерживает идущее голосование за него. Когда соглашается большинство игроков (наблюдатели не считаются), профиль применяется; по истечении времени голосование проваливается.'],
       cdyes: ['Поддержать текущее голосование.', 'Голосует «за» в идущем голосовании за профиль или повтор. Клавиша F1 делает то же.'],
+      cdreport: ['Пожаловаться на игрока админам.', 'Напишите часть имени игрока и причину. Эту строку видите только вы. Жалоба сохраняется в журнале чата вместе с чатом вокруг неё, и админ может прочитать её позже на странице WebAdmin CD Chat; админы на сервере видят её сразу. Не чаще одной жалобы в 30 секунд.'],
+      cdrules: ['Показать правила сервера.', 'Показывает только вам правила, которые админ записал на странице WebAdmin CD Chat. Админ может добавить all, чтобы показать их всем.'],
+      cdafk: ['Отметить, что вы отошли или вернулись.', 'Пока вы отсутствуете, остальные не ждут вашей готовности. Если к началу следующей волны вы всё ещё не вернётесь, вы смотрите её как зритель. Вернувшись, введите команду снова, и вы вернётесь в игру. Отметка готовности тоже снимает отсутствие.'],
       cdretry: ['Голосовать за повтор волны после гибели команды.', 'Когда вся команда погибла, проголосуйте за возврат к началу той же волны с Dosh, оружием и бронёй, что были тогда. Повтор начинается при большинстве голосов.'],
       cdscore: ['Показать сложность цикла и его тир.', 'Показывает очки и тир цикла в стандартных условиях (Long, Hell on Earth, WSF 12, MM 32, когорта 6), затем с текущими настройками комнаты. Без параметра — текущий цикл; ini — цикл, записанный в ini сервера.'],
-      cdmia: ['Мяу.', 'Проигрывает всем звук кошки. Просто для веселья.'],
       cdsz: ['Создать неподвижного зеда (время торговца).', 'Создаёт перед вами неподвижного зеда для тренировки, только во время торговца. Код зеда — краткое имя из циклов (SC Scrake, FP Fleshpound, QP Quarter Pound, CR Crawler…); добавьте * для альбиноса или ! для разъярённого.'],
       cdsa: ['Создать зеда с ИИ (время торговца).', 'Как !cdsz, но зед двигается и атакует. Только во время торговца.'],
       cdkz: ['Убить всех зедов.', 'Во время торговца любой может убрать тренировочных зедов. Во время волны нужен уровень 1 или выше, и команда работает, только когда осталось не больше 3 зедов; волна при этом заканчивается.'],
       cddosh: ['Получить Doshinegun или Dosh-дрон.', 'Выдаёт Doshinegun для веселья; drone вместо этого создаёт Dosh-дрон.'],
-      cdongshimi: ['Показать пару строк песни.', 'Показывает в чате часть текста песни, а иногда открывает видео. Шуточная команда.']
     }
   };
 

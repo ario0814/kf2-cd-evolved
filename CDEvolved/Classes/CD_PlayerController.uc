@@ -50,12 +50,10 @@ var config bool ClientLogging;
 
 var config bool PlayerDeathSound;
 var config bool LargeKillSound;
-var config bool DisableMeowSound;
 var config bool LargeKillTicker;
 
 var config float PlayerDeathSoundVolumeMultiplier;
 var config float LargeKillSoundVolumeMultiplier;
-var config float MeowSoundVolumeMultiplier;
 
 var config bool HideDualPistol;
 var config bool DropItem;
@@ -285,10 +283,6 @@ reliable client simulated function SetupConfig()
 	if(IniVer < 6)
 	{
 		WaveEndStats = false;
-	}
-	if(IniVer < 8)
-	{
-		DisableMeowSound = false;
 	}
 	if(IniVer < 9)
 	{
@@ -628,8 +622,7 @@ function bool HideMessage(string S, PlayerReplicationinfo PRI)
 			return true;
 	}
 
-	return (DisableMeowSound && S ~= "!cdmia") ||
-		   (PRI != PlayerReplicationInfo && S ~= "!cdal") ||
+	return (PRI != PlayerReplicationInfo && S ~= "!cdal") ||
 		   (MuteChatTargets.Find(PRI) != INDEX_NONE);
 }
 
@@ -1592,12 +1585,6 @@ unreliable client simulated function PlayPlayerDeathSound()
 {
 	if(PlayerDeathSound)
 		DynamicClientPlaySound( "CombinedSound.DeathSound", PlayerDeathSoundVolumeMultiplier );
-}
-
-unreliable client simulated function PlayMeowSound()
-{
-	if(!DisableMeowSound)
-		DynamicClientPlaySound( "CombinedSound.MeowSound", MeowSoundVolumeMultiplier );
 }
 
 public unreliable client simulated function DynamicClientPlaySound(string SoundCuePath, optional float VolumeMultiplier)

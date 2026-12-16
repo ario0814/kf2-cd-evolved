@@ -513,6 +513,41 @@
      "auth": 0
     },
     {
+     "id": "cdreport",
+     "names": [
+      "!cdreport"
+     ],
+     "cat": "client",
+     "params": [
+      "player",
+      "reason..."
+     ],
+     "desc": "Report a player to the admins; only you see the line, and the report is kept in the chat log",
+     "auth": 0
+    },
+    {
+     "id": "cdrules",
+     "names": [
+      "!cdrules"
+     ],
+     "cat": "client",
+     "params": [
+      "all"
+     ],
+     "desc": "Show the server rules; 'all' shows them to everyone (admin)",
+     "auth": 0
+    },
+    {
+     "id": "cdafk",
+     "names": [
+      "!cdafk"
+     ],
+     "cat": "client",
+     "params": [],
+     "desc": "Mark yourself away, or back; away players do not hold up the ready check",
+     "auth": 0
+    },
+    {
      "id": "cdscore",
      "names": [
       "!cdscore",
@@ -523,16 +558,6 @@
       "cycle name|ini"
      ],
      "desc": "Show the difficulty score and Tier of a spawn cycle",
-     "auth": 0
-    },
-    {
-     "id": "cdmia",
-     "names": [
-      "!cdmia"
-     ],
-     "cat": "fun",
-     "params": [],
-     "desc": "Play meow sound",
      "auth": 0
     },
     {
@@ -582,17 +607,6 @@
       "drone"
      ],
      "desc": "Get Doshinegun or spawn Dosh Drone for fun",
-     "auth": 0
-    },
-    {
-     "id": "cdongshimi",
-     "names": [
-      "!cdongshimi",
-      "!cdongsimi"
-     ],
-     "cat": "fun",
-     "params": [],
-     "desc": "Display a part of ongshimi lyrics",
      "auth": 0
     }
    ],
