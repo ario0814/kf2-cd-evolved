@@ -44,6 +44,24 @@ struct LargeKillRec
 	var int Kills;
 	var int KilledUnraged;
 	var float TTKSum;      // seconds from spawn to death, summed
+	var int Raged;         // times this player enraged one (the last hit before it raged)
+};
+
+/* A large zed being watched for the hit that enrages it */
+struct RageWatch
+{
+	var KFPawn_Monster Zed;
+	var Controller LastHitter;
+	var float LastHitTime;
+	var bool bRaged;
+};
+
+/* One player's damage and health over one wave attempt, in SERIES_STEP buckets */
+struct SeriesRec
+{
+	var int Attempt;
+	var array<int> Dmg;
+	var array<int> HP;    // health at the end of each bucket, 0 when dead
 };
 
 struct WaveRec
@@ -124,10 +142,23 @@ struct PlayerDetail
 	var ContribWave Cur;  // the wave attempt running now
 	var array<ZedKillRec> ZedKills;
 	var array<WeapKillRec> WeapKills;
+	var array<SeriesRec> Series;
+	var SeriesRec CurSeries;
+	var array<vector> HitPos;    // where the player took damage, at most one every HIT_POS_GAP seconds
+	var array<vector> DeathPos;
+	var float LastHitPosTime;
 };
+
+const SERIES_STEP = 10.0;      // seconds per bucket of the timelines
+const HIT_POS_GAP = 2.0;
+const HIT_POS_MAX = 300;
+const RAGE_CREDIT_WINDOW = 2.0; // a rage seen later than this after the last hit is not blamed on anyone
+
+var array<RageWatch> Rages;
 
 var array<PlayerDetail> Players;
 var ContribWave EmptyContrib; // never set: to clear a record
+var SeriesRec EmptySeries;
 
 struct TeamWaveRec
 {
@@ -226,6 +257,11 @@ function RecordHit(Controller C, const out RecapHit Hit)
 		R.Kind = Hit.Kind;
 		Players[i].Taken.AddItem(R);
 	}
+	if ( C.Pawn != None && WorldInfo.TimeSeconds - Players[i].LastHitPosTime >= HIT_POS_GAP && Players[i].HitPos.Length < HIT_POS_MAX )
+	{
+		Players[i].HitPos.AddItem(C.Pawn.Location);
+		Players[i].LastHitPosTime = WorldInfo.TimeSeconds;
+	}
 	Players[i].Taken[k].Hits += 1;
 	Players[i].Taken[k].HealthLost += Hit.HealthLost;
 	Players[i].Taken[k].ArmorLost += Hit.ArmorLost;
@@ -254,6 +290,10 @@ function RecordDeath(Controller C, string Killer)
 	D.Wave = MyKFGRI.WaveNum;
 	D.Killer = Killer;
 	Players[i].Deaths.AddItem(D);
+	if ( C.Pawn != None )
+	{
+		Players[i].DeathPos.AddItem(C.Pawn.Location);
+	}
 }
 
 /* ---------------------------------------------------------- contribution */
@@ -261,7 +301,7 @@ function RecordDeath(Controller C, string Killer)
 /* Health a player took off a zed (CD_Survival.ScoreDamage), past-health overkill left out */
 function RecordZedDamage(Controller C, KFPawn_Monster Zed, int Amount, bool bNewStun)
 {
-	local int i;
+	local int i, k;
 	local float Pts;
 	local bool bLarge;
 
@@ -275,6 +315,19 @@ function RecordZedDamage(Controller C, KFPawn_Monster Zed, int Amount, bool bNew
 		return;
 	}
 	bLarge = Zed.bLargeZed || Zed.IsABoss();
+	if ( Zed.bLargeZed && !Zed.IsABoss() )
+	{
+		WatchRage(Zed, C);
+	}
+	if ( Amount > 0 )
+	{
+		k = SeriesBucket();
+		if ( Players[i].CurSeries.Dmg.Length <= k )
+		{
+			Players[i].CurSeries.Dmg.Length = k + 1;
+		}
+		Players[i].CurSeries.Dmg[k] += Amount;
+	}
 	if ( Amount > 0 && Zed.HealthMax > 0 )
 	{
 		Pts = FMin(float(Amount) / float(Zed.HealthMax), 1.f) * class'CD_Contribution'.static.ZedWorth(Zed);
@@ -587,6 +640,84 @@ function string LastContribSummary(optional Controller Only)
 }
 
 /* A zed killed by a player (CD_Survival.Killed): kills per zed class and per weapon, then the large zeds */
+/* ------------------------------------------------- rage and timelines (#23) */
+
+function int SeriesBucket()
+{
+	return Max(0, int((WorldInfo.RealTimeSeconds - TeamWaveStartTime) / SERIES_STEP));
+}
+
+/* A player hit a large zed: blame a rage that shows now on the hit before it */
+function WatchRage(KFPawn_Monster Zed, Controller C)
+{
+	local int k;
+	local RageWatch W;
+
+	k = Rages.Find('Zed', Zed);
+	if ( k == INDEX_NONE )
+	{
+		W.Zed = Zed;
+		W.bRaged = Zed.bIsEnraged; // already raging when first hit: nobody's doing here
+		k = Rages.Length;
+		Rages.AddItem(W);
+	}
+	CheckRage(k);
+	Rages[k].LastHitter = C;
+	Rages[k].LastHitTime = WorldInfo.TimeSeconds;
+}
+
+/* The game enrages a Scrake right after scoring the hit that did it, so a rage is
+   noticed at the next hit or the next sample and blamed on the last hitter */
+function CheckRage(int k)
+{
+	local int i, z;
+	local string ZedName;
+	local LargeKillRec R;
+
+	if ( Rages[k].bRaged || Rages[k].Zed == None || !Rages[k].Zed.bIsEnraged )
+	{
+		return;
+	}
+	Rages[k].bRaged = true;
+	if ( Rages[k].LastHitter == None || WorldInfo.TimeSeconds - Rages[k].LastHitTime > RAGE_CREDIT_WINDOW )
+	{
+		return;
+	}
+	i = FindPlayer(Rages[k].LastHitter, false);
+	if ( i == INDEX_NONE )
+	{
+		return;
+	}
+	ZedName = class'CD_ZedNameUtils'.static.GetZedNameFromClass( Rages[k].Zed.Class );
+	if ( ZedName == "" )
+	{
+		ZedName = string( Rages[k].Zed.Class.Name );
+	}
+	z = Players[i].Larges.Find('ZedName', ZedName);
+	if ( z == INDEX_NONE )
+	{
+		R.ZedName = ZedName;
+		z = Players[i].Larges.Length;
+		Players[i].Larges.AddItem(R);
+	}
+	Players[i].Larges[z].Raged += 1;
+}
+
+function CheckRages()
+{
+	local int k;
+
+	for ( k = Rages.Length - 1; k >= 0; k-- )
+	{
+		if ( Rages[k].Zed == None || !Rages[k].Zed.IsAliveAndWell() )
+		{
+			Rages.Remove(k, 1);
+			continue;
+		}
+		CheckRage(k);
+	}
+}
+
 function RecordKill(Controller Killer, KFPawn_Monster Zed, optional class<DamageType> DT)
 {
 	local int i, k;
@@ -727,7 +858,9 @@ function TeamWaveStart(int LivingPlayers, int MM, int WaveTotal)
 	for ( k = 0; k < Players.Length; k++ )
 	{
 		Players[k].Cur = EmptyContrib;
+		Players[k].CurSeries = EmptySeries;
 	}
+	Rages.Length = 0;
 	TeamWaveStartTime = WorldInfo.RealTimeSeconds;
 	LastTeamSampleTime = TeamWaveStartTime;
 	bLastSampleAtMM = false;
@@ -739,7 +872,7 @@ function TeamSample(int Alive, int LargeAlive, int MM, int Waiting, bool bAllSpa
 {
 	local float Now, Elapsed;
 	local KFPlayerController KFPC;
-	local int i;
+	local int i, k;
 
 	if ( !bTeamWaveActive )
 	{
@@ -760,11 +893,18 @@ function TeamSample(int Alive, int LargeAlive, int MM, int Waiting, bool bAllSpa
 			continue;
 		}
 		Players[i].Cur.Alive += Now - LastTeamSampleTime;
+		k = SeriesBucket();
+		if ( Players[i].CurSeries.HP.Length <= k )
+		{
+			Players[i].CurSeries.HP.Length = k + 1;
+		}
+		Players[i].CurSeries.HP[k] = KFPC.Pawn.Health;
 		if ( KFPC.GetPerk() != None )
 		{
 			Players[i].Cur.Perk = KFPC.GetPerk().Class.Name;
 		}
 	}
+	CheckRages();
 	if ( bLastSampleAtMM )
 	{
 		CurTeam.TimeAtMM += Now - LastTeamSampleTime;
@@ -868,7 +1008,13 @@ function TeamWaveEnd(EWaveEndCondition WinCondition, int LivingPlayers, int Spaw
 			Players[i].Cur.Attempt = TeamWaves.Length;
 			Players[i].Contrib.AddItem(Players[i].Cur);
 		}
+		if ( Players[i].CurSeries.Dmg.Length > 0 || Players[i].CurSeries.HP.Length > 0 )
+		{
+			Players[i].CurSeries.Attempt = TeamWaves.Length;
+			Players[i].Series.AddItem(Players[i].CurSeries);
+		}
 		Players[i].Cur = EmptyContrib;
+		Players[i].CurSeries = EmptySeries;
 	}
 	TeamWaves.AddItem(CurTeam);
 	LastTeamWaveEndTime = Now;
@@ -969,7 +1115,8 @@ function SendTo(CD_PlayerController CDPC, optional Controller Target)
 	{
 		Rows.AddItem( Players[i].Larges[k].ZedName $ "\n" $ Players[i].Larges[k].Kills $ "\n"
 			$ Pct(Players[i].Larges[k].KilledUnraged, Players[i].Larges[k].Kills) $ "\n"
-			$ class'CD_SpawnManager'.static.FormatFloatToOneDecimalPlace(Players[i].Larges[k].TTKSum / float(Max(Players[i].Larges[k].Kills, 1))) );
+			$ class'CD_SpawnManager'.static.FormatFloatToOneDecimalPlace(Players[i].Larges[k].TTKSum / float(Max(Players[i].Larges[k].Kills, 1))) $ "\n"
+			$ Players[i].Larges[k].Raged );
 	}
 	JoinArray(Rows, s, ROWSEP);
 	CDPC.ClientReceiveDetailStats(1, s);
@@ -1260,7 +1407,7 @@ function WriteJSON(bool bVictory)
 		for ( k = 0; k < Players[i].Larges.Length; k++ )
 		{
 			Items.AddItem("{\"zed\": \"" $ Players[i].Larges[k].ZedName $ "\", \"kills\": " $ Players[i].Larges[k].Kills
-				$ ", \"killedUnraged\": " $ Players[i].Larges[k].KilledUnraged
+				$ ", \"killedUnraged\": " $ Players[i].Larges[k].KilledUnraged $ ", \"raged\": " $ Players[i].Larges[k].Raged
 				$ ", \"avgTimeToKill\": " $ class'CD_SpawnManager'.static.FormatFloatToTwoDecimalPlaces(Players[i].Larges[k].TTKSum / float(Max(Players[i].Larges[k].Kills, 1))) $ "}");
 		}
 		AddJSONArray(Out, "largeZeds", Items, ",");
@@ -1282,12 +1429,32 @@ function WriteJSON(bool bVictory)
 		}
 		AddJSONArray(Out, "deaths", Items, ",");
 
+		Items.Length = 0;
+		for ( k = 0; k < Players[i].Series.Length; k++ )
+		{
+			Items.AddItem("{" $ WaveRefJSON(Players[i].Series[k].Attempt) $ ", \"step\": " $ int(SERIES_STEP)
+				$ ", \"damage\": " $ IntsJSON(Players[i].Series[k].Dmg) $ ", \"health\": " $ IntsJSON(Players[i].Series[k].HP) $ "}");
+		}
+		AddJSONArray(Out, "series", Items, ",");
+		Items.Length = 0;
+		for ( k = 0; k < Players[i].DeathPos.Length; k++ )
+		{
+			Items.AddItem(PosJSON(Players[i].DeathPos[k]));
+		}
+		AddJSONArray(Out, "deathPositions", Items, ",");
+		Items.Length = 0;
+		for ( k = 0; k < Players[i].HitPos.Length; k++ )
+		{
+			Items.AddItem(PosJSON(Players[i].HitPos[k]));
+		}
+		AddJSONArray(Out, "hitPositions", Items, ",");
+
 		Out.AddItem("      \"contribution\": " $ ContribJSON(i, Contribs) $ ",");
 		Out.AddItem("      \"badges\": " $ ((Badges != None) ? Badges.JSONFor(Players[i].SteamID) : "[]") $ ",");
 		Items.Length = 0;
 		for ( k = 0; k < Players[i].Contrib.Length; k++ )
 		{
-			Items.AddItem( ContribWaveJSON(Players[i].Contrib[k]) );
+			Items.AddItem( ContribWaveJSON(Players[i].Contrib[k], WaveRefJSON(Players[i].Contrib[k].Attempt)) );
 		}
 		AddJSONArray(Out, "contribWaves", Items, "");
 		Out.AddItem( i < Players.Length - 1 ? "    }," : "    }" );
@@ -1310,6 +1477,24 @@ function WriteJSON(bool bVictory)
 		LogInternal("Match stats written to " $ F.Filename, 'CD');
 	}
 	F.Destroy();
+}
+
+/* [1, 2, 3]: a timeline is at most a few dozen numbers, well under the line limit */
+static function string IntsJSON(array<int> A)
+{
+	local string s;
+	local int k;
+
+	for ( k = 0; k < A.Length; k++ )
+	{
+		s $= (k > 0 ? ", " : "") $ A[k];
+	}
+	return "[" $ s $ "]";
+}
+
+static function string PosJSON(vector V)
+{
+	return "[" $ int(V.X) $ ", " $ int(V.Y) $ ", " $ int(V.Z) $ "]";
 }
 
 /* A JSON array with one element per line: FileWriter breaks lines longer than about 1,000 characters */
@@ -1350,9 +1535,20 @@ function string ContribJSON(int P, const out array<ContribResult> R)
 	return "null";
 }
 
-static function string ContribWaveJSON(ContribWave W)
+/* Which wave a per-wave record belongs to: its index in teamWaves and that wave's numbers */
+function string WaveRefJSON(int TeamWave)
 {
-	return "{\"attempt\": " $ W.Attempt $ ", \"perk\": \"" $ W.Perk $ "\", \"alive\": " $ Sec(W.Alive)
+	if ( TeamWave < 0 || TeamWave >= TeamWaves.Length )
+	{
+		return "\"teamWave\": " $ TeamWave;
+	}
+	return "\"teamWave\": " $ TeamWave $ ", \"wave\": " $ TeamWaves[TeamWave].Wave $ ", \"loop\": " $ TeamWaves[TeamWave].Loop
+		$ ", \"attempt\": " $ TeamWaves[TeamWave].Attempt;
+}
+
+static function string ContribWaveJSON(ContribWave W, string WaveRef)
+{
+	return "{" $ WaveRef $ ", \"perk\": \"" $ W.Perk $ "\", \"alive\": " $ Sec(W.Alive)
 		$ ", \"zedPoints\": " $ class'CD_SpawnManager'.static.FormatFloatToTwoDecimalPlaces(W.ZedPts)
 		$ ", \"largePoints\": " $ class'CD_SpawnManager'.static.FormatFloatToTwoDecimalPlaces(W.LargePts)
 		$ ", \"stuns\": " $ W.Stuns $ ", \"largeStuns\": " $ W.LargeStuns $ ", \"heal\": " $ W.Heal

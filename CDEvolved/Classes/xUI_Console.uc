@@ -56,6 +56,17 @@ function ConsoleCommand(string Command)
         OriginalConsole.ConsoleCommand(Command);
         return;
     }
+
+    // #24: loading another map from this console ("open KF-...") used to leave this
+    // console and the menu input hook on the viewport, pointing at actors of the old
+    // map, and the game crashed some seconds into the next match. Hand everything
+    // back to the engine first.
+    if(IsTravelCommand(Command))
+    {
+        PrepareForTravel();
+        OriginalConsole.ConsoleCommand(Command);
+        return;
+    }
 	S = ("\n#{00ff00}>>>#{NOPARSE}" @ Command) @ "#{00ff00}<<<#{NOPARSE}";
     ConsoleMenu.AddText(S $ "<LINEBREAK>");
     OldLen = OriginalConsole.Scrollback.Length;
@@ -87,6 +98,49 @@ function ConsoleCommand(string Command)
         }
     }
     PreviousMessage = OriginalConsole.Scrollback[OriginalConsole.SBHead];
+}
+
+static function bool IsTravelCommand(string Command)
+{
+    local array<string> Words;
+
+    ParseStringIntoArray(Command, Words, " ", true);
+    if(Words.Length == 0)
+    {
+        return false;
+    }
+    switch(Locs(Words[0]))
+    {
+        case "open":
+        case "start":
+        case "connect":
+        case "reconnect":
+        case "travel":
+            return true;
+    }
+    return false;
+}
+
+/* Puts the engine's own console and input back before the map changes */
+function PrepareForTravel()
+{
+    bDisconnecting = true;
+    if(HUD != none && !HUD.bDeleteMe)
+    {
+        HUD.ResetConsole();
+    }
+    if(Outer.ViewportConsole == self && OriginalConsole != none)
+    {
+        Outer.ViewportConsole = OriginalConsole;
+        OriginalConsole.__OnReceivedNativeInputKey__Delegate = OriginalConsole.InputKey;
+        OriginalConsole.__OnReceivedNativeInputChar__Delegate = OriginalConsole.InputChar;
+    }
+    if(Controller != none && !Controller.bDeleteMe && !Controller.bIsInvalid)
+    {
+        Controller.NotifyLevelChange();
+    }
+    Outer.HandleInputAxis = none;
+    ConsoleMenu = none;
 }
 
 function ClearOutput()

@@ -64,6 +64,7 @@ function bool StageIndicator( const out string Raw, out string StatusMsg, const 
 
 	local CD_ValueProgram_IniDefs IniDefsRegulator;
 	local CD_ValueProgram_Bilinear BilinearRegulator;
+	local array<string> TableRows;
 
 	if ( Raw != "" && Raw == StagedIndicator && !ForceOverwrite )
 	{
@@ -89,6 +90,23 @@ function bool StageIndicator( const out string Raw, out string StatusMsg, const 
 		else
 		{
 			StatusMsg = "Parse error in "$ IniDefsArrayName $"; defaulting to "$ StagedIndicator;
+		}
+	}
+	else if ( Left(Raw, 6) ~= "table;" )
+	{
+		// #7: the same matrix as the ini defs, in the value itself:
+		// table;<wave 1: 1 player,2 players,...>/<wave 2>/...  (the last row and column repeat)
+		ParseStringIntoArray( Mid(Raw, 6), TableRows, "/", true );
+		IniDefsRegulator = new class'CD_ValueProgram_IniDefs';
+		IniDefsRegulator.SetConsolePrinter( GameInfo_CDCP );
+		if ( TableRows.Length > 0 && IniDefsRegulator.ParseDefs( TableRows, OptionName ) )
+		{
+			StagedIndicator = Raw;
+			StagedRegulator = IniDefsRegulator;
+		}
+		else
+		{
+			StatusMsg = "Invalid table: "$ Raw $"; defaulting to "$ StagedIndicator;
 		}
 	}
 	else if ( Left(Raw, 9) ~= "bilinear;" )
@@ -236,6 +254,10 @@ private final function string GetChatLineInternal( bool BriefFormat )
 	if ( Left(CurIndicator, 9) ~= "bilinear;" )
 	{
 		Result $= " [" $ ( BriefFormat ? "bilinear" : CurIndicator ) $ "]";
+	}
+	else if ( Left(CurIndicator, 6) ~= "table;" )
+	{
+		Result $= " [" $ ( BriefFormat ? "table" : CurIndicator ) $ "]";
 	}
 	else if ( CurIndicator ~= "ini" )
 	{
@@ -418,7 +440,7 @@ function bool GetChatWriteCommand( out StructChatCommand scc )
 		desc = "Set " $ OptionName;
 	}
 
-	hint = "ini|bilinear;<func>|" $ ChatWriteParamHintFragment;
+	hint = "ini|bilinear;<func>|table;<w1>/<w2>/...|" $ ChatWriteParamHintFragment;
 	hints.length = 1;
 	hints[0] = hint;
 

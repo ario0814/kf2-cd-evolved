@@ -35,6 +35,31 @@ var localized string CohortString;
 var localized string SquadString;
 var localized string ZedString;
 
+/* VolumeWeights (#10): each volume's own desirability, to weigh it again when the setting changes */
+struct VolumeDesire
+{
+	var KFSpawnVolume Vol;
+	var float Orig;
+};
+var array<VolumeDesire> OrigDesire;
+
+/*
+ * Crash fix (#24): a client crashes when one of CD's own zed classes (CD_Pawn_Zed*)
+ * reaches it on any map after the first one of its game session. Zeds are spawned
+ * as the game's own classes instead (VanillaZedClass), keeping what the CD class did.
+ * FP rage on spawn is set on each FP's controller as it is possessed: one entry per
+ * FP of a squad, taken by ApplyPendingRage (Mode 0 = the game's chance, 1 = always, 2 = never).
+ */
+struct PendingRage
+{
+	var class<KFPawn_Monster> Cls;
+	var byte Mode;
+	var int Tag;
+	var float Time;
+};
+var array<PendingRage> PendingRages;
+var int PendingRageTag;
+
 /** We override this because of TimeUntilNextSpawn.
 	The standard implementation assumes that this
 	method is invoked on a 1-second timer.	It always
@@ -240,6 +265,366 @@ function SetupNextWave(byte NextWaveIndex, int TimeToNextWaveBuffer = 0)
 	}
 }
 
+function ApplyVolumeWeights()
+{
+	local array<string> Pairs, AB;
+	local int i, k;
+	local VolumeDesire D;
+	local string N;
+
+	for ( i = 0; i < OrigDesire.Length; i++ )
+	{
+		if ( OrigDesire[i].Vol != None )
+		{
+			OrigDesire[i].Vol.DesirabilityMod = OrigDesire[i].Orig;
+		}
+	}
+	if ( VolumeWeights == "" || VolumeWeights ~= "none" )
+	{
+		return;
+	}
+	ParseStringIntoArray( VolumeWeights, Pairs, ",", true );
+	for ( i = 0; i < SpawnVolumes.Length; i++ )
+	{
+		N = Locs( string(SpawnVolumes[i].Name) );
+		for ( k = 0; k < Pairs.Length; k++ )
+		{
+			ParseStringIntoArray( Pairs[k], AB, ":", true );
+			if ( AB.Length != 2 || Locs(AB[0]) != N )
+			{
+				continue;
+			}
+			if ( OrigDesire.Find('Vol', SpawnVolumes[i]) == INDEX_NONE )
+			{
+				D.Vol = SpawnVolumes[i];
+				D.Orig = SpawnVolumes[i].DesirabilityMod;
+				OrigDesire.AddItem( D );
+			}
+			SpawnVolumes[i].DesirabilityMod = FClamp( SpawnVolumes[i].DesirabilityMod * float(AB[1]), 0.f, 10.f );
+			`log( "VolumeWeights: " $ SpawnVolumes[i].Name $ " desirability " $ SpawnVolumes[i].DesirabilityMod, true, 'CD' );
+		}
+	}
+}
+
+/* ZedReplace and SpecialWave (#9): change the kinds of zed about to spawn (not in boss waves) */
+function ApplyZedReplacements( out array< class<KFPawn_Monster> > AIToSpawn )
+{
+	local int i, Info, k;
+	local byte bSpecial;
+	local string To, WaveZed;
+	local class<KFPawn_Monster> C;
+
+	if ( MyKFGRI == None || MyKFGRI.IsBossWave() )
+	{
+		return;
+	}
+	WaveZed = SpecialWaveZed( MyKFGRI.WaveNum );
+	if ( WaveZed == "" && ZedRepFrom.Length == 0 )
+	{
+		return;
+	}
+	for ( i = 0; i < AIToSpawn.Length; i++ )
+	{
+		Info = class'CD_ZedNameUtils'.static.FindZedInfo( AIToSpawn[i], bSpecial );
+		if ( Info == INDEX_NONE )
+		{
+			continue;
+		}
+		To = WaveZed;
+		if ( To == "" )
+		{
+			k = ZedRepFrom.Find( Info );
+			if ( k != INDEX_NONE )
+			{
+				To = ZedRepTo[k];
+			}
+		}
+		if ( To == "" )
+		{
+			continue;
+		}
+		C = class<KFPawn_Monster>( class'CD_ZedNameUtils'.static.GetZedClassFromName( To, bSpecial != 0, false ) );
+		if ( C == None && bSpecial != 0 )
+		{
+			C = class<KFPawn_Monster>( class'CD_ZedNameUtils'.static.GetZedClassFromName( To, false, false ) );
+		}
+		if ( C != None )
+		{
+			AIToSpawn[i] = C;
+		}
+	}
+}
+
+/*
+ * Crash fix (#24): the game's own class to spawn for C, and what has to be done to keep
+ * the CD class's behaviour:
+ *   _Regular            -> the base class, never rolled into its elite class (RegularDS is set)
+ *   _Special            -> the elite class itself
+ *   Fleshpound _RS/_NRS -> the base class; RageMode 1 (always) or 2 (never) rages on spawn
+ *   CD_Pawn_ZedClot_Alpha(King) -> the game's class; no-glitter rally is set on each client
+ *   CD_Pawn_ZedBloatKing -> the game's class; CD_Survival holds its minions back
+ * CD_Pawn_ZedCystKing has no counterpart and is still spawned as it is.
+ */
+static function class<KFPawn_Monster> VanillaZedClass( class<KFPawn_Monster> C, out class<KFMonsterDifficultyInfo> RegularDS, out byte RageMode )
+{
+	RegularDS = None;
+	RageMode = 0;
+
+	if ( C == None )
+	{
+		return C;
+	}
+	if ( C == class'CD_Pawn_ZedCrawler_Regular' )
+	{
+		RegularDS = class'CD_DS_Crawler_Regular';
+		return class'KFPawn_ZedCrawler';
+	}
+	if ( C == class'CD_Pawn_ZedCrawler_Special' )
+	{
+		return EliteZedClass( class'KFPawn_ZedCrawler' );
+	}
+	if ( C == class'CD_Pawn_ZedGorefast_Regular' )
+	{
+		RegularDS = class'CD_DS_Gorefast_Regular';
+		return class'KFPawn_ZedGorefast';
+	}
+	if ( C == class'CD_Pawn_ZedGorefast_Special' )
+	{
+		return EliteZedClass( class'KFPawn_ZedGorefast' );
+	}
+	if ( C == class'CD_Pawn_ZedStalker_Regular' )
+	{
+		RegularDS = class'CD_DS_Stalker_Regular';
+		return class'KFPawn_ZedStalker';
+	}
+	if ( C == class'CD_Pawn_ZedStalker_Special' )
+	{
+		return EliteZedClass( class'KFPawn_ZedStalker' );
+	}
+	if ( C == class'CD_Pawn_ZedHusk_Regular' )
+	{
+		RegularDS = class'CD_DS_Husk_Regular';
+		return class'KFPawn_ZedHusk';
+	}
+	if ( C == class'CD_Pawn_ZedHusk_Special' )
+	{
+		return EliteZedClass( class'KFPawn_ZedHusk' );
+	}
+	if ( C == class'CD_Pawn_ZedClot_Alpha_Regular' )
+	{
+		RegularDS = class'CD_DS_ClotAlpha_Regular';
+		return class'KFPawn_ZedClot_Alpha';
+	}
+	if ( C == class'CD_Pawn_ZedClot_Alpha_Special' || C == class'CD_Pawn_ZedClot_AlphaKing' )
+	{
+		return class'KFPawn_ZedClot_AlphaKing';
+	}
+	if ( C == class'CD_Pawn_ZedClot_Alpha' )
+	{
+		return class'KFPawn_ZedClot_Alpha';
+	}
+	if ( C == class'CD_Pawn_ZedFleshpound_RS' || C == class'CD_Pawn_ZedFleshpound_NRS' )
+	{
+		RageMode = ( C == class'CD_Pawn_ZedFleshpound_RS' ) ? 1 : 2;
+		return class'KFPawn_ZedFleshpound';
+	}
+	if ( C == class'CD_Pawn_ZedFleshpoundMini_RS' || C == class'CD_Pawn_ZedFleshpoundMini_NRS' )
+	{
+		RageMode = ( C == class'CD_Pawn_ZedFleshpoundMini_RS' ) ? 1 : 2;
+		return class'KFPawn_ZedFleshpoundMini';
+	}
+	if ( C == class'CD_Pawn_ZedBloatKing' )
+	{
+		return class'KFPawn_ZedBloatKing';
+	}
+	return C;
+}
+
+/* one of the elite classes the game would roll for C (the crawler king, the DARs, ...) */
+static function class<KFPawn_Monster> EliteZedClass( class<KFPawn_Monster> C )
+{
+	if ( C.default.ElitePawnClass.Length == 0 )
+	{
+		return C;
+	}
+	return C.default.ElitePawnClass[ Rand(C.default.ElitePawnClass.Length) ];
+}
+
+/* the CD class a Fleshpound spawn entry stood for (to put a leftover back on the list) */
+static function class<KFPawn_Monster> CDFleshpoundClass( class<KFPawn_Monster> C, byte RageMode )
+{
+	if ( C == class'KFPawn_ZedFleshpound' )
+	{
+		return RageMode == 1 ? class'CD_Pawn_ZedFleshpound_RS' : ( RageMode == 2 ? class<KFPawn_Monster>(class'CD_Pawn_ZedFleshpound_NRS') : C );
+	}
+	return RageMode == 1 ? class'CD_Pawn_ZedFleshpoundMini_RS' : ( RageMode == 2 ? class<KFPawn_Monster>(class'CD_Pawn_ZedFleshpoundMini_NRS') : C );
+}
+
+/* the game's own elite roll (KFPawn_Monster.GetAIPawnClassToSpawn), done here so a _Regular entry can skip it */
+static function class<KFPawn_Monster> RollElite( class<KFPawn_Monster> C, KFGameReplicationInfo GRI )
+{
+	if ( C.default.ElitePawnClass.Length > 0
+		&& C.default.DifficultySettings != None
+		&& FRand() < C.default.DifficultySettings.static.GetSpecialSpawnChance(GRI) )
+	{
+		return C.default.ElitePawnClass[ Rand(C.default.ElitePawnClass.Length) ];
+	}
+	return C;
+}
+
+static function bool IsRageQueued( class<KFPawn_Monster> C )
+{
+	return C == class'KFPawn_ZedFleshpound' || C == class'KFPawn_ZedFleshpoundMini';
+}
+
+/*
+ * Spawns List through a spawn volume or a scripted spawner as the game's own classes.
+ * What could not spawn is left in List as the classes it came in as, so a later try
+ * keeps its meaning (albino or not, rage or not).
+ */
+function int SpawnAsVanilla( out array< class<KFPawn_Monster> > List, KFSpawnVolume KFSV, KFSpawner Spawner )
+{
+	local array< class<KFPawn_Monster> > Orig, Van, Back;
+	local array<byte> Used;
+	local bool bRollHere;
+	local class<KFMonsterDifficultyInfo> DS;
+	local class<KFPawn_Monster> C;
+	local PendingRage R;
+	local byte Mode;
+	local int i, j, Amount, RTag;
+
+	// entries a scripted spawner never used
+	for ( i = PendingRages.Length - 1; i >= 0; i-- )
+	{
+		if ( WorldInfo.TimeSeconds - PendingRages[i].Time > 60.f )
+		{
+			PendingRages.Remove( i, 1 );
+		}
+	}
+
+	/*
+	 * The game rolls elites inside SpawnWave, from each class's defaults, which script
+	 * cannot change. So the roll is done here for every entry but the _Regular ones,
+	 * and the game's own roll is switched off for the call (it skips it in Weekly mode;
+	 * nothing else reads that flag while zeds spawn, and it is back before the tick ends).
+	 */
+	bRollHere = MyKFGRI != None && !MyKFGRI.bIsWeeklyMode;
+	RTag = ++PendingRageTag;
+	Orig = List;
+	for ( i = 0; i < List.Length; i++ )
+	{
+		C = VanillaZedClass( Orig[i], DS, Mode );
+		if ( bRollHere && DS == None && C.GetPackageName() != 'CDEvolved' )
+		{
+			C = RollElite( C, MyKFGRI );
+		}
+		List[i] = C;
+		if ( IsRageQueued( C ) )
+		{
+			R.Cls = C;
+			R.Mode = Mode;
+			R.Tag = RTag;
+			R.Time = WorldInfo.TimeSeconds;
+			PendingRages.AddItem( R );
+		}
+	}
+	Van = List;
+
+	if ( Spawner != None )
+	{
+		// a scripted spawner spawns later, outside this call
+		Amount = Spawner.SpawnSquad( List );
+	}
+	else
+	{
+		if ( bRollHere )
+		{
+			MyKFGRI.bIsWeeklyMode = true;
+		}
+		Amount = KFSV.SpawnWave( List, true );
+		if ( bRollHere )
+		{
+			MyKFGRI.bIsWeeklyMode = false;
+		}
+	}
+
+	Used.Length = Van.Length;
+	Back.Length = List.Length;
+	for ( i = 0; i < List.Length; i++ )
+	{
+		Back[i] = List[i];
+		if ( IsRageQueued( List[i] ) )
+		{
+			for ( j = 0; j < PendingRages.Length; j++ )
+			{
+				if ( PendingRages[j].Tag == RTag && PendingRages[j].Cls == List[i] )
+				{
+					Back[i] = CDFleshpoundClass( List[i], PendingRages[j].Mode );
+					PendingRages.Remove( j, 1 );
+					break;
+				}
+			}
+			continue;
+		}
+		for ( j = Van.Length - 1; j >= 0; j-- )
+		{
+			if ( Used[j] == 0 && Van[j] == List[i] )
+			{
+				Used[j] = 1;
+				Back[i] = Orig[j];
+				break;
+			}
+		}
+	}
+	List = Back;
+	return Amount;
+}
+
+/* Called by CD_Survival.SetMonsterDefaults while an FP is possessed, before its rage-on-spawn roll */
+function ApplyPendingRage( KFPawn_Monster P )
+{
+	local KFAIController_ZedFleshpound C;
+	local byte Mode;
+	local int i;
+
+	if ( P == None || !IsRageQueued( P.Class ) )
+	{
+		return;
+	}
+	C = KFAIController_ZedFleshpound( P.Controller );
+	// None, or a CD controller already chosen for a single spawn (LocatedSpawn)
+	if ( C == None || CD_AIController_FP_RS(C) != None || CD_AIController_FP_NRS(C) != None )
+	{
+		return;
+	}
+	for ( i = 0; i < PendingRages.Length; i++ )
+	{
+		if ( PendingRages[i].Cls == P.Class )
+		{
+			break;
+		}
+	}
+	if ( i == PendingRages.Length )
+	{
+		return;
+	}
+	Mode = PendingRages[i].Mode;
+	PendingRages.Remove( i, 1 );
+	if ( Mode == 0 )
+	{
+		return;
+	}
+	for ( i = 0; i < C.SpawnRagedChance.Length; i++ )
+	{
+		C.SpawnRagedChance[i] = ( Mode == 1 ) ? 1.f : -1.f;
+	}
+	if ( Mode == 1 )
+	{
+		// as CD_AIController_FP_RS: without this an FP raged on spawn late in a match calms down at once
+		C.LastEnemySightedTime = WorldInfo.TimeSeconds;
+	}
+}
+
 /* ExcludedVolumes (#10): leave the listed spawn volumes out (spawns and teleports) */
 function RegisterSpawnVolumes()
 {
@@ -248,6 +633,7 @@ function RegisterSpawnVolumes()
 	local string List;
 
 	super.RegisterSpawnVolumes();
+	ApplyVolumeWeights();
 	List = "," $ Locs(ExcludedVolumes) $ ",";
 	if ( ExcludedVolumes == "" || List == ",none," )
 	{
@@ -393,10 +779,12 @@ function int SpawnSquad( out array< class<KFPawn_Monster> > AIToSpawn, optional 
 		return 0;
 	}
 
+	ApplyZedReplacements( AIToSpawn );
+
 	// first check scripted spawners
 	if( ActiveSpawner != None && ActiveSpawner.CanSpawnHere(DesiredSquadType) )
 	{
-		SpawnerAmount = ActiveSpawner.SpawnSquad(AIToSpawn);
+		SpawnerAmount = SpawnAsVanilla( AIToSpawn, None, ActiveSpawner );
 
 		`log("KFAISpawnManager.SpawnAI() Using Spawner AIs spawned:" @ SpawnerAmount @ "in Spawner:" @ ActiveSpawner, bLogAISpawning);
 	}
@@ -424,7 +812,7 @@ function int SpawnSquad( out array< class<KFPawn_Monster> > AIToSpawn, optional 
 
 			if( !bIsVersusGame || MyKFGRI.WaveNum < MyKFGRI.WaveMax || !bCanSpawnPlayerBoss )
 			{
-				VolumeAmount = KFSV.SpawnWave(AIToSpawn, true);
+				VolumeAmount = SpawnAsVanilla( AIToSpawn, KFSV, None );
 				LastAISpawnVolume = KFSV;
 			}
 
@@ -1096,10 +1484,38 @@ function string SquadText(CD_AISpawnSquad Squad)
 		{
 			ZedName = string( Squad.CustomMonsterList[i].Type );
 		}
+		ZedName = ReplacedZedText( Squad.CustomMonsterList[i].Type, ZedName );
 		Elems.AddItem( Squad.CustomMonsterList[i].Num $ ZedName );
 	}
 	JoinArray( Elems, s, "_" );
 	return s;
+}
+
+/* The short name a squad element really spawns as, after SpecialWave and ZedReplace (#9) */
+function string ReplacedZedText( EAIType AIType, string ZedName )
+{
+	local string To, Star;
+	local int k;
+
+	if ( MyKFGRI == None || MyKFGRI.IsBossWave() )
+	{
+		return ZedName;
+	}
+	To = SpecialWaveZed( MyKFGRI.WaveNum );
+	if ( To == "" )
+	{
+		k = ZedRepFrom.Find( class'CD_ZedNameUtils'.default.ZedInfoArray.Find('ZedType', AIType) );
+		if ( k != INDEX_NONE )
+		{
+			To = ZedRepTo[k];
+		}
+	}
+	if ( To == "" )
+	{
+		return ZedName;
+	}
+	Star = ( Right(ZedName, 1) == "*" ) ? "*" : "";
+	return Caps(To) $ Star;
 }
 
 function bool IsLarge(EAIType AIType)

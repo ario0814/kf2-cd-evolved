@@ -33,6 +33,10 @@ var protected bool bWaitingForList;
 var protected KFGUI_ColumnList SettingsList;
 var protected KFGUI_EditBox ValueEdit;
 var protected KFGUI_ComboBox ValueChoices;
+var protected KFGUI_CheckBox ValueCheck;   // true/false settings (#22)
+var protected KFGUI_Slider ValueSlider;     // settings with a range (#22)
+var protected float SliderMin, SliderStep;
+var protected bool bSliderInt, bFillingEditor;
 var protected KFGUI_Button DefaultButton, QueueButton, ApplyButton, DiscardButton, ReloadButton, CopyCodeButton, PasteCodeButton, VoteButton;
 var protected KFGUI_ComboBox ProfileChoices;
 
@@ -66,6 +70,7 @@ var localized string PastedText;
 var localized string PasteSkippedText;
 var localized string PasteEmptyText;
 var localized string ProfileLabelText;
+var localized string RecommendedLabelText; // #25
 var localized string VoteButtonText;
 var localized string VoteToolTip;
 var localized string VoteSentText;
@@ -83,6 +88,10 @@ function InitMenu()
 
 	ValueEdit = KFGUI_EditBox(FindComponentID('ValueEdit'));
 	ValueChoices = KFGUI_ComboBox(FindComponentID('ValueChoices'));
+	ValueCheck = KFGUI_CheckBox(FindComponentID('ValueCheck'));
+	ValueSlider = KFGUI_Slider(FindComponentID('ValueSlider'));
+	ValueCheck.bVisible = false;
+	ValueSlider.bVisible = false;
 	QueueButton = KFGUI_Button(FindComponentID('QueueButton'));
 	ApplyButton = KFGUI_Button(FindComponentID('ApplyButton'));
 	DiscardButton = KFGUI_Button(FindComponentID('DiscardButton'));
@@ -361,6 +370,107 @@ protected function FillEditor(int i)
 		}
 	}
 	ValueChoices.bVisible = Choices.Length > 0;
+
+	// A true/false setting gets a checkbox, a setting with a range a slider
+	bFillingEditor = true;
+	ValueCheck.bVisible = Choices.Length == 2 && (Choices[0] ~= "true" || Choices[0] ~= "false") && (Choices[1] ~= "true" || Choices[1] ~= "false");
+	if (ValueCheck.bVisible)
+	{
+		ValueCheck.bChecked = ValueEdit.GetText() ~= "true";
+		ValueChoices.bVisible = false;
+	}
+	ValueSlider.bVisible = !ValueCheck.bVisible && ParseRange(Rows[i].Hint);
+	if (ValueSlider.bVisible)
+	{
+		ValueChoices.bVisible = false;
+		ValueSlider.SetValue(Round((float(ValueEdit.GetText()) - SliderMin) / SliderStep));
+		ValueSlider.UpdateListVis();
+	}
+	bFillingEditor = false;
+}
+
+/* "<float 0.5-2.0>" or "<int 1-5>" in a hint: the slider's range */
+protected function bool ParseRange(string Hint)
+{
+	local array<string> Tokens, MinMax;
+	local int i, p;
+	local string S;
+	local float Lo, Hi;
+
+	ParseStringIntoArray(Hint, Tokens, "|", true);
+	for (i = 0; i < Tokens.Length; i++)
+	{
+		S = Tokens[i];
+		if (Left(S, 7) ~= "<float " || Left(S, 5) ~= "<int ")
+		{
+			bSliderInt = Left(S, 5) ~= "<int ";
+			p = InStr(S, " ");
+			S = Repl(Mid(S, p + 1), ">", "");
+			ParseStringIntoArray(S, MinMax, "-", true);
+			if (MinMax.Length != 2)
+			{
+				continue;
+			}
+			Lo = float(MinMax[0]);
+			Hi = float(MinMax[1]);
+			if (Hi <= Lo)
+			{
+				continue;
+			}
+			SliderMin = Lo;
+			SliderStep = bSliderInt ? 1.f : 0.05f;
+			ValueSlider.MinValue = 0;
+			ValueSlider.MaxValue = Round((Hi - Lo) / SliderStep);
+			return true;
+		}
+	}
+	return false;
+}
+
+function CheckChanged(KFGUI_CheckBox Sender)
+{
+	if (bFillingEditor)
+	{
+		return;
+	}
+	ValueEdit.SetText(Sender.bChecked ? "true" : "false", true, true);
+	QueueSelected();
+}
+
+function SliderChanged(KFGUI_Slider Sender, int Value)
+{
+	local float V;
+	local string S;
+
+	if (bFillingEditor || !Sender.bVisible)
+	{
+		return;
+	}
+	V = SliderMin + float(Value) * SliderStep;
+	if (bSliderInt)
+	{
+		S = string(Round(V));
+	}
+	else
+	{
+		// two decimals, without trailing zeros (1.25, 1.5, 2)
+		S = string(Round(V * 100.f));
+		while (Len(S) < 3)
+		{
+			S = "0" $ S;
+		}
+		S = Left(S, Len(S) - 2) $ "." $ Right(S, 2);
+		if (Right(S, 1) == "0")
+		{
+			S = Left(S, Len(S) - 1);
+		}
+		if (Right(S, 1) == "0")
+		{
+			S = Left(S, Len(S) - 2);
+		}
+	}
+	ValueEdit.SetText(S, true, true);
+	QueueSelected();
 }
 
 // Picks the literal values out of a chat hint such as "true|false" or
@@ -699,6 +809,13 @@ function DrawMenu()
 	Canvas.DrawColor = class'CDTheme'.default.TextMuted;
 	DrawTextShadowHLeftVCenter(ProfileLabelText, X, 0.80 * CompPos[3], FontScalar);
 
+	// Recommended cycles (#25), right of the profile row
+	if (GetCDPC().RecommendedCycles != "")
+	{
+		Canvas.DrawColor = class'CDTheme'.default.TextMuted;
+		DrawTextShadowHLeftVCenter(RecommendedLabelText @ GetCDPC().RecommendedCycles, X + 0.55 * CompPos[2], 0.86 * CompPos[3], FontScalar);
+	}
+
 	// Status line above the bottom buttons
 	Y = 0.86 * CompPos[3];
 	if (StatusText != "")
@@ -750,6 +867,25 @@ defaultproperties
 		OnTextFinished=ValueEntered
 	End Object
 	Components.Add(ValueEditBox)
+
+	Begin Object Class=KFGUI_CheckBox Name=ValueCheckBox
+		ID="ValueCheck"
+		XPosition=0.44
+		YPosition=0.73
+		YSize=0.04
+		OnCheckChange=CheckChanged
+	End Object
+	Components.Add(ValueCheckBox)
+
+	Begin Object Class=KFGUI_Slider Name=ValueSliderBar
+		ID="ValueSlider"
+		XPosition=0.44
+		YPosition=0.735
+		XSize=0.25
+		YSize=0.05
+		OnValueChanged=SliderChanged
+	End Object
+	Components.Add(ValueSliderBar)
 
 	Begin Object Class=KFGUI_ComboBox Name=ValueChoiceBox
 		ID="ValueChoices"

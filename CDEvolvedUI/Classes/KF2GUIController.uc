@@ -138,6 +138,8 @@ simulated function Destroyed()
 {
 	if (PlayerOwner != None)
 		SetMenuState(false);
+	if (HackConsole != None)
+		HackConsole.Restore();
 }
 
 simulated function HandleDrawMenu()
@@ -150,6 +152,12 @@ simulated function HandleDrawMenu()
 	if (HackConsole != ClientViewport.ViewportConsole)
 	{
 		OrgConsole = ClientViewport.ViewportConsole;
+		if (KFGUIConsoleHack(OrgConsole) != None)
+		{
+			// a hack left over from the previous map: use the console it stood in for
+			OrgConsole = KFGUIConsoleHack(OrgConsole).RealConsole;
+		}
+		HackConsole.RealConsole = OrgConsole;
 		ClientViewport.ViewportConsole = HackConsole;
 
 		// Make sure nothing overrides these settings while menu is being open.
@@ -321,6 +329,17 @@ simulated function NotifyLevelChange()
 	if (bIsInvalid)
 		return;
 	bIsInvalid = true;
+
+	// Leave nothing in the viewport that points at this actor (#24: crashes
+	// after reloading the map with "open")
+	if (HackConsole != None)
+	{
+		HackConsole.Restore();
+	}
+	if (ClientViewport != None && ClientViewport.ViewportConsole == HackConsole && OrgConsole != None)
+	{
+		ClientViewport.ViewportConsole = OrgConsole;
+	}
 
 	if (InputFocus != None)
 	{

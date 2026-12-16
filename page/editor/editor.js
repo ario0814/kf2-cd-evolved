@@ -274,6 +274,7 @@
     switch (state.exportKind) {
       case 'uc': return M.toUc(state.meta, state.waves);
       case 'json': return M.toJson(state.meta, state.waves);
+      case 'custom': return M.toCustom(state.meta, state.waves);
       default: return M.toIni(state.waves, $('export-len').value);
     }
   }
@@ -290,6 +291,7 @@
       ini: 'KFCDEvolved.ini の [CDEvolved.CD_Survival] に貼り、試合の長さを選んだ行数に合わせてください（ゲームは行数とゲームの長さが一致しないと読み込みません）。既存の SpawnCycleDefs の行は消してから貼ってください。',
       uc: `CDEvolvedCycles/Classes/${M.safeClassName(state.meta.name)}.uc として保存し、CD_SpawnCycleCatalog の一覧に登録してビルドするとプリセットになります。`,
       json: 'このエディターの「貼り付け」でそのまま読み戻せます。',
+      custom: 'サーバーの KFCDEvolved.ini に貼ると、再ビルドなしでこの名前のサイクルが追加されます（試合の長さはすべて含みます）。プレイヤーのサイクルメニューにも出ます。',
     };
     $('export-hint').textContent = (bad ? 'エラーのあるWaveがあります。書き出す前に直してください。 ' : '') + hints[state.exportKind];
   }
@@ -475,7 +477,7 @@
       const t = $('export-text').value;
       if (!t) return;
       const base = M.safeClassName(state.meta.name);
-      const file = state.exportKind === 'uc' ? `${base}.uc` : state.exportKind === 'json' ? `${base}.json` : `${base}_${$('export-len').value}.ini`;
+      const file = state.exportKind === 'uc' ? `${base}.uc` : state.exportKind === 'json' ? `${base}.json` : state.exportKind === 'custom' ? `${base}_custom.ini` : `${base}_${$('export-len').value}.ini`;
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([t], { type: 'text/plain' }));
       a.download = file;

@@ -306,6 +306,97 @@ private function InitSpawnCyclePresetList()
 	}
 }
 
+/* ------------------------------------------------ custom cycles from the ini (#17) */
+
+/* Adds one wave of a custom cycle, making the cycle when it is new.
+   Returns false when the name belongs to a built-in cycle. */
+function bool AddCustomWave( string Cycle, string Author, string PubDate, int Length, int Wave, string Def )
+{
+	local CD_CustomCyclePreset P;
+	local int i;
+
+	Cycle = Locs( Cycle );
+	if ( Cycle == "" || Def == "" || Cycle ~= "ini" || Cycle ~= "unmodded" )
+	{
+		return false;
+	}
+	for ( i = 0; i < SpawnCyclePresetList.Length; i++ )
+	{
+		if ( SpawnCyclePresetList[i].GetName() ~= Cycle )
+		{
+			P = CD_CustomCyclePreset( SpawnCyclePresetList[i] );
+			if ( P == None )
+			{
+				return false;
+			}
+			break;
+		}
+	}
+	if ( P == None )
+	{
+		P = new class'CD_CustomCyclePreset';
+		P.CycleName = Cycle;
+		SpawnCyclePresetList.AddItem( P );
+	}
+	if ( Author != "" ) P.Author = Author;
+	if ( PubDate != "" ) P.PubDate = PubDate;
+	P.SetWave( Length, Wave, Def );
+	// The cycle changed: score it again when asked
+	PresetScores.Length = 0;
+	PresetScored.Length = 0;
+	return true;
+}
+
+/* The server's custom cycles from KFCDEvolved.ini ([CDEvolved.CD_CustomCycles]) */
+function LoadCustomCycles()
+{
+	local int i, k, Added;
+	local string Author, PubDate;
+
+	for ( i = 0; i < class'CD_CustomCycles'.default.Waves.Length; i++ )
+	{
+		Author = "";
+		PubDate = "";
+		for ( k = 0; k < class'CD_CustomCycles'.default.CycleInfos.Length; k++ )
+		{
+			if ( class'CD_CustomCycles'.default.CycleInfos[k].Cycle ~= class'CD_CustomCycles'.default.Waves[i].Cycle )
+			{
+				Author = class'CD_CustomCycles'.default.CycleInfos[k].Author;
+				PubDate = class'CD_CustomCycles'.default.CycleInfos[k].Date;
+			}
+		}
+		if ( AddCustomWave( class'CD_CustomCycles'.default.Waves[i].Cycle, Author, PubDate,
+			class'CD_CustomCycles'.static.LengthIndex( class'CD_CustomCycles'.default.Waves[i].Length ),
+			class'CD_CustomCycles'.default.Waves[i].Wave, class'CD_CustomCycles'.default.Waves[i].Def ) )
+		{
+			Added++;
+		}
+		else
+		{
+			`log("Custom cycle wave ignored (empty, or a built-in cycle's name): " $ class'CD_CustomCycles'.default.Waves[i].Cycle, , 'CD');
+		}
+	}
+	if ( Added > 0 )
+	{
+		`log("Custom cycles: " $ Added $ " wave lines loaded from [CDEvolved.CD_CustomCycles]", , 'CD');
+	}
+}
+
+/* Every custom cycle, for sending to a client */
+function GetCustomCycles( out array<CD_CustomCyclePreset> Out )
+{
+	local int i;
+
+	Out.Length = 0;
+	for ( i = 0; i < SpawnCyclePresetList.Length; i++ )
+	{
+		if ( CD_CustomCyclePreset( SpawnCyclePresetList[i] ) != None )
+		{
+			Out.AddItem( CD_CustomCyclePreset( SpawnCyclePresetList[i] ) );
+		}
+	}
+}
+
 function ClientSetup()
 {
 	InitSpawnCyclePresetList();

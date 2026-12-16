@@ -420,6 +420,10 @@ public reliable server simulated function RequestMatchSettings()
 	{
 		ReceiveProfileNames(CD.ProfileVote.GetProfileNames());
 	}
+	if (CD.CycleStats != None)
+	{
+		GetCDPC().ClientRecommendedCycles(CD.CycleStats.Recommend(CD.SpawnCycleCatalog, CD.GameLength, CD.SpawnCycle));
+	}
 
 	for (i = 0; i < CD.AllSettings.Length; i++)
 	{

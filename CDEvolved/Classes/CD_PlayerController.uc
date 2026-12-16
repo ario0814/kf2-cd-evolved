@@ -25,6 +25,23 @@ struct PerkBoolCombo
 
 var config array<LoadoutInfo> LoadoutList;
 
+/* The player's own past matches, for comparison on the result screen (ROADMAP #23) */
+struct MatchHistoryEntry
+{
+	var string Map;
+	var string Cycle;
+	var float Accuracy;    // percent, -1 when no shots
+	var float HSAccuracy;  // percent, -1 when no shots
+	var int Dealt;
+	var int Taken;
+	var int HealGiven;
+	var int Kills;
+	var int Deaths;
+};
+var config array<MatchHistoryEntry> MatchHistory;
+var bool bMatchHistorySaved;   // this match is in MatchHistory (a new controller every map)
+const MATCH_HISTORY_MAX = 20;
+
 var config int IniVer;
 var config string AlphaGlitter;
 var config int ChatCharThreshold;
@@ -60,6 +77,7 @@ var config byte ZedHatType;
 var config bool ShowPracticeHUD;
 var config bool ShowDeathRecap;
 var string DeathRecapText;
+var string RecommendedCycles;  // from the server (CD_CycleStats.Recommend, #25)
 var float DeathRecapTime;
 // Detailed stats (ROADMAP #23): rows sent by CD_DetailStats.SendTo
 var array<string> DetailRows; // 0 damage taken, 1 large zeds, 2 waves, 3 deaths, 4-5 contribution, 6-9 another player's Player Stats
@@ -227,6 +245,7 @@ simulated event PostBeginPlay()
 		SetTimer(0.5f, false, 'SetupConfig');
 		SetTimer(1.0f, false, 'SendPickupInfo');
 		SetTimer(2.f, true, 'ModifyAI');
+		SetTimer(0.5f, true, 'PatchAlphaRally');
 	}
 
 	if (ROLE == ROLE_AUTHORITY)
@@ -288,6 +307,7 @@ function DelayedInitialization()
 	SetupAuthList();
 	ClientSendLoadoutList();
 	SetupCycleList();
+	SendCustomCycles();
 	SynchServerIP();
 }
 
@@ -323,6 +343,39 @@ reliable client function SetupCycleList()
 {
 	SpawnCycleCatalog = new class'CD_SpawnCycleCatalog';
 	SpawnCycleCatalog.ClientSetup();
+}
+
+reliable client function ClientRecommendedCycles(string S)
+{
+	RecommendedCycles = S;
+}
+
+/* The server's custom cycles (#17), one wave per call */
+function SendCustomCycles()
+{
+	local array<CD_CustomCyclePreset> List;
+	local int i, k;
+
+	if ( CD_Survival(WorldInfo.Game) == None || CD_Survival(WorldInfo.Game).SpawnCycleCatalog == None )
+	{
+		return;
+	}
+	CD_Survival(WorldInfo.Game).SpawnCycleCatalog.GetCustomCycles( List );
+	for ( i = 0; i < List.Length; i++ )
+	{
+		for ( k = 0; k < List[i].ShortDefs.Length; k++ )  ClientCustomCycleWave( List[i].CycleName, List[i].Author, List[i].PubDate, 0, k + 1, List[i].ShortDefs[k] );
+		for ( k = 0; k < List[i].NormalDefs.Length; k++ ) ClientCustomCycleWave( List[i].CycleName, List[i].Author, List[i].PubDate, 1, k + 1, List[i].NormalDefs[k] );
+		for ( k = 0; k < List[i].LongDefs.Length; k++ )   ClientCustomCycleWave( List[i].CycleName, List[i].Author, List[i].PubDate, 2, k + 1, List[i].LongDefs[k] );
+	}
+}
+
+reliable client function ClientCustomCycleWave( string Cycle, string Author, string PubDate, byte Length, byte Wave, string Def )
+{
+	if ( SpawnCycleCatalog == None )
+	{
+		SetupCycleList();
+	}
+	SpawnCycleCatalog.AddCustomWave( Cycle, Author, PubDate, Length, Wave, Def );
 }
 
 reliable client function ShowHelpHint()
@@ -1641,6 +1694,27 @@ function SavePerkUseNum(class<KFPerk> Perk)
 	}
 
 	// TODO: HTTP Post
+}
+
+/*
+ * AlphaGlitter=false: rallies without the glitter. Alphas spawn as the game's own class
+ * now (crash fix, #24), so this is set on each one here instead of in a CD alpha class.
+ */
+function PatchAlphaRally()
+{
+	local KFPawn_ZedClot_Alpha A;
+
+	if ( AlphaGlitterBool )
+	{
+		return;
+	}
+	foreach WorldInfo.AllPawns( class'KFPawn_ZedClot_Alpha', A )
+	{
+		if ( A.SpecialMoveHandler != None && A.SpecialMoveHandler.SpecialMoveClasses[SM_Rally] != class'CD_AlphaRally_NoGlitter' )
+		{
+			A.SpecialMoveHandler.SpecialMoveClasses[SM_Rally] = class'CD_AlphaRally_NoGlitter';
+		}
+	}
 }
 
 function ModifyAI()

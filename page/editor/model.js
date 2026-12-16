@@ -242,6 +242,22 @@
     return ['[CDEvolved.CD_Survival]', 'SpawnCycle=ini', ...list.map((w) => `SpawnCycleDefs=${w}`)].join('\n') + '\n';
   }
 
+  /**
+   * Lines for [CDEvolved.CD_CustomCycles] (#17): the cycle by name, for every
+   * game length it has, so it can be picked like a built-in cycle.
+   */
+  function toCustom(meta, waves) {
+    const name = safeClassName(meta.name).toLowerCase();
+    const clean = (s) => String(s || '').replace(/["\\]/g, '');
+    const lines = ['[CDEvolved.CD_CustomCycles]', `CycleInfos=(Cycle="${name}",Author="${clean(meta.author)}",Date="${clean(meta.date)}")`];
+    for (const [len, key] of [['short', 'short'], ['normal', 'medium'], ['long', 'long']]) {
+      const list = wavesFor(waves.map(cleanDef), key);
+      if (!list) continue;
+      list.forEach((w, i) => lines.push(`Waves=(Cycle="${name}",Length="${len}",Wave=${i + 1},Def="${w}")`));
+    }
+    return lines.join('\n') + '\n';
+  }
+
   function safeClassName(name) {
     const s = String(name || '').trim().replace(/[^A-Za-z0-9_]/g, '_');
     if (!s) return 'my_cycle_v1';
@@ -300,6 +316,7 @@
     fromText,
     wavesFor,
     toIni,
+    toCustom,
     toUc,
     toJson,
     safeClassName,
