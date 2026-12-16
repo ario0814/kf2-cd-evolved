@@ -81,10 +81,14 @@ var string RecommendedCycles;  // from the server (CD_CycleStats.Recommend, #25)
 // Welcome screen (xUI_Welcome, sent by CD_Welcome)
 var config string WelcomeLang;              // its language: en ja zh-CN zh-TW ko ru ("" = en)
 var config array<string> WelcomeHiddenOn;   // servers where "don't show again" is ticked
-var config int WelcomeImageNext;            // the picture the welcome screen starts with next time
+var config int WelcomeImageNext;            // the picture of the list shown the next time this player joins
 var string WelcomeGuide, WelcomeImage, WelcomeTitle, WelcomeText, WelcomeLinkName, WelcomeLinkURL;
-var bool bWelcomeImageRandom;               // start at a random picture instead of the next one
-var int WelcomeImageSeconds;                // change the picture every N seconds while open (0 = never)
+var bool bWelcomeImageRandom;               // a random picture each join instead of the next one
+var string WelcomePicture;                  // this join's picture ("banner" = the drawn waveform)
+var string WelcomePopupPicture;             // the picture for KF2's own popup (never "banner")
+var int WelcomeKFPopup;                     // KF2's popup: -1 left to KF2, 0 not shown, 1 filled in by CD
+var string WelcomeKFBanner;                 // the server's KF2 BannerLink (when there is no picture)
+var int WelcomePopupTries;
 var float DeathRecapTime;
 // Detailed stats (ROADMAP #23): rows sent by CD_DetailStats.SendTo
 var array<string> DetailRows; // 0 damage taken, 1 large zeds, 2 waves, 3 deaths, 4-5 contribution, 6-9 another player's Player Stats
@@ -1364,16 +1368,27 @@ unreliable client final simulated function ClientOpenURL(string URL){ OnlineSub.
 
 /* Welcome screen (CD_Welcome / xUI_Welcome) */
 reliable client function ClientWelcome(string Guide, string Img, string T, string M, string LName, string LURL, bool bForce,
-	bool bImgRandom, int ImgSeconds)
+	bool bImgRandom, int KFPopupMode, string KFBanner)
 {
 	WelcomeGuide = Guide;
 	WelcomeImage = Img;
 	bWelcomeImageRandom = bImgRandom;
-	WelcomeImageSeconds = Max(ImgSeconds, 0);
+	WelcomeKFPopup = KFPopupMode;
+	WelcomeKFBanner = KFBanner;
 	WelcomeTitle = T;
 	WelcomeText = M;
 	WelcomeLinkName = LName;
 	WelcomeLinkURL = LURL;
+	// one picture per join, for both screens (!cdwelcome keeps it)
+	if (!bForce || WelcomePicture == "")
+	{
+		PickWelcomePicture();
+	}
+	if (!bForce && WelcomeKFPopup == 1)
+	{
+		WelcomePopupTries = 0;
+		ShowKFWelcomePopup();
+	}
 	if (bForce || WelcomeHiddenOn.Find(WelcomeServerKey()) == INDEX_NONE)
 	{
 		SetTimer(bForce ? 0.1f : 1.5f, false, 'ShowWelcome');
@@ -1392,6 +1407,59 @@ simulated function array<string> WelcomeImages()
 
 	ParseStringIntoArray(WelcomeImage, L, "|", true);
 	return L;
+}
+
+/* This join's picture: the next one of the list (or a random one) */
+simulated function PickWelcomePicture()
+{
+	local array<string> L;
+	local int i, j;
+
+	L = WelcomeImages();
+	WelcomePicture = "";
+	WelcomePopupPicture = WelcomeKFBanner;
+	if (L.Length == 0)
+	{
+		return;
+	}
+	i = TakeWelcomeImageStart(L.Length);
+	WelcomePicture = L[i];
+	// KF2's popup needs a picture: this one, or the next real one after the waveform
+	for (j = 0; j < L.Length; j++)
+	{
+		if (!(L[(i + j) % L.Length] ~= "banner"))
+		{
+			WelcomePopupPicture = L[(i + j) % L.Length];
+			break;
+		}
+	}
+}
+
+/* KF2's own welcome popup in the lobby, with this join's picture and the server's message;
+   the server sent its banner empty so that it does not open by itself (CD_Welcome.KFPopup) */
+simulated function ShowKFWelcomePopup()
+{
+	local KFGameReplicationInfo KFGRI;
+	local string M, Line;
+
+	KFGRI = KFGameReplicationInfo(WorldInfo.GRI);
+	if (KFGRI == None || MyGFxManager == None)
+	{
+		if (++WelcomePopupTries < 10)
+		{
+			SetTimer(1.f, false, 'ShowKFWelcomePopup');
+		}
+		return;
+	}
+	if (WelcomePopupPicture == "")
+	{
+		return;
+	}
+	M = WelcomeText != "" ? WelcomeText : KFGRI.ServerAdInfo.ServerMOTD;
+	Line = class'xUI_Welcome'.static.TextFor(WelcomeLang, "KFPopup");
+	KFGRI.ServerAdInfo.BannerLink = ResolveServerURL(WelcomePopupPicture);
+	KFGRI.ServerAdInfo.ServerMOTD = M $ ((M != "" && Line != "") ? Chr(10) $ Chr(10) : "") $ Line;
+	MyGFxManager.ShowWelcomeScreen();
 }
 
 /* The picture to start with this time (of N), and the next one remembered for next time */

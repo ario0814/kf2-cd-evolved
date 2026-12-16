@@ -6,9 +6,12 @@
 // language choice (English by default).  The server sends what to show with
 // CD_PlayerController.ClientWelcome; the player can tick "don't show again"
 // for this server and open it again with !cdwelcome.
-// The picture can rotate: with several pictures the client starts each time
-// at the next one (or a random one) and, while the screen is open, cross-fades
-// to the next one every ImageSeconds.
+// The picture rotates: each time the player joins, the next one of the list
+// (or a random one); "banner" in the list is the screen's own moving waveform.
+// KF2's own welcome popup in the lobby (Flash; BannerLink and ServerMOTD) gets
+// the same picture and the server's message with a line about !cdwelcome:
+// the server leaves its banner empty (ReplicateWelcomeScreen in CD_Survival)
+// and the client fills it in and opens it (CD_PlayerController.ShowKFWelcomePopup).
 // Settings: [CDEvolved.CD_Welcome] in KFCDEvolved.ini.
 //=============================================================================
 class CD_Welcome extends Object
@@ -16,30 +19,42 @@ class CD_Welcome extends Object
 	abstract;
 
 var config bool bDisableWelcome; // never show the welcome screen
-var config array<string> ImageURLs; // pictures to rotate (http, PNG, 2:1 such as 1024x512); an entry
-                                 // without "://" is a file in KFGame/Web/images of this server:
-                                 // "x.png" in images/cdevolved/, or "/images/dir/x.png"
+var config array<string> ImageURLs; // pictures to rotate, one per join (http, PNG, 2:1 such as 1024x512);
+                                 // an entry without "://" is a file in KFGame/Web/images of this
+                                 // server: "x.png" in images/cdevolved/, or "/images/dir/x.png"
                                  // (served by CD_GuideWeb at /cdguide/img/ with Content-Length,
-                                 // which the game's picture download needs)
+                                 // which the game's picture download needs); "banner" = the
+                                 // screen's own moving waveform
 var config string ImageURL;      // one picture, used when ImageURLs is empty; "none" = no picture.
-                                 // Both empty: welcome-1.png to welcome-3.png of this server (or the
-                                 // KF2 BannerLink when the web server is off)
-var config string ImageOrder;    // "next" (default): each time the screen opens, the next picture;
-                                 // "random": a random one
-var config int ImageSeconds;     // while it is open, change the picture every N seconds
-                                 // (0 or missing: 9; a negative number: never)
+                                 // Both empty: welcome-1.png to welcome-3.png of this server and the
+                                 // waveform (or the KF2 BannerLink when the web server is off)
+var config string ImageOrder;    // "next" (default): each join, the next picture; "random": a random one
+var config string KFPopup;       // KF2's own welcome popup in the lobby: "cd" (default) with this
+                                 // join's picture and the server's message plus a line about
+                                 // !cdwelcome; "kf2": as KF2 shows it (BannerLink, ServerMOTD);
+                                 // "off": not shown
 var config string Title;         // "" = the server name
 var config string Text;          // "" = the KF2 ServerMOTD (@nl@ starts a new line)
 var config string LinkName;      // an extra button, such as "Discord"
 var config string LinkURL;
 
 const IMAGE_ROUTE = "/cdguide/img/";
-const DEFAULT_IMAGES = "welcome-1.png|welcome-2.png|welcome-3.png";
+const DEFAULT_IMAGES = "welcome-1.png|welcome-2.png|welcome-3.png|banner";
+
+/* Whether CD fills in and opens KF2's own welcome popup (else KF2 does as it always does) */
+static function bool TakesOverKFPopup()
+{
+	return !default.bDisableWelcome && !(default.KFPopup ~= "kf2");
+}
 
 /* An entry of ImageURLs as the client reads it: "port:<p>/path" for a file on this server */
 static function string ImageEntry(string S, string Port)
 {
 	S = class'CD_CycleScorer'.static.TrimSpaces(S);
+	if ( S ~= "banner" )
+	{
+		return "banner";
+	}
 	if ( S == "" || S ~= "none" || InStr(S, "://") != INDEX_NONE || InStr(S, "port:") == 0 )
 	{
 		return S ~= "none" ? "" : S;
@@ -124,5 +139,6 @@ static function Send(CD_PlayerController PC, optional bool bForce)
 		M = G.ServerMOTD;
 	}
 	PC.ClientWelcome(class'CD_GuideWeb'.static.GuideLocation(WI), ImageList(Port, G), T, Repl(Repl(M, "@nl@", Chr(10)), "\\n", Chr(10)),
-		default.LinkName, default.LinkURL, bForce, default.ImageOrder ~= "random", default.ImageSeconds == 0 ? 9 : Max(default.ImageSeconds, 0));
+		default.LinkName, default.LinkURL, bForce, default.ImageOrder ~= "random",
+		(TakesOverKFPopup() ? (default.KFPopup ~= "off" ? 0 : 1) : -1), G != None ? G.BannerLink : "");
 }
