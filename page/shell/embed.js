@@ -1,4 +1,4 @@
-/* Shared by the tool pages (analyzer, tier list, cycle editor, stats, commands, guide).
+/* Shared by the tool pages (analyzer, tier list, cycle editor, stats, commands, guide, translations).
    Inside the CD Evolved frame (index.html) a page shows only its own sub menu,
    and links to the other tools switch the frame's tool instead of loading a page.
    Opened on its own, a page moves into the frame (index.html#<tool>), so the
@@ -6,7 +6,7 @@
    page a game server serves) stays on its own. */
 (function () {
   'use strict';
-  const TOOLS = { 'analyzer.html': 'analyzer', 'tierlist.html': 'tierlist', 'editor.html': 'editor', 'stats.html': 'stats', 'commands.html': 'commands', 'guide.html': 'guide', 'index.html': '' };
+  const TOOLS = { 'analyzer.html': 'analyzer', 'tierlist.html': 'tierlist', 'editor.html': 'editor', 'stats.html': 'stats', 'commands.html': 'commands', 'guide.html': 'guide', 'l10n.html': 'l10n', 'index.html': '' };
   const here = location.pathname.split('/').pop() || 'index.html';
   const tool = TOOLS[here];
   const root = document.documentElement;

@@ -49,6 +49,8 @@ var array<VolumeDesire> OrigDesire;
  * as the game's own classes instead (VanillaZedClass), keeping what the CD class did.
  * FP rage on spawn is set on each FP's controller as it is possessed: one entry per
  * FP of a squad, taken by ApplyPendingRage (Mode 0 = the game's chance, 1 = always, 2 = never).
+ * Cysts are queued the same way: Mode 3 marks the one that stands for CD_Pawn_ZedCystKing
+ * (Boss=cyst), which CD_Survival then treats as the boss.
  */
 struct PendingRage
 {
@@ -363,7 +365,8 @@ function ApplyZedReplacements( out array< class<KFPawn_Monster> > AIToSpawn )
  *   Fleshpound _RS/_NRS -> the base class; RageMode 1 (always) or 2 (never) rages on spawn
  *   CD_Pawn_ZedClot_Alpha(King) -> the game's class; no-glitter rally is set on each client
  *   CD_Pawn_ZedBloatKing -> the game's class; CD_Survival holds its minions back
- * CD_Pawn_ZedCystKing has no counterpart and is still spawned as it is.
+ *   CD_Pawn_ZedCystKing  -> the game's Cyst (RageMode 3); CD_Survival makes it the boss
+ *                           (BossDied when it dies, the boss music)
  */
 static function class<KFPawn_Monster> VanillaZedClass( class<KFPawn_Monster> C, out class<KFMonsterDifficultyInfo> RegularDS, out byte RageMode )
 {
@@ -437,6 +440,11 @@ static function class<KFPawn_Monster> VanillaZedClass( class<KFPawn_Monster> C, 
 	{
 		return class'KFPawn_ZedBloatKing';
 	}
+	if ( C == class'CD_Pawn_ZedCystKing' )
+	{
+		RageMode = 3;
+		return class'KFPawn_ZedClot_Cyst';
+	}
 	return C;
 }
 
@@ -453,6 +461,10 @@ static function class<KFPawn_Monster> EliteZedClass( class<KFPawn_Monster> C )
 /* the CD class a Fleshpound spawn entry stood for (to put a leftover back on the list) */
 static function class<KFPawn_Monster> CDFleshpoundClass( class<KFPawn_Monster> C, byte RageMode )
 {
+	if ( C == class'KFPawn_ZedClot_Cyst' )
+	{
+		return RageMode == 3 ? class<KFPawn_Monster>(class'CD_Pawn_ZedCystKing') : C;
+	}
 	if ( C == class'KFPawn_ZedFleshpound' )
 	{
 		return RageMode == 1 ? class'CD_Pawn_ZedFleshpound_RS' : ( RageMode == 2 ? class<KFPawn_Monster>(class'CD_Pawn_ZedFleshpound_NRS') : C );
@@ -474,7 +486,7 @@ static function class<KFPawn_Monster> RollElite( class<KFPawn_Monster> C, KFGame
 
 static function bool IsRageQueued( class<KFPawn_Monster> C )
 {
-	return C == class'KFPawn_ZedFleshpound' || C == class'KFPawn_ZedFleshpoundMini';
+	return C == class'KFPawn_ZedFleshpound' || C == class'KFPawn_ZedFleshpoundMini' || C == class'KFPawn_ZedClot_Cyst';
 }
 
 /*
@@ -589,6 +601,23 @@ function ApplyPendingRage( KFPawn_Monster P )
 
 	if ( P == None || !IsRageQueued( P.Class ) )
 	{
+		return;
+	}
+	if ( P.Class == class'KFPawn_ZedClot_Cyst' )
+	{
+		for ( i = 0; i < PendingRages.Length; i++ )
+		{
+			if ( PendingRages[i].Cls == P.Class )
+			{
+				Mode = PendingRages[i].Mode;
+				PendingRages.Remove( i, 1 );
+				if ( Mode == 3 )
+				{
+					Outer.MarkCystBoss( P );
+				}
+				return;
+			}
+		}
 		return;
 	}
 	C = KFAIController_ZedFleshpound( P.Controller );

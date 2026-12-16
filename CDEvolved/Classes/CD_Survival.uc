@@ -350,8 +350,11 @@ var xVotingHandler xMut;
 
 var array<PickupSetting> PickupSettings;
 var int DeadBoss;
+var array<KFPawn_Monster> CystBosses;   // Boss=cyst: the game's Cysts spawned as the boss (crash fix #24)
+var bool bCystBossDying;                // the boss Cyst's Killed is running: BossDied ends the wave
 var int PlayerCountToRec;
-var bool bUsedEndCurrentWave, bUsedSetWave, bUsedWinMatch, bUsedEnableCheats, bUsedWaveRetry;
+var bool bUsedEndCurrentWave, bUsedSetWave, bUsedWinMatch, bUsedEnableCheats, bUsedWaveRetry, bUsedPractice;
+var int PracticeWave;   // practice mode (#29): the wave played again and again, 0 when off
 var bool bShouldRecord;
 var bool bIsUTM;
 var string HelpURL, ServerIP;
@@ -1668,7 +1671,34 @@ function Killed( Controller Killer, Controller KilledPlayer, Pawn KilledPawn, cl
 			CDPC.PlayPlayerDeathSound();
 	}
 
+	if ( KFPM != None && CystBosses.Find(KFPM) != INDEX_NONE )
+	{
+		// as a boss: the wave ends through BossDied, not through this kill
+		CystBosses.RemoveItem( KFPM );
+		bCystBossDying = true;
+		super.Killed(Killer, KilledPlayer, KilledPawn, damageType);
+		bCystBossDying = false;
+		BossDied( Killer );
+		return;
+	}
+
 	super.Killed(Killer, KilledPlayer, KilledPawn, damageType);
+}
+
+/* Boss=cyst (crash fix #24): the game's Cyst stands in for CD_Pawn_ZedCystKing */
+function MarkCystBoss( KFPawn_Monster P )
+{
+	CystBosses.AddItem( P );
+	ForceKingFPMusicTrack();
+}
+
+function CheckWaveEnd( optional bool bForceWaveEnd = false )
+{
+	if ( bCystBossDying && !bForceWaveEnd )
+	{
+		return;
+	}
+	super.CheckWaveEnd( bForceWaveEnd );
 }
 
 /* ==============================================================================================================================
@@ -1794,6 +1824,7 @@ function EndOfMatch(bool bVictory)
 function WaveEnded( EWaveEndCondition WinCondition )
 {
 	local string CDSettingChangeMessage;
+	local bool bPracticeClear;
 
 	// While a retry vote is open the base game calls this again every second; note it once.
 	if ( HealthLog != None && !(WinCondition == WEC_TeamWipedOut && WaveRetry != None && WaveRetry.IsOffering()) )
@@ -1807,8 +1838,14 @@ function WaveEnded( EWaveEndCondition WinCondition )
 		DetailStats.TeamWaveEnd( WinCondition, GetLivingPlayerCount(), NumAISpawnsQueued );
 	}
 
-	// A wipe the players may retry (#1) does not end the match yet.
-	if ( WinCondition == WEC_TeamWipedOut && WaveRetry != None && WaveRetry.HandleTeamWipe() )
+	// Wipes per cycle and wave, for practice mode's weak wave (#29); practice wipes are left out
+	if ( WinCondition == WEC_TeamWipedOut && CycleStats != None && PracticeWave == 0 && !(WaveRetry != None && WaveRetry.IsOffering()) )
+	{
+		CycleStats.RecordWipe( SpawnCycle, GameLength, WaveNum );
+	}
+
+	// A wipe the players may retry (#1) does not end the match yet; practice mode always retries.
+	if ( WinCondition == WEC_TeamWipedOut && WaveRetry != None && WaveRetry.HandleTeamWipe( PracticeWave > 0 ) )
 	{
 		return;
 	}
@@ -1818,8 +1855,12 @@ function WaveEnded( EWaveEndCondition WinCondition )
 		DetailStats.RecordWaveEnd();
 	}
 
+	// Practice mode (#29): a cleared wave opens the trader as usual (settings, auto pause, ready),
+	// never ends the match, and StartWave goes back to the same wave
+	bPracticeClear = PracticeWave > 0 && WinCondition != WEC_TeamWipedOut && WaveNum < WaveMax;
+
 	// LoopWaves (#5): the last wave was cleared; go back to wave 1 instead of ending
-	if ( bLoopWaves && bDisableBoss && WaveNum == WaveMax - 1 && WinCondition != WEC_TeamWipedOut )
+	if ( !bPracticeClear && bLoopWaves && bDisableBoss && WaveNum == WaveMax - 1 && WinCondition != WEC_TeamWipedOut )
 	{
 		if ( LoopCount == 0 )
 		{
@@ -1842,7 +1883,7 @@ function WaveEnded( EWaveEndCondition WinCondition )
 		return;
 	}
 
-	if(WaveNum == WaveMax - 1 && WinCondition != WEC_TeamWipedOut)
+	if(!bPracticeClear && WaveNum == WaveMax - 1 && WinCondition != WEC_TeamWipedOut)
 	{
 		MatchEndRecord(true);
 		// A looped match (#5) was already recorded when the first loop was cleared
@@ -1879,6 +1920,11 @@ function WaveEnded( EWaveEndCondition WinCondition )
 	{
 		ChatCommander.UnreadyAllPlayers();
 	}
+
+	if ( bPracticeClear )
+	{
+		BroadcastLocalizedEcho( "<local>CD_Survival.PracticeAgainMsg</local>" $ PracticeWave );
+	}
 }
 
 function StartWave()
@@ -1889,6 +1935,13 @@ function StartWave()
 
 	// away players (!cdafk) watch this wave
 	ChatCommander.MoveAwayPlayers();
+
+	// practice mode (#29): every wave is the practice wave
+	if ( PracticeWave > 0 && WaveNum != PracticeWave - 1 )
+	{
+		WaveNum = PracticeWave - 1;
+		MyKFGRI.WaveNum = WaveNum;
+	}
 
 	DeadBoss = 0;
 	if ( HealthLog != None )
@@ -2151,6 +2204,9 @@ private function MatchInfo GetMatchInfoForRecord(bool bVictory){
 	}
 	if(bUsedWaveRetry){
 		CheatMessages.AddItem("\"WaveRetry\"");
+	}
+	if(bUsedPractice){
+		CheatMessages.AddItem("\"Practice\"");
 	}
 
 	MI.CheatMessages = CheatMessages;
@@ -2845,6 +2901,45 @@ exec function EndCurrentWave()
 	bUsedEndCurrentWave = true;
 }
 
+/*
+ * Practice mode (#29): Wave is played again and again; a wipe retries it at once (with the
+ * checkpoint of #1) and a cleared wave comes back after the trader. 0 turns it off.
+ * Returns the message for the chat.
+ */
+function string SetPracticeWave(int Wave)
+{
+	if ( Wave <= 0 )
+	{
+		if ( PracticeWave == 0 )
+		{
+			return "<local>CD_Survival.PracticeOffAlreadyMsg</local>";
+		}
+		PracticeWave = 0;
+		return "<local>CD_Survival.PracticeOffMsg</local>";
+	}
+	if ( Wave >= WaveMax )
+	{
+		return "<local>CD_Survival.PracticeRangeMsg</local>" $ (WaveMax - 1);
+	}
+	if ( MyKFGRI != None && MyKFGRI.bWaveIsActive )
+	{
+		return "<local>CD_Survival.PracticeWaitMsg</local>";
+	}
+	PracticeWave = Wave;
+	bUsedPractice = true;
+	if ( MyKFGRI != None && MyKFGRI.bMatchHasBegun )
+	{
+		// in the trader: the next wave is the practice wave
+		WaveNum = Wave - 1;
+		MyKFGRI.WaveNum = WaveNum;
+	}
+	if ( HealthLog != None )
+	{
+		HealthLog.Note( "Practice mode: wave " $ Wave );
+	}
+	return "<local>CD_Survival.PracticeOnMsg</local>" $ Wave;
+}
+
 exec function SetWave(byte NewWaveNum)
 {
 	if(NewWaveNum > 0)
@@ -3438,7 +3533,54 @@ function RefleshWebInfo()
 		CDGRI.CDInfoParams.FPHPF = FleshpoundHPFakes;
 		CDGRI.CDInfoParams.SCHPF = ScrakeHPFakes;
 		CDGRI.CDInfoParams.CHSPP = bCountHeadshotsPerPellet;
+		UpdateCycleRating();
 	}
+}
+
+/* The current cycle's difficulty for the lobby, the welcome screen and the result screen:
+   Tier and score at the baseline (the same as the tier list and !cdscore) and how many
+   times KF2's own Hell on Earth it is.  unmodded is KF2's own spawning at this difficulty. */
+function UpdateCycleRating()
+{
+	local CD_CycleScorer Scorer;
+	local CD_CycleScorer.CycleScore S;
+	local array<string> Defs;
+	local int Index;
+
+	if ( CDGRI == None || SpawnCycleCatalog == None )
+	{
+		return;
+	}
+	Scorer = SpawnCycleCatalog.GetScorer();
+	if ( SpawnCycle ~= "unmodded" )
+	{
+		S.bValid = true;
+		S.Score = Scorer.KF2Ref[Clamp(Round(GameDifficulty), 0, 3)];
+		S.Tier = Scorer.TierFor(S.Score);
+	}
+	else if ( SpawnCycle ~= "ini" )
+	{
+		Defs = SpawnCycleDefs;
+		S = Scorer.ScoreDefs(Defs, Scorer.GetBaseline());
+	}
+	else
+	{
+		Index = SpawnCycleCatalog.FindPresetIndex(SpawnCycle);
+		if ( Index != INDEX_NONE )
+		{
+			SpawnCycleCatalog.GetPresetScore(Index, S);
+		}
+	}
+	if ( !S.bValid )
+	{
+		CDGRI.CycleTier = "";
+		CDGRI.CycleScore = "";
+		CDGRI.CycleVsHoE = "";
+		return;
+	}
+	CDGRI.CycleTier = S.Tier;
+	CDGRI.CycleScore = class'CD_CycleScorer'.static.FormatScore(S.Score);
+	CDGRI.CycleVsHoE = Scorer.VsHoE(S.Score);
 }
 
 function SpawnDoshDrone(CD_PlayerController CDPC)

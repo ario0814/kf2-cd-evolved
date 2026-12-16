@@ -25,6 +25,16 @@ struct CycleStatRec
 
 var config array<CycleStatRec> Stats;
 
+/* Team wipes per cycle, length and wave, for practice mode's weak wave (#29) */
+struct WaveWipeRec
+{
+	var string Cycle;
+	var int Len;
+	var int Wave;
+	var int Wipes;
+};
+var config array<WaveWipeRec> WaveWipes;
+
 // Rated this match (Steam IDs), so each player rates a match once
 var array<string> RatedBy;
 var string RatedCycle;
@@ -113,6 +123,50 @@ function RecordMatch(string Cycle, int Len, bool bVictory, int Players, int Deat
 	RatedCycle = Cycle;
 	RatedLen = Len;
 	SaveConfig();
+}
+
+function RecordWipe(string Cycle, int Len, int Wave)
+{
+	local int i;
+	local WaveWipeRec R;
+
+	if ( Cycle == "" || Wave <= 0 )
+	{
+		return;
+	}
+	for ( i = 0; i < WaveWipes.Length; i++ )
+	{
+		if ( WaveWipes[i].Cycle ~= Cycle && WaveWipes[i].Len == Len && WaveWipes[i].Wave == Wave )
+		{
+			WaveWipes[i].Wipes++;
+			SaveConfig();
+			return;
+		}
+	}
+	R.Cycle = Cycle;
+	R.Len = Len;
+	R.Wave = Wave;
+	R.Wipes = 1;
+	WaveWipes.AddItem(R);
+	SaveConfig();
+}
+
+/* The wave the team was wiped on most with this cycle and length (the later one on a tie), 0 when none */
+function int WeakWave(string Cycle, int Len, out int Wipes)
+{
+	local int i, Best;
+
+	Wipes = 0;
+	for ( i = 0; i < WaveWipes.Length; i++ )
+	{
+		if ( WaveWipes[i].Cycle ~= Cycle && WaveWipes[i].Len == Len
+			&& (WaveWipes[i].Wipes > Wipes || (WaveWipes[i].Wipes == Wipes && WaveWipes[i].Wave > Best)) )
+		{
+			Best = WaveWipes[i].Wave;
+			Wipes = WaveWipes[i].Wipes;
+		}
+	}
+	return Best;
 }
 
 /* !cdrate: once per player per match, after the match ended. Returns "" when taken, else why not. */

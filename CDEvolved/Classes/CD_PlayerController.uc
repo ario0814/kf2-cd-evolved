@@ -90,6 +90,17 @@ var int WelcomePopupTries;
 var float DeathRecapTime;
 // Detailed stats (ROADMAP #23): rows sent by CD_DetailStats.SendTo
 var array<string> DetailRows; // 0 damage taken, 1 large zeds, 2 waves, 3 deaths, 4-5 contribution, 6-9 another player's Player Stats
+
+/* Trends (#28): one wave attempt of the viewed player's damage and health, as sent by CD_DetailStats.SendSeriesTo */
+struct SeriesView
+{
+	var int Wave, Loop, Attempt;
+	var bool bBoss, bRunning;
+	var array<int> Dmg, HP;
+};
+var array<SeriesView> SeriesViews;
+var int SeriesStep;
+var int SeriesExpected;   // attempts announced by ClientBeginSeries, -1 before any answer
 var bool bDetailDirty;
 // Running vote (CD_GameReplicationInfo.VoteInfo) this player has agreed with
 var int VotedSerial;
@@ -1960,6 +1971,8 @@ simulated function RequestDetailStats(optional PlayerReplicationInfo Target)
 {
 	DetailRows.Length = 0;
 	bDetailDirty = false;
+	SeriesViews.Length = 0;
+	SeriesExpected = -1;
 	ServerRequestDetailStats(Target);
 }
 
@@ -1979,6 +1992,41 @@ reliable server function ServerRequestDetailStats(optional PlayerReplicationInfo
 		TC = Controller(Target.Owner);
 	}
 	CD.DetailStats.SendTo(self, TC);
+}
+
+reliable client function ClientBeginSeries(int Count, int Step)
+{
+	SeriesViews.Length = 0;
+	SeriesExpected = Count;
+	SeriesStep = Max(Step, 1);
+}
+
+reliable client function ClientReceiveSeries(byte Index, int Wave, int Loop, int Attempt, bool bBoss, bool bRunning, string Dmg, string HP)
+{
+	local array<string> Parts;
+	local int k;
+
+	if ( Index >= SeriesViews.Length )
+	{
+		SeriesViews.Length = Index + 1;
+	}
+	SeriesViews[Index].Wave = Wave;
+	SeriesViews[Index].Loop = Loop;
+	SeriesViews[Index].Attempt = Attempt;
+	SeriesViews[Index].bBoss = bBoss;
+	SeriesViews[Index].bRunning = bRunning;
+	SeriesViews[Index].Dmg.Length = 0;
+	SeriesViews[Index].HP.Length = 0;
+	ParseStringIntoArray(Dmg, Parts, ",", false);
+	for ( k = 0; k < Parts.Length; k++ )
+	{
+		SeriesViews[Index].Dmg.AddItem(int(Parts[k]));
+	}
+	ParseStringIntoArray(HP, Parts, ",", false);
+	for ( k = 0; k < Parts.Length; k++ )
+	{
+		SeriesViews[Index].HP.AddItem(int(Parts[k]));
+	}
 }
 
 reliable client function ClientReceiveDetailStats(byte Section, string Rows)
@@ -2278,6 +2326,7 @@ exec function DebugGUI(
 
 defaultproperties
 {
+	SeriesExpected=-1
 	MatchStatsClass=class'CDEvolved.CD_EphemeralMatchStats'
 	PurchaseHelperClass=class'CD_AutoPurchaseHelper'
 

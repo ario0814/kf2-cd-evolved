@@ -70,6 +70,7 @@
       sw.style.background = it.shape ? 'none' : it.color;
       if (it.shape) sw.style.color = it.color;
       if (it.shape === 'cross') sw.textContent = '×';
+      if (it.shape === 'diamond') sw.textContent = '◆';
       li.appendChild(sw);
       li.appendChild(h('span', null, it.label));
       box.appendChild(li);
@@ -271,11 +272,13 @@
     return RAMP[Math.max(0, i)];
   }
 
-  /* Top-view density of hits plus death markers.
-     opts: {bins (from binPositions of hits+deaths), hits, deaths, labels} */
+  /* Top-view density of hits plus death markers, over the map's floor when it is known.
+     opts: {bins (from binPositions of hits+deaths+shape), hits, deaths, shape, labels} */
   function heatmap(el, opts) {
     const L = opts.labels;
-    el.appendChild(legend([{ label: L.deaths, color: 'var(--death)', shape: 'cross' }]));
+    const keys = [{ label: L.deaths, color: 'var(--death)', shape: 'cross' }];
+    if (opts.shape) keys.push({ label: L.floor, color: 'var(--floor)' }, { label: L.trader, color: 'var(--trader)', shape: 'diamond' });
+    el.appendChild(legend(keys));
     const scale = h('div', 'heat-scale');
     scale.appendChild(h('span', 'muted', L.hits + ':'));
     scale.appendChild(h('span', 'muted', L.few));
@@ -292,6 +295,15 @@
       const px = size / across;
       const svg = svgEl('svg', { width: size, height: size, class: 'viz-svg heat', role: 'img' }, box);
       svgEl('rect', { x: 0, y: 0, width: size, height: size, class: 'heat-bg' }, svg);
+      const S = opts.shape;
+      if (S) {
+        // the floor: one square per cell of the map that holds a navigation point
+        const fw = S.cell / B.cell * px;
+        S.points.forEach(([x, y]) => {
+          svgEl('rect', { x: ((x - S.cell / 2 - B.minX) / B.cell * px).toFixed(1), y: ((y - S.cell / 2 - B.minY) / B.cell * px).toFixed(1),
+            width: fw.toFixed(1), height: fw.toFixed(1), class: 'floor' }, svg);
+        });
+      }
       const hitCells = new Map();
       opts.hits.forEach(([x, y]) => {
         const k = Math.floor((x - B.minX) / B.cell) + ',' + Math.floor((y - B.minY) / B.cell);
@@ -305,6 +317,15 @@
         r.addEventListener('mousemove', ev => showTip(ev.clientX, ev.clientY, [{ label: L.cell(n) }]));
         r.addEventListener('mouseleave', hideTip);
       });
+      if (S) {
+        S.traders.forEach(([x, y]) => {
+          const cx = (x - B.minX) / B.cell * px, cy = (y - B.minY) / B.cell * px;
+          const g = svgEl('g', { class: 'trader', transform: `translate(${cx.toFixed(1)},${cy.toFixed(1)})` }, svg);
+          svgEl('path', { d: 'M0,-7L7,0L0,7L-7,0Z', class: 'trader-mark' }, g);
+          g.addEventListener('mousemove', ev => showTip(ev.clientX, ev.clientY, [{ label: L.trader }]));
+          g.addEventListener('mouseleave', hideTip);
+        });
+      }
       opts.deaths.forEach(([x, y, p]) => {
         const cx = (x - B.minX) / B.cell * px, cy = (y - B.minY) / B.cell * px;
         const g = svgEl('g', { class: 'death', transform: `translate(${cx.toFixed(1)},${cy.toFixed(1)})` }, svg);

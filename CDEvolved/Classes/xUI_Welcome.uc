@@ -502,6 +502,11 @@ protected function float DrawOverview(CD_PlayerController PC, float X, float Y, 
 	}
 	I = GRI.CDInfoParams;
 	Y = DrawRow(U("RowCycle"), I.SC, X, Y, W, YL, FS, A, true);
+	if (GRI.CycleTier != "")
+	{
+		S = "Tier " $ GRI.CycleTier $ "  " $ GRI.CycleScore $ "  (" $ Repl(U("VsHoE"), "%r", GRI.CycleVsHoE) $ ")";
+		Y = DrawRow(U("RowTier"), S, X, Y, W, YL, FS, A, true);
+	}
 	Y = DrawRow(U("RowMM"), I.MM, X, Y, W, YL, FS, A, true);
 	Y = DrawRow(U("RowWSF"), I.WSF, X, Y, W, YL, FS, A, true);
 	Y = DrawRow(U("RowSpawn"), I.CS $ " / " $ I.SP, X, Y, W, YL, FS, A, false);

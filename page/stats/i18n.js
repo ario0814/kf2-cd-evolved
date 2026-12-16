@@ -11,6 +11,7 @@
   const T = {
     en: {
       title: 'CD Evolved Stats', navMatches: 'Matches', navPlayers: 'Players', language: 'Language',
+      navLeaderboard: "Leaderboard", navWeekly: "Weekly", navCycles: "Cycles", boardsLoading: "Loading the leaderboard…", boardsFailed: "The leaderboard could not be loaded from the server.", lbHardest: "Hardest clears", lbHardestNote: "Ranked by the challenge score: the cycle scored at the difficulty, length, MM, WSF and cohort size the run was played at. Runs that used a wave retry are not ranked.", lbNoScore: "Challenge scores come from the server's records. With match files, only the fastest clears are shown.", lbFastest: "Fastest clears, same settings", lbFastestPick: "Settings", lbEmpty: "No cleared run yet.", lbRetried: "{n} cleared runs used a wave retry and are not ranked.", colScore: "Score", colTier: "Tier", colTeam: "Team", colWaveTime: "Wave time", colWeek: "Week", colRuns: "Runs", colBest: "Best", colDeathsPP: "Deaths per player", colRating: "Rating", colWeakWave: "Weakest wave", weakWave: "Wave {w} ({n} wipes)", wkThisWeek: "This week's Weekly CD", wkDates: "{from} – {to}", wkHowTo: "Play these settings on any map and difficulty to enter. In game, !cdweekly apply sets them.", wkNoPreset: "No Weekly CD this week (no cycle of Tier S or A for this length).", wkRanking: "This week's ranking", wkNone: "No run this week yet.", wkPast: "Past weeks", wkServerOnly: "The Weekly CD comes from a server's records; match files do not carry it.", cyTitle: "Measured cycles", cyNote: "Every match played with the cycle on this server. Deaths per player counts each player of each match. Ratings come from !cdrate.", cyNoteFiles: "Made from the loaded match files. Ratings come from a server's records.", cyEmpty: "No cycle has been measured yet.", cyPractice: "Practice the weakest wave in game with !cdpractice (no number: the wave this cycle wipes on most).",
       loadHead: 'Match data', loadDrop: 'Drop match files (CDEvolved_Match-*.json) here, or',
       loadPick: 'Choose files', loadSample: 'Show sample data', loadClear: 'Clear',
       loadWhere: 'The server writes one file per match to KFGame/Stats. Files stay in this browser; nothing is uploaded.',
@@ -48,6 +49,7 @@
       weaponsHead: 'Weapons', colWeapon: 'Weapon', colDamage: 'Damage',
       heatAll: 'Everyone', heatHits: 'Hits taken (density)', heatDeaths: 'Deaths', heatFew: 'fewer', heatMany: 'more',
       heatNote: 'Seen from above. There is no map picture yet, so the direction is only a guide.',
+      heatNoteShape: 'Seen from above. The grey area is the floor of the map (where zeds and players can walk); the diamonds are the traders.', heatFloor: 'Floor', heatTrader: 'Trader',
       heatNone: 'This match has no positions (recorded by an older version).',
       heatCell: '{n} hits here', heatDeath: '{p} died here',
       profile: 'Profile', recentMatches: 'Matches', avgContribution: 'Avg contribution', perMatch: 'per match',
@@ -63,6 +65,7 @@
     },
     ja: {
       title: 'CD Evolved 戦績', navMatches: '試合', navPlayers: 'プレイヤー', language: '言語',
+      navLeaderboard: "リーダーボード", navWeekly: "Weekly", navCycles: "サイクル実測", boardsLoading: "リーダーボードを読み込んでいます…", boardsFailed: "サーバーからリーダーボードを読み込めませんでした。", lbHardest: "難しいクリア", lbHardestNote: "チャレンジスコア順：遊んだときの難易度・長さ・MM・WSF・コホートでサイクルを採点した値です。Wave のリトライを使った記録は順位に入りません。", lbNoScore: "チャレンジスコアはサーバーの記録にしかありません。試合ファイルからは、最速クリアだけを表示します。", lbFastest: "最速クリア（同じ設定）", lbFastestPick: "設定", lbEmpty: "まだクリアの記録がありません。", lbRetried: "{n} 件のクリアは Wave のリトライを使ったため、順位に入りません。", colScore: "スコア", colTier: "Tier", colTeam: "チーム", colWaveTime: "Wave の時間", colWeek: "週", colRuns: "記録数", colBest: "最速", colDeathsPP: "1人あたりの死亡", colRating: "評価", colWeakWave: "苦手 Wave", weakWave: "Wave {w}（全滅 {n} 回）", wkThisWeek: "今週の Weekly CD", wkDates: "{from} 〜 {to}", wkHowTo: "この設定なら、どのマップ・難易度でも参加できます。ゲーム内では !cdweekly apply で設定できます。", wkNoPreset: "今週の Weekly CD はありません（この長さに Tier S・A のサイクルがありません）。", wkRanking: "今週のランキング", wkNone: "今週の記録はまだありません。", wkPast: "過去の週", wkServerOnly: "Weekly CD はサーバーの記録にしかありません。試合ファイルには含まれません。", cyTitle: "サイクル実測", cyNote: "このサーバーでそのサイクルを遊んだすべての試合です。1人あたりの死亡は、試合ごとの各プレイヤーで割った値です。評価は !cdrate から。", cyNoteFiles: "読み込んだ試合ファイルから集計しています。評価はサーバーの記録にしかありません。", cyEmpty: "まだ実測されたサイクルがありません。", cyPractice: "苦手 Wave はゲーム内の !cdpractice で練習できます（Wave を省くと、そのサイクルで全滅が一番多い Wave）。",
       loadHead: '試合のデータ', loadDrop: '試合のファイル（CDEvolved_Match-*.json）をここにドロップするか、',
       loadPick: 'ファイルを選ぶ', loadSample: 'サンプルを表示', loadClear: '消去',
       loadWhere: 'サーバーは1試合ごとに KFGame/Stats にファイルを書きます。ファイルはこのブラウザの中だけで読み、どこにも送りません。',
@@ -100,6 +103,7 @@
       weaponsHead: '武器', colWeapon: '武器', colDamage: 'ダメージ',
       heatAll: '全員', heatHits: '被弾（密度）', heatDeaths: '死亡', heatFew: '少', heatMany: '多',
       heatNote: '上から見た図です。マップの画像はまだないので、向きは目安です。',
+      heatNoteShape: '上から見た図です。灰色の部分がマップの床（Zed とプレイヤーが歩ける場所）、ひし形がトレーダーです。', heatFloor: '床', heatTrader: 'トレーダー',
       heatNone: 'この試合には位置の記録がありません（古いバージョンの記録）。',
       heatCell: 'ここで {n} 回被弾', heatDeath: '{p} がここで死亡',
       profile: 'プロフィール', recentMatches: '試合', avgContribution: '平均貢献度', perMatch: '1試合あたり',
@@ -115,6 +119,7 @@
     },
     'zh-CN': {
       title: 'CD Evolved 战绩', navMatches: '比赛', navPlayers: '玩家', language: '语言',
+      navLeaderboard: "排行榜", navWeekly: "每周", navCycles: "循环实测", boardsLoading: "正在加载排行榜…", boardsFailed: "无法从服务器加载排行榜。", lbHardest: "最难通关", lbHardestNote: "按挑战分数排序：以通关时的难度、长度、MM、WSF 和队列大小为循环评分。使用过波次重试的记录不参与排名。", lbNoScore: "挑战分数只来自服务器记录。使用比赛文件时只显示最快通关。", lbFastest: "最快通关（相同设置）", lbFastestPick: "设置", lbEmpty: "还没有通关记录。", lbRetried: "{n} 次通关使用了波次重试，不参与排名。", colScore: "分数", colTier: "Tier", colTeam: "队伍", colWaveTime: "波次时间", colWeek: "周", colRuns: "记录数", colBest: "最快", colDeathsPP: "人均死亡", colRating: "评分", colWeakWave: "最弱波次", weakWave: "第 {w} 波（团灭 {n} 次）", wkThisWeek: "本周 Weekly CD", wkDates: "{from} – {to}", wkHowTo: "使用这些设置在任意地图和难度游玩即可参加。游戏内输入 !cdweekly apply 即可设置。", wkNoPreset: "本周没有 Weekly CD（该长度没有 Tier S 或 A 的循环）。", wkRanking: "本周排名", wkNone: "本周还没有记录。", wkPast: "往周", wkServerOnly: "Weekly CD 只来自服务器记录，比赛文件中没有。", cyTitle: "循环实测", cyNote: "本服务器使用该循环的所有比赛。人均死亡按每场比赛的每名玩家计算。评分来自 !cdrate。", cyNoteFiles: "由加载的比赛文件统计。评分只来自服务器记录。", cyEmpty: "还没有实测过的循环。", cyPractice: "可在游戏内用 !cdpractice 练习最弱的波次（不填波次：该循环团灭最多的一波）。",
       loadHead: '比赛数据', loadDrop: '将比赛文件（CDEvolved_Match-*.json）拖放到这里，或',
       loadPick: '选择文件', loadSample: '查看示例数据', loadClear: '清除',
       loadWhere: '服务器每场比赛会在 KFGame/Stats 写入一个文件。文件只在此浏览器中读取，不会上传。',
@@ -152,6 +157,7 @@
       weaponsHead: '武器', colWeapon: '武器', colDamage: '伤害',
       heatAll: '全员', heatHits: '受击（密度）', heatDeaths: '死亡', heatFew: '少', heatMany: '多',
       heatNote: '俯视图。目前还没有地图图片，方向仅供参考。',
+      heatNoteShape: '俯视图。灰色区域是地图的地面（僵尸和玩家可行走的地方），菱形是商人。', heatFloor: '地面', heatTrader: '商人',
       heatNone: '这场比赛没有位置记录（旧版本的记录）。',
       heatCell: '此处受击 {n} 次', heatDeath: '{p} 在此死亡',
       profile: '资料', recentMatches: '比赛', avgContribution: '平均贡献度', perMatch: '每场',
@@ -167,6 +173,7 @@
     },
     'zh-TW': {
       title: 'CD Evolved 戰績', navMatches: '比賽', navPlayers: '玩家', language: '語言',
+      navLeaderboard: "排行榜", navWeekly: "每週", navCycles: "循環實測", boardsLoading: "正在載入排行榜…", boardsFailed: "無法從伺服器載入排行榜。", lbHardest: "最難通關", lbHardestNote: "依挑戰分數排序：以通關時的難度、長度、MM、WSF 和隊列大小為循環評分。使用過波次重試的紀錄不參與排名。", lbNoScore: "挑戰分數只來自伺服器紀錄。使用比賽檔案時只顯示最快通關。", lbFastest: "最快通關（相同設定）", lbFastestPick: "設定", lbEmpty: "還沒有通關紀錄。", lbRetried: "{n} 次通關使用了波次重試，不參與排名。", colScore: "分數", colTier: "Tier", colTeam: "隊伍", colWaveTime: "波次時間", colWeek: "週", colRuns: "紀錄數", colBest: "最快", colDeathsPP: "人均死亡", colRating: "評分", colWeakWave: "最弱波次", weakWave: "第 {w} 波（團滅 {n} 次）", wkThisWeek: "本週 Weekly CD", wkDates: "{from} – {to}", wkHowTo: "使用這些設定在任意地圖和難度遊玩即可參加。遊戲內輸入 !cdweekly apply 即可設定。", wkNoPreset: "本週沒有 Weekly CD（該長度沒有 Tier S 或 A 的循環）。", wkRanking: "本週排名", wkNone: "本週還沒有紀錄。", wkPast: "往週", wkServerOnly: "Weekly CD 只來自伺服器紀錄，比賽檔案中沒有。", cyTitle: "循環實測", cyNote: "本伺服器使用該循環的所有比賽。人均死亡按每場比賽的每名玩家計算。評分來自 !cdrate。", cyNoteFiles: "由載入的比賽檔案統計。評分只來自伺服器紀錄。", cyEmpty: "還沒有實測過的循環。", cyPractice: "可在遊戲內用 !cdpractice 練習最弱的波次（不填波次：該循環團滅最多的一波）。",
       loadHead: '比賽資料', loadDrop: '將比賽檔案（CDEvolved_Match-*.json）拖放到這裡，或',
       loadPick: '選擇檔案', loadSample: '查看範例資料', loadClear: '清除',
       loadWhere: '伺服器每場比賽會在 KFGame/Stats 寫入一個檔案。檔案只在此瀏覽器中讀取，不會上傳。',
@@ -204,6 +211,7 @@
       weaponsHead: '武器', colWeapon: '武器', colDamage: '傷害',
       heatAll: '全員', heatHits: '受擊（密度）', heatDeaths: '死亡', heatFew: '少', heatMany: '多',
       heatNote: '俯視圖。目前還沒有地圖圖片，方向僅供參考。',
+      heatNoteShape: '俯視圖。灰色區域是地圖的地面（殭屍和玩家可行走的地方），菱形是商人。', heatFloor: '地面', heatTrader: '商人',
       heatNone: '這場比賽沒有位置紀錄（舊版本的紀錄）。',
       heatCell: '此處受擊 {n} 次', heatDeath: '{p} 在此死亡',
       profile: '資料', recentMatches: '比賽', avgContribution: '平均貢獻度', perMatch: '每場',
@@ -219,6 +227,7 @@
     },
     ko: {
       title: 'CD Evolved 전적', navMatches: '경기', navPlayers: '플레이어', language: '언어',
+      navLeaderboard: "리더보드", navWeekly: "주간", navCycles: "사이클 실측", boardsLoading: "리더보드를 불러오는 중…", boardsFailed: "서버에서 리더보드를 불러오지 못했습니다.", lbHardest: "가장 어려운 클리어", lbHardestNote: "챌린지 점수순: 플레이한 난이도·길이·MM·WSF·코호트로 사이클을 채점한 값입니다. 웨이브 재시도를 쓴 기록은 순위에 들지 않습니다.", lbNoScore: "챌린지 점수는 서버 기록에만 있습니다. 경기 파일로는 가장 빠른 클리어만 보여 줍니다.", lbFastest: "가장 빠른 클리어(같은 설정)", lbFastestPick: "설정", lbEmpty: "아직 클리어 기록이 없습니다.", lbRetried: "{n}건의 클리어는 웨이브 재시도를 써서 순위에 들지 않습니다.", colScore: "점수", colTier: "Tier", colTeam: "팀", colWaveTime: "웨이브 시간", colWeek: "주", colRuns: "기록 수", colBest: "최고", colDeathsPP: "1인당 사망", colRating: "평가", colWeakWave: "약한 웨이브", weakWave: "웨이브 {w}(전멸 {n}회)", wkThisWeek: "이번 주 Weekly CD", wkDates: "{from} – {to}", wkHowTo: "이 설정이면 어떤 맵·난이도로도 참가할 수 있습니다. 게임에서는 !cdweekly apply 로 설정합니다.", wkNoPreset: "이번 주 Weekly CD가 없습니다(이 길이에 Tier S·A 사이클이 없습니다).", wkRanking: "이번 주 순위", wkNone: "이번 주 기록이 아직 없습니다.", wkPast: "지난 주", wkServerOnly: "Weekly CD는 서버 기록에만 있으며 경기 파일에는 없습니다.", cyTitle: "사이클 실측", cyNote: "이 서버에서 그 사이클로 한 모든 경기입니다. 1인당 사망은 경기별 각 플레이어 기준입니다. 평가는 !cdrate 에서.", cyNoteFiles: "불러온 경기 파일로 집계했습니다. 평가는 서버 기록에만 있습니다.", cyEmpty: "아직 실측된 사이클이 없습니다.", cyPractice: "약한 웨이브는 게임에서 !cdpractice 로 연습할 수 있습니다(웨이브를 생략하면 그 사이클에서 전멸이 가장 많은 웨이브).",
       loadHead: '경기 데이터', loadDrop: '경기 파일(CDEvolved_Match-*.json)을 여기에 끌어다 놓거나',
       loadPick: '파일 선택', loadSample: '샘플 보기', loadClear: '지우기',
       loadWhere: '서버는 경기마다 KFGame/Stats에 파일을 하나씩 씁니다. 파일은 이 브라우저 안에서만 읽으며 어디에도 보내지 않습니다.',
@@ -256,6 +265,7 @@
       weaponsHead: '무기', colWeapon: '무기', colDamage: '피해',
       heatAll: '전원', heatHits: '피격 (밀도)', heatDeaths: '사망', heatFew: '적음', heatMany: '많음',
       heatNote: '위에서 본 그림입니다. 아직 맵 이미지가 없어 방향은 참고용입니다.',
+      heatNoteShape: '위에서 본 그림입니다. 회색 부분은 맵의 바닥(좀비와 플레이어가 다닐 수 있는 곳), 마름모는 상인입니다.', heatFloor: '바닥', heatTrader: '상인',
       heatNone: '이 경기에는 위치 기록이 없습니다(이전 버전의 기록).',
       heatCell: '여기서 {n}회 피격', heatDeath: '{p}이(가) 여기서 사망',
       profile: '프로필', recentMatches: '경기', avgContribution: '평균 기여도', perMatch: '경기당',
@@ -271,6 +281,7 @@
     },
     ru: {
       title: 'CD Evolved: статистика', navMatches: 'Матчи', navPlayers: 'Игроки', language: 'Язык',
+      navLeaderboard: "Рейтинг", navWeekly: "Неделя", navCycles: "Циклы", boardsLoading: "Загрузка рейтинга…", boardsFailed: "Не удалось загрузить рейтинг с сервера.", lbHardest: "Самые сложные прохождения", lbHardestNote: "По очкам сложности: цикл оценён при сложности, длине, MM, WSF и размере когорты прохождения. Прохождения с повтором волны не ранжируются.", lbNoScore: "Очки сложности есть только в записях сервера. Из файлов матчей показываются только самые быстрые прохождения.", lbFastest: "Самые быстрые прохождения (те же настройки)", lbFastestPick: "Настройки", lbEmpty: "Пока нет прохождений.", lbRetried: "Прохождений с повтором волны (не ранжируются): {n}.", colScore: "Очки", colTier: "Tier", colTeam: "Команда", colWaveTime: "Время волн", colWeek: "Неделя", colRuns: "Записей", colBest: "Лучшее", colDeathsPP: "Смертей на игрока", colRating: "Оценка", colWeakWave: "Слабая волна", weakWave: "Волна {w} (гибелей: {n})", wkThisWeek: "Weekly CD этой недели", wkDates: "{from} – {to}", wkHowTo: "Играйте с этими настройками на любой карте и сложности. В игре !cdweekly apply задаёт их.", wkNoPreset: "На этой неделе Weekly CD нет (нет цикла Tier S или A для этой длины).", wkRanking: "Рейтинг недели", wkNone: "На этой неделе записей пока нет.", wkPast: "Прошлые недели", wkServerOnly: "Weekly CD есть только в записях сервера; в файлах матчей его нет.", cyTitle: "Замеры циклов", cyNote: "Все матчи с этим циклом на сервере. Смерти на игрока — на каждого игрока каждого матча. Оценки — из !cdrate.", cyNoteFiles: "Собрано из загруженных файлов матчей. Оценки есть только в записях сервера.", cyEmpty: "Пока нет замеров циклов.", cyPractice: "Слабую волну можно тренировать в игре командой !cdpractice (без номера — волна, на которой с этим циклом чаще всего погибали).",
       loadHead: 'Данные матчей', loadDrop: 'Перетащите сюда файлы матчей (CDEvolved_Match-*.json) или',
       loadPick: 'Выбрать файлы', loadSample: 'Показать пример', loadClear: 'Очистить',
       loadWhere: 'Сервер пишет по файлу на матч в KFGame/Stats. Файлы читаются только в этом браузере и никуда не отправляются.',
@@ -308,6 +319,7 @@
       weaponsHead: 'Оружие', colWeapon: 'Оружие', colDamage: 'Урон',
       heatAll: 'Все', heatHits: 'Попадания (плотность)', heatDeaths: 'Смерти', heatFew: 'меньше', heatMany: 'больше',
       heatNote: 'Вид сверху. Изображения карты пока нет, поэтому направление приблизительное.',
+      heatNoteShape: 'Вид сверху. Серая область — пол карты (где ходят зеды и игроки), ромбы — торговцы.', heatFloor: 'Пол', heatTrader: 'Торговец',
       heatNone: 'У этого матча нет позиций (записан старой версией).',
       heatCell: 'Попаданий здесь: {n}', heatDeath: '{p} погиб здесь',
       profile: 'Профиль', recentMatches: 'Матчи', avgContribution: 'Средний вклад', perMatch: 'за матч',

@@ -32,7 +32,7 @@ Players download it from the Workshop when they join.
 [*] [b]Room options[/b]: headshot only, no ZED time, zed speed and damage, several bosses, looping waves, excluded spawn volumes, and turning off single features.
 [*] [b]WebAdmin pages[/b]: status, all settings, cycles, records, leaderboard and map vote, in the visitor's language.
 [*] Match stats are written as JSON on the server. Nothing is sent to any outside server.
-[*] [b]Fixed: crash on map change[/b]. In Combined Edition, players' games (and solo games reloaded with the console open command) crash a few seconds into the first wave on any map after the first one, when one of its own zed classes spawns. Zeds now spawn as the game's own classes, with albino, fleshpound rage on spawn, no Abomination minions and no alpha glitter kept as before. Only the Cyst boss (Boss=cyst) still uses a mod class.
+[*] [b]Fixed: crash on map change[/b]. In Combined Edition, players' games (and solo games reloaded with the console open command) crash a few seconds into the first wave on any map after the first one, when one of its own zed classes spawns. Zeds now spawn as the game's own classes, with albino, fleshpound rage on spawn, no Abomination minions and no alpha glitter kept as before. The Cyst boss (Boss=cyst) is fixed the same way.
 [/list]
 
 [h1]Languages[/h1]
@@ -41,7 +41,7 @@ English and Japanese. Korean, Traditional Chinese and Russian are machine-assist
 [h1]日本語[/h1]
 Controlled Difficulty - Combined Edition をもとにした CD サーバー mod です。チャットコマンドを使わずに操作できるメニュー、練習用の機能、詳しい戦績、多言語対応を加えています。
 起動は [b]?Game=CDEvolved.CD_Survival[/b]、設定ファイルは KFCDEvolved.ini です。Combined Edition の設定は引き継がれません。チャットで [b]!cdset[/b]（ゲーム設定）、[b]!cdact[/b]（操作）、[b]!cdh[/b]（ヘルプ）が使えます。
-Combined Edition で起きていた、マップが変わったあと最初の Wave で参加者のゲームが落ちる問題を直しています（Boss=cyst のボスだけは対象外）。
+Combined Edition で起きていた、マップが変わったあと最初の Wave で参加者のゲームが落ちる問題を直しています（Boss=cyst のボスも含めて）。
 
 [h1]Credits and license[/h1]
 [list]

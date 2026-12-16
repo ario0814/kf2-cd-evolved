@@ -101,9 +101,19 @@
       maxMonsters: settings.mm ? Number(settings.mm) || settings.mm : null,
       wsf: settings.wsf ? Number(settings.wsf) || settings.wsf : null,
       teamWaves, players, duration,
+      shape: shapeOf(raw.mapShape),
       hasSeries: players.some(p => p.series.length > 0),
       hasPositions: players.some(p => p.hitPositions.length > 0 || p.deathPositions.length > 0)
     };
+  }
+
+  /* The map's floor cells and traders for the heatmap background (#26), or null */
+  function shapeOf(s) {
+    if (!s || typeof s !== 'object') return null;
+    const pts = a => (Array.isArray(a) ? a : []).filter(v => Array.isArray(v) && v.length >= 2 && isFinite(v[0]) && isFinite(v[1])).map(v => [Number(v[0]), Number(v[1])]);
+    const points = pts(s.points), traders = pts(s.traders);
+    if (!points.length) return null;
+    return { cell: Number(s.cell) > 0 ? Number(s.cell) : 250, points, traders };
   }
 
   /* Same match loaded twice (from two folders) counts once */
@@ -167,6 +177,127 @@
     });
     out.sort((x, y) => y.matches - x.matches || x.name.localeCompare(y.name));
     return out;
+  }
+
+  /* ---------- boards: leaderboard, Weekly CD, measured cycles ---------- */
+
+  /* The server's /api/boards (CD_StatsWeb.SendBoards) -> the shape the pages use */
+  function normalizeBoards(raw) {
+    if (!raw || typeof raw !== 'object' || !Array.isArray(raw.runs)) throw new Error('not boards');
+    const runs = raw.runs.map(r => ({
+      when: parseRecordTime(r.when), whenText: String(r.when || ''), map: String(r.map || ''), cycle: String(r.cycle || ''),
+      mm: num(r.mm), wsf: num(r.wsf), diff: typeof r.diff === 'number' ? r.diff : -1, len: num(r.len), cs: num(r.cs),
+      players: num(r.players), retries: typeof r.retries === 'number' ? r.retries : -1,
+      deaths: typeof r.deaths === 'number' ? r.deaths : -1,
+      waveTime: typeof r.waveTime === 'number' && r.waveTime > 0 ? r.waveTime : null,
+      score: typeof r.score === 'number' && r.score >= 0 ? r.score : null,
+      tier: String(r.tier || ''), weekly: num(r.weekly), team: String(r.team || '')
+    }));
+    return {
+      source: 'server', week: num(raw.week) || null, weekFrom: raw.weekFrom || '', weekTo: raw.weekTo || '',
+      weekly: raw.weekly && raw.weekly.cycle ? { cycle: String(raw.weekly.cycle), mm: num(raw.weekly.mm), wsf: num(raw.weekly.wsf), len: num(raw.weekly.len) } : null,
+      runs, cycles: cyclesOf(raw.cycles, raw.wipes)
+    };
+  }
+
+  /* "2026-12-16 21:03" or "2026/12/16 - 21:03:00" (the recorder's time) -> Date */
+  function parseRecordTime(s) {
+    const m = /^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})\D+(\d{1,2}):(\d{2})(?::(\d{2}))?/.exec(String(s || ''));
+    return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)) : null;
+  }
+
+  /* Cycle stats and wipes -> one row per cycle and length, with its most wiped wave */
+  function cyclesOf(cycles, wipes) {
+    const by = new Map();
+    const key = (c, l) => String(c).toLowerCase() + '|' + l;
+    (cycles || []).forEach(c => {
+      if (!c || !c.cycle) return;
+      by.set(key(c.cycle, num(c.len)), {
+        cycle: String(c.cycle), len: num(c.len), matches: num(c.matches), wins: num(c.wins), deaths: num(c.deaths),
+        playerMatches: num(c.playerMatches), ratingSum: num(c.ratingSum), ratingCount: num(c.ratingCount), wipes: []
+      });
+    });
+    (wipes || []).forEach(w => {
+      if (!w || !w.cycle) return;
+      const k = key(w.cycle, num(w.len));
+      if (!by.has(k)) by.set(k, { cycle: String(w.cycle), len: num(w.len), matches: 0, wins: 0, deaths: 0, playerMatches: 0, ratingSum: 0, ratingCount: 0, wipes: [] });
+      by.get(k).wipes.push({ wave: num(w.wave), wipes: num(w.wipes) });
+    });
+    return Array.from(by.values()).map(c => {
+      c.wipes.sort((a, b) => b.wipes - a.wipes || b.wave - a.wave);
+      c.winRate = ratio(c.wins, c.matches);
+      c.deathsPerPlayer = ratio(c.deaths, c.playerMatches);
+      c.rating = ratio(c.ratingSum, c.ratingCount);
+      c.weakWave = c.wipes.length ? c.wipes[0] : null;
+      return c;
+    }).sort((a, b) => b.matches - a.matches || a.cycle.localeCompare(b.cycle));
+  }
+
+  /* Without a server: the same boards from the loaded match files (no scores, no Weekly) */
+  function boardsFromMatches(matches) {
+    const runs = matches.filter(m => m.victory).map(m => ({
+      when: m.time, whenText: m.timeText, map: m.map, cycle: m.cycle, mm: num(Number(m.maxMonsters)), wsf: num(Number(m.wsf)),
+      diff: m.difficulty, len: m.gameLength, cs: num(Number(m.settings.cs)), players: m.players.length,
+      retries: m.teamWaves.filter(w => (w.attempt || 1) > 1).length, deaths: m.players.reduce((s, p) => s + p.deaths, 0),
+      waveTime: m.duration > 0 ? m.duration : null, score: null, tier: '', weekly: 0, team: m.players.map(p => p.name).join(', ')
+    }));
+    const cycles = new Map(), wipes = new Map();
+    matches.forEach(m => {
+      if (!m.cycle) return;
+      const k = m.cycle.toLowerCase() + '|' + m.gameLength;
+      const c = cycles.get(k) || { cycle: m.cycle, len: m.gameLength, matches: 0, wins: 0, deaths: 0, playerMatches: 0 };
+      c.matches++; if (m.victory) c.wins++;
+      c.deaths += m.players.reduce((s, p) => s + p.deaths, 0);
+      c.playerMatches += m.players.length;
+      cycles.set(k, c);
+      m.teamWaves.forEach(w => {
+        if (w.result !== 'wiped') return;
+        const wk = k + '|' + w.wave;
+        const x = wipes.get(wk) || { cycle: m.cycle, len: m.gameLength, wave: w.wave, wipes: 0 };
+        x.wipes++;
+        wipes.set(wk, x);
+      });
+    });
+    return { source: 'matches', week: null, weekFrom: '', weekTo: '', weekly: null, runs,
+      cycles: cyclesOf(Array.from(cycles.values()), Array.from(wipes.values())) };
+  }
+
+  const isRanked = r => r.retries === 0;
+  const settingsKey = r => [r.cycle.toLowerCase(), r.mm, r.wsf, r.diff, r.len].join('|');
+
+  /* Hardest clears: ranked runs with a score, highest first */
+  function hardest(runs) {
+    return runs.filter(r => isRanked(r) && r.score !== null).sort((a, b) => b.score - a.score || (a.waveTime || 1e9) - (b.waveTime || 1e9));
+  }
+
+  /* Fastest clears per settings (cycle, MM, WSF, difficulty, length): groups, the most played first */
+  function fastestGroups(runs) {
+    const by = new Map();
+    runs.filter(r => isRanked(r) && r.waveTime !== null).forEach(r => {
+      const k = settingsKey(r);
+      if (!by.has(k)) by.set(k, { key: k, cycle: r.cycle, mm: r.mm, wsf: r.wsf, diff: r.diff, len: r.len, runs: [] });
+      by.get(k).runs.push(r);
+    });
+    const out = Array.from(by.values());
+    out.forEach(g => g.runs.sort((a, b) => a.waveTime - b.waveTime || (a.when ? a.when.getTime() : 0) - (b.when ? b.when.getTime() : 0)));
+    return out.sort((a, b) => b.runs.length - a.runs.length || a.cycle.localeCompare(b.cycle));
+  }
+
+  /* Weekly runs: {week: [runs by time]}, newest week first */
+  function weeklyRuns(runs) {
+    const by = new Map();
+    runs.filter(r => r.weekly > 0 && isRanked(r) && r.waveTime !== null).forEach(r => {
+      if (!by.has(r.weekly)) by.set(r.weekly, []);
+      by.get(r.weekly).push(r);
+    });
+    return Array.from(by.entries()).sort((a, b) => b[0] - a[0])
+      .map(([week, list]) => ({ week, runs: list.sort((a, b) => a.waveTime - b.waveTime) }));
+  }
+
+  /* The dates of week number n (weeks start on Monday; CD_Leaderboard.WeekIndex) */
+  function weekDates(n) {
+    const day = d => new Date(Date.UTC(1970, 0, 1) + d * 86400000).toISOString().slice(0, 10);
+    return { from: day(n * 7 - 3), to: day(n * 7 + 3) };
   }
 
   /* Wave attempts that have a timeline, for the selector */
@@ -245,6 +376,7 @@
 
   return {
     PERKS, AXES, parseTime, parseSettings, normalize, addMatches, aggregatePlayers,
-    seriesWaves, seriesFor, positions, binPositions, takenBySource, weaponName, mapName, mean
+    seriesWaves, seriesFor, positions, binPositions, takenBySource, weaponName, mapName, mean,
+    normalizeBoards, boardsFromMatches, hardest, fastestGroups, weeklyRuns, weekDates, parseRecordTime
   };
 });

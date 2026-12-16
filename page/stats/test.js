@@ -118,6 +118,16 @@ it('bins positions into square cells', () => {
   assert.strictEqual(M.binPositions([], 10), null);
 });
 
+it('reads the map shape for the heatmap background', () => {
+  const m = M.normalize(match({ mapShape: { cell: 250, points: [[125, 125], [375, 125], 'x', [1]], traders: [[300, 200]] } }));
+  assert.ok(m.shape);
+  assert.strictEqual(m.shape.cell, 250);
+  assert.deepStrictEqual(m.shape.points, [[125, 125], [375, 125]], 'malformed points are dropped');
+  assert.deepStrictEqual(m.shape.traders, [[300, 200]]);
+  assert.strictEqual(M.normalize(match()).shape, null, 'an older file has no shape');
+  assert.strictEqual(M.normalize(match({ mapShape: { cell: 250, points: [], traders: [] } })).shape, null);
+});
+
 it('groups damage taken by source, biggest first', () => {
   const m = M.normalize(match());
   const r = M.takenBySource(m.players[0]);
@@ -142,8 +152,53 @@ it('the sample data reads cleanly', () => {
   assert.ok(players.length >= 12, 'enough players for the player pages');
   assert.ok(ms.some(m => m.victory) && ms.some(m => !m.victory));
   assert.ok(ms.some(m => m.teamWaves.some(w => w.attempt === 2)), 'some runs retried a wave');
-  assert.ok(ms.every(m => m.hasSeries && m.hasPositions));
+  assert.ok(ms.every(m => m.hasSeries && m.hasPositions && m.shape && m.shape.traders.length === 2));
   assert.ok(ms.every(m => /sample/.test(m.mod)), 'sample matches say so in mod');
+});
+
+it('reads the boards the server sends and ranks them', () => {
+  const B = M.normalizeBoards({ week: 2920, weekFrom: '2025-12-15', weekTo: '2025-12-21', weekly: { cycle: 'asp_v3', mm: 40, wsf: 12, len: 2 },
+    runs: [
+      { when: '2026/12/16 - 21:03:00', map: 'KF-NUKED', cycle: 'asp_v3', mm: 40, wsf: 12, diff: 3, len: 2, cs: 8, players: 6, retries: 0, deaths: 1, waveTime: 1500, score: 640.5, tier: 'A', weekly: 2920, team: 'A, B' },
+      { when: '2026/12/15 - 20:00:00', map: 'KF-NUKED', cycle: 'asp_v3', mm: 40, wsf: 12, diff: 3, len: 2, cs: 8, players: 6, retries: 0, deaths: 3, waveTime: 1400, score: 700, tier: 'A', weekly: 2920, team: 'C' },
+      { when: '2026/12/14 - 20:00:00', map: 'KF-PRISON', cycle: 'rd_sam', mm: 32, wsf: 12, diff: 2, len: 2, cs: 6, players: 4, retries: 1, deaths: 0, waveTime: 900, score: 900, tier: 'S', weekly: 0, team: 'D' },
+      { when: 'old', map: 'KF-PRISON', cycle: 'rd_sam', mm: 32, wsf: 12, diff: -1, len: 2, cs: 0, players: 2, retries: -1, deaths: -1, waveTime: -1, score: -1, tier: '', weekly: 0, team: '' }
+    ],
+    cycles: [{ cycle: 'asp_v3', len: 2, matches: 4, wins: 2, deaths: 10, playerMatches: 20, ratingSum: 8, ratingCount: 2 }],
+    wipes: [{ cycle: 'asp_v3', len: 2, wave: 7, wipes: 2 }, { cycle: 'asp_v3', len: 2, wave: 9, wipes: 2 }, { cycle: 'rd_sam', len: 2, wave: 3, wipes: 1 }] });
+  assert.strictEqual(B.runs[0].when.getDate(), 16);
+  assert.strictEqual(B.runs[3].waveTime, null, 'unknown time');
+  assert.strictEqual(B.runs[3].score, null, 'unknown score');
+  const hard = M.hardest(B.runs);
+  assert.deepStrictEqual(hard.map(r => r.score), [700, 640.5], 'a retried run and one without score are left out');
+  const g = M.fastestGroups(B.runs);
+  assert.strictEqual(g.length, 1);
+  assert.deepStrictEqual(g[0].runs.map(r => r.waveTime), [1400, 1500]);
+  const wk = M.weeklyRuns(B.runs);
+  assert.strictEqual(wk[0].week, 2920);
+  assert.strictEqual(wk[0].runs[0].team, 'C');
+  assert.deepStrictEqual(M.weekDates(2920), { from: '2025-12-15', to: '2025-12-21' }, 'the same week dates as the server');
+  const asp = B.cycles.find(c => c.cycle === 'asp_v3');
+  assert.strictEqual(asp.winRate, 0.5);
+  assert.strictEqual(asp.rating, 4);
+  assert.deepStrictEqual(asp.weakWave, { wave: 9, wipes: 2 }, 'the later wave on a tie, as the server picks');
+  assert.ok(B.cycles.find(c => c.cycle === 'rd_sam'), 'a cycle with only wipes still has a row');
+  assert.throws(() => M.normalizeBoards({}));
+});
+
+it('makes boards from match files and from the sample', () => {
+  const S = require('./sample.js');
+  const raws = S.generate(100);
+  const ms = raws.map(raw => M.normalize(raw));
+  const F = M.boardsFromMatches(ms);
+  assert.strictEqual(F.runs.length, ms.filter(m => m.victory).length);
+  assert.ok(F.runs.every(r => r.score === null));
+  assert.ok(F.cycles.length > 0 && F.cycles.some(c => c.weakWave));
+  const B = M.normalizeBoards(S.boards(raws));
+  assert.strictEqual(B.runs.length, F.runs.length);
+  assert.ok(M.hardest(B.runs).length > 10);
+  assert.ok(M.weeklyRuns(B.runs).some(w => w.week === B.week), 'the sample has runs this week');
+  assert.ok(B.cycles.some(c => c.rating !== null));
 });
 
 it('every language has every text key', () => {

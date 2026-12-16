@@ -21,11 +21,12 @@ function InitMenu()
 
 	CycleList = KFGUI_ColumnList(FindComponentID('Cycle'));
 	CycleList.Columns.AddItem(newFColumnItem("", 0.025f));
-	CycleList.Columns.AddItem(newFColumnItem(class'xUI_AdminMenu'.default.NameHeader, 0.355f));
-	CycleList.Columns.AddItem(newFColumnItem(TierHeader, 0.07f));
-	CycleList.Columns.AddItem(newFColumnItem(ScoreHeader, 0.09f));
-	CycleList.Columns.AddItem(newFColumnItem(AuthorHeader, 0.27f));
-	CycleList.Columns.AddItem(newFColumnItem(DateHeader, 0.19f));
+	CycleList.Columns.AddItem(newFColumnItem(class'xUI_AdminMenu'.default.NameHeader, 0.29f));
+	CycleList.Columns.AddItem(newFColumnItem(TierHeader, 0.06f));
+	CycleList.Columns.AddItem(newFColumnItem(ScoreHeader, 0.08f));
+	CycleList.Columns.AddItem(newFColumnItem(VsHoEHeader, 0.08f));   // times KF2's Hell on Earth
+	CycleList.Columns.AddItem(newFColumnItem(AuthorHeader, 0.30f));
+	CycleList.Columns.AddItem(newFColumnItem(DateHeader, 0.165f));
 	CycleRClicker = KFGUI_RightClickMenu(FindComponentID('CycleRClicker'));
 
 	TierFilter = KFGUI_ComboBox(FindComponentID('TierFilter'));
@@ -52,7 +53,7 @@ function InitMenu()
 function DrawMenu()
 {
 	local int i, skipped;
-	local string S, SortS, TierS, ScoreS;
+	local string S, SortS, TierS, ScoreS, HoES;
 	local bool bFavorite;
 	local CD_SpawnCycle_Preset SpawnCyclePreset;
 	local CD_SpawnCycleCatalog Catalog;
@@ -90,6 +91,7 @@ function DrawMenu()
 				}
 				TierS = Score.Tier;
 				ScoreS = class'CD_CycleScorer'.static.FormatScore(Score.Score);
+				HoES = "x" $ Catalog.GetScorer().VsHoE(Score.Score);
 			}
 			else
 			{
@@ -100,15 +102,17 @@ function DrawMenu()
 				}
 				TierS = "-";
 				ScoreS = "-";
+				HoES = "-";
 			}
 			// Sort keys: hardest Tier first, scores as numbers
 			SortS = (bFavorite ? "0" : "1") $ "\n" $ S
 				$ "\n" $ (Score.bValid ? string(Catalog.GetScorer().TierIndex(Score.Tier)) : "9")
 				$ "\n" $ (Score.bValid ? class'CD_CycleScorer'.static.ScoreSortKey(Score.Score) : "00000")
+				$ "\n" $ (Score.bValid ? class'CD_CycleScorer'.static.ScoreSortKey(Score.Score) : "00000")
 				$ "\n" $ SpawnCyclePreset.GetAuthor()
 				$ "\n" $ SpawnCyclePreset.GetDate();
 			S = (bFavorite ? `HEART_EMOJI : "") $ "\n" $ S;
-			S $= "\n" $ TierS $ "\n" $ ScoreS;
+			S $= "\n" $ TierS $ "\n" $ ScoreS $ "\n" $ HoES;
 			S $= "\n" $ SpawnCyclePreset.GetAuthor();
 			S $= "\n" $ SpawnCyclePreset.GetDate();
 			CycleList.AddLine(S, 0, SortS);

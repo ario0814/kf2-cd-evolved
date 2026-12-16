@@ -52,13 +52,18 @@ var int FeatureOffMask; // bit i: CD_Survival.FeatureNames[i] is off (#16)
 var int LoopCount;      // LoopWaves (#5)
 var string WeeklyInfo;  // this week's Weekly CD settings (#12), shown as the recommended cycle
 var bool bShareStats; // the room lets players see each other's stats on the result screen
+// The current cycle's difficulty (CD_Survival.UpdateCycleRating): Tier and score at the
+// baseline, as the tier list shows them, and how many times KF2's Hell on Earth it is.
+// Empty when the cycle cannot be scored.
+var string CycleTier, CycleScore, CycleVsHoE;
 
 replication
 {
 	if((Role == ROLE_Authority) && bNetDirty)
 		FirstCommando, FirstMedic, bEnableSolePerksSystem, CDInfoParams, CDFinalParams,
 		DamageDealer, Healer, Precision, Headpopper, ZedSlayer, LargeKiller, HuskKiller, Guardian,
-		MaxUpgrade, PracticeInfo, VoteInfo, bShareStats, FeatureOffMask, LoopCount, WeeklyInfo;
+		MaxUpgrade, PracticeInfo, VoteInfo, bShareStats, FeatureOffMask, LoopCount, WeeklyInfo,
+		CycleTier, CycleScore, CycleVsHoE;
 }
 
 simulated function bool ShouldSetBossCamOnBossSpawn()

@@ -513,6 +513,19 @@
      "auth": 0
     },
     {
+     "id": "cdpractice",
+     "names": [
+      "!cdpractice",
+      "!cdpr"
+     ],
+     "cat": "client",
+     "params": [
+      "wave|off"
+     ],
+     "desc": "Practice one wave again and again (no number: the wave this cycle wipes on most); 'off' ends it",
+     "auth": 0
+    },
+    {
      "id": "cdreport",
      "names": [
       "!cdreport"
