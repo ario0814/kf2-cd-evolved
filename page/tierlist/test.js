@@ -190,3 +190,23 @@ test('no catalog cycle is more than one tier away from the wiki class', () => {
     assert.ok(gap <= 1, `${name}: ${p.tier} vs wiki ${w.class}`);
   }
 });
+
+test('KF2 difficulty marks: every preset, four difficulties, ordered and sane (vanilla.js)', () => {
+  const file = path.join(__dirname, 'data', 'vanilla.json');
+  if (!fs.existsSync(file)) return; // not dumped yet: the page hides the marks
+  const v = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.equal(v.scoringVersion, T.CONFIG.version, 'scored with another scoring version: run tools/Dump-VanillaCycles.ps1 again');
+  const key = (c) => [c.gameLength, c.difficulty, c.wsf, c.mm, c.cs].join('/');
+  for (const p of T.CONFIG.presets) {
+    const rows = v.conds[key(T.normalizeCond(p.cond))];
+    assert.ok(rows && rows.length === 4, `${p.id}: four difficulties`);
+    rows.forEach((r, d) => {
+      assert.equal(r.difficulty, d);
+      assert.ok(r.n >= 10, `${p.id} ${r.id}: at least 10 samples`);
+      assert.ok(r.min <= r.p10 && r.p10 <= r.mean && r.mean <= r.p90 && r.p90 <= r.max, `${p.id} ${r.id}: spread in order`);
+      assert.equal(r.tier, T.tierFor(r.mean));
+    });
+    // harder difficulties spawn more Large, never fewer, by more than the noise
+    assert.ok(rows[3].mean > rows[0].mean, `${p.id}: HoE above Normal`);
+  }
+});

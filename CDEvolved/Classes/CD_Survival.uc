@@ -334,6 +334,8 @@ var CD_WaveRetry WaveRetry;
 
 // ?CDScoreDump=1: next preset to write to the log
 var int ScoreDumpNext;
+// ?CDVanillaDump=<samples>: the game's own spawning written to the log (page/tierlist/vanilla.js)
+var int VanillaDumpNext, VanillaDumpSamples;
 var CD_DroppedPickupTracker PickupTracker;
 var CD_GameReplicationInfo CDGRI;
 var CD_SpawnCycleAnalyzer SpawnCycleAnalyzer;
@@ -463,6 +465,36 @@ function ScoreDumpTick()
 	}
 }
 
+/* One sample per tick of the game's own spawning, for each difficulty: 10 Long waves at the tier
+   list's baseline size (HoE, WSF 12), in parts of 400 characters (CDVANILLA|diff|sample|wave|text);
+   page/tierlist/vanilla.js reads them and scores them as reference marks on the tier list. */
+function VanillaDumpTick()
+{
+	local int d, s, w, i, Size;
+	local string Def;
+
+	if ( VanillaDumpNext >= 4 * VanillaDumpSamples )
+	{
+		ClearTimer( nameof(VanillaDumpTick) );
+		LogInternal("CDVANILLA_DONE|" $ VanillaDumpSamples, 'CD');
+		ConsoleCommand( "exit" );
+		return;
+	}
+	SpawnCycleAnalyzer.SpawnCycleCatalog = SpawnCycleCatalog;
+	d = VanillaDumpNext / VanillaDumpSamples;
+	s = VanillaDumpNext % VanillaDumpSamples;
+	for ( w = 0; w < 10; w++ )
+	{
+		Size = class'CD_SpawnCycleAnalyzer'.static.GetWaveSize( w, 12, 2, 3 );
+		Def = SpawnCycleAnalyzer.GetVanillaCycleSized( w, 2, d, Size );
+		for ( i = 0; i < Len(Def); i += 400 )
+		{
+			LogInternal("CDVANILLA|" $ d $ "|" $ s $ "|" $ (w + 1) $ "|" $ Mid(Def, i, 400), 'CD');
+		}
+	}
+	VanillaDumpNext++;
+}
+
 /* KF2's own welcome popup: with CD's welcome screen the banner stays empty here, so the popup
    does not open by itself; each client fills it in and opens it (CD_Welcome.KFPopup) */
 function ReplicateWelcomeScreen()
@@ -491,6 +523,14 @@ event InitGame( string Options, out string ErrorMessage )
 	{
 		ScoreDumpNext = 0;
 		SetTimer( 0.05, true, nameof(ScoreDumpTick) );
+	}
+	// ?CDVanillaDump=<samples> writes the game's own spawning to the log and quits
+	// (tools/Dump-VanillaCycles.ps1 makes page/tierlist/data/vanilla.json from it).
+	if ( HasOption( Options, "CDVanillaDump" ) )
+	{
+		VanillaDumpSamples = Clamp( int(ParseOption( Options, "CDVanillaDump" )), 1, 100 );
+		VanillaDumpNext = 0;
+		SetTimer( 0.1, true, nameof(VanillaDumpTick) );
 	}
 
 	GameInfo_CDCP.Print( "Version " $ `CD_VERSION $ " (" $ `CD_AUTHOR_TIMESTAMP $ ") loaded" );

@@ -6,6 +6,7 @@
   else root.CDI18n.add(dict);
 })(typeof self !== 'undefined' ? self : this, {
   en: {
+    'tl.kf2Marks': "Show KF2's own difficulties", 'tl.kf2Range': "10–90%: {a}–{b}", 'tl.kf2Tip': "KF2's own spawning on {d} at this condition: average of {n} random games {s} (10–90%: {a}–{b}, lowest {lo}, highest {hi}). KF2 has no fixed cycle: it picks squads at random each wave.", 'tl.kf2Row': "the game's own spawning: average {s} (10–90%: {a}–{b}), Tier {t}", 'tl.kf2Off': "KF2's own difficulties are shown only at the preset conditions.", 'tl.kf2Head': "KF2's own difficulties", 'tl.kf2About': "KF2 itself (SpawnCycle=unmodded) has no fixed cycle: each wave it picks squads at random from its squad lists for the length and difficulty. To show where it sits, the game itself wrote {n} random Long games per difficulty, sized like the baseline (HoE, WSF 12); each was scored like a cycle. The marks are the averages, with the range of the middle 80%. They compare what spawns, under CD's conditions: not how hard a normal KF2 game feels.", 'tl.kf2Diff': "Difficulty",
     'tl.pageTitle': 'Cycle Tier list', 'tl.tabTier': 'Tier list', 'tl.tabRank': 'Difficulty ranking', 'tl.tabAbout': 'How scoring works',
     'tl.conds': 'Conditions to compare', 'tl.length': 'Length', 'tl.diff': 'Difficulty', 'tl.filters': 'Filters', 'tl.tags': 'Tags',
     'tl.name': 'Name', 'tl.searchPh': 'e.g. ts_mig, nam_pro', 'tl.catalogOnly': 'Only cycles in the game\'s cycle list',
@@ -50,6 +51,7 @@
     'tag.short': 'Short only', 'tag.run': 'Run-based'
   },
   ja: {
+    'tl.kf2Marks': "KF2 標準の難易度を表示", 'tl.kf2Range': "10〜90%: {a}〜{b}", 'tl.kf2Tip': "この条件での KF2 標準（{d}）の湧き方：無作為な {n} 試合の平均 {s}（10〜90%: {a}〜{b}、最小 {lo}、最大 {hi}）。KF2 には決まったサイクルがなく、Wave ごとに分隊を無作為に選びます。", 'tl.kf2Row': "ゲーム標準の湧き方：平均 {s}（10〜90%: {a}〜{b}）、Tier {t}", 'tl.kf2Off': "KF2 標準の難易度は、プリセットの条件でだけ表示します。", 'tl.kf2Head': "KF2 標準の難易度", 'tl.kf2About': "KF2 本体の湧き方（SpawnCycle=unmodded）には決まったサイクルがありません。Wave ごとに、長さと難易度に応じた分隊の表から無作為に選びます。位置の目安を出すため、ゲーム自身に難易度ごとに Long を {n} 試合分、基準条件（HoE・WSF 12）の体数で書き出させ、サイクルと同じように採点しました。目安の線はその平均と、中央 80% の幅です。比べているのは CD の条件での湧く中身で、普通の KF2 で遊んだときの難しさそのものではありません。", 'tl.kf2Diff': "難易度",
     'tl.pageTitle': 'サイクル Tier list', 'tl.tabTier': 'Tier list', 'tl.tabRank': '難易度ランキング', 'tl.tabAbout': '採点方法',
     'tl.conds': '比較の条件', 'tl.length': '長さ', 'tl.diff': '難易度', 'tl.filters': '絞り込み', 'tl.tags': 'タグ',
     'tl.name': '名前', 'tl.searchPh': '例: ts_mig, nam_pro', 'tl.catalogOnly': 'ゲームのサイクル一覧にあるものだけ',
@@ -94,6 +96,7 @@
     'tag.short': 'Short', 'tag.run': 'ラン前提'
   },
   'zh-CN': {
+    'tl.kf2Marks': "显示 KF2 原版难度", 'tl.kf2Range': "10–90%：{a}–{b}", 'tl.kf2Tip': "此条件下 KF2 原版（{d}）的刷怪：随机 {n} 局的平均 {s}（10–90%：{a}–{b}，最低 {lo}，最高 {hi}）。KF2 没有固定的刷怪循环，每波随机挑选小队。", 'tl.kf2Row': "游戏原版刷怪：平均 {s}（10–90%：{a}–{b}），Tier {t}", 'tl.kf2Off': "KF2 原版难度只在预设条件下显示。", 'tl.kf2Head': "KF2 原版难度", 'tl.kf2About': "KF2 本体的刷怪（SpawnCycle=unmodded）没有固定循环：每波从对应长度和难度的小队表中随机挑选。为显示其位置，让游戏本身按每个难度写出 {n} 局随机的 Long，数量按基准条件（HoE、WSF 12），并像刷怪循环一样评分。标线为其平均值及中间 80% 的范围。比较的是 CD 条件下刷出的内容，而不是普通 KF2 对局的实际难度。", 'tl.kf2Diff': "难度",
     'tl.pageTitle': '刷怪循环 Tier 列表', 'tl.tabTier': 'Tier 列表', 'tl.tabRank': '难度排行', 'tl.tabAbout': '评分方法',
     'tl.conds': '比较条件', 'tl.length': '长度', 'tl.diff': '难度', 'tl.filters': '筛选', 'tl.tags': '标签',
     'tl.name': '名称', 'tl.searchPh': '例：ts_mig, nam_pro', 'tl.catalogOnly': '只显示游戏刷怪循环列表中的',
@@ -138,6 +141,7 @@
     'tag.short': '仅限短长度', 'tag.run': '跑图向'
   },
   'zh-TW': {
+    'tl.kf2Marks': "顯示 KF2 原版難度", 'tl.kf2Range': "10–90%：{a}–{b}", 'tl.kf2Tip': "此條件下 KF2 原版（{d}）的刷怪：隨機 {n} 局的平均 {s}（10–90%：{a}–{b}，最低 {lo}，最高 {hi}）。KF2 沒有固定的刷怪循環，每波隨機挑選小隊。", 'tl.kf2Row': "遊戲原版刷怪：平均 {s}（10–90%：{a}–{b}），Tier {t}", 'tl.kf2Off': "KF2 原版難度只在預設條件下顯示。", 'tl.kf2Head': "KF2 原版難度", 'tl.kf2About': "KF2 本體的刷怪（SpawnCycle=unmodded）沒有固定循環：每波從對應長度和難度的小隊表中隨機挑選。為顯示其位置，讓遊戲本身按每個難度寫出 {n} 局隨機的 Long，數量按基準條件（HoE、WSF 12），並像刷怪循環一樣評分。標線為其平均值及中間 80% 的範圍。比較的是 CD 條件下刷出的內容，而不是一般 KF2 對局的實際難度。", 'tl.kf2Diff': "難度",
     'tl.pageTitle': '刷怪循環 Tier 列表', 'tl.tabTier': 'Tier 列表', 'tl.tabRank': '難度排行', 'tl.tabAbout': '評分方法',
     'tl.conds': '比較條件', 'tl.length': '長度', 'tl.diff': '難度', 'tl.filters': '篩選', 'tl.tags': '標籤',
     'tl.name': '名稱', 'tl.searchPh': '例：ts_mig, nam_pro', 'tl.catalogOnly': '只顯示遊戲刷怪循環列表中的',
@@ -182,6 +186,7 @@
     'tag.short': '僅限短長度', 'tag.run': '跑圖向'
   },
   ko: {
+    'tl.kf2Marks': "KF2 기본 난이도 표시", 'tl.kf2Range': "10–90%: {a}–{b}", 'tl.kf2Tip': "이 조건에서 KF2 기본({d})의 스폰: 무작위 {n}판의 평균 {s}(10–90%: {a}–{b}, 최저 {lo}, 최고 {hi}). KF2에는 정해진 사이클이 없고, 웨이브마다 분대를 무작위로 고릅니다.", 'tl.kf2Row': "게임 기본 스폰: 평균 {s}(10–90%: {a}–{b}), Tier {t}", 'tl.kf2Off': "KF2 기본 난이도는 프리셋 조건에서만 표시합니다.", 'tl.kf2Head': "KF2 기본 난이도", 'tl.kf2About': "KF2 본체의 스폰(SpawnCycle=unmodded)에는 정해진 사이클이 없습니다. 웨이브마다 길이와 난이도에 맞는 분대 표에서 무작위로 고릅니다. 위치를 가늠하기 위해 게임이 직접 난이도마다 Long {n}판을 기준 조건(HoE, WSF 12)의 수로 써내게 하고, 사이클과 같은 방식으로 채점했습니다. 표시선은 그 평균과 가운데 80%의 범위입니다. 비교하는 것은 CD 조건에서 나오는 구성이며, 일반 KF2 게임의 체감 난이도 그 자체는 아닙니다.", 'tl.kf2Diff': "난이도",
     'tl.pageTitle': '사이클 티어 리스트', 'tl.tabTier': '티어 리스트', 'tl.tabRank': '난이도 순위', 'tl.tabAbout': '채점 방법',
     'tl.conds': '비교 조건', 'tl.length': '길이', 'tl.diff': '난이도', 'tl.filters': '필터', 'tl.tags': '태그',
     'tl.name': '이름', 'tl.searchPh': '예: ts_mig, nam_pro', 'tl.catalogOnly': '게임의 사이클 목록에 있는 것만',
@@ -226,6 +231,7 @@
     'tag.short': '짧음 전용', 'tag.run': '런 전제'
   },
   ru: {
+    'tl.kf2Marks': "Показать сложности KF2", 'tl.kf2Range': "10–90%: {a}–{b}", 'tl.kf2Tip': "Собственный спавн KF2 ({d}) при этих условиях: среднее по {n} случайным играм {s} (10–90%: {a}–{b}, минимум {lo}, максимум {hi}). У KF2 нет фиксированного цикла: каждую волну он выбирает отряды случайно.", 'tl.kf2Row': "собственный спавн игры: в среднем {s} (10–90%: {a}–{b}), Tier {t}", 'tl.kf2Off': "Сложности KF2 показываются только при предустановленных условиях.", 'tl.kf2Head': "Сложности самой KF2", 'tl.kf2About': "У самой KF2 (SpawnCycle=unmodded) нет фиксированного цикла: каждую волну она случайно выбирает отряды из своих таблиц для длины и сложности. Чтобы показать её место, игра сама записала по {n} случайных игр Long на каждую сложность с числом зедов как в базовых условиях (HoE, WSF 12), и каждая была оценена как цикл. Отметки — среднее и диапазон средних 80%. Сравнивается состав спавна в условиях CD, а не то, насколько сложной ощущается обычная игра KF2.", 'tl.kf2Diff': "Сложность",
     'tl.pageTitle': 'Тир-лист циклов', 'tl.tabTier': 'Тир-лист', 'tl.tabRank': 'Рейтинг сложности', 'tl.tabAbout': 'Как считается оценка',
     'tl.conds': 'Условия сравнения', 'tl.length': 'Длина', 'tl.diff': 'Сложность', 'tl.filters': 'Фильтры', 'tl.tags': 'Теги',
     'tl.name': 'Название', 'tl.searchPh': 'напр. ts_mig, nam_pro', 'tl.catalogOnly': 'Только циклы из списка игры',

@@ -20,6 +20,14 @@
   /* native controls (select popups, number spinners, scroll bars) drawn dark
      too, so their light text never lands on a white popup */
   color-scheme: dark;
+  /* Tier colours, ordered by difficulty: warm = hard, cool = easy. The letter is always
+     shown too, so the colour is never the only cue; amber stays for selection. */
+  --t-S: rgb(229, 72, 77);
+  --t-A: rgb(232, 131, 90);
+  --t-B: rgb(212, 163, 115);
+  --t-C: rgb(143, 163, 160);
+  --t-D: rgb(108, 122, 146);
+  --on-tier: rgb(18, 18, 18);
 }
 
 * { box-sizing: border-box; border-radius: 0; }
@@ -127,6 +135,20 @@ input[type="checkbox"] { accent-color: var(--accent); }
 }
 .tier.big { font-size: 28px; min-width: 64px; padding: 8px 0; }
 .tier .sub { display: block; font-size: 11px; font-weight: 400; color: var(--muted); }
+/* the colour of each Tier: small badges filled, big ones tinted with a solid edge */
+[data-t="S"] { --tc: var(--t-S); }
+[data-t="A"] { --tc: var(--t-A); }
+[data-t="B"] { --tc: var(--t-B); }
+[data-t="C"] { --tc: var(--t-C); }
+[data-t="D"] { --tc: var(--t-D); }
+.tier[data-t] { background: var(--tc); border-color: var(--tc); color: var(--on-tier); }
+.tier.big[data-t] {
+  background: color-mix(in srgb, var(--tc) 30%, var(--raised));
+  border: none;
+  border-left: 4px solid var(--tc);
+  color: var(--text);
+}
+.chip .swatch { display: inline-block; width: 9px; height: 9px; background: var(--tc); margin-right: 5px; vertical-align: 0; }
 .ovr { color: var(--muted); font-size: 11px; margin-left: 4px; }
 
 /* tier list view ------------------------------------------------------ */
@@ -142,7 +164,7 @@ input[type="checkbox"] { accent-color: var(--accent); }
   align-items: center;
   justify-content: center;
   border-right: 1px solid var(--border);
-  background: var(--raised);
+  background: color-mix(in srgb, var(--tc, transparent) 24%, var(--raised));
 }
 .tier-row .items { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; align-content: flex-start; min-height: 56px; }
 .cycle-chip {
@@ -156,10 +178,24 @@ input[type="checkbox"] { accent-color: var(--accent); }
   text-align: left;
 }
 .cycle-chip:hover { background: var(--hover); }
-.cycle-chip.selected { border-left-color: var(--accent); background: var(--accent-soft); }
+.tier-row[data-t] .cycle-chip { border-left-color: var(--tc); }
+.tier-row .cycle-chip.selected { border-left-color: var(--accent); background: var(--accent-soft); }
 .cycle-chip .score { font-family: var(--mono); color: var(--muted); margin-left: 6px; font-size: 12px; }
 .cycle-chip .tagline { display: block; font-size: 11px; color: var(--muted); }
 .empty { color: var(--disabled); padding: 6px; }
+/* KF2's own difficulties: reference marks, not cycles (dashed, no fill, not clickable) */
+.kf2-mark {
+  border: 1px dashed var(--muted);
+  color: var(--muted);
+  padding: 4px 8px;
+  cursor: help;
+}
+.kf2-mark .score { font-family: var(--mono); margin-left: 6px; font-size: 12px; }
+.kf2-mark .tagline { display: block; font-size: 11px; color: var(--disabled); }
+tbody tr.kf2-row { cursor: help; }
+tbody tr.kf2-row td { color: var(--muted); border-top: 1px dashed var(--muted); border-bottom: 1px dashed var(--muted); background: var(--sunken); }
+tbody tr.kf2-row:hover { background: none; }
+.kf2-label { color: var(--text); font-weight: 600; margin-right: 6px; }
 
 /* ranking table ------------------------------------------------------- */
 .table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); }
@@ -182,7 +218,7 @@ th.sorted.asc::after { content: " ▲"; }
 td.num { text-align: right; font-family: var(--mono); }
 tbody tr { cursor: pointer; border-left: 3px solid transparent; }
 tbody tr:hover { background: var(--hover); }
-tbody tr.selected { background: var(--accent-soft); border-left-color: var(--accent); }
+tbody tr.selected, tbody tr[data-t].selected { background: var(--accent-soft); border-left-color: var(--accent); }
 .name { font-weight: 600; }
 .muted { color: var(--muted); }
 .notcat { color: var(--disabled); font-size: 11px; margin-left: 4px; }
@@ -196,6 +232,8 @@ tbody tr.selected { background: var(--accent-soft); border-left-color: var(--acc
 }
 .bar { display: inline-block; width: 70px; height: 6px; background: var(--sunken); border: 1px solid var(--border); vertical-align: middle; margin-left: 6px; }
 .bar > span { display: block; height: 100%; background: var(--muted); }
+tr[data-t] .bar > span { background: var(--tc); }
+tbody tr[data-t] { border-left-color: color-mix(in srgb, var(--tc) 70%, transparent); }
 .wiki-off { color: var(--text); border-bottom: 1px dashed var(--muted); }
 .delta.up { color: var(--negative); }
 .delta.down { color: var(--positive); }

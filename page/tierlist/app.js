@@ -31,6 +31,7 @@
     sortKey: 'score',
     sortAsc: false,
     selected: null,
+    marks: true,
   };
 
   const cache = new Map();
@@ -66,9 +67,27 @@
   ];
 
   function tierBadge(r) {
-    return `<span class="tier">${r.tier}</span>${r.overridden ? `<span class="ovr" title="${esc(t('tl.autoTier', { t: r.autoTier }))}">${esc(t('tl.manual'))}</span>` : ''}`;
+    return `<span class="tier" data-t="${r.tier}">${r.tier}</span>${r.overridden ? `<span class="ovr" title="${esc(t('tl.autoTier', { t: r.autoTier }))}">${esc(t('tl.manual'))}</span>` : ''}`;
   }
   const tierDef = (id) => C.tiers.find((t) => t.id === id);
+
+  // ---- KF2's own difficulties as reference marks (data/vanilla.json, vanilla.js) ----
+  // KF2 has no fixed cycle: it picks squads at random each wave, so each mark is the
+  // average of many sampled games, with its spread. Known only at the preset conditions.
+  const KF2_NAMES = ['Normal', 'Hard', 'Suicidal', 'Hell on Earth'];
+  function kf2Marks() {
+    const v = DATA.vanilla;
+    if (!state.marks || !v) return [];
+    const rows = v.conds[condKey(T.normalizeCond(state.cond))];
+    return rows ? rows.filter(Boolean).slice().sort((a, b) => b.mean - a.mean) : [];
+  }
+  const kf2HasCond = () => !!(DATA.vanilla && DATA.vanilla.conds[condKey(T.normalizeCond(state.cond))]);
+  const kf2Name = (m) => 'KF2 ' + KF2_NAMES[m.difficulty];
+  const kf2Tip = (m) => t('tl.kf2Tip', { d: KF2_NAMES[m.difficulty], n: m.n, s: f1(m.mean), a: f1(m.p10), b: f1(m.p90), lo: f1(m.min), hi: f1(m.max) });
+  function kf2Chip(m) {
+    return `<span class="kf2-mark" title="${esc(kf2Tip(m))}">${esc(kf2Name(m))}<span class="score">≈ ${f1(m.mean)}</span>
+      <span class="tagline">${esc(t('tl.kf2Range', { a: f1(m.p10), b: f1(m.p90) }))}</span></span>`;
+  }
 
   // ---- filtering -------------------------------------------------------
   // Rank among the cycles that can be shown (the catalog, unless all are shown),
@@ -100,13 +119,14 @@
     $('c-mm').value = state.cond.mm;
     $('c-cs').value = state.cond.cs;
     const b = C.baseline;
-    $('cond-note').textContent = isBaseline() ? t('tl.noteBase', { wsf: b.wsf, mm: b.mm, cs: b.cs }) : t('tl.noteOff');
+    $('cond-note').textContent = (isBaseline() ? t('tl.noteBase', { wsf: b.wsf, mm: b.mm, cs: b.cs }) : t('tl.noteOff'))
+      + (DATA.vanilla && state.marks && !kf2HasCond() ? ' ' + t('tl.kf2Off') : '');
 
     const all = results(state.cond);
     const pool = all.filter((r) => !state.catalogOnly || DATA.cycles[r.name].inCatalog);
     $('tier-filter').innerHTML = C.tiers.map((x) => {
       const n = pool.filter((r) => r.tier === x.id).length;
-      return `<button class="chip ${state.tiers.has(x.id) ? 'selected' : ''}" data-tier="${x.id}">${x.id} ${esc(tierLabel(x.id))}<span class="n">${n}</span></button>`;
+      return `<button class="chip ${state.tiers.has(x.id) ? 'selected' : ''}" data-tier="${x.id}"><span class="swatch" data-t="${x.id}"></span>${x.id} ${esc(tierLabel(x.id))}<span class="n">${n}</span></button>`;
     }).join('');
     $('tag-filter').innerHTML = C.tags.map((x) => {
       const n = pool.filter((r) => r.tags.includes(x.id)).length;
@@ -119,15 +139,25 @@
   }
 
   function renderTier(list) {
+    const marks = kf2Marks();
     $('view-tier').innerHTML = C.tiers.map((td) => {
       const items = list.filter((r) => r.tier === td.id);
-      const chips = items.map((r) => `
+      const rowMarks = marks.filter((m) => T.tierFor(m.mean) === td.id);
+      const chip = (r) => `
         <button class="cycle-chip ${state.selected === r.name ? 'selected' : ''}" data-cycle="${esc(r.name)}">
           ${esc(r.name)}<span class="score">${f1(r.score)}</span>
           <span class="tagline">${r.tags.map((x) => esc(tagLabel(x))).join(' / ') || '&nbsp;'}</span>
-        </button>`).join('');
-      return `<div class="tier-row">
-        <div class="head"><span class="tier big">${td.id}<span class="sub">${esc(tierLabel(td.id))}</span></span></div>
+        </button>`;
+      // each mark goes before the first cycle with a lower score (the list is hardest first)
+      let mi = 0;
+      let chips = '';
+      for (const r of items) {
+        while (mi < rowMarks.length && rowMarks[mi].mean > r.score) chips += kf2Chip(rowMarks[mi++]);
+        chips += chip(r);
+      }
+      while (mi < rowMarks.length) chips += kf2Chip(rowMarks[mi++]);
+      return `<div class="tier-row" data-t="${td.id}">
+        <div class="head"><span class="tier big" data-t="${td.id}">${td.id}<span class="sub">${esc(tierLabel(td.id))}</span></span></div>
         <div class="items">${chips || `<span class="empty">${esc(t('tl.none'))}</span>`}</div>
       </div>`;
     }).join('');
@@ -142,10 +172,23 @@
       return (state.sortAsc ? d : -d) || a.score - b.score;
     });
     const head = cols.map((c) => `<th data-sort="${c.key}" class="${c.key === col.key ? 'sorted' + (state.sortAsc ? ' asc' : '') : ''}" ${c.tk ? `title="${esc(t(c.tk))}"` : ''}>${esc(c.lk ? t(c.lk) : c.label)}</th>`).join('');
-    const body = sorted.map((r) => `<tr data-cycle="${esc(r.name)}" class="${state.selected === r.name ? 'selected' : ''}">${cols.map((c) => {
+    const rowOf = (r) => `<tr data-cycle="${esc(r.name)}" data-t="${r.tier}" class="${state.selected === r.name ? 'selected' : ''}">${cols.map((c) => {
       const v = c.html ? c.html(r) : c.fmt ? c.fmt(c.get(r)) : esc(c.get(r));
       return `<td class="${c.num ? 'num' : ''}">${v}</td>`;
-    }).join('')}</tr>`).join('');
+    }).join('')}</tr>`;
+    // KF2's own difficulties between the cycles, only when the order is by difficulty
+    const byScore = ['score', 'rank', 'tier'].includes(col.key);
+    const hardestFirst = col.key === 'score' ? !state.sortAsc : state.sortAsc;
+    const marks = byScore ? kf2Marks().slice() : [];
+    if (!hardestFirst) marks.reverse();
+    const markRow = (m) => `<tr class="kf2-row" title="${esc(kf2Tip(m))}"><td colspan="${cols.length}"><span class="kf2-label">${esc(kf2Name(m))}</span> ${esc(t('tl.kf2Row', { s: f1(m.mean), a: f1(m.p10), b: f1(m.p90), t: T.tierFor(m.mean) }))}</td></tr>`;
+    let mi = 0;
+    let body = '';
+    for (const r of sorted) {
+      while (mi < marks.length && (hardestFirst ? marks[mi].mean > r.score : marks[mi].mean < r.score)) body += markRow(marks[mi++]);
+      body += rowOf(r);
+    }
+    while (mi < marks.length) body += markRow(marks[mi++]);
     $('view-rank').innerHTML = `<div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
   }
 
@@ -174,7 +217,7 @@
       <div class="panel-head">${esc(t('tl.detail'))}<button class="btn close" data-close>${esc(t('tl.close'))}</button></div>
       <div class="panel-body">
         <div class="detail-top">
-          <span class="tier big">${r.tier}<span class="sub">${esc(tierLabel(r.tier))}</span></span>
+          <span class="tier big" data-t="${r.tier}">${r.tier}<span class="sub">${esc(tierLabel(r.tier))}</span></span>
           <div>
             <h2>${esc(r.name)}</h2>
             <div class="meta">${metaParts.join(' / ')}</div>
@@ -198,7 +241,7 @@
 
   function renderAbout() {
     const rows = Object.entries(C.metrics).map(([k, d]) => `<tr><td>${esc(metricLabel(k, d))}</td><td class="num">${d.weight.toFixed(2)}</td><td class="num">${d.lo}</td><td class="num">${d.hi}</td><td>${esc(metricWhy(k, d))}</td></tr>`).join('');
-    const tiers = C.tiers.map((x) => `<tr><td><span class="tier">${x.id}</span> ${esc(tierLabel(x.id))}</td><td class="num">${esc(Number.isFinite(x.min) ? t('tl.atLeast', { n: x.min }) : t('tl.below'))}</td></tr>`).join('');
+    const tiers = C.tiers.map((x) => `<tr><td><span class="tier" data-t="${x.id}">${x.id}</span> ${esc(tierLabel(x.id))}</td><td class="num">${esc(Number.isFinite(x.min) ? t('tl.atLeast', { n: x.min }) : t('tl.below'))}</td></tr>`).join('');
     $('view-about').innerHTML = `
       <div class="panel-head">${esc(t('tl.tabAbout'))}</div>
       <div class="panel-body">
@@ -208,6 +251,9 @@
         <table><thead><tr><th>${esc(t('tl.hMetric'))}</th><th>${esc(t('tl.hWeight'))}</th><th>${esc(t('tl.hLo'))}</th><th>${esc(t('tl.hHi'))}</th><th>${esc(t('tl.hWhy'))}</th></tr></thead><tbody>${rows}</tbody></table>
         <h3>${esc(t('tl.hBounds'))}</h3>
         <table><thead><tr><th>${esc(t('tl.hTier'))}</th><th>${esc(t('tl.hScore'))}</th></tr></thead><tbody>${tiers}</tbody></table>
+        <h3>${esc(t('tl.kf2Head'))}</h3>
+        <p>${esc(t('tl.kf2About', { n: DATA.vanilla ? DATA.vanilla.samples : 0 }))}</p>
+        ${DATA.vanilla ? `<table><thead><tr><th>${esc(t('tl.kf2Diff'))}</th><th>${esc(t('tl.hScore'))}</th><th>10–90%</th><th>Tier</th><th>Large%</th><th>${esc(t('tl.colFinalLarge'))}</th></tr></thead><tbody>${(DATA.vanilla.conds[condKey(T.normalizeCond(C.baseline))] || []).filter(Boolean).map((m) => `<tr><td>${esc(kf2Name(m))}</td><td class="num">${f1(m.mean)}</td><td class="num">${f1(m.p10)}–${f1(m.p90)}</td><td><span class="tier" data-t="${T.tierFor(m.mean)}">${T.tierFor(m.mean)}</span></td><td class="num">${f1(m.largePct)}</td><td class="num">${f1(m.finalLargePct)}</td></tr>`).join('')}</tbody></table>` : ''}
         <h3>${esc(t('tl.wikiHead'))}</h3>
         <p>${t('tl.wikiP', { src: esc(WIKI.source), upd: esc(WIKI.sourceUpdated) })}</p>
         <p class="hint">${esc(t('tl.aboutHint'))}</p>
@@ -266,6 +312,8 @@
   for (const id of ['c-length', 'c-diff', 'c-wsf', 'c-mm', 'c-cs']) $(id).addEventListener('change', readCustom);
   $('search').addEventListener('input', (e) => { state.search = e.target.value; render(); });
   $('catalog-only').addEventListener('change', (e) => { state.catalogOnly = e.target.checked; render(); });
+  $('kf2-marks').addEventListener('change', (e) => { state.marks = e.target.checked; render(); });
+  $('kf2-marks-wrap').hidden = !DATA.vanilla;
 
   const n = Object.keys(DATA.cycles).length;
   const inCat = Object.values(DATA.cycles).filter((c) => c.inCatalog).length;

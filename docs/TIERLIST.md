@@ -30,7 +30,9 @@
 | `page/tierlist/data/tierlist.json` | **生成物：ゲーム側が読むデータ**（下記） |
 | `page/tierlist/data/KFCDEvolved_CycleTier.ini` | **生成物：同じデータの UnrealScript 用 ini**（下記） |
 | `page/tierlist/data/cycles.json` | 生成物：全サイクルの作者・日付・カタログ登録の有無・Wave定義 |
-| `page/tierlist/data/bundle.js` | 生成物：ページ用（サイクル＋補正＋Wiki） |
+| `page/tierlist/data/bundle.js` | 生成物：ページ用（サイクル＋補正＋Wiki＋KF2 標準の目安） |
+| `page/tierlist/vanilla.js`, `tools/Dump-VanillaCycles.ps1` | KF2 標準の難易度の目安を作る（下記） |
+| `page/tierlist/data/vanilla.json` | 生成物：KF2 標準の難易度ごとの平均・幅・Tier（プリセット条件ごと） |
 | `page/cycleDefs.js`, `page/spawnCycle.json` | 生成物：既存アナライザー用の Wave 定義 |
 
 ## データの元
@@ -101,6 +103,8 @@ S が一番難しい。
 
 Tier は表示しているスコア（小数1桁に丸めたもの）で決める。境界は、切りのよい数で、なるべく均等に分かれ、下の Wiki の分類とのずれが最も少なくなるものを選んだ（80/65/50/35 だと1段ずれが10件、80/60/50/35 だと7件）。
 
+Web ページでは Tier ごとに色を付ける（S 赤 → A 珊瑚 → B 砂 → C 灰緑 → D 青灰。難しいほど暖色）。Tier 表の行の見出しとサイクルの左端、ランキングの Tier 欄・スコアの棒・行の左端、詳細、Tier の絞り込みに使う。文字（S〜D）も必ず出すので、色だけに頼らない。琥珀色は「選択中」専用のまま。
+
 ## タグ
 
 しきい値は基準条件の値で、おおよそ上位2割に付くようにした。ID はゲーム側やローカライズのキーに使う想定で、表示名はページ用。
@@ -140,6 +144,27 @@ ROADMAP にある「キャンプ可」は数えられる指標がないので、
 | aio_v2 | C 36.4 | RUN（0 %） | 最終Waveが Abomination Spawn だけのギミック。カタログ未登録 |
 
 2段以上ずれる登録済みサイクルがないので、**Tier の手動補正はしていない**。`overrides.json` では Wiki の RUN 分類の6サイクルに `run` タグとメモを付けただけ。補正するときは `"<サイクル名>": { "tier": "S", "note": "理由" }` のように書く（`autoTier` に自動判定が残り、ページには「手動」と出る）。
+
+## KF2 標準の難易度の目安
+
+KF2 本体の湧き方（`SpawnCycle=unmodded`）には決まったサイクルがない。Wave ごとに、長さと難易度に応じた分隊の表（`KFAIWaveInfo`）から無作為に分隊を選ぶ（`KFAISpawnManager`）。そこで Tier 表と難易度ランキングに、難易度ごとの「目安の線」を引く。
+
+- **作り方**：`tools\Dump-VanillaCycles.ps1 -Samples 50` がゲームを `?CDVanillaDump=50` で起動する。ゲーム（`CD_Survival.VanillaDumpTick`）が難易度ごと（Normal〜Hell on Earth）に Long を50試合分、`CD_SpawnCycleAnalyzer.GetVanillaCycleSized` で CD の Wave 定義に書き出し（体数は基準条件の HoE・WSF 12）、ログを書いて終了する。`page/tierlist/vanilla.js` がそれをサイクルと同じように採点し、ページのプリセット条件ごとに平均・10〜90% の幅・最小最大・Tier を `data/vanilla.json` に書く。そのあと `build.js` でページに入れる。KF2 の分隊の表が変わったときだけやり直せばよい（`test.js` は採点式の版が変わると取り直しを求める）。
+- **表示**：Tier 表では、平均のスコアの位置に点線の枠（「KF2 Hell on Earth ≈ 25.4」）。難易度ランキングでは、スコア・順位・Tier で並べたときに点線の行。マウスを乗せると、試合数と幅が出る。「KF2 標準の難易度を表示」で消せる。プリセット以外の条件では出さない（注記が出る）。「採点方法」にも表を出す。
+- **注意**：比べているのは CD の条件（MM・CS・WSF）で湧く中身で、普通の KF2 で遊んだときの難しさそのものではない。基準条件より大きい WSF では、書き出した分隊を繰り返して数を合わせる。
+
+基準条件での結果（2026-12-16、各50試合）：
+
+| 難易度 | 平均 | 10〜90% | Tier | Large% | 最終W Large% |
+|---|---|---|---|---|---|
+| Normal | 0.0 | -0.6〜0.7 | D | 1.1 | 2.4 |
+| Hard | 1.4 | 0.9〜2.2 | D | 1.1 | 2.4 |
+| Suicidal | 13.6 | 12.4〜14.9 | D | 2.1 | 4.2 |
+| Hell on Earth | 25.4 | 23.3〜27.9 | D | 3.4 | 9.8 |
+
+KF2 の HoE でも D（`rd_kta` 25.4 と `machine_solo` 23.7 の間）で、ゲームから選べる74サイクルの 63 番目と 64 番目の間にあたる。CD のサイクルの多くは、KF2 標準よりかなり大型が多い。
+
+書き出しの途中で、既存のゲーム標準アナライザー（`!cd` の vanilla 分析が使う `GetVanillaCycle`）の不具合を2つ直した：分隊のリストを毎回空にしておらず、前の分隊が全部くっついていた（平均28体の分隊になっていた）こと、Wave の表を1つ前の Wave から読んでいたこと。
 
 ## 結果（基準条件、ゲームから選べる74サイクル）
 
