@@ -81,7 +81,10 @@ var string RecommendedCycles;  // from the server (CD_CycleStats.Recommend, #25)
 // Welcome screen (xUI_Welcome, sent by CD_Welcome)
 var config string WelcomeLang;              // its language: en ja zh-CN zh-TW ko ru ("" = en)
 var config array<string> WelcomeHiddenOn;   // servers where "don't show again" is ticked
+var config int WelcomeImageNext;            // the picture the welcome screen starts with next time
 var string WelcomeGuide, WelcomeImage, WelcomeTitle, WelcomeText, WelcomeLinkName, WelcomeLinkURL;
+var bool bWelcomeImageRandom;               // start at a random picture instead of the next one
+var int WelcomeImageSeconds;                // change the picture every N seconds while open (0 = never)
 var float DeathRecapTime;
 // Detailed stats (ROADMAP #23): rows sent by CD_DetailStats.SendTo
 var array<string> DetailRows; // 0 damage taken, 1 large zeds, 2 waves, 3 deaths, 4-5 contribution, 6-9 another player's Player Stats
@@ -1360,10 +1363,13 @@ reliable server simulated function SetDisableCustomPostGameMenu(bool bDisable)
 unreliable client final simulated function ClientOpenURL(string URL){ OnlineSub.OpenURL(URL); }
 
 /* Welcome screen (CD_Welcome / xUI_Welcome) */
-reliable client function ClientWelcome(string Guide, string Img, string T, string M, string LName, string LURL, bool bForce)
+reliable client function ClientWelcome(string Guide, string Img, string T, string M, string LName, string LURL, bool bForce,
+	bool bImgRandom, int ImgSeconds)
 {
 	WelcomeGuide = Guide;
 	WelcomeImage = Img;
+	bWelcomeImageRandom = bImgRandom;
+	WelcomeImageSeconds = Max(ImgSeconds, 0);
 	WelcomeTitle = T;
 	WelcomeText = M;
 	WelcomeLinkName = LName;
@@ -1377,6 +1383,30 @@ reliable client function ClientWelcome(string Guide, string Img, string T, strin
 simulated function ShowWelcome()
 {
 	GetGUIController().OpenMenu(class'xUI_Welcome');
+}
+
+/* The pictures of the welcome screen ("|" between them) */
+simulated function array<string> WelcomeImages()
+{
+	local array<string> L;
+
+	ParseStringIntoArray(WelcomeImage, L, "|", true);
+	return L;
+}
+
+/* The picture to start with this time (of N), and the next one remembered for next time */
+simulated function int TakeWelcomeImageStart(int N)
+{
+	local int i;
+
+	if (N <= 1)
+	{
+		return 0;
+	}
+	i = bWelcomeImageRandom ? Rand(N) : (WelcomeImageNext % N + N) % N;
+	WelcomeImageNext = (i + 1) % N;
+	SaveConfig();
+	return i;
 }
 
 /* The server this screen belongs to, for "don't show again" */

@@ -10,6 +10,8 @@
        Localization\<LANG>\CDEvolved.<ext>, CDEvolvedContent.<ext>
        LICENSE.txt, SOURCE.txt (GPL-3.0: where to get the source of this build)
      CDEvolvedWeb.<ext> is left out: it is compiled into CD_WebDict.uc and not read at run time.
+     dist\server\Web gets the files a server serves from KFGame\Web (the welcome screen pictures
+     from config\web); they are not part of the Workshop item, New-CDServer.ps1 copies them.
   4. Writes dist\workshop.txt for Binaries\WorkshopUserTool.exe, with the description from
      config\workshop\description.txt ({{VERSION}} and {{SOURCE_URL}} filled in) and the preview
      image config\workshop\preview.png.
@@ -81,6 +83,14 @@ foreach ($dir in Get-ChildItem (Join-Path $RepoRoot 'Localization') -Directory) 
 }
 
 Copy-Item (Join-Path $RepoRoot 'LICENSE') (Join-Path $Package 'LICENSE.txt')
+
+# --- dist\server\Web: files for the server's KFGame\Web (not uploaded)
+$webSrc = Join-Path $RepoRoot 'config\web'
+if (Test-Path $webSrc) {
+    $webTo = Join-Path $Dist 'server\Web'
+    New-Item -ItemType Directory -Force $webTo | Out-Null
+    Copy-Item (Join-Path $webSrc '*') $webTo -Recurse -Force
+}
 $sourceLine = if ($SourceUrl) { $SourceUrl } else { '(not published yet)' }
 @(
     "CD Evolved $Version"
