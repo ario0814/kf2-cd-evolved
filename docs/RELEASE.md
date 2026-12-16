@@ -4,6 +4,9 @@ CD Evolved は、ほかのスクリプト mod と同じく Steam Workshop で配
 
 ## 1. 公開前に決めること・やること
 - [ ] **ソースコードを公開する**（GPL-3.0 の条件）。リポジトリは https://github.com/ario0814/kf2-cd-evolved（`Make-Dist.ps1` の `-SourceUrl` の既定値）。Workshop のアイテムを公開する前に、このリポジトリを公開にする。URL は Workshop の説明文と、配布物の `SOURCE.txt` に入る。
+  - 配布物は、コミットして push した状態から作る。`SOURCE.txt` にビルド元のコミット（とその URL）が入る。未コミットの変更があるとき、コミットが push されていないときは `Make-Dist.ps1` が警告する。
+  - リリースごとにタグを付けて push する（例：`git tag v0.1.0` → `git push origin v0.1.0`）。
+  - 配布物には `LICENSE.txt`（GPL-3.0 本文）、`NOTICE.txt`（著作権者、変更した旨と日付、ほかの人の素材）、`SOURCE.txt` が入る。中身は [NOTICE.md](../NOTICE.md)。
 - [ ] **バージョン**：`CDEvolved/CD_BuildInfo.uci` の `CD_VERSION`（今は 0.1.0）と `CD_AUTHOR_TIMESTAMP`。
 - [ ] **説明文**：`config/workshop/description.txt`（BBCode）。ダブルクォート `"` は使えない（アップロードツールが `"` で区切って読むため）。`{{VERSION}}` と `{{SOURCE_URL}}` は自動で埋まる。
 - [ ] **プレビュー画像**：`config/workshop/preview.png`（512×512、1MB 未満）。作り直すときは `python tools/Make-WorkshopPreview.py config/workshop/preview.png`。

@@ -8,7 +8,8 @@
   3. Copies into dist\package (the Workshop item's content, the same layout as other script mods):
        BrewedPC\CDEvolvedUI.u, CDEvolvedCycles.u, CDEvolved.u, CDEvolvedContent.u, CombinedSound.upk
        Localization\<LANG>\CDEvolved.<ext>, CDEvolvedContent.<ext>
-       LICENSE.txt, SOURCE.txt (GPL-3.0: where to get the source of this build)
+       LICENSE.txt, NOTICE.txt, SOURCE.txt (GPL-3.0: the notices, and the commit and URL of the
+       source of this build)
      CDEvolvedWeb.<ext> is left out: it is compiled into CD_WebDict.uc and not read at run time.
      dist\server\Web gets the files a server serves from KFGame\Web (the welcome screen pictures
      from config\web); they are not part of the Workshop item, New-CDServer.ps1 copies them.
@@ -97,6 +98,12 @@ if (Test-Path $webSrc) {
 New-Item -ItemType Directory -Force (Join-Path $Dist 'server') | Out-Null
 Copy-Item (Join-Path $RepoRoot 'tools\new-cdserver.sh') (Join-Path $Dist 'server\new-cdserver.sh')
 $sourceLine = if ($SourceUrl) { $SourceUrl } else { '(not published yet)' }
+# GPL-3.0: the build must match published source, so name the commit it was built from
+$commit = (git -C $RepoRoot rev-parse HEAD).Trim()
+$dirty = @(git -C $RepoRoot status --porcelain --untracked-files=no)
+$pushed = @(git -C $RepoRoot branch -r --contains $commit 2>$null)
+$commitLine = "Commit of this build: $commit" + $(if ($SourceUrl) { " ($SourceUrl/tree/$commit)" } else { '' })
+if ($dirty.Count) { $commitLine += ', with uncommitted changes' }
 @(
     "CD Evolved $Version"
     ''
@@ -104,9 +111,12 @@ $sourceLine = if ($SourceUrl) { $SourceUrl } else { '(not published yet)' }
     '(https://github.com/Asapi1020/CD-Combined-Edition), which is based on the Blackout Edition'
     '(https://github.com/notblackout/kf2-controlled-difficulty).'
     ''
-    'Licensed under the GNU General Public License v3.0 (LICENSE.txt).'
-    "Source code of this build: $sourceLine"
+    'Licensed under the GNU General Public License v3.0 (LICENSE.txt). NOTICE.txt has the'
+    'copyright holders, what was changed and when, and the content by others.'
+    "Source code: $sourceLine"
+    $commitLine
 ) | Set-Content (Join-Path $Package 'SOURCE.txt') -Encoding UTF8
+Copy-Item (Join-Path $RepoRoot 'NOTICE.md') (Join-Path $Package 'NOTICE.txt')
 
 # --- dist\workshop.txt
 $desc = Get-Content (Join-Path $WorkshopDir 'description.txt') -Raw -Encoding UTF8
@@ -137,6 +147,11 @@ $total = (Get-ChildItem $Package -Recurse -File | Measure-Object Length -Sum).Su
 Write-Host ('  total {0:N1} MB (the Workshop limit is 180 MB)' -f ($total / 1MB))
 if (-not $SourceUrl -or $desc.Contains('{{SOURCE_URL}}')) {
     Write-Warning 'No -SourceUrl: GPL-3.0 needs the source to be available. Publish it and run again with -SourceUrl before uploading.'
+}
+if ($dirty.Count) {
+    Write-Warning "Uncommitted changes ($($dirty.Count) files): this package matches no published commit. Commit, push and run again before uploading."
+} elseif (-not $pushed.Count) {
+    Write-Warning "Commit $($commit.Substring(0, 7)) is not pushed: push it (and make the repository public) before uploading, so the source of this build can be found."
 }
 Write-Host ''
 Write-Host 'Upload (not done by this script):'
