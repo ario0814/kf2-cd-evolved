@@ -1462,6 +1462,9 @@ function WriteJSON(bool bVictory)
 	Out.AddItem("  ]");
 	Out.AddItem("}");
 
+	// a copy for the stats pages (the game cannot read the file back)
+	class'CD_StatsWeb'.static.StoreMatch(Out, Stamp);
+
 	F = Spawn(class'FileWriter');
 	if ( F == None )
 	{
