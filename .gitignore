@@ -2,3 +2,4 @@
 /CDEvolved/CD_Secret.uci
 dist
 *.sh
+!/tools/new-cdserver.sh

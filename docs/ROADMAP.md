@@ -462,7 +462,13 @@ modは `Localize()` でゲーム本体の言語設定に従うため、KF2が公
   - 設定ファイルがなければサーバーを一度起動して作らせ、Workshop（`-WorkshopId`）かローカルのパッケージ（`-LocalPackage`）、WebAdmin の有効化とポート、サーバー名、管理パスワード（ランダムに作ってファイルに保存）、起動用の `Start-CDEvolved-<n>.cmd` を用意する。
   - `-Instance n` で同じ PC に複数のサーバー（設定フォルダは `-ConfigSubDir`、ポートは n ごとにずらす）。2回目以降は違うところだけ直し、直すファイルは先にバックアップする。
   - テスト用サーバーで確認：2つ目のインスタンスを作って起動し、CD_Survival・サーバー名・WebAdmin（8081）・生成したパスワードでのログインを確かめた。Workshop の2行の追加と、2回目で何も変わらないことも確かめた。
-  - 未確認：Workshop から実際にダウンロードされるか（アイテムがまだない）、Linux のサーバー。
+  - 未確認：Workshop から実際にダウンロードされるか（アイテムがまだない）。
+- Linux 版（2026-12-16）：`tools/new-cdserver.sh`。XServer VPS など Linux の VPS 用。
+  - `--install`（SteamCMD で導入・更新）、`--mode cd|vanilla`（バニラは mod なしの Survival を同じインストールで、設定フォルダとポートを分けて）、`--takeover on|off`（既定 off）、`--systemd`（落ちたら再起動する unit を登録）、`--ufw`。
+  - 設定は `LinuxServer-*.ini`。行末はファイルのまま。サーバー名に日本語などがあれば UTF-16LE（BOM 付き）で書く。同じ回に同じファイルを2回変えても、バックアップは元のファイル。
+  - Workshop：KF2 同梱の古い `steamclient.so`（3か所）を SteamCMD のものへのリンクに替える（Linux で Workshop が落ちてこない既知の問題の対処）。
+  - Windows の Git Bash で、偽のサーバー（本物の ini を書き出す偽の実行ファイル）を使って確認：初回の設定作成、2回目は変更なし、バニラのインスタンス2、ローカルパッケージのインスタンス3、日本語のサーバー名、エラーの出方。
+  - 未確認：実際の Linux での動作（SteamCMD の導入、KF2 の初回起動、シンボリックリンク、systemd、ufw）。
 
 #### 28. 試合の推移グラフ
 - データ：`series`（10秒刻みの与ダメと HP）と `teamWaves`（MM 到達、生存数など）。

@@ -56,6 +56,21 @@ ServerSubscribedWorkshopItems=<アイテムID>
 - Workshop に上げる前に試すときは、`-WorkshopId` の代わりに `-LocalPackage .\dist\package`（`Make-Dist.ps1` で作る）。この場合はプレイヤーにも同じファイルが要る。
 - ウェルカム画面の画像3枚（`config\web\images\cdevolved\welcome-1.png`〜`3.png`）を、サーバーの `KFGame\Web\images\cdevolved\` にコピーする。Workshop のアイテムには Web のファイルを入れられないため。手で用意するサーバーでは、`dist\server\Web` の中身を `KFGame\Web` にコピーする。
 
+### Linux のサーバー（VPS など）
+`tools/new-cdserver.sh` が同じことを Linux で行う（`Make-Dist.ps1` が `dist/server/` に Web の画像と一緒にコピーするので、`dist/server` をサーバーに送って使う）。サーバーを動かすユーザー（root 以外）で実行する。
+```bash
+sudo apt install python3 curl lib32gcc-s1 lib32stdc++6      # SteamCMD に 32 ビットのライブラリが要る
+./new-cdserver.sh --dir ~/kf2server --install --workshop-id <アイテムID> --name 'CD Evolved'
+./new-cdserver.sh --dir ~/kf2server --mode vanilla --instance 2 --name 'KF2 HoE' --difficulty 3
+```
+- `--install`：SteamCMD（なければ `~/steamcmd` に Valve の公式版を取ってくる）で KF2 サーバーを入れる・更新する（初回は約30GB）。
+- `--mode vanilla`：mod なしの KF2 Survival。CD と同じインストールを使い、設定フォルダ（`KFGame/Config/Vanilla-2`）とポートだけ分ける。CD と違うインスタンス番号にする。
+- 設定ファイルは `LinuxServer-KFGame.ini`・`LinuxServer-KFEngine.ini`・`KFWeb.ini`。行末はファイルのまま、サーバー名に日本語などがあれば、KF2 が読める UTF-16LE（BOM 付き）で書く。
+- Workshop を使うとき、KF2 に入っている古い `steamclient.so`（3か所）を SteamCMD のものへのリンクに替える（元は `.orig`）。替えないと Linux では Workshop のダウンロードが失敗することがある。
+- `--takeover off`（既定）：空のサーバーをマッチメイキングが別の難易度・長さで使う「テイクオーバー」を止める（`bUsedForTakeover=FALSE`）。`on` で許す。
+- 管理パスワードは `<dir>/<CDEvolved|Vanilla>-<n>-admin.txt`（本人だけ読める）。起動は `start-cdevolved-1.sh` など。
+- `kf2-cdevolved-1.service`（systemd）も書く。`--systemd` を付けて sudo で実行すると登録し、マシンの起動時に立ち上げ、落ちたら15秒後に再起動する。`--ufw` で ufw のポートも開ける。VPS のパケットフィルターは別に開ける。
+
 ## 5. 公開後
 - 公開範囲を「公開」に切り替える。
 - 説明文の `<this item's ID>` を実際のアイテム ID に書き換えるか、そのままにする（サーバー管理者は URL から ID が分かる）。

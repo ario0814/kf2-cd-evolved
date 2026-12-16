@@ -12,6 +12,7 @@
      CDEvolvedWeb.<ext> is left out: it is compiled into CD_WebDict.uc and not read at run time.
      dist\server\Web gets the files a server serves from KFGame\Web (the welcome screen pictures
      from config\web); they are not part of the Workshop item, New-CDServer.ps1 copies them.
+     dist\server\new-cdserver.sh is the Linux setup script (it finds the pictures in Web next to it).
   4. Writes dist\workshop.txt for Binaries\WorkshopUserTool.exe, with the description from
      config\workshop\description.txt ({{VERSION}} and {{SOURCE_URL}} filled in) and the preview
      image config\workshop\preview.png.
@@ -91,6 +92,9 @@ if (Test-Path $webSrc) {
     New-Item -ItemType Directory -Force $webTo | Out-Null
     Copy-Item (Join-Path $webSrc '*') $webTo -Recurse -Force
 }
+# the Linux setup script, next to Web (it finds the pictures there)
+New-Item -ItemType Directory -Force (Join-Path $Dist 'server') | Out-Null
+Copy-Item (Join-Path $RepoRoot 'tools\new-cdserver.sh') (Join-Path $Dist 'server\new-cdserver.sh')
 $sourceLine = if ($SourceUrl) { $SourceUrl } else { '(not published yet)' }
 @(
     "CD Evolved $Version"
