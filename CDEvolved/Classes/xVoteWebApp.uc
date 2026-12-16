@@ -782,6 +782,16 @@ final function RunStatusAction(WebAdminQuery q, CD_Survival CD, string Action)
 			}
 			break;
 
+		case "publicstats":
+			class'CD_StatsWeb'.static.SetPublic(true);
+			Note(T("PublicStatsMsgOn"));
+			break;
+
+		case "privatestats":
+			class'CD_StatsWeb'.static.SetPublic(false);
+			Note(T("PublicStatsMsgOff"));
+			break;
+
 		case "profile":
 			Index = int(Arg(q, "profile", "-1"));
 			if (CD.ProfileVote != None && Index >= 0 && Index < CD.ProfileVote.Profiles.Length)
@@ -923,6 +933,18 @@ final function string ActionPanel(CD_Survival CD)
 		}
 		S $= "</select> " $ Button("profile", T("ApplyNowText"), " small") $ "</form></div>";
 	}
+
+	S $= "<div class=\"cde-act\">" $ FormStart(CDInfoURL) $ "<span class=\"k\">" $ T("PublicStatsLabel") $ "</span> ";
+	if (class'CD_StatsWeb'.default.bPublicStats)
+	{
+		S $= "<span>" $ Repl(T("PublicStatsOn"), "%s", "<a href=\"" $ class'CD_StatsWeb'.const.PUBLIC_PATH $ "/\" target=\"_blank\">" $ class'CD_StatsWeb'.const.PUBLIC_PATH $ "/</a>") $ "</span> ";
+		S $= Button("privatestats", T("PublicStatsHide"), " small sec");
+	}
+	else
+	{
+		S $= "<span class=\"muted\">" $ T("PublicStatsOff") $ "</span> " $ Button("publicstats", T("PublicStatsShow"), " small");
+	}
+	S $= " <a href=\"" $ webadmin.Path $ "/cde/stats/\">" $ T("MenuStats") $ "</a></form></div>";
 	S $= "</div>";
 	return S;
 }
@@ -2220,6 +2242,9 @@ function bool unhandledQuery(WebAdminQuery q)
 		case "/cde/i18n.js":
 			SendI18nScript(q);
 			return true;
+		case "/cde/stats":
+			class'CD_StatsWeb'.static.Serve(q.response, "", webadmin.Path $ "/cde/stats", false);
+			return true;
 		case "/cde/lang":
 			if (LangCodes.Length == 0)
 			{
@@ -2229,6 +2254,13 @@ function bool unhandledQuery(WebAdminQuery q)
 			q.response.SendStandardHeaders("text/plain");
 			q.response.SendText("ok");
 			return true;
+	}
+	// the stats pages inside the WebAdmin: always there for the admins, with the
+	// real names (ShareStats only hides them on the public /cdstats pages)
+	if (Left(q.request.URI, 11) == "/cde/stats/")
+	{
+		class'CD_StatsWeb'.static.Serve(q.response, Mid(q.request.URI, 10), webadmin.Path $ "/cde/stats", false);
+		return true;
 	}
 	return false;
 }
@@ -2258,7 +2290,7 @@ function decoratePage(WebAdminQuery q)
 	S $= "],[" $ NavEntry(CDInfoURL, "MenuInfo", "MenuInfoDesc") $ "," $ NavEntry(StatsBoardURL, "MenuRecords", "MenuRecordsDesc");
 	S $= "," $ NavEntry(LeaderboardURL, "MenuLeaderboard", "MenuLeaderboardDesc");
 	S $= "," $ NavEntry(CDSettingsURL, "MenuSettings", "MenuSettingsDesc") $ "," $ NavEntry(CyclesURL, "MenuCycles", "MenuCyclesDesc");
-	S $= "," $ NavEntry(MapVoterURL, "MenuMapVote", "MenuMapVoteDesc") $ "]);</script>";
+	S $= "," $ NavEntry(MapVoterURL, "MenuMapVote", "MenuMapVoteDesc") $ "," $ NavEntry("/cde/stats/", "MenuStats", "MenuStatsDesc") $ "]);</script>";
 	q.response.Subst("webadminskins.meta", S);
 }
 

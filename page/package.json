@@ -1,9 +1,9 @@
 {
   "name": "cdevolved-page",
   "private": true,
-  "description": "Web spawn cycle analyzer and tier list for CD Evolved",
+  "description": "Web spawn cycle analyzer, tier list and stats pages for CD Evolved",
   "scripts": {
     "build:tierlist": "node tierlist/build.js",
-    "test": "node test.js && node tierlist/test.js && node editor/test.js"
+    "test": "node test.js && node tierlist/test.js && node editor/test.js && node stats/test.js"
   }
 }

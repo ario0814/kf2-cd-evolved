@@ -6,7 +6,8 @@
   1. Builds the packages (tools/Build-CD.ps1 -Full), unless -NoBuild.
   2. Checks the translation files (tools/Check-Localization.ps1).
   3. Runs the web tests: the cycle parser (page/test.js), the tier list
-     scoring (page/tierlist/test.js) and the cycle editor (page/editor/test.js).
+     scoring (page/tierlist/test.js), the cycle editor (page/editor/test.js) and the
+     stats pages (page/stats/test.js).
   4. With -Scores, compares the in-game cycle scores with the web tier list
      (tools/Check-CycleScores.ps1; starts the game once).
   5. With -Log, counts the warnings from CD Evolved's own classes in the last
@@ -55,6 +56,7 @@ Invoke-Step 'Localization' {
 Invoke-Step 'Web: cycle parser' { & node (Join-Path $root 'page/test.js') }
 Invoke-Step 'Web: tier list' { & node (Join-Path $root 'page/tierlist/test.js') }
 Invoke-Step 'Web: cycle editor' { & node (Join-Path $root 'page/editor/test.js') }
+Invoke-Step 'Web: stats pages' { & node (Join-Path $root 'page/stats/test.js') }
 if ($Scores) {
   Invoke-Step 'Cycle scores (game vs web)' { & pwsh -NoProfile -File (Join-Path $root 'tools/Check-CycleScores.ps1') }
 }

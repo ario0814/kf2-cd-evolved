@@ -1,0 +1,241 @@
+/* Made-up matches in the server's match JSON format, so the stats pages can be
+   tried without a server. Not real play data: every name and number is invented
+   (the mod field says "sample"). Made in the browser when "Show sample data" is
+   pressed, the same matches every time (fixed seed).
+   CDStatsSample.generate(count) returns an array of raw match objects. */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.CDStatsSample = factory();
+}(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const PERKS = ['KFPerk_Commando', 'KFPerk_FieldMedic', 'KFPerk_Sharpshooter', 'KFPerk_Support', 'KFPerk_Berserker',
+    'KFPerk_Demolitionist', 'KFPerk_Firebug', 'KFPerk_Gunslinger', 'KFPerk_SWAT', 'KFPerk_Survivalist'];
+
+  // name, main perk, second perk, skill (1 = average), how often they play, how fast they improve
+  const ROSTER = [
+    ['Kestrel', 0, 8, 1.18, 9, 0.10], ['Mako', 1, 3, 1.05, 10, 0.05], ['Rook', 2, 7, 1.30, 7, 0.02],
+    ['Sable', 3, 5, 0.98, 8, 0.12], ['Tamsin', 4, 6, 1.10, 6, 0.04], ['Vesper', 5, 3, 0.92, 5, 0.20],
+    ['Orrin', 6, 4, 0.85, 4, 0.25], ['Juniper', 7, 2, 1.22, 5, 0.03], ['Halden', 8, 0, 0.95, 4, 0.08],
+    ['Ines', 1, 9, 1.12, 6, 0.06], ['Calder', 2, 5, 0.88, 3, 0.18], ['Noor', 9, 1, 1.00, 3, 0.10],
+    ['Pell', 3, 4, 0.80, 3, 0.30], ['Quill', 0, 2, 1.04, 4, 0.07], ['Wren', 4, 8, 1.15, 2, 0.05],
+    ['Yarrow', 6, 9, 0.90, 2, 0.15]
+  ].map((r, i) => ({ name: r[0], steamId: '765000000000000' + String(i + 1).padStart(2, '0'),
+    main: PERKS[r[1]], alt: PERKS[r[2]], skill: r[3], weight: r[4], growth: r[5] }));
+
+  const WEAPONS = {
+    KFPerk_Commando: ['KFWeapDef_AR15', 'KFWeapDef_Bullpup', 'KFWeapDef_SCAR'],
+    KFPerk_FieldMedic: ['KFWeapDef_MedicRifle', 'KFWeapDef_MedicSMG', 'KFWeapDef_HRG_Vampire'],
+    KFPerk_Sharpshooter: ['KFWeapDef_Winchester1894', 'KFWeapDef_M14EBR', 'KFWeapDef_RailGun'],
+    KFPerk_Support: ['KFWeapDef_MB500', 'KFWeapDef_AA12', 'KFWeapDef_M4'],
+    KFPerk_Berserker: ['KFWeapDef_Katana', 'KFWeapDef_Eviscerator', 'KFWeapDef_Pulverizer'],
+    KFPerk_Demolitionist: ['KFWeapDef_HX25', 'KFWeapDef_M79', 'KFWeapDef_RPG7'],
+    KFPerk_Firebug: ['KFWeapDef_FlareGun', 'KFWeapDef_FlameThrower', 'KFWeapDef_MicrowaveGun'],
+    KFPerk_Gunslinger: ['KFWeapDef_Deagle', 'KFWeapDef_DualDeagle', 'KFWeapDef_AF2011'],
+    KFPerk_SWAT: ['KFWeapDef_MP5RAS', 'KFWeapDef_P90', 'KFWeapDef_Kriss'],
+    KFPerk_Survivalist: ['KFWeapDef_FreezeThrower', 'KFWeapDef_Hemogoblin', 'KFWeapDef_MedicRifleGrenadeLauncher']
+  };
+  // how much of each axis a perk is good at (shapes the contribution indexes and the numbers)
+  const STYLE = {
+    KFPerk_Commando: { dmg: 1.0, large: 0.6, heal: 0.1, taken: 0.9 }, KFPerk_FieldMedic: { dmg: 0.55, large: 0.3, heal: 1.0, taken: 0.8 },
+    KFPerk_Sharpshooter: { dmg: 1.1, large: 1.4, heal: 0.05, taken: 0.7 }, KFPerk_Support: { dmg: 1.0, large: 1.0, heal: 0.05, taken: 1.0 },
+    KFPerk_Berserker: { dmg: 0.9, large: 0.9, heal: 0.05, taken: 1.6 }, KFPerk_Demolitionist: { dmg: 1.3, large: 1.2, heal: 0.05, taken: 0.9 },
+    KFPerk_Firebug: { dmg: 1.2, large: 0.4, heal: 0.05, taken: 1.1 }, KFPerk_Gunslinger: { dmg: 1.0, large: 0.8, heal: 0.05, taken: 1.0 },
+    KFPerk_SWAT: { dmg: 1.05, large: 0.5, heal: 0.05, taken: 0.9 }, KFPerk_Survivalist: { dmg: 0.85, large: 0.7, heal: 0.4, taken: 1.0 }
+  };
+  const MAPS = [
+    { map: 'KF-BURNINGPARIS', centers: [[-1800, 900], [400, -600], [1500, 1400]] },
+    { map: 'KF-NUKED', centers: [[-600, -1500], [1200, 200], [-1400, 1300]] },
+    { map: 'KF-BIOTICSLAB', centers: [[0, 0], [-1600, -400], [900, 1700]] },
+    { map: 'KF-OUTPOST', centers: [[-900, 600], [1300, -1100], [200, 1500]] },
+    { map: 'KF-FARMHOUSE', centers: [[600, 600], [-1700, -900], [1600, -300]] },
+    { map: 'KF-CATACOMBS', centers: [[-300, -1200], [-1500, 700], [1100, 900]] },
+    { map: 'KF-HOSTILEGROUNDS', centers: [[1400, 1200], [-800, -300], [300, -1600]] },
+    { map: 'KF-PRISON', centers: [[-1200, -1200], [900, 300], [-200, 1400]] }
+  ];
+  const CYCLES = ['ts_mig_v3', 'asp_v3', 'rd_sam', 'jhscc_v3', 'bl_v2', 'doom_v2', 'asl_v3', 'dtf_v1', 'grand_v1', 'basic_moderate'];
+  const SOURCES = [['Gorefast', 'Melee'], ['Clot', 'Melee'], ['Crawler', 'Melee'], ['Siren', 'Scream'], ['Bloat', 'Bile'],
+    ['Husk', 'Fire'], ['Scrake', 'Melee'], ['Fleshpound', 'Melee'], ['Stalker', 'Melee'], ['Quarter Pound', 'Melee'], ['E.D.A.R', 'Laser']];
+
+  function generate(count) {
+    let seed = 20261216;
+    const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+    const pick = a => a[Math.floor(rnd() * a.length)];
+    const int = (a, b) => Math.floor(a + rnd() * (b - a + 1));
+    const r2 = v => Math.round(v * 100) / 100;
+    const r1 = v => Math.round(v * 10) / 10;
+    const pad = n => String(n).padStart(2, '0');
+    const spread = r => Math.round((rnd() + rnd() + rnd() - 1.5) * r);
+    const n = count || 100;
+    const totalWeight = ROSTER.reduce((a, p) => a + p.weight, 0);
+    const start = new Date(2026, 8, 20).getTime();
+    const end = new Date(2026, 11, 15).getTime();
+
+    function choosePlayers() {
+      const want = pick([2, 3, 4, 4, 5, 5, 6, 6, 6]);
+      const out = [];
+      while (out.length < want) {
+        let x = rnd() * totalWeight;
+        const p = ROSTER.find(q => (x -= q.weight) < 0) || ROSTER[0];
+        if (!out.includes(p)) out.push(p);
+      }
+      return out;
+    }
+
+    function makeMatch(k) {
+      const progress = k / Math.max(1, n - 1);              // 0 at the oldest match, 1 at the newest
+      const m = pick(MAPS);
+      const roster = choosePlayers();
+      const used = new Set();
+      const players = roster.map(p => {
+        let perk = rnd() < 0.75 ? p.main : p.alt;
+        if (used.has(perk)) perk = perk === p.main ? p.alt : p.main;
+        used.add(perk);
+        return { p, perk, skill: p.skill * (1 + p.growth * progress) * (0.85 + rnd() * 0.3) };
+      });
+      const gameLength = pick([0, 1, 1, 2, 2, 2]);
+      const total = [4, 7, 10][gameLength];
+      const difficulty = pick([1, 2, 2, 3, 3, 3]);
+      const mm = pick([24, 32, 32, 40, 48, 48, 64]);
+      const wsf = pick([6, 8, 8, 12, 12, 16]);
+      const cycle = pick(CYCLES);
+      const teamSkill = players.reduce((a, x) => a + x.skill, 0) / players.length;
+      const hardness = 0.25 + difficulty * 0.08 + mm / 400 + wsf / 120 - (players.length - 4) * 0.03;
+      const winChance = Math.max(0.12, Math.min(0.95, 0.5 + (teamSkill - 1) * 1.6 - (hardness - 0.6)));
+      const victory = rnd() < winChance;
+      const reached = victory ? total + 1 : int(Math.min(2, total), total);
+      const retryWave = !victory || rnd() > 0.85 ? 0 : int(2, total);   // a wiped wave that was tried again
+      const t = start + (end - start) * progress + int(0, 6) * 3600000;
+      const d = new Date(t);
+      d.setHours(19 + int(0, 4), int(0, 59), int(0, 59));
+      const time = `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} - ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+
+      // the waves, with a retry when one was wiped and tried again
+      const plan = [];
+      for (let w = 1; w <= Math.min(reached, total + 1); w++) {
+        if (w === retryWave) plan.push({ w, attempt: 1, wiped: true });
+        plan.push({ w, attempt: w === retryWave ? 2 : 1, wiped: !victory && w === reached });
+      }
+      const teamWaves = plan.map(pw => {
+        const boss = pw.w === total + 1;
+        const duration = boss ? int(80, 170) : pw.wiped ? int(60, 200) : int(120, 260);
+        const reachAt = boss ? null : r1(3 + rnd() * 12);
+        const atMM = boss ? 0 : r1(duration * (0.5 + rnd() * 0.45));
+        const waveTotal = boss ? 1 : Math.round((120 + pw.w * 30) * wsf / 12 * (0.9 + rnd() * 0.2));
+        return {
+          wave: pw.w, loop: 1, attempt: pw.attempt, boss, result: pw.wiped ? 'wiped' : 'cleared',
+          players: players.length, playersAlive: pw.wiped ? 0 : players.length - (rnd() > 0.7 ? 1 : 0),
+          maxMonsters: mm, waveTotal, spawned: pw.wiped ? Math.round(waveTotal * (0.3 + rnd() * 0.6)) : waveTotal,
+          traderBefore: pw.w === 1 && pw.attempt === 1 ? 0 : int(40, 60), duration,
+          mmReachedAt: reachAt, timeAtMM: atMM, timeAtMMPct: boss ? 0 : r1(atMM / duration * 100),
+          allSpawnedAt: pw.wiped || boss ? null : Math.round(duration * (0.7 + rnd() * 0.2)),
+          peakAlive: boss ? int(4, 14) : mm, avgAlive: r1(mm * (0.55 + rnd() * 0.35)),
+          peakLargeAlive: int(1, 3 + difficulty), peakWaiting: int(0, 40),
+          zedKills: 0, largeKills: 0, deaths: 0, damageDealt: 0, damageTaken: 0, healsGiven: 0, killsPerMinute: 0, damagePerSecond: 0
+        };
+      });
+
+      const out = players.map((x, pi) => {
+        const st = STYLE[x.perk];
+        const weapons = WEAPONS[x.perk];
+        let kills = 0, dealt = 0, taken = 0, heals = 0, large = 0, deaths = 0;
+        const waves = [], series = [], hitPositions = [], deathPositions = [], contribWaves = [], deathList = [];
+        teamWaves.forEach((tw, ti) => {
+          const steps = Math.ceil(tw.duration / 10);
+          const dmg = [], hp = [];
+          let health = 100;
+          const diesHere = tw.result === 'wiped' || (rnd() < 0.12 / x.skill * st.taken);
+          const deathStep = diesHere ? int(Math.floor(steps / 2), steps - 1) : -1;
+          for (let s = 0; s < steps; s++) {
+            const alive = deathStep < 0 || s <= deathStep;
+            dmg.push(alive ? Math.round((700 + rnd() * 2000) * x.skill * st.dmg * (tw.boss ? 1.6 : 1)) : 0);
+            if (alive) health = Math.max(5, Math.min(100, health + int(-30, 28)));
+            if (s === deathStep) health = 0;
+            hp.push(alive ? health : 0);
+          }
+          const wd = dmg.reduce((a, b) => a + b, 0);
+          const wk = tw.boss ? int(0, 3) : Math.round(wd / (230 + rnd() * 80));
+          const wl = tw.boss ? (pi === 0 && tw.result === 'cleared' ? 1 : 0) : Math.round(rnd() * 3 * st.large * x.skill);
+          const wt = Math.round(int(30, 220) * st.taken / x.skill + (diesHere ? 100 : 0));
+          const wh = Math.round(int(250, 850) * st.heal * x.skill) + int(0, 40);
+          const died = diesHere ? 1 : 0;
+          kills += wk; dealt += wd; taken += wt; heals += wh; large += wl; deaths += died;
+          tw.deaths += died;
+          waves.push({ wave: tw.wave, damageDealt: wd, damageTaken: wt, kills: wk, largeKills: wl, healsGiven: wh, deaths: died });
+          series.push({ teamWave: ti, wave: tw.wave, loop: 1, attempt: tw.attempt, step: 10, damage: dmg, health: hp });
+          const c = pick(m.centers);
+          for (let h = 0; h < int(3, 9); h++) {
+            const cc = rnd() > 0.25 ? c : pick(m.centers);
+            hitPositions.push([cc[0] + spread(700), cc[1] + spread(700), 120]);
+          }
+          if (died) {
+            deathPositions.push([c[0] + spread(400), c[1] + spread(400), 120]);
+            const s = pick(SOURCES);
+            deathList.push({ wave: tw.wave, killer: `${s[0]} (${s[1]})` });
+          }
+          contribWaves.push({ teamWave: ti, wave: tw.wave, loop: 1, attempt: tw.attempt, perk: x.perk,
+            alive: tw.duration - (died ? int(5, 60) : 0), zedPoints: r2(wd / 900), largePoints: r2(wl * 1.8),
+            stuns: int(0, 12), largeStuns: int(0, 3), heal: wh, ztExtensions: x.perk === 'KFPerk_Commando' ? int(2, 9) : x.perk === 'KFPerk_Gunslinger' ? int(0, 4) : 0,
+            supplies: x.perk === 'KFPerk_Support' ? int(1, 5) : 0, taken: wt, grabs: int(0, 3), deaths: died });
+        });
+        const accBase = { KFPerk_Sharpshooter: 0.72, KFPerk_Gunslinger: 0.65, KFPerk_Firebug: 0.85, KFPerk_Berserker: 0.8 }[x.perk] || 0.55;
+        const shotsFired = Math.round(kills * (2 + rnd() * 2));
+        const shotsHit = Math.round(shotsFired * Math.min(0.95, accBase * (0.85 + (x.skill - 1) * 0.5 + rnd() * 0.15)));
+        const hsBase = { KFPerk_Sharpshooter: 0.62, KFPerk_Gunslinger: 0.55, KFPerk_Firebug: 0.05, KFPerk_Demolitionist: 0.1 }[x.perk] || 0.35;
+        const headshots = Math.round(shotsHit * Math.min(0.9, hsBase * (0.8 + rnd() * 0.4)));
+        const idx = (strength) => r2(Math.max(0.3, (0.6 + 0.4 * strength) * x.skill * (0.8 + rnd() * 0.4)));
+        const contribution = { perk: x.perk, vsTeam: players.length > 1, clear: idx(st.dmg), large: idx(st.large),
+          support: idx(Math.max(st.heal, x.perk === 'KFPerk_Commando' || x.perk === 'KFPerk_Support' ? 0.8 : 0.4)),
+          survival: r2(Math.max(0.3, (1.5 - deaths * 0.25) / st.taken * (0.8 + rnd() * 0.4))) };
+        contribution.total = r2(contribution.clear * 0.4 + contribution.large * 0.2 + contribution.support * 0.2 + contribution.survival * 0.2);
+        const takenList = [];
+        const nSrc = int(3, 6);
+        for (let i = 0; i < nSrc; i++) {
+          const s = pick(SOURCES);
+          takenList.push({ source: s[0], kind: s[1], hits: int(1, 25), health: int(10, 160), armor: int(0, 90) });
+        }
+        const badges = [];
+        if (victory) badges.push('survivor');
+        if (large > 12) badges.push('largehunter');
+        if (x.perk === 'KFPerk_FieldMedic' && victory) badges.push('medic');
+        if (x.perk === 'KFPerk_Commando' && victory) badges.push('ztmaster');
+        if (x.perk === 'KFPerk_Sharpshooter' && victory && headshots > shotsHit * 0.55) badges.push('sharpshooter');
+        if (victory && deaths === 0 && taken < 900) badges.push('ironwall');
+        if (victory && difficulty === 3 && gameLength === 2) badges.push('hoe');
+        return {
+          name: x.p.name, steamId: x.p.steamId,
+          totals: { kills, deaths, damageDealt: dealt, damageTaken: taken, healsGiven: heals, largeKills: large, shotsFired, shotsHit, headshots },
+          weapons: weapons.map((w, i) => ({ weapon: w, damage: Math.round(dealt * [0.6, 0.3, 0.1][i]), headshots: Math.round(headshots * [0.6, 0.3, 0.1][i]), kills: Math.round(kills * [0.6, 0.3, 0.1][i]), largeKills: Math.round(large * [0.5, 0.4, 0.1][i]) })),
+          damageTaken: takenList,
+          largeZeds: [{ zed: 'Scrake', kills: Math.round(large * 0.5), killedUnraged: Math.round(large * 0.3), raged: int(0, 3), avgTimeToKill: r2(2 + rnd() * 5) },
+            { zed: 'Fleshpound', kills: Math.round(large * 0.4), killedUnraged: Math.round(large * 0.2), raged: int(0, 2), avgTimeToKill: r2(1.5 + rnd() * 4) },
+            { zed: 'Quarter Pound', kills: Math.round(large * 0.1), killedUnraged: Math.round(large * 0.05), raged: int(0, 1), avgTimeToKill: r2(1 + rnd() * 3) }],
+          waves, deaths: deathList, series, deathPositions, hitPositions, contribution, badges, contribWaves
+        };
+      });
+      // the team best gets MVP when the run is won
+      if (victory) out.slice().sort((a, b) => b.contribution.total - a.contribution.total)[0].badges.push('mvp');
+      teamWaves.forEach((tw, ti) => {
+        out.forEach(p => {
+          const w = p.waves[ti];
+          tw.zedKills += w.kills; tw.largeKills += w.largeKills; tw.damageDealt += w.damageDealt;
+          tw.damageTaken += w.damageTaken; tw.healsGiven += w.healsGiven;
+        });
+        tw.killsPerMinute = r1(tw.zedKills / (tw.duration / 60));
+        tw.damagePerSecond = r1(tw.damageDealt / tw.duration);
+      });
+      return {
+        version: 2, mod: 'CD Evolved 0.1.0 (sample)', time, map: m.map, cycle,
+        difficulty, gameLength, waveReached: reached, victory,
+        settingsCode: `cde1/sc=${cycle}/mm=${mm}/cs=8/sp=0.8/wsf=${wsf}`,
+        teamWaves, players: out
+      };
+    }
+
+    const matches = [];
+    for (let k = 0; k < n; k++) matches.push(makeMatch(k));
+    return matches;
+  }
+
+  return { generate, ROSTER };
+}));
