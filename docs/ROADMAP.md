@@ -458,6 +458,12 @@ modは `Localize()` でゲーム本体の言語設定に従うため、KF2が公
 - `tools/New-CDServer.ps1`（仮）が、指定したサーバーのフォルダに次を書く：`PCServer-KFEngine.ini` の Workshop の2行、`KFWeb.ini` の WebAdmin の有効化、`PCServer-KFGame.ini` のゲームモード、起動用のバッチファイル。管理パスワードは本人に入力してもらい、スクリプトには残さない。
 - 補足：`-useunpublished` は手元でのテスト用なので、Workshop で配ったものには要らない。KFEngine.ini の GC 設定はプレイヤー側の話なので、サーバーのテンプレートではなく Workshop の説明文に書く。
 
+- 実装状況（2026-12-16）：`tools/New-CDServer.ps1` を作った。
+  - 設定ファイルがなければサーバーを一度起動して作らせ、Workshop（`-WorkshopId`）かローカルのパッケージ（`-LocalPackage`）、WebAdmin の有効化とポート、サーバー名、管理パスワード（ランダムに作ってファイルに保存）、起動用の `Start-CDEvolved-<n>.cmd` を用意する。
+  - `-Instance n` で同じ PC に複数のサーバー（設定フォルダは `-ConfigSubDir`、ポートは n ごとにずらす）。2回目以降は違うところだけ直し、直すファイルは先にバックアップする。
+  - テスト用サーバーで確認：2つ目のインスタンスを作って起動し、CD_Survival・サーバー名・WebAdmin（8081）・生成したパスワードでのログインを確かめた。Workshop の2行の追加と、2回目で何も変わらないことも確かめた。
+  - 未確認：Workshop から実際にダウンロードされるか（アイテムがまだない）、Linux のサーバー。
+
 #### 28. 試合の推移グラフ
 - データ：`series`（10秒刻みの与ダメと HP）と `teamWaves`（MM 到達、生存数など）。
 - 表示先：試合結果画面に「推移」タブを足す。#32 の公開ページと WebAdmin にも同じグラフを出す。

@@ -7,7 +7,7 @@
 
 | やりたいこと | 方法 |
 |---|---|
-| ページを見る | `page/tierlist.html`（アナライザー `page/index.html` の上のリンクからも行ける）。`file://` でも開けるが、ブラウザによってはローカルのスクリプトを止めるので、`python -m http.server --directory page` などで開くと確実 |
+| ページを見る | `page/index.html` の「Tier list」（`page/tierlist.html` を直接開いても、上部メニューのある `index.html` に移る）。`file://` でも開けるが、ブラウザによってはローカルのスクリプトを止めるので、`python -m http.server --directory page` などで開くと確実 |
 | データを作り直す | `node page/tierlist/build.js`（`page` で `npm run build:tierlist` でも同じ） |
 | テスト | `page` で `npm test`（`node test.js && node tierlist/test.js && node editor/test.js`） |
 | ゲーム内の採点と比べる | `tools/Check-CycleScores.ps1`（ビルド後、Steam 起動中に） |

@@ -45,6 +45,16 @@ ServerSubscribedWorkshopItems=<アイテムID>
 ```
 起動：`KF-<マップ>?Game=CDEvolved.CD_Survival`。設定は `KFCDEvolved.ini`。Combined Edition の設定は引き継がれない。
 
+上の設定と WebAdmin の有効化・管理パスワード・起動用のファイルは、`tools/New-CDServer.ps1` でまとめて用意できる：
+```powershell
+.\tools\New-CDServer.ps1 -ServerDir C:\kf2server -WorkshopId <アイテムID> -ServerName 'CD Evolved'
+```
+- サーバーを一度も起動していなければ、設定ファイルを作るために一度だけ起動して止める。
+- 管理パスワードは新しく作り、`<ServerDir>\CDEvolved-1-admin.txt` に保存する（ユーザー名は Admin）。
+- `Start-CDEvolved-1.cmd` で起動する。ポートはゲーム 7777（UDP）、クエリ 27015（UDP）、WebAdmin 8080（TCP）。
+- 同じ PC で2つ目以降は `-Instance 2` など。設定フォルダ（`KFGame\Config\CDEvolved-2`）とポート（7778 / 27016 / 8081）が分かれる。
+- Workshop に上げる前に試すときは、`-WorkshopId` の代わりに `-LocalPackage .\dist\package`（`Make-Dist.ps1` で作る）。この場合はプレイヤーにも同じファイルが要る。
+
 ## 5. 公開後
 - 公開範囲を「公開」に切り替える。
 - 説明文の `<this item's ID>` を実際のアイテム ID に書き換えるか、そのままにする（サーバー管理者は URL から ID が分かる）。

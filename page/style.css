@@ -1,65 +1,63 @@
-th {
-  color: whitesmoke !important;
-  background-color: #666666 !important;
-}
+/* The spawn cycle analyzer (analyzer.html). Uses the colours of tierlist/tierlist.css. */
 
-tr#Total > td, tr#Gorefasts > td {
-  background-color: #d0e0e3;
+main.analyzer {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
 }
+@media (max-width: 800px) { main.analyzer { grid-template-columns: minmax(0, 1fr); } }
 
-tr.Trash > td {
-  background-color: #d9ead3;
-}
+.az-form { display: grid; gap: 10px; }
+.az-form label { display: grid; gap: 4px; color: var(--muted); }
+.az-form select, .az-form input { width: 100%; color: var(--text); }
+.btn.primary { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); padding: 5px 10px; }
+.btn.primary:hover { background: var(--hover); }
 
-tr.Medium > td, tr#Crawlers_Stalkers > td {
-  background-color: #fff2cc;
+.az-results { display: grid; gap: 12px; min-width: 0; }
+.az-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr));
+  gap: 12px;
+  align-items: start;
 }
+.az-wide { grid-column: 1 / -1; }
 
-tr.Large > td {
-  background-color: #f4cccc;
-}
+/* wave buttons */
+#waveController { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
+#waveController.invisible { display: none; }
+#waveController .chip { min-width: 44px; text-align: center; }
+#waveController .chip.selected { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 
-tr.Albino > td {
-  background-color: #d9d2e9;
+/* tables */
+.az-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.az-table th {
+  text-align: left;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 12px;
+  border-bottom: 1px solid var(--border);
+  padding: 4px 8px;
 }
+.az-table td { padding: 4px 8px; border-bottom: 1px solid var(--raised); }
+.az-table tbody tr:hover td { background: var(--raised); }
+.az-table .num { text-align: right; width: 18%; }
+.az-table .pct { width: 30%; }
+.az-table td.pct {
+  /* the share as a thin bar under the number (the size is relative to the text area) */
+  background-image: linear-gradient(var(--muted), var(--muted));
+  background-repeat: no-repeat;
+  background-origin: content-box;
+  background-position: left bottom;
+  background-size: var(--p, 0%) 2px;
+}
+.az-table tr#Total td { font-weight: 700; border-top: 1px solid var(--border); }
 
-tr#Scrakes > td {
-  background-color: #ead1dc;
-}
-
-tr.Robot > td {
-  background-color: #fce5cd;
-}
-
-tr#Other > td {
-  background-color: #cccccc;
-}
-
-td,th{
-  width: 25%;
-}
-
-button.page-link{
-  width: 60px;
-  background-color:white;
-  color: #666666;
-}
-
-button.page-link.selected, button.page-link:hover {
-  background-color: #666666;
-  color: white;
-}
-
-button.page-link.selected:hover {
-  background-color:#cccccc;
-  color: white;
-}
-
-div.card.settings {
-  background-color: #666666;
-  color: white
-}
-
-div#analysis {
-  width: 660px;
-}
+/* the kind of each row: a small mark before the name (the name says it too) */
+.sw { display: inline-block; width: 8px; height: 8px; margin-right: 8px; vertical-align: 1px; background: var(--disabled); }
+tr.Trash .sw { background: #5aa469; }
+tr.Medium .sw { background: #3f8fd2; }
+tr.Large .sw { background: #e06c5a; }
+tr.Albino .sw { background: #a68bd6; }
+tr.Robot .sw { background: #c98a4b; }
+tr.Total .sw, tr.Other .sw { background: var(--disabled); }

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CD Evolved - アナライザー</title>
+    <link rel="stylesheet" href="tierlist/tierlist.css">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="shell/shell.css">
+    <script src="shell/embed.js"></script>
+  </head>
+  <body>
+    <header class="topbar no-sub">
+      <div class="brand">CD EVOLVED</div>
+      <nav class="tabs">
+        <a class="tab link" href="tierlist.html">Tier list</a>
+        <a class="tab selected" href="analyzer.html">アナライザー</a>
+        <a class="tab link" href="editor.html">サイクルエディター</a>
+        <a class="tab link" href="stats.html">戦績</a>
+      </nav>
+    </header>
+
+    <main class="analyzer">
+      <section class="panel" id="config" aria-label="条件">
+        <div class="panel-head">条件</div>
+        <div class="panel-body az-form">
+          <label>サイクル
+            <select id="spawncycle" name="cycle">
+              <!-- Insert Cycle Option -->
+            </select>
+          </label>
+          <label>長さ
+            <select id="gamelength" name="gameLen">
+              <option value="1">Short</option>
+              <option value="2">Medium</option>
+              <option value="3" selected>Long</option>
+            </select>
+          </label>
+          <label>難易度
+            <select id="difficulty" name="dif">
+              <option value="1">Normal</option>
+              <option value="2">Hard</option>
+              <option value="3">Suicidal</option>
+              <option value="4" selected>Hell on Earth</option>
+            </select>
+          </label>
+          <label>WSF
+            <input id="wavesizefakes" type="number" min="1" max="32" value="12">
+          </label>
+          <button id="analyzebutton" class="btn primary" onclick="analyzeAndUpdate()">分析する</button>
+          <p class="hint">サイクル・長さ・難易度・WSF を変えると、すぐに分析し直します。体数は KF2 と同じ計算で出します（湧く順番やタイミングは扱いません）。</p>
+        </div>
+      </section>
+
+      <div class="az-results">
+        <section class="panel" aria-label="Wave">
+          <div class="panel-head">Wave</div>
+          <div class="panel-body">
+            <nav aria-label="Wave の切り替え">
+              <ul class="pagination invisible" id="waveController"></ul>
+            </nav>
+            <p class="hint" id="az-empty">条件を選ぶと、ここに Wave が並びます。</p>
+          </div>
+        </section>
+
+        <div id="analysis" class="az-grid">
+          <section class="panel">
+            <div class="panel-head">分類別</div>
+            <div class="panel-body">
+          <table id="categoryAnalysis" class="az-table">
+            <thead><tr class="headerRow"><th>名前</th><th class="num">体数</th><th class="pct">割合</th><th class="num">湧いた時点で怒る</th></tr></thead>
+            <tbody>
+              <tr id="Trash" class="Trash"><td><span class="sw"></span>雑魚</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
+              <tr id="Medium" class="Medium"><td><span class="sw"></span>中型</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
+              <tr id="Large" class="Large"><td><span class="sw"></span>大型</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
+              <tr id="Total" class="Total"><td><span class="sw"></span>合計</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
+            </tbody>
+          </table>
+            </div>
+          </section>
+          <section class="panel">
+            <div class="panel-head">グループ別</div>
+            <div class="panel-body">
+          <table id="groupAnalysis" class="az-table">
+            <thead><tr class="headerRow"><th>名前</th><th class="num">体数</th><th class="pct">割合</th><th class="num">湧いた時点で怒る</th></tr></thead>
+            <tbody>
+              <tr id="Clots" class="Trash"><td><span class="sw"></span>Clots</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
+              <tr id="Gorefasts" class="Trash"><td><span class="sw"></span>Gorefasts</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
+              <tr id="Crawlers_Stalkers" class="Trash"><td><span class="sw"></span>Crawlers / Stalkers</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
+              <tr id="Robots" class="Robot"><td><span class="sw"></span>Robots</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
+              <tr id="Scrakes" class="Large"><td><span class="sw"></span>Scrakes</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
+              <tr id="Fleshpounds" class="Large"><td><span class="sw"></span>Fleshpounds</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
+              <tr id="Albino" class="Albino"><td><span class="sw"></span>アルビノ</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
+              <tr id="Other" class="Other"><td><span class="sw"></span>その他</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
+            </tbody>
+          </table>
+            </div>
+          </section>
+          <section class="panel az-wide">
+            <div class="panel-head">Zed 別</div>
+            <div class="panel-body">
+          <table id="typeAnalysis" class="az-table">
+            <thead><tr class="headerRow"><th>名前</th><th class="num">体数</th><th class="pct">割合</th><th class="num">湧いた時点で怒る</th></tr></thead>
+            <tbody>
+              <tr id="Cyst" class="Trash"><td><span class="sw"></span>Cyst</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
+              <tr id="Alpha Clot" class="Trash"><td><span class="sw"></span>Alpha Clot</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
+              <tr id="Slasher" class="Trash"><td><span class="sw"></span>Slasher</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
+              <tr id="Rioter" class="Albino"><td><span class="sw"></span>Rioter</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
+              <tr id="Gorefast" class="Trash"><td><span class="sw"></span>Gorefast</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
+              <tr id="Gorefiend" class="Albino"><td><span class="sw"></span>Gorefiend</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
+              <tr id="Crawler" class="Trash"><td><span class="sw"></span>Crawler</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
+              <tr id="Elite Crawler" class="Albino"><td><span class="sw"></span>Elite Crawler</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
+              <tr id="Stalker" class="Trash"><td><span class="sw"></span>Stalker</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
+              <tr id="Bloat" class="Medium"><td><span class="sw"></span>Bloat</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
+              <tr id="Husk" class="Medium"><td><span class="sw"></span>Husk</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
+              <tr id="Siren" class="Medium"><td><span class="sw"></span>Siren</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
+              <tr id="EDAR Trapper" class="Robot"><td><span class="sw"></span>EDAR Trapper</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
+              <tr id="EDAR Blaster" class="Robot"><td><span class="sw"></span>EDAR Blaster</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
+              <tr id="EDAR Bomber" class="Robot"><td><span class="sw"></span>EDAR Bomber</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
+              <tr id="Abomination Spawn" class="Trash"><td><span class="sw"></span>Abomination Spawn</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
+              <tr id="Scrake" class="Large"><td><span class="sw"></span>Scrake</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
+              <tr id="Quarterpound" class="Large"><td><span class="sw"></span>Quarterpound</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
+              <tr id="Fleshpound" class="Large"><td><span class="sw"></span>Fleshpound</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
+            </tbody>
+          </table>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <script src="cycleDefs.js"></script>
+    <script src="dom.js"></script>
+    <script src="utils.js"></script>
+  </body>
+</html>

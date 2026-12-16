@@ -94,31 +94,17 @@ function getSelectedInfoById(id){
 
 function updateWaveController(gameLength){
   const waveController = document.getElementById('waveController');
-  let controllerContent = `
-    <li class="page-item"><button class="page-link" onclick="selectWave(0)">1</button></li>
-    <li class="page-item"><button class="page-link" onclick="selectWave(1)">2</button></li>
-    <li class="page-item"><button class="page-link" onclick="selectWave(2)">3</button></li>
-    <li class="page-item"><button class="page-link" onclick="selectWave(3)">4</button></li>`;
-  
-  if(gameLength >= 1){
-    controllerContent += `
-      <li class="page-item"><button class="page-link" onclick="selectWave(4)">5</button></li>
-      <li class="page-item"><button class="page-link" onclick="selectWave(5)">6</button></li>
-      <li class="page-item"><button class="page-link" onclick="selectWave(6)">7</button></li>`;
+  const waves = gameLength*3 + 4;
+  let controllerContent = '';
+  for(let i = 0; i < waves; i++){
+    controllerContent += `<li><button class="chip page-link" onclick="selectWave(${i})">${i + 1}</button></li>`;
   }
-  if(gameLength == 2){
-    controllerContent += `
-      <li class="page-item"><button class="page-link" onclick="selectWave(7)">8</button></li>
-      <li class="page-item"><button class="page-link" onclick="selectWave(8)">9</button></li>
-      <li class="page-item"><button class="page-link" onclick="selectWave(9)">10</button></li>`;
-  }
-
-  controllerContent += `<li class="page-item"><button class="page-link" onclick="selectWave(${gameLength*3 + 4})">ALL</button></li>`
+  controllerContent += `<li><button class="chip page-link" onclick="selectWave(${waves})">ALL</button></li>`;
 
   waveController.innerHTML = controllerContent;
-  if(waveController.classList.contains('invisible')){
-    waveController.classList.remove('invisible');
-  }
+  waveController.classList.remove('invisible');
+  const empty = document.getElementById('az-empty');
+  if(empty) empty.hidden = true;
 }
 
 function updateAnalysis(){
@@ -126,7 +112,6 @@ function updateAnalysis(){
     console.log('Not analyzed yet...');
     return;
   }
-  console.log(analysis);
   // clear table content
   const analysisDiv = document.getElementById('analysis');
   const rows = analysisDiv.querySelectorAll('tr');
@@ -139,6 +124,7 @@ function updateAnalysis(){
 
     tableData[1].textContent = '';
     tableData[2].textContent = '';
+    tableData[2].style.removeProperty('--p');
     tableData[3].textContent = '';
   });
 
@@ -154,15 +140,18 @@ function updateAnalysis(){
       const zedInfo = analysis[currentWave][tableNameKey][zedNameKey];
       
       tableData[1].textContent = zedInfo.num;
-      tableData[2].textContent = zedInfo.pct;
-      tableData[3].textContent = zedInfo.spawnRage;
+      // the share, with a bar under it (the total row has none)
+      if(zedInfo.pct !== undefined){
+        tableData[2].textContent = zedInfo.pct + '%';
+        tableData[2].style.setProperty('--p', Math.min(100, parseFloat(zedInfo.pct) || 0) + '%');
+      }
+      tableData[3].textContent = zedInfo.spawnRage || '';
     }
   }
 }
 
 function selectWave(waveNum){
   if(currentWave === waveNum){
-    console.log('Nothing changed');
     return;
   }
   const lastWave = currentWave;
@@ -170,3 +159,13 @@ function selectWave(waveNum){
   updateAnalysis();
   setSelectedClassForCurrentWave(lastWave);
 }
+
+// analyze again whenever a condition changes, and once at the start
+['spawncycle', 'gamelength', 'difficulty', 'wavesizefakes'].forEach(id => {
+  const el = document.getElementById(id);
+  if(el) el.addEventListener(id === 'wavesizefakes' ? 'input' : 'change', () => {
+    if(id === 'wavesizefakes' && !(parseInt(el.value) >= 1)) return;
+    analyzeAndUpdate();
+  });
+});
+window.addEventListener('load', analyzeAndUpdate);

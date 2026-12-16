@@ -254,11 +254,6 @@
       const a = link(label, href, 'tab' + (active === k ? ' selected' : ''));
       nav.appendChild(a);
     });
-    // the server serves only the stats pages
-    if (!document.body.dataset.api) {
-      nav.appendChild(link('Tier list', 'tierlist.html', 'tab link'));
-      nav.appendChild(link('Cycle editor', 'editor.html', 'tab link'));
-    }
     bar.appendChild(nav);
     bar.appendChild(h('div', 'spacer'));
     const lp = h('label', 'lang-pick');
