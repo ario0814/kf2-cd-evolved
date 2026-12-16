@@ -1,7 +1,7 @@
 # CD Evolved
 A KF2 server mod derived from [Controlled Difficulty - Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition) by asapi,
 which is itself based on the [Blackout Edition](https://github.com/notblackout/kf2-controlled-difficulty).
-It keeps the GPL-3.0 license of the original work. See [docs/ROADMAP.md](docs/ROADMAP.md) for the plan.
+It keeps the GPL-3.0 license of the original work ([License](#license)). See [docs/ROADMAP.md](docs/ROADMAP.md) for the plan.
 
 - Launch: `?Game=CDEvolved.CD_Survival`
 - Config files: `KFCDEvolved.ini` (server), `KFCDEvolved_LocalData.ini` (client)
@@ -87,9 +87,10 @@ CDEvolved depends on CDEvolvedCycles and CDEvolvedUI, and CDEvolvedContent does 
 - [Yet Another Scoreboard](https://github.com/GenZmeY/KF2-YetAnotherScoreboard)
 - [Unofficial Mod](https://github.com/ZeUsernameGoesHere/UnofficialMod)
 
-## Spawn Cycle Analyzer
-You can use this iframe tag below.
+## Web pages
+`page/index.html` opens the tier list, analyzer, cycle editor, stats, command list and guide in a browser, with no server (`npm test` in `page/` runs their tests). The servers serve the guide at `/cdguide/` and the stats at `/cdstats/`.
 
-```html
-<iframe sandbox="allow-scripts" src="https://asapi1020.github.io/CD-Combined-Edition/page/index.html" frameborder=0 title="spawn cycle analyzer" width=800 height=1900></iframe>
-```
+## License
+CD Evolved is licensed under the [GNU General Public License v3.0](LICENSE), like Combined Edition and the Blackout Edition it is based on. [NOTICE.md](NOTICE.md) has the copyright holders, what was changed and when, the content by others (spawn cycles, sound package, wiki data, pictures), and how a Workshop build names the commit it was built from.
+
+Killing Floor 2 is by Tripwire Interactive; CD Evolved is not made, endorsed or supported by Tripwire Interactive.
