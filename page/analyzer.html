@@ -1,42 +1,44 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="en">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>CD Evolved - アナライザー</title>
+    <title>CD Evolved - Analyzer</title>
     <link rel="stylesheet" href="tierlist/tierlist.css">
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="shell/shell.css">
     <script src="shell/embed.js"></script>
+    <script src="shell/i18n.js"></script>
+    <script src="analyzer-i18n.js"></script>
   </head>
   <body>
     <header class="topbar no-sub">
       <div class="brand">CD EVOLVED</div>
       <nav class="tabs">
-        <a class="tab link" href="tierlist.html">Tier list</a>
-        <a class="tab selected" href="analyzer.html">アナライザー</a>
-        <a class="tab link" href="editor.html">サイクルエディター</a>
-        <a class="tab link" href="stats.html">戦績</a>
+        <a class="tab link" href="tierlist.html" data-i18n="shell.tierlist">Tier list</a>
+        <a class="tab selected" href="analyzer.html" data-i18n="shell.analyzer">Analyzer</a>
+        <a class="tab link" href="editor.html" data-i18n="shell.editor">Cycle editor</a>
+        <a class="tab link" href="stats.html" data-i18n="shell.stats">Stats</a>
       </nav>
     </header>
 
     <main class="analyzer">
-      <section class="panel" id="config" aria-label="条件">
-        <div class="panel-head">条件</div>
+      <section class="panel" id="config" data-i18n-aria="az.cond" aria-label="Conditions">
+        <div class="panel-head" data-i18n="az.cond">Conditions</div>
         <div class="panel-body az-form">
-          <label>サイクル
+          <label><span data-i18n="az.cycle">Cycle</span>
             <select id="spawncycle" name="cycle">
               <!-- Insert Cycle Option -->
             </select>
           </label>
-          <label>長さ
+          <label><span data-i18n="az.length">Length</span>
             <select id="gamelength" name="gameLen">
               <option value="1">Short</option>
               <option value="2">Medium</option>
               <option value="3" selected>Long</option>
             </select>
           </label>
-          <label>難易度
+          <label><span data-i18n="az.diff">Difficulty</span>
             <select id="difficulty" name="dif">
               <option value="1">Normal</option>
               <option value="2">Hard</option>
@@ -47,42 +49,42 @@
           <label>WSF
             <input id="wavesizefakes" type="number" min="1" max="32" value="12">
           </label>
-          <button id="analyzebutton" class="btn primary" onclick="analyzeAndUpdate()">分析する</button>
-          <p class="hint">サイクル・長さ・難易度・WSF を変えると、すぐに分析し直します。体数は KF2 と同じ計算で出します（湧く順番やタイミングは扱いません）。</p>
+          <button id="analyzebutton" class="btn primary" onclick="analyzeAndUpdate()" data-i18n="az.analyze">Analyze</button>
+          <p class="hint" data-i18n="az.hint"></p>
         </div>
       </section>
 
       <div class="az-results">
-        <section class="panel" aria-label="Wave">
-          <div class="panel-head">Wave</div>
+        <section class="panel" data-i18n-aria="az.wave" aria-label="Wave">
+          <div class="panel-head" data-i18n="az.wave">Wave</div>
           <div class="panel-body">
-            <nav aria-label="Wave の切り替え">
+            <nav data-i18n-aria="az.waveNav" aria-label="Choose a wave">
               <ul class="pagination invisible" id="waveController"></ul>
             </nav>
-            <p class="hint" id="az-empty">条件を選ぶと、ここに Wave が並びます。</p>
+            <p class="hint" id="az-empty" data-i18n="az.empty"></p>
           </div>
         </section>
 
         <div id="analysis" class="az-grid">
           <section class="panel">
-            <div class="panel-head">分類別</div>
+            <div class="panel-head" data-i18n="az.byCat">By category</div>
             <div class="panel-body">
           <table id="categoryAnalysis" class="az-table">
-            <thead><tr class="headerRow"><th>名前</th><th class="num">体数</th><th class="pct">割合</th><th class="num">湧いた時点で怒る</th></tr></thead>
+            <thead><tr class="headerRow"><th data-i18n="az.colName">Name</th><th class="num" data-i18n="az.colCount">Count</th><th class="pct" data-i18n="az.colShare">Share</th><th class="num" data-i18n="az.colRaged">Spawn enraged</th></tr></thead>
             <tbody>
-              <tr id="Trash" class="Trash"><td><span class="sw"></span>雑魚</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
-              <tr id="Medium" class="Medium"><td><span class="sw"></span>中型</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
-              <tr id="Large" class="Large"><td><span class="sw"></span>大型</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
-              <tr id="Total" class="Total"><td><span class="sw"></span>合計</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
+              <tr id="Trash" class="Trash"><td><span class="sw"></span><span data-i18n="az.trash">Trash</span></td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
+              <tr id="Medium" class="Medium"><td><span class="sw"></span><span data-i18n="az.medium">Medium</span></td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
+              <tr id="Large" class="Large"><td><span class="sw"></span><span data-i18n="az.large">Large</span></td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
+              <tr id="Total" class="Total"><td><span class="sw"></span><span data-i18n="az.total">Total</span></td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
             </tbody>
           </table>
             </div>
           </section>
           <section class="panel">
-            <div class="panel-head">グループ別</div>
+            <div class="panel-head" data-i18n="az.byGroup">By group</div>
             <div class="panel-body">
           <table id="groupAnalysis" class="az-table">
-            <thead><tr class="headerRow"><th>名前</th><th class="num">体数</th><th class="pct">割合</th><th class="num">湧いた時点で怒る</th></tr></thead>
+            <thead><tr class="headerRow"><th data-i18n="az.colName">Name</th><th class="num" data-i18n="az.colCount">Count</th><th class="pct" data-i18n="az.colShare">Share</th><th class="num" data-i18n="az.colRaged">Spawn enraged</th></tr></thead>
             <tbody>
               <tr id="Clots" class="Trash"><td><span class="sw"></span>Clots</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
               <tr id="Gorefasts" class="Trash"><td><span class="sw"></span>Gorefasts</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
@@ -90,17 +92,17 @@
               <tr id="Robots" class="Robot"><td><span class="sw"></span>Robots</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
               <tr id="Scrakes" class="Large"><td><span class="sw"></span>Scrakes</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
               <tr id="Fleshpounds" class="Large"><td><span class="sw"></span>Fleshpounds</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
-              <tr id="Albino" class="Albino"><td><span class="sw"></span>アルビノ</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
-              <tr id="Other" class="Other"><td><span class="sw"></span>その他</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
+              <tr id="Albino" class="Albino"><td><span class="sw"></span><span data-i18n="az.albino">Albino</span></td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
+              <tr id="Other" class="Other"><td><span class="sw"></span><span data-i18n="az.other">Other</span></td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
             </tbody>
           </table>
             </div>
           </section>
           <section class="panel az-wide">
-            <div class="panel-head">Zed 別</div>
+            <div class="panel-head" data-i18n="az.byZed">By zed</div>
             <div class="panel-body">
           <table id="typeAnalysis" class="az-table">
-            <thead><tr class="headerRow"><th>名前</th><th class="num">体数</th><th class="pct">割合</th><th class="num">湧いた時点で怒る</th></tr></thead>
+            <thead><tr class="headerRow"><th data-i18n="az.colName">Name</th><th class="num" data-i18n="az.colCount">Count</th><th class="pct" data-i18n="az.colShare">Share</th><th class="num" data-i18n="az.colRaged">Spawn enraged</th></tr></thead>
             <tbody>
               <tr id="Cyst" class="Trash"><td><span class="sw"></span>Cyst</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>
               <tr id="Alpha Clot" class="Trash"><td><span class="sw"></span>Alpha Clot</td><td class="num"></td><td class="pct"></td><td class="num"></td></tr>

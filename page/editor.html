@@ -1,22 +1,25 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="en">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>CD Evolved - サイクルエディター</title>
+    <title>CD Evolved - Cycle editor</title>
     <link rel="stylesheet" href="tierlist/tierlist.css">
     <link rel="stylesheet" href="editor/editor.css">
     <link rel="stylesheet" href="shell/shell.css">
     <script src="shell/embed.js"></script>
+    <script src="shell/i18n.js"></script>
+    <script src="tierlist/i18n.js"></script>
+    <script src="editor/i18n.js"></script>
   </head>
   <body>
     <header class="topbar no-sub">
       <div class="brand">CD EVOLVED</div>
       <nav class="tabs">
-        <a class="tab link" href="tierlist.html">Tier list</a>
-        <a class="tab link" href="analyzer.html">アナライザー</a>
-        <a class="tab selected" href="editor.html">サイクルエディター</a>
-        <a class="tab link" href="stats.html">戦績</a>
+        <a class="tab link" href="tierlist.html" data-i18n="shell.tierlist">Tier list</a>
+        <a class="tab link" href="analyzer.html" data-i18n="shell.analyzer">Analyzer</a>
+        <a class="tab selected" href="editor.html" data-i18n="shell.editor">Cycle editor</a>
+        <a class="tab link" href="stats.html" data-i18n="shell.stats">Stats</a>
       </nav>
     </header>
 
@@ -24,63 +27,63 @@
       <!-- left: the cycle, import and export -->
       <aside class="side">
         <section class="panel">
-          <div class="panel-head">サイクル</div>
+          <div class="panel-head" data-i18n="ed.cycle">Cycle</div>
           <div class="panel-body form">
-            <label>名前 <input id="m-name" type="text" placeholder="my_cycle_v1" spellcheck="false"></label>
-            <label>作者 <input id="m-author" type="text" spellcheck="false"></label>
-            <label>日付 <input id="m-date" type="text" placeholder="2026-12-15" spellcheck="false"></label>
+            <label><span data-i18n="ed.name">Name</span> <input id="m-name" type="text" placeholder="my_cycle_v1" spellcheck="false"></label>
+            <label><span data-i18n="ed.author">Author</span> <input id="m-author" type="text" spellcheck="false"></label>
+            <label><span data-i18n="ed.date">Date</span> <input id="m-date" type="text" placeholder="2026-12-15" spellcheck="false"></label>
             <div class="row">
-              <span class="muted">長さ</span>
-              <button class="btn" data-length="10">Long（10 Wave）</button>
-              <button class="btn" data-length="4">Short 専用（4 Wave）</button>
+              <span class="muted" data-i18n="ed.length">Length</span>
+              <button class="btn" data-length="10" data-i18n="ed.lenLong10">Long (10 waves)</button>
+              <button class="btn" data-length="4" data-i18n="ed.lenShort4">Short only (4 waves)</button>
             </div>
-            <p class="hint">Long で作ると、Medium・Short ではゲームと同じ Wave を抜き出して使います（Medium: 1,2,4,6,7,9,10 / Short: 1,4,7,10）。</p>
+            <p class="hint" data-i18n="ed.lenHint"></p>
             <div class="row">
-              <button class="btn" id="new-long">新規（Long）</button>
-              <button class="btn" id="new-short">新規（Short）</button>
+              <button class="btn" id="new-long" data-i18n="ed.newLong">New (Long)</button>
+              <button class="btn" id="new-short" data-i18n="ed.newShort">New (Short)</button>
             </div>
           </div>
         </section>
 
         <section class="panel">
-          <div class="panel-head">読み込み</div>
+          <div class="panel-head" data-i18n="ed.import">Import</div>
           <div class="panel-body form">
-            <label>既存のサイクル
+            <label><span data-i18n="ed.existing">Existing cycle</span>
               <select id="import-preset"></select>
             </label>
-            <button class="btn" id="import-preset-go">このサイクルを読み込む</button>
-            <label>貼り付け（.uc / ini の SpawnCycleDefs / JSON / 1行1Wave）
+            <button class="btn" id="import-preset-go" data-i18n="ed.loadPreset">Load this cycle</button>
+            <label><span data-i18n="ed.pasteLabel">Paste</span>
               <textarea id="import-text" rows="5" spellcheck="false"></textarea>
             </label>
             <div class="row">
-              <button class="btn" id="import-text-go">貼り付けを読み込む</button>
-              <label class="btn file">ファイルを開く<input id="import-file" type="file" accept=".uc,.ini,.json,.txt"></label>
+              <button class="btn" id="import-text-go" data-i18n="ed.loadPaste">Load the pasted text</button>
+              <label class="btn file"><span data-i18n="ed.openFile">Open a file</span><input id="import-file" type="file" accept=".uc,.ini,.json,.txt"></label>
             </div>
             <p class="msg" id="import-msg" role="status"></p>
           </div>
         </section>
 
         <section class="panel">
-          <div class="panel-head">書き出し</div>
+          <div class="panel-head" data-i18n="ed.export">Export</div>
           <div class="panel-body form">
             <div class="row" id="export-kinds">
-              <button class="btn" data-export="ini">ini（SpawnCycle=ini）</button>
-              <button class="btn" data-export="custom">カスタムサイクル（ini）</button>
-              <button class="btn" data-export="uc">.uc（プリセット）</button>
+              <button class="btn" data-export="ini" data-i18n="ed.expIni">ini (SpawnCycle=ini)</button>
+              <button class="btn" data-export="custom" data-i18n="ed.expCustom">Custom cycle (ini)</button>
+              <button class="btn" data-export="uc" data-i18n="ed.expUc">.uc (preset)</button>
               <button class="btn" data-export="json">JSON</button>
             </div>
             <div class="row" id="export-len-row">
-              <span class="muted">ini の長さ</span>
+              <span class="muted" data-i18n="ed.iniLen">ini length</span>
               <select id="export-len">
-                <option value="long">Long（10行）</option>
-                <option value="medium">Medium（7行）</option>
-                <option value="short">Short（4行）</option>
+                <option value="long" data-i18n="ed.optLong">Long (10 lines)</option>
+                <option value="medium" data-i18n="ed.optMedium">Medium (7 lines)</option>
+                <option value="short" data-i18n="ed.optShort">Short (4 lines)</option>
               </select>
             </div>
             <textarea id="export-text" rows="8" readonly spellcheck="false"></textarea>
             <div class="row">
-              <button class="btn" id="export-copy">コピー</button>
-              <button class="btn" id="export-save">保存</button>
+              <button class="btn" id="export-copy" data-i18n="ed.copy">Copy</button>
+              <button class="btn" id="export-save" data-i18n="ed.save">Save</button>
             </div>
             <p class="hint" id="export-hint"></p>
           </div>
@@ -94,16 +97,16 @@
           <div class="panel-head wave-head">
             <span id="wave-title">Wave 1</span>
             <span class="head-actions">
-              <button class="btn small" id="wave-copy-prev" title="前のWaveの内容をこのWaveに写します">前のWaveを写す</button>
-              <button class="btn small" id="wave-clear">空にする</button>
+              <button class="btn small" id="wave-copy-prev" data-i18n-title="ed.copyPrevT" data-i18n="ed.copyPrev">Copy the previous wave</button>
+              <button class="btn small" id="wave-clear" data-i18n="ed.clear">Clear</button>
             </span>
           </div>
           <div class="panel-body">
             <div id="squads" class="squads"></div>
             <div class="row">
-              <button class="btn" id="squad-add">＋ スクワッドを追加</button>
+              <button class="btn" id="squad-add" data-i18n="ed.addSquad">+ Add a squad</button>
             </div>
-            <label class="raw">テキストで編集（スクワッドは「,」、グループは「_」で区切る。* はアルビノ／EDAR、! はレイジ）
+            <label class="raw"><span data-i18n="ed.rawLabel">Edit as text</span>
               <textarea id="wave-raw" rows="4" spellcheck="false"></textarea>
             </label>
             <ul class="problems" id="wave-problems"></ul>
@@ -111,7 +114,7 @@
         </section>
 
         <section class="panel">
-          <div class="panel-head">このWaveの中身 <span class="muted" id="wave-cond"></span></div>
+          <div class="panel-head"><span data-i18n="ed.waveContents">This wave</span> <span class="muted" id="wave-cond"></span></div>
           <div class="panel-body" id="wave-numbers"></div>
         </section>
       </section>
@@ -119,25 +122,25 @@
       <!-- right: score -->
       <aside class="side score-side">
         <section class="panel">
-          <div class="panel-head">難易度スコア</div>
+          <div class="panel-head" data-i18n="ed.scoreHead">Difficulty score</div>
           <div class="panel-body">
             <div class="cond-label">WSF / MM / CS</div>
             <div class="presets" id="cond-presets"></div>
-            <div class="cond-label">ゲームの難易度</div>
+            <div class="cond-label" data-i18n="ed.gameDiff">Game difficulty</div>
             <div class="presets row" id="game-diff"></div>
-            <div class="cond-label">ゲームの長さ</div>
+            <div class="cond-label" data-i18n="ed.gameLen">Game length</div>
             <div class="presets row" id="game-len"></div>
             <p class="muted cond-note" id="cond-note"></p>
             <div id="score"></div>
-            <div class="cond-label">ゲームの難易度ごと（同じ WSF / MM / CS・長さ）</div>
+            <div class="cond-label" data-i18n="ed.perDiff">By game difficulty</div>
             <div id="diff-table"></div>
-            <p class="muted cond-note">ゲームの難易度で変わるのは Wave の体数です（Normal は HoE の半分ほど）。スコアはサイクルの中身（Large の割合や密度）の難しさを表し、難易度による Zed の体力・攻撃力の違いは含みません。行をクリックするとその難易度で表示します。</p>
+            <p class="muted cond-note" data-i18n="ed.perDiffNote"></p>
           </div>
         </section>
       </aside>
     </main>
 
-    <footer class="foot">採点は Tier list・ゲーム内（!cdscore、サイクルメニュー）と同じ基準です。編集中のサイクルはこのブラウザに自動で保存されます。</footer>
+    <footer class="foot" data-i18n="ed.foot"></footer>
 
     <script src="tierlist/data/bundle.js"></script>
     <script src="tierlist/scoring.js"></script>

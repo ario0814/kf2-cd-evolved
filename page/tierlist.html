@@ -1,40 +1,42 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="en">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>CD Evolved - サイクル Tier list</title>
+    <title>CD Evolved - Cycle Tier list</title>
     <link rel="stylesheet" href="tierlist/tierlist.css">
     <link rel="stylesheet" href="shell/shell.css">
     <script src="shell/embed.js"></script>
+    <script src="shell/i18n.js"></script>
+    <script src="tierlist/i18n.js"></script>
   </head>
   <body>
     <header class="topbar">
       <div class="brand">CD EVOLVED</div>
       <nav class="tabs" role="tablist">
-        <button class="tab" data-view="tier" role="tab">Tier list</button>
-        <button class="tab" data-view="rank" role="tab">難易度ランキング</button>
-        <a class="tab" href="#about" data-view="about">採点方法</a>
-        <a class="tab link" href="analyzer.html">アナライザー</a>
-        <a class="tab link" href="editor.html">サイクルエディター</a>
-        <a class="tab link" href="stats.html">戦績</a>
+        <button class="tab" data-view="tier" role="tab" data-i18n="tl.tabTier">Tier list</button>
+        <button class="tab" data-view="rank" role="tab" data-i18n="tl.tabRank">Difficulty ranking</button>
+        <a class="tab" href="#about" data-view="about" data-i18n="tl.tabAbout">How scoring works</a>
+        <a class="tab link" href="analyzer.html" data-i18n="shell.analyzer">Analyzer</a>
+        <a class="tab link" href="editor.html" data-i18n="shell.editor">Cycle editor</a>
+        <a class="tab link" href="stats.html" data-i18n="shell.stats">Stats</a>
       </nav>
     </header>
 
     <main>
-      <section class="panel conditions" aria-label="比較の条件">
-        <div class="panel-head">比較の条件</div>
+      <section class="panel conditions" data-i18n-aria="tl.conds" aria-label="Conditions to compare">
+        <div class="panel-head" data-i18n="tl.conds">Conditions to compare</div>
         <div class="panel-body">
           <div class="presets" id="presets"></div>
           <div class="custom">
-            <label>長さ
+            <label><span data-i18n="tl.length">Length</span>
               <select id="c-length">
                 <option value="long">Long</option>
                 <option value="medium">Medium</option>
                 <option value="short">Short</option>
               </select>
             </label>
-            <label>難易度
+            <label><span data-i18n="tl.diff">Difficulty</span>
               <select id="c-diff">
                 <option value="0">Normal</option>
                 <option value="1">Hard</option>
@@ -50,21 +52,21 @@
         </div>
       </section>
 
-      <section class="panel filters" aria-label="絞り込み">
-        <div class="panel-head">絞り込み</div>
+      <section class="panel filters" data-i18n-aria="tl.filters" aria-label="Filters">
+        <div class="panel-head" data-i18n="tl.filters">Filters</div>
         <div class="panel-body">
           <div class="filter-row">
             <span class="filter-label">Tier</span>
             <div id="tier-filter" class="chips"></div>
           </div>
           <div class="filter-row">
-            <span class="filter-label">タグ</span>
+            <span class="filter-label" data-i18n="tl.tags">Tags</span>
             <div id="tag-filter" class="chips"></div>
           </div>
           <div class="filter-row">
-            <span class="filter-label">名前</span>
-            <input id="search" type="search" placeholder="例: ts_mig, nam_pro">
-            <label class="check"><input id="catalog-only" type="checkbox" checked> ゲームのサイクル一覧にあるものだけ</label>
+            <span class="filter-label" data-i18n="tl.name">Name</span>
+            <input id="search" type="search" data-i18n-placeholder="tl.searchPh" placeholder="e.g. ts_mig, nam_pro">
+            <label class="check"><input id="catalog-only" type="checkbox" checked> <span data-i18n="tl.catalogOnly">Only cycles in the game's cycle list</span></label>
             <span class="count" id="count"></span>
           </div>
         </div>

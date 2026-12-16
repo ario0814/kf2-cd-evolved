@@ -16,6 +16,26 @@
 })(typeof self !== 'undefined' ? self : this, function (T) {
   'use strict';
 
+  // Messages. English here; the page passes its own translator (setTranslator)
+  // with the md.* keys of editor/i18n.js.
+  const MESSAGES = {
+    'md.cantRead': 'Cannot read "{t}" (a count, a zed code, then * or !)',
+    'md.unknownZed': '"{c}" is not a known zed code',
+    'md.zero': 'The count of "{t}" is 0',
+    'md.noStar': '* does nothing on {z}',
+    'md.noBang': '! does nothing on {z} (only FP and QP)',
+    'md.noSquads': 'No squads',
+    'md.spaces': 'Spaces are removed when exporting',
+    'md.noUcLines': 'No sink[...] = "..." lines in GetLongSpawnCycleDefs / GetShortSpawnCycleDefs',
+    'md.noWaves': 'No wave lines',
+    'md.noJsonWaves': 'No waves (an array of strings)',
+  };
+  const fill = (s, vars) => Object.keys(vars || {}).reduce((x, k) => x.split('{' + k + '}').join(vars[k]), s);
+  let translate = null;
+  const msg = (key, vars) => (translate ? translate(key, vars) : fill(MESSAGES[key], vars));
+  /** fn(key, vars) -> text, or null for the built-in English. */
+  function setTranslator(fn) { translate = fn || null; }
+
   const LENGTH_WAVES = { long: 10, medium: 7, short: 4 };
   const LENGTH_IDX = { short: 0, medium: 1, long: 2 };
 
@@ -50,14 +70,14 @@
   function readGroup(text) {
     const t = text.trim();
     const m = /^(\d+)([A-Za-z]+)([*!]*)$/.exec(t);
-    if (!m) return { text: t, error: `「${t}」を読めません（数＋Zedコード＋* や ! の形）` };
+    if (!m) return { text: t, error: msg('md.cantRead', { t }) };
     const z = T.resolveZedCode(m[2]);
-    if (!z) return { text: t, error: `「${m[2]}」は知らないZedコードです` };
+    if (!z) return { text: t, error: msg('md.unknownZed', { c: m[2] }) };
     const n = parseInt(m[1], 10);
     const g = { text: t, n, code: z.key, special: m[3].includes('*'), raged: m[3].includes('!') };
-    if (n <= 0) g.error = `「${t}」の数が0です`;
-    else if (g.special && !z.special) g.warning = `${z.key} に * は効きません`;
-    else if (g.raged && !z.ragable) g.warning = `${z.key} に ! は効きません（FP と QP だけ）`;
+    if (n <= 0) g.error = msg('md.zero', { t });
+    else if (g.special && !z.special) g.warning = msg('md.noStar', { z: z.key });
+    else if (g.raged && !z.ragable) g.warning = msg('md.noBang', { z: z.key });
     return g;
   }
 
@@ -84,14 +104,14 @@
   function checkWave(def) {
     const out = [];
     const squads = readWave(def);
-    if (squads.length === 0) out.push({ level: 'error', text: 'スクワッドがありません' });
+    if (squads.length === 0) out.push({ level: 'error', text: msg('md.noSquads') });
     for (const sq of squads) {
       for (const g of sq) {
         if (g.error) out.push({ level: 'error', text: g.error });
         else if (g.warning) out.push({ level: 'warning', text: g.warning });
       }
     }
-    if (/\s/.test(String(def || '').trim())) out.push({ level: 'warning', text: '空白は書き出すときに取り除きます' });
+    if (/\s/.test(String(def || '').trim())) out.push({ level: 'warning', text: msg('md.spaces') });
     return out;
   }
 
@@ -188,7 +208,7 @@
     const cls = /class\s+(\w+)/i.exec(src);
     let waves = sinkStrings(functionBody(src, 'GetLongSpawnCycleDefs'));
     if (waves.length === 0) waves = sinkStrings(functionBody(src, 'GetShortSpawnCycleDefs'));
-    if (waves.length === 0) throw new Error('GetLongSpawnCycleDefs / GetShortSpawnCycleDefs に sink[...] = "..." の行が見つかりません');
+    if (waves.length === 0) throw new Error(msg('md.noUcLines'));
     return {
       name: cls ? cls[1].replace(/^CD_SpawnCycle_Preset_/, '') : '',
       author: returnString(functionBody(src, 'GetAuthor')),
@@ -203,14 +223,14 @@
     const keyed = lines.filter((l) => /^[+.]?SpawnCycleDefs\s*=/i.test(l));
     const waves = (keyed.length ? keyed.map((l) => l.replace(/^[+.]?SpawnCycleDefs\s*=\s*/i, '')) : lines)
       .map((l) => l.replace(/^"(.*)"$/, '$1'));
-    if (waves.length === 0) throw new Error('ウェーブの行がありません');
+    if (waves.length === 0) throw new Error(msg('md.noWaves'));
     return { name: '', author: '', date: '', waves };
   }
 
   function fromJson(text) {
     const o = JSON.parse(text);
     const waves = Array.isArray(o) ? o : o.waves || o.defs;
-    if (!Array.isArray(waves) || !waves.every((w) => typeof w === 'string')) throw new Error('waves（文字列の配列）がありません');
+    if (!Array.isArray(waves) || !waves.every((w) => typeof w === 'string')) throw new Error(msg('md.noJsonWaves'));
     return { name: o.name || '', author: o.author || '', date: o.date || '', waves };
   }
 
@@ -321,5 +341,7 @@
     toJson,
     safeClassName,
     blankWaves,
+    setTranslator,
+    MESSAGES,
   };
 });

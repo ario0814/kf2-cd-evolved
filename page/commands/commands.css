@@ -1,0 +1,108 @@
+/* CD Evolved Commands page. Needs tierlist/tierlist.css (colours, chips, panels). */
+
+.topbar .spacer { flex: 1; }
+.topbar .lang-pick { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+.mono { font-family: var(--mono); }
+
+.cmd-main { max-width: 1280px; margin: 0 auto; padding: 18px 20px 48px; display: block; }
+.cmd-head h1 { margin: 0 0 6px; font-size: 24px; letter-spacing: 0.02em; }
+.cmd-intro { margin: 0 0 6px; color: var(--muted); max-width: 900px; }
+.cmd-guide-link { color: var(--accent); font-size: 13px; }
+html.embedded .cmd-guide-link { display: inline; }
+
+/* filters stay at the top while scrolling */
+.cmd-tools {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: var(--backdrop);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 0 10px;
+  margin: 12px 0 14px;
+  display: grid;
+  gap: 8px;
+}
+.cmd-tools input[type="search"] { width: min(100%, 520px); padding: 6px 10px; font-size: 15px; }
+.cmd-tools .filter-label { min-width: 96px; }
+.cmd-tools .filter-row + .filter-row { margin-top: 0; }
+
+.cmd-auth { margin-bottom: 18px; }
+.cmd-auth summary { cursor: pointer; list-style: none; }
+.cmd-auth summary::before { content: "▸ "; color: var(--accent); }
+.cmd-auth[open] summary::before { content: "▾ "; }
+.cmd-auth p { margin: 0 0 8px; max-width: 900px; }
+.auth-list { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 0; align-items: baseline; }
+.auth-list dd { margin: 0; color: var(--text); }
+
+.cmd-group { margin-bottom: 26px; }
+.cmd-group > h2 {
+  margin: 0 0 10px;
+  font-size: 17px;
+  padding-left: 10px;
+  border-left: 3px solid var(--accent);
+}
+.cmd-group > .hint { margin: -4px 0 10px; }
+.cmd-sub { margin: 14px 0 8px; font-size: 13px; color: var(--muted); font-weight: 600; text-transform: none; }
+
+.cmd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 10px; }
+@media (max-width: 520px) { .cmd-grid { grid-template-columns: 1fr; } }
+
+.cmd-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--raised);
+  padding: 10px 12px 12px;
+  scroll-margin-top: 150px;
+  transition: border-color 0.3s, background 0.3s;
+}
+.cmd-card.is-setting { border-left-color: rgb(70, 92, 120); }
+.cmd-card.target { border-color: var(--accent); background: var(--raised); }
+.cmd-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.cmd-anchor { color: var(--disabled); text-decoration: none; font-family: var(--mono); }
+.cmd-anchor:hover { color: var(--accent); }
+.cmd-aliases { font-size: 12px; display: inline-flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.cmd-badges { margin-left: auto; display: inline-flex; gap: 6px; }
+.cmd-sum { margin: 8px 0 6px; font-size: 14px; font-weight: 600; }
+.dyn-tag { font-size: 11px; font-weight: 400; color: rgb(120, 170, 235); border: 1px solid rgba(120, 170, 235, 0.45); padding: 0 6px; margin-left: 6px; }
+.cmd-sum .muted { font-weight: 400; font-size: 12px; margin-left: 4px; }
+.cmd-detail { margin: 6px 0 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+.cmd-forms { display: grid; grid-template-columns: max-content 1fr; gap: 4px 10px; margin: 0; font-size: 13px; align-items: baseline; }
+.cmd-forms dt { color: var(--muted); }
+.cmd-forms dd { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+.cmd-forms .values { color: var(--muted); word-break: break-word; font-size: 12px; }
+
+code.copy {
+  cursor: copy;
+  border: 1px solid var(--border);
+  background: var(--sunken);
+  padding: 1px 6px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+code.copy:hover, code.copy:focus-visible { border-color: var(--accent); color: var(--accent); }
+code.cmd-name { font-size: 15px; font-weight: 700; color: var(--accent); border-color: transparent; background: none; padding: 0; }
+code.cmd-name:hover { text-decoration: underline; }
+
+.who { font-size: 11px; padding: 1px 7px; border: 1px solid var(--border); white-space: nowrap; letter-spacing: 0.02em; }
+.who-everyone { color: var(--positive); border-color: rgba(88, 200, 120, 0.5); }
+.who-settings { color: rgb(120, 170, 235); border-color: rgba(120, 170, 235, 0.5); }
+.who-admin { color: var(--negative); border-color: rgba(230, 84, 72, 0.55); }
+.who-mini { color: var(--disabled); font-size: 11px; }
+
+.cmd-none { padding: 20px 0; }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  background: var(--raised);
+  border: 1px solid var(--accent);
+  color: var(--text);
+  padding: 6px 14px;
+  z-index: 20;
+  max-width: 80vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

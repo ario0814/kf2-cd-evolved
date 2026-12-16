@@ -3,13 +3,17 @@
    switching tools neither reloads them nor loses what was entered. */
 (function () {
   'use strict';
+  const I = window.CDI18n;
   const TOOLS = {
-    tierlist: { page: 'tierlist.html', title: 'Tier list' },
-    analyzer: { page: 'analyzer.html', title: 'アナライザー' },
-    editor: { page: 'editor.html', title: 'サイクルエディター' },
-    stats: { page: 'stats.html', title: '戦績' }
+    stats: { page: 'stats.html' },
+    tierlist: { page: 'tierlist.html' },
+    analyzer: { page: 'analyzer.html' },
+    editor: { page: 'editor.html' },
+    commands: { page: 'commands.html' },
+    guide: { page: 'guide.html' }
   };
-  const DEFAULT = 'tierlist';
+  const title = (tool) => I.t('shell.' + tool);
+  const DEFAULT = 'stats';
   const views = document.getElementById('shell-views');
   const tabs = Array.from(document.querySelectorAll('#shell-tabs .tab'));
   const frames = {};
@@ -28,7 +32,7 @@
     if (!f) {
       f = document.createElement('iframe');
       f.className = 'shell-frame';
-      f.title = TOOLS[tool].title;
+      f.title = title(tool);
       f.src = TOOLS[tool].page + (inner ? '#' + inner : '');
       views.appendChild(f);
       frames[tool] = f;
@@ -43,7 +47,7 @@
       t.setAttribute('aria-selected', on ? 'true' : 'false');
     });
     current = tool;
-    document.title = 'CD Evolved - ' + TOOLS[tool].title;
+    document.title = 'CD Evolved - ' + title(tool);
     try { localStorage.setItem('cde.tool', tool); } catch (e) { /* storage off */ }
   }
 
@@ -78,6 +82,26 @@
       if (location.hash !== want) history.replaceState(null, '', want);
     }
   });
+
+  // the language: one switch for every tool, always at the top right
+  const langSel = document.getElementById('shell-lang');
+  I.LANGS.forEach(([code, label]) => {
+    const o = document.createElement('option');
+    o.value = code;
+    o.textContent = label;
+    langSel.appendChild(o);
+  });
+  langSel.value = I.lang;
+  langSel.addEventListener('change', () => I.setLang(langSel.value));
+  I.onChange((lang) => {
+    langSel.value = lang;
+    Object.keys(frames).forEach((k) => {
+      frames[k].title = title(k);
+      try { frames[k].contentWindow.postMessage({ cde: true, lang }, '*'); } catch (e) { /* not loaded yet */ }
+    });
+    if (current) document.title = 'CD Evolved - ' + title(current);
+  });
+  I.apply(document);
 
   fromHash();
 }());

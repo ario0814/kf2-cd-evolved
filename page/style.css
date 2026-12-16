@@ -29,35 +29,42 @@ main.analyzer {
 #waveController .chip { min-width: 44px; text-align: center; }
 #waveController .chip.selected { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 
-/* tables */
-.az-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+/* tables: light text on the dark panel, numbers in the text colour, rows with
+   no zed of that kind dimmed, the share as a bar in the colour of the row's kind */
+.az-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; color: var(--text); }
 .az-table th {
   text-align: left;
   color: var(--muted);
+  background: var(--raised);
   font-weight: 600;
   font-size: 12px;
   border-bottom: 1px solid var(--border);
-  padding: 4px 8px;
+  padding: 5px 8px;
+  white-space: nowrap;
 }
-.az-table td { padding: 4px 8px; border-bottom: 1px solid var(--raised); }
-.az-table tbody tr:hover td { background: var(--raised); }
+.az-table th.num { text-align: right; }
+.az-table td { padding: 5px 8px; border-bottom: 1px solid var(--raised); color: var(--text); }
+.az-table tbody tr:hover td { background: var(--hover); }
 .az-table .num { text-align: right; width: 18%; }
 .az-table .pct { width: 30%; }
 .az-table td.pct {
-  /* the share as a thin bar under the number (the size is relative to the text area) */
-  background-image: linear-gradient(var(--muted), var(--muted));
+  /* the share as a bar under the number (the size is relative to the text area) */
+  background-image: linear-gradient(var(--kind, var(--muted)), var(--kind, var(--muted)));
   background-repeat: no-repeat;
   background-origin: content-box;
   background-position: left bottom;
-  background-size: var(--p, 0%) 2px;
+  background-size: var(--p, 0%) 3px;
+  padding-bottom: 7px;
 }
-.az-table tr#Total td { font-weight: 700; border-top: 1px solid var(--border); }
+.az-table tr.zero td { color: var(--disabled); }
+.az-table tr.zero .sw { opacity: 0.4; }
+.az-table tr#Total td { font-weight: 700; border-top: 1px solid var(--border); background: var(--raised); }
 
 /* the kind of each row: a small mark before the name (the name says it too) */
-.sw { display: inline-block; width: 8px; height: 8px; margin-right: 8px; vertical-align: 1px; background: var(--disabled); }
-tr.Trash .sw { background: #5aa469; }
-tr.Medium .sw { background: #3f8fd2; }
-tr.Large .sw { background: #e06c5a; }
-tr.Albino .sw { background: #a68bd6; }
-tr.Robot .sw { background: #c98a4b; }
-tr.Total .sw, tr.Other .sw { background: var(--disabled); }
+.az-table tr { --kind: var(--disabled); }
+.az-table tr.Trash { --kind: #5aa469; }
+.az-table tr.Medium { --kind: #4b9be0; }
+.az-table tr.Large { --kind: #e2725f; }
+.az-table tr.Albino { --kind: #b19ae0; }
+.az-table tr.Robot { --kind: #d29a5c; }
+.sw { display: inline-block; width: 9px; height: 9px; margin-right: 8px; vertical-align: 0; background: var(--kind, var(--disabled)); }
