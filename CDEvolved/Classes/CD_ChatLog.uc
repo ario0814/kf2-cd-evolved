@@ -17,7 +17,12 @@
 // % | " \ and characters outside printable ASCII are written as %25 %7C %22
 // %5C %uXXXX, so the ini stays ASCII.  Kinds: S chat, M chat of a muted
 // player (not shown to the others), J joined, Q left, A admin action
-// (text "<action> <admin>": mute, unmute, automute, kick, ban, unban).
+// (text "<action> <admin>": mute, unmute, automute, kick, ban, unban), R report
+// (!cdreport; the id and name are the reporter's, the text is "<id><TAB><name><TAB>
+// <reason>" of the reported player).
+//
+// Rules: the server rules for !cdrules, one each, written with Enc (edited on
+// the same WebAdmin page).
 
 class CD_ChatLog extends Object
 	config( CDEvolvedChat );
@@ -27,6 +32,7 @@ var config int MaxLines;        // lines kept, 0: 2000
 var config int AutoMuteFlags;   // flagged lines before a player is muted, 0: off
 var config array<string> FlagWords;
 var config array<string> MutedIDs;
+var config array<string> Rules;     // !cdrules, one rule each, Enc
 var config int Next;            // the line reused next once MaxLines are kept
 var config array<string> L;
 
@@ -142,6 +148,21 @@ function SetMuted(string ID, bool bMute)
 	else
 	{
 		MutedIDs.RemoveItem(ID);
+	}
+	SaveConfig();
+}
+
+function SetRules(array<string> NewRules)
+{
+	local int i;
+
+	Rules.Length = 0;
+	for ( i = 0; i < NewRules.Length; i++ )
+	{
+		if ( NewRules[i] != "" )
+		{
+			Rules.AddItem(Enc(NewRules[i]));
+		}
 	}
 	SaveConfig();
 }

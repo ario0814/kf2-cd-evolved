@@ -7,7 +7,6 @@ var KFGUI_CheckBox AntiOvercapBox;
 
 var KFGUI_CheckBox PlayerDeathSoundBox;
 var KFGUI_CheckBox LargeKillSoundBox;
-var KFGUI_CheckBox DisableMeowSoundBox;
 
 var KFGUI_CheckBox HideDualBox;
 var KFGUI_CheckBox DropItemBox;
@@ -24,12 +23,10 @@ var KFGUI_CheckBox DeathRecapBox;
 
 var KFGUI_Button PlayPlayerDeathSoundButton;
 var KFGUI_Button PlayLargeKillSoundButton;
-var KFGUI_Button PlayMeowSoundButton;
 
 var KFGUI_EditBox PlayerDeathSoundVolumeEditBox;
 var KFGUI_EditBox LargeKillSoundVolumeEditBox;
-var KFGUI_EditBox MeowSoundVolumeEditBox;
-var editinline export KFGUI_TextLabel VolumeTextLabel_0, VolumeTextLabel_1, VolumeTextLabel_2;
+var editinline export KFGUI_TextLabel VolumeTextLabel_0, VolumeTextLabel_1;
 
 var KFGUI_ComboBox ScoreboardSortComboBox;
 var KFGUI_ComboBox ZedHatTypeComboBox;
@@ -63,16 +60,10 @@ function InitMenu()
 	LargeKillSoundVolumeEditBox.SetText(string(GetCDPC().LargeKillSoundVolumeMultiplier));
 	LargeKillSoundVolumeEditBox.ToolTip = VolumeToolTip;
 
-	MeowSoundVolumeEditBox = KFGUI_EditBox(FindComponentID('MeowSoundVolume'));
-	MeowSoundVolumeEditBox.SetText(string(GetCDPC().MeowSoundVolumeMultiplier));
-	MeowSoundVolumeEditBox.ToolTip = VolumeToolTip;
-
 	VolumeTextLabel_0.SetText(VolumeString);
 	AddComponent(VolumeTextLabel_0);
 	VolumeTextLabel_1.SetText(VolumeString);
 	AddComponent(VolumeTextLabel_1);
-	VolumeTextLabel_2.SetText(VolumeString);
-	AddComponent(VolumeTextLabel_2);
 
 	InitScoreboardComboBox();
 	InitZedHatTypeComboBox();
@@ -137,11 +128,6 @@ function DrawMenu()
 	LargeKillSoundBox.ToolTip=LargeKillSoundToolTip;
 	DrawBoxDescription(LargeKillSoundString, LargeKillSoundBox, 0.4);
 
-	DisableMeowSoundBox = KFGUI_CheckBox(FindComponentID('DisableMeowSound'));
-	DisableMeowSoundBox.bChecked = CDPC.DisableMeowSound;
-	DisableMeowSoundBox.ToolTip=DisableMeowSoundToolTip;
-	DrawBoxDescription(DisableMeowSoundString, DisableMeowSoundBox, 0.4);
-
 	PlayPlayerDeathSoundButton = KFGUI_Button(FindComponentID('PlayPlayerDeathSound'));
 	PlayPlayerDeathSoundButton.ButtonText = SamplePlayButtonText;
 	PlayPlayerDeathSoundButton.ToolTip = SamplePlayToolTip;
@@ -149,10 +135,6 @@ function DrawMenu()
 	PlayLargeKillSoundButton = KFGUI_Button(FindComponentID('PlayLargeKillSound'));
 	PlayLargeKillSoundButton.ButtonText = SamplePlayButtonText;
 	PlayLargeKillSoundButton.ToolTip = SamplePlayToolTip;
-
-	PlayMeowSoundButton = KFGUI_Button(FindComponentID('PlayMeowSound'));
-	PlayMeowSoundButton.ButtonText = SamplePlayButtonText;
-	PlayMeowSoundButton.ToolTip = SamplePlayToolTip;
 
 	LargeKillTickerBox = KFGUI_CheckBox(FindComponentID('LargeKillTicker'));
 	LargeKillTickerBox.bChecked = CDPC.LargeKillTicker;
@@ -228,9 +210,6 @@ function ToggleCheckBox(KFGUI_CheckBox Sender)
 		case 'LargeKillSound':
 			CDPC.LargeKillSound = Sender.bChecked;
 			break;
-		case 'DisableMeowSound':
-			CDPC.DisableMeowSound = Sender.bChecked;
-			break;
 		case 'LargeKillTicker':
 			CDPC.LargeKillTicker = Sender.bChecked;
 			break;
@@ -282,9 +261,6 @@ protected function ButtonClicked(KFGUI_Button Sender)
 		case 'PlayLargeKillSound':
 			GetCDPC().PlayLargeKillSound();
 			break;
-		case 'PlayMeowSound':
-			GetCDPC().PlayMeowSound();
-			break;
 		default:
 			`cdlog("xUI_ClientMenu_Others.ButtonClicked: Unknown button ID: " $ Sender.ID);
 			return;
@@ -304,9 +280,6 @@ protected function PlayerHitEnter(KFGUI_EditBox Sender, string inputString)
 			break;
 		case 'LargeKillSoundVolume':
 			CDPC.LargeKillSoundVolumeMultiplier = float(inputString);
-			break;
-		case 'MeowSoundVolume':
-			CDPC.MeowSoundVolumeMultiplier = float(inputString);
 			break;
 		default:
 			`cdlog("xUI_AdminMenu_PlayerStart: PlayerHitEnter: Unknown sender ID: " $ Sender.ID);
@@ -451,53 +424,6 @@ defaultproperties
 	End Object
 	Components.Add(PlayLargeKillSound)
 
-	Begin Object Class=KFGUI_CheckBox Name=DisableMeowSound
-		XPosition=0.05
-		YPosition=0.45
-		ID="DisableMeowSound"
-		OnCheckChange=ToggleCheckBox
-	End Object
-	Components.Add(DisableMeowSound)
-
-	Begin Object Class=KFGUI_TextLabel Name=VolumeTextLabel_2
-		AlignX=0
-		AlignY=1
-		TextFontInfo=(bClipText=true, bEnableShadow=true)
-		XPosition=0.05
-		YPosition=0.50
-		XSize=0.075
-		YSize=0.05
-	End Object
-	VolumeTextLabel_2=VolumeTextLabel_2
-
-	Begin Object Class=KFGUI_EditBox Name=MeowSoundVolume
-    	ID="MeowSoundVolume"
-        bDrawBackground=true
-		bFloatOnly=true
-		bNoClearOnEnter=true
-        FontColor=(R=232, G=235, B=239, A=255) // CDTheme.Text
-        BackgroundColor=(R=10, G=12, B=16, A=220) // CDTheme.Sunken
-        CursorColor=(R=245, G=166, B=35, A=255) // CDTheme.Accent
-        MaxWidth=2048
-        XPosition=0.125
-        YPosition=0.50
-        XSize=0.10
-        YSize=0.05
-        OnTextFinished=PlayerHitEnter
-    End Object
-    Components.Add(MeowSoundVolume)
-
-	Begin Object Class=KFGUI_Button Name=PlayMeowSound
-		XPosition=0.25
-		YPosition=0.50
-		XSize=0.14
-		YSize=0.05
-		ID="PlayMeowSound"
-		OnClickLeft=ButtonClicked
-		TextColor=(R=255, G=255, B=255, A=255)
-	End Object
-	Components.Add(PlayMeowSound)
-
 //	Trader
 	Begin Object Class=KFGUI_CheckBox Name=HideDual
 		XPosition=0.55
@@ -582,7 +508,7 @@ defaultproperties
 
 	Begin Object Class=KFGUI_CheckBox Name=DeathRecap
 		XPosition=0.05
-		YPosition=0.60
+		YPosition=0.45
 		ID="DeathRecap"
 		OnCheckChange=ToggleCheckBox
 	End Object

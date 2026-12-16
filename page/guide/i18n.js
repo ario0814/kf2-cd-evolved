@@ -80,6 +80,7 @@
       'g.rules.2': 'Admins can mute, kick and ban. Hate speech, slurs and harassment get you banned.',
       'g.rules.3': 'Be kind to new players: everyone starts somewhere. Explain the cycle instead of flaming.',
       'g.rules.4': 'The settings belong to the room: ask before you change them, or start a profile vote with <code>!cdvote</code>.',
+      'g.rules.5': 'Someone breaking the rules? <code>!cdreport</code> with part of their name and the reason tells the admins, and only you see it. <code>!cdrules</code> shows this server\'s own rules. Away for a while? Type <code>!cdafk</code> so nobody waits for you.',
       'g.foot': 'CD Evolved is free software (GPL-3.0), based on Controlled Difficulty - Combined Edition.'
     },
     ja: {
@@ -143,6 +144,7 @@
       'g.rules.2': '管理者はミュート・キック・BAN ができます。ヘイトスピーチ、差別的な言葉、嫌がらせは BAN の対象です。',
       'g.rules.3': '初めての人には優しく。誰でも最初は初心者です。責めるのではなく、サイクルを説明してあげましょう。',
       'g.rules.4': '設定は部屋のものです。変える前に声をかけるか、<code>!cdvote</code> でプロファイルの投票をしましょう。',
+      'g.rules.5': 'ルール違反を見かけたら、<code>!cdreport</code> に名前の一部と理由を付けて管理者に通報できます（あなたにしか見えません）。<code>!cdrules</code> でこのサーバー独自のルールを確認できます。しばらく離れるときは <code>!cdafk</code> と入力すれば、誰もあなたを待ちません。',
       'g.foot': 'CD Evolved はフリーソフトウェア（GPL-3.0）で、Controlled Difficulty - Combined Edition をもとにしています。'
     },
     'zh-CN': {
@@ -206,6 +208,7 @@
       'g.rules.2': '管理员可以禁言、踢出和封禁。仇恨言论、歧视性用语和骚扰会被封禁。',
       'g.rules.3': '善待新玩家：每个人都是从新手开始的。与其指责，不如解释循环。',
       'g.rules.4': '设置属于整个房间：修改前先问一声，或用 <code>!cdvote</code> 发起配置投票。',
+      'g.rules.5': '有人违反规则？用 <code>!cdreport</code> 加上对方名字的一部分和理由即可告知管理员，只有你能看到。<code>!cdrules</code> 显示本服务器自己的规则。要离开一会儿？输入 <code>!cdafk</code>，就没人会等你。',
       'g.foot': 'CD Evolved 是自由软件（GPL-3.0），基于 Controlled Difficulty - Combined Edition。'
     },
     'zh-TW': {
@@ -269,6 +272,7 @@
       'g.rules.2': '管理員可以禁言、踢出和封鎖。仇恨言論、歧視性用語和騷擾會被封鎖。',
       'g.rules.3': '善待新玩家：每個人都是從新手開始的。與其指責，不如解釋循環。',
       'g.rules.4': '設定屬於整個房間：修改前先問一聲，或用 <code>!cdvote</code> 發起設定檔投票。',
+      'g.rules.5': '有人違反規則？用 <code>!cdreport</code> 加上對方名稱的一部分和理由即可告知管理員，只有你看得到。<code>!cdrules</code> 顯示本伺服器自己的規則。要離開一下？輸入 <code>!cdafk</code>，就沒有人會等你。',
       'g.foot': 'CD Evolved 是自由軟體（GPL-3.0），以 Controlled Difficulty - Combined Edition 為基礎。'
     },
     ko: {
@@ -332,6 +336,7 @@
       'g.rules.2': '관리자는 음소거, 강퇴, 차단을 할 수 있습니다. 혐오 발언, 비하 표현, 괴롭힘은 차단됩니다.',
       'g.rules.3': '새로운 플레이어에게 친절하게. 누구나 처음은 초보입니다. 비난 대신 사이클을 설명해 주세요.',
       'g.rules.4': '설정은 방 모두의 것입니다. 바꾸기 전에 물어보거나 <code>!cdvote</code> 로 프로필 투표를 시작하세요.',
+      'g.rules.5': '규칙을 어기는 사람이 있나요? <code>!cdreport</code> 에 상대 이름의 일부와 사유를 붙이면 관리자에게 알려지며, 본인에게만 보입니다. <code>!cdrules</code> 는 이 서버만의 규칙을 보여 줍니다. 잠시 자리를 비우나요? <code>!cdafk</code> 를 입력하면 아무도 기다리지 않습니다.',
       'g.foot': 'CD Evolved 는 자유 소프트웨어(GPL-3.0)이며 Controlled Difficulty - Combined Edition 을 바탕으로 합니다.'
     },
     ru: {
@@ -395,6 +400,7 @@
       'g.rules.2': 'Админы могут заглушить, выгнать и забанить. За язык вражды, оскорбления и травлю — бан.',
       'g.rules.3': 'Будьте добры к новичкам: все с чего-то начинали. Объясните цикл вместо того, чтобы ругаться.',
       'g.rules.4': 'Настройки принадлежат комнате: спросите, прежде чем менять, или начните голосование за профиль командой <code>!cdvote</code>.',
+      'g.rules.5': 'Кто-то нарушает правила? <code>!cdreport</code> с частью имени и причиной сообщит админам, и это увидите только вы. <code>!cdrules</code> показывает собственные правила этого сервера. Отходите ненадолго? Введите <code>!cdafk</code>, чтобы вас никто не ждал.',
       'g.foot': 'CD Evolved — свободная программа (GPL-3.0), основанная на Controlled Difficulty - Combined Edition.'
     }
   };

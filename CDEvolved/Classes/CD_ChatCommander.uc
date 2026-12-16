@@ -39,9 +39,15 @@ var private bool bCaptureReply;
 var private string CapturedReply;
 var config array<ExCmdCombo> ExtraCommands;
 var class<CD_ChatCommandPresets> PresetClass;
+// the chat line as typed (case kept), for the reason of !cdreport
+var transient string RawCommand;
+// !cdreport: the last report of each player (Steam ID, WorldInfo.TimeSeconds)
+var transient array<string> ReportIDs;
+var transient array<float> ReportTimes;
+
+const ReportCooldown = 30.0;
 
 const AdminLevel = 4;
-const OngshimiVideoChance = 0.05f;
 
 delegate string ChatCommandNullaryImpl();
 delegate string ChatCommandParamsImpl( const out array<string> params );
@@ -245,7 +251,9 @@ private function bool MatchChatCommand( const string CmdName, out StructChatComm
 
 	for ( CCIndex = 0; CCIndex < ChatCommands.length; CCIndex++ )
 	{
-		if ( ParamCount > ChatCommands[CCIndex].ParamHints.Length )
+		// a last hint that ends in "..." takes the rest of the line
+		if ( ParamCount > ChatCommands[CCIndex].ParamHints.Length &&
+		     !(ChatCommands[CCIndex].ParamHints.Length > 0 && Right(ChatCommands[CCIndex].ParamHints[ChatCommands[CCIndex].ParamHints.Length - 1], 3) == "...") )
 		{
 			continue;
 		}
@@ -365,15 +373,16 @@ function SetupChatCommands()
 	SetupSenderCommand("!cdvote", "", "Start or join a vote for a room profile", VoteProfile, "profile name");
 	SetupSenderCommand("!cdyes", "", "Agree with the running profile vote", VoteYes);
 	SetupSenderCommand("!cdretry", "", "Vote to retry the wave after the team is wiped out", VoteRetry);
+	SetupSenderCommand("!cdreport", "", "Report a player to the admins; only you see the line, and the report is kept in the chat log", ReportPlayer, "player\nreason...");
+	SetupSenderCommand("!cdrules", "", "Show the server rules; 'all' shows them to everyone (admin)", ShowRules, "all");
+	SetupSenderCommand("!cdafk", "", "Mark yourself away, or back; away players do not hold up the ready check", ToggleAFK);
 	SetupSenderCommand("!cdscore", "!cdtier", "Show the difficulty score and Tier of a spawn cycle", ShowCycleScore, "cycle name|ini");
 	
 	// Omake
-	SetupSimpleCommand("!cdmia", "", "Play meow sound", PlayMeowSound);	
 	SetupSenderCommand("!cdsz", "!cdspawnzed", "Spawn brain-dead zed", SpawnZedCommand, "zed code");
 	SetupSenderCommand("!cdsa", "!cdspawnai", "Spawn AI zed", SpawnAICommand, "zed code");
 	SetupSenderCommand("!cdkz", "!cdkillzeds", "Kill all existing zeds", HandleKillZeds);
 	SetupSenderCommand("!cddosh", "", "Get Doshinegun or spawn Dosh Drone for fun", DoshPlayCommand, "drone");
-	SetupSenderCommand("!cdongshimi", "!cdongsimi", "Display a part of ongshimi lyrics", OngshimiCommand);
 
 	// CD settings
 	for ( i = 0; i < AllSettings.Length; i++ )
@@ -1266,6 +1275,7 @@ private function SetupSenderCommand( const string CmdName, const string SecondNa
 			}
 			else
 			{
+				CDPRI.bAFK = false;
 				CDPRI.bIsReadyForNextWave = true;
 				CDPC.NotifyClientReadyState(true);
 				NotifyFHUDReadyState(CDPC);
@@ -1351,6 +1361,7 @@ private function SetupSenderCommand( const string CmdName, const string SecondNa
 	    local int TotalPlayerCount;
 	    local int SpectatorCount;
 	    local int ReadyCount;
+		local int AwayCount;
 		
 		TotalPlayerCount = 0;
 		SpectatorCount = 0;
@@ -1377,9 +1388,14 @@ private function SetupSenderCommand( const string CmdName, const string SecondNa
 			{
 				ReadyCount++;
 			}
+			else if ( CDPRI.bAFK )
+			{
+				AwayCount++;
+			}
 	    }
 		
-	    if (TotalPlayerCount == ReadyCount + SpectatorCount)
+		// away players (!cdafk) do not hold up the others, but someone must be ready
+	    if (TotalPlayerCount == ReadyCount + SpectatorCount + AwayCount && (ReadyCount > 0 || AwayCount == 0))
 		{
 			return true;
 	    }
@@ -1417,27 +1433,223 @@ private function SetupSenderCommand( const string CmdName, const string SecondNa
 		FHUDCompatController.Mutate("FHUDSetCDStateReady" @ CDPRI.PlayerID @ CDPRI.bIsReadyForNextWave, None);
 	}
 
-/***** Omake *****/
-	function string PlayMeowSound()
+/***** Moderation (!cdreport, !cdrules, !cdafk) *****/
+
+	// !cdreport <player> <reason>: kept in the chat log (kind R, see CD_ChatLog) for
+	// the WebAdmin page "CD Chat", and told to the admins on the server.  The line
+	// itself is shown only to the sender (CD_Survival.Broadcast).
+	private function string ReportPlayer(const array<string> Params, CD_PlayerController CDPC)
 	{
-		local CD_PlayerController CDPC;
+		local PlayerReplicationInfo PRI, Target;
+		local CD_PlayerController Admin;
+		local array<string> Words;
+		local string ID, Part, Reason, Note;
+		local int i, Matches;
 
-		foreach WorldInfo.AllControllers(class'CD_PlayerController', CDPC)
-			CDPC.PlayMeowSound();
+		if ( Params.Length == 0 )
+		{
+			CDPC.LocalizedClientMessage("<local>CD_Survival.ReportUsageMsg</local>");
+			return "";
+		}
 
-		if(Rand(100) == 0) return PresetClass.const.JAPANESE_MEOW;
+		// the player: a whole name first, else the one name that holds the text
+		Part = Params[0];
+		for ( i = 0; i < MyKFGRI.PRIArray.Length; i++ )
+		{
+			PRI = MyKFGRI.PRIArray[i];
+			if ( PRI == None || PRI.bBot || PRI == CDPC.PlayerReplicationInfo )
+			{
+				continue;
+			}
+			if ( Locs(PRI.PlayerName) == Part )
+			{
+				Target = PRI;
+				Matches = 1;
+				break;
+			}
+			if ( InStr(Locs(PRI.PlayerName), Part) != INDEX_NONE )
+			{
+				Target = PRI;
+				Matches++;
+			}
+		}
+		if ( Matches == 0 )
+		{
+			CDPC.LocalizedClientMessage("<local>CD_Survival.ReportNotFoundMsg</local>");
+			return "";
+		}
+		if ( Matches > 1 )
+		{
+			CDPC.LocalizedClientMessage("<local>CD_Survival.ReportManyMsg</local>");
+			return "";
+		}
+
+		ID = class'CD_ChatLog'.static.IdOf(CDPC.PlayerReplicationInfo);
+		i = ReportIDs.Find(ID);
+		if ( i != INDEX_NONE && WorldInfo.TimeSeconds - ReportTimes[i] < ReportCooldown )
+		{
+			CDPC.LocalizedClientMessage("<local>CD_Survival.ReportWaitMsg</local>");
+			return "";
+		}
+		if ( i == INDEX_NONE )
+		{
+			ReportIDs.AddItem(ID);
+			ReportTimes.AddItem(0);
+			i = ReportIDs.Length - 1;
+		}
+		ReportTimes[i] = WorldInfo.TimeSeconds;
+
+		// the reason as it was typed: the line without its first two words
+		ParseStringIntoArray(RawCommand != "" ? RawCommand : ("x " $ Part), Words, " ", true);
+		for ( i = 2; i < Words.Length; i++ )
+		{
+			Reason $= ((i > 2) ? " " : "") $ Words[i];
+		}
+		Reason = Left(Reason, 200);
+
+		if ( ChatLog != None )
+		{
+			ChatLog.Add("R", ID, CDPC.PlayerReplicationInfo.PlayerName,
+				class'CD_ChatLog'.static.IdOf(Target) $ Chr(9) $ Target.PlayerName $ Chr(9) $ Reason);
+		}
+		if ( HealthLog != None )
+		{
+			HealthLog.Note("Report: " $ CDPC.PlayerReplicationInfo.PlayerName $ " -> " $ Target.PlayerName);
+		}
+
+		Note = "<local>CD_Survival.ReportAdminMsg</local> " $ CDPC.PlayerReplicationInfo.PlayerName $ " -> " $ Target.PlayerName;
+		if ( Reason != "" )
+		{
+			Note $= ": " $ Reason;
+		}
+		foreach WorldInfo.AllControllers(class'CD_PlayerController', Admin)
+		{
+			if ( Admin != CDPC && Admin.PlayerReplicationInfo != None &&
+			     (Admin.PlayerReplicationInfo.bAdmin || Admin.GetCDPRI().AuthorityLevel >= AdminLevel) )
+			{
+				Admin.LocalizedClientMessage(Note, 'UMEcho');
+			}
+		}
+		CDPC.LocalizedClientMessage("<local>CD_Survival.ReportSentMsg</local>");
 		return "";
 	}
 
-	private function string OngshimiCommand(const array<string> Params, CD_PlayerController CDPC)
+	// !cdrules: the rules the admin wrote on the WebAdmin page "CD Chat"
+	// (CD_ChatLog.Rules), to the sender; "all" shows them to everyone (admin).
+	private function string ShowRules(const array<string> Params, CD_PlayerController CDPC)
 	{
-		if(FRand() < OngshimiVideoChance)
+		local string S;
+		local int i;
+
+		if ( ChatLog == None || ChatLog.Rules.Length == 0 )
 		{
-			CDPC.ClientOpenURL("https://youtu.be/Rlb_gYjSASY");
+			CDPC.LocalizedClientMessage("<local>CD_Survival.NoRulesMsg</local>");
+			return "";
 		}
-		return PresetClass.const.ONGSHIMI_LYRIC;
+		S = "<local>CD_Survival.RulesHeadMsg</local>";
+		for ( i = 0; i < ChatLog.Rules.Length; i++ )
+		{
+			S $= "\n" $ (i + 1) $ ". " $ class'CD_ChatLog'.static.Dec(ChatLog.Rules[i]);
+		}
+		if ( Params.Length > 0 && Params[0] == "all" )
+		{
+			if ( CDPC.GetCDPRI().AuthorityLevel < AdminLevel && !CDPC.PlayerReplicationInfo.bAdmin )
+			{
+				CDPC.LocalizedClientMessage("<local>CD_ChatCommander.AuthorityShortageMsg</local>", 'UMEcho');
+				return "";
+			}
+			return S;
+		}
+		CDPC.LocalizedClientMessage(S);
+		return "";
 	}
 
+	// !cdafk: away, or back.  An away player does not hold up the ready check
+	// (bAllPlayersAreReady), and is moved to the spectators when the next wave
+	// starts (MoveAwayPlayers); being back puts them in the game again.
+	private function string ToggleAFK(const array<string> Params, CD_PlayerController CDPC)
+	{
+		local CD_PlayerReplicationInfo CDPRI;
+		local array<string> NoParams;
+		local string S;
+
+		CDPRI = CDPC.GetCDPRI();
+		if ( CDPRI.bAFK )
+		{
+			CDPRI.bAFK = false;
+			BroadcastLocalizedEcho(CDPRI.PlayerName $ "<local>CD_Survival.AFKBackString</local>");
+			if ( CDPRI.bAFKMoved && CDPRI.bOnlySpectator )
+			{
+				S = SwitchRole(NoParams, CDPC);
+				if ( S != "" )
+				{
+					BroadcastLocalizedEcho(S);
+				}
+			}
+			CDPRI.bAFKMoved = false;
+			return "";
+		}
+		if ( CDPRI.bOnlySpectator )
+		{
+			CDPC.LocalizedClientMessage("<local>CD_Survival.AFKSpectatorMsg</local>");
+			return "";
+		}
+		CDPRI.bAFK = true;
+		CDPRI.bAFKMoved = false;
+		CDPRI.bIsReadyForNextWave = false;
+		CDPC.NotifyClientReadyState(false);
+		CDPC.LocalizedClientMessage("<local>CD_Survival.AFKOnMsg</local>");
+		BroadcastLocalizedEcho(CDPRI.PlayerName $ "<local>CD_Survival.AFKOnString</local>");
+		// the others may all be ready now
+		if ( bEnableReadySystem && Outer.GetStateName() == 'TraderOpen' && MyKFGRI.bStopCountDown && bAllPlayersAreReady() )
+		{
+			BroadCastLocalizedEcho("<local>CD_Survival.AllReadyMsg</local>");
+			UnpauseTraderTime();
+		}
+		return "";
+	}
+
+	// At the start of a wave: the away players go to the spectators, while there
+	// are spectator places and someone who is not away stays in the game.
+	function MoveAwayPlayers()
+	{
+		local CD_PlayerController CDPC;
+		local array<CD_PlayerController> Away;
+		local array<string> NoParams;
+		local int i, Playing;
+
+		foreach WorldInfo.AllControllers(class'CD_PlayerController', CDPC)
+		{
+			if ( !CDPC.bIsPlayer || CDPC.bDemoOwner || CDPC.PlayerReplicationInfo == None || CDPC.PlayerReplicationInfo.bOnlySpectator )
+			{
+				continue;
+			}
+			Playing++;
+			if ( CDPC.GetCDPRI().bAFK )
+			{
+				Away.AddItem(CDPC);
+			}
+		}
+		if ( Away.Length == 0 || Away.Length >= Playing )
+		{
+			return;
+		}
+		for ( i = 0; i < Away.Length; i++ )
+		{
+			if ( NumSpectators >= MaxSpectators )
+			{
+				return;
+			}
+			SwitchRole(NoParams, Away[i]);
+			if ( Away[i].PlayerReplicationInfo.bOnlySpectator )
+			{
+				Away[i].GetCDPRI().bAFKMoved = true;
+				BroadcastLocalizedEcho(Away[i].PlayerReplicationInfo.PlayerName $ "<local>CD_Survival.AFKMovedString</local>");
+			}
+		}
+	}
+
+/***** Omake *****/
 	private function string SpawnZedCommand(const array<string> Params, CD_PlayerController CDPC)
 	{
 		if(MyKFGRI.bTraderIsOpen)
