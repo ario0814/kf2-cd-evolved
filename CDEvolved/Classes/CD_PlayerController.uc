@@ -78,6 +78,10 @@ var config bool ShowPracticeHUD;
 var config bool ShowDeathRecap;
 var string DeathRecapText;
 var string RecommendedCycles;  // from the server (CD_CycleStats.Recommend, #25)
+// Welcome screen (xUI_Welcome, sent by CD_Welcome)
+var config string WelcomeLang;              // its language: en ja zh-CN zh-TW ko ru ("" = en)
+var config array<string> WelcomeHiddenOn;   // servers where "don't show again" is ticked
+var string WelcomeGuide, WelcomeImage, WelcomeTitle, WelcomeText, WelcomeLinkName, WelcomeLinkURL;
 var float DeathRecapTime;
 // Detailed stats (ROADMAP #23): rows sent by CD_DetailStats.SendTo
 var array<string> DetailRows; // 0 damage taken, 1 large zeds, 2 waves, 3 deaths, 4-5 contribution, 6-9 another player's Player Stats
@@ -303,6 +307,7 @@ reliable client simulated function SetupConfig()
 function DelayedInitialization()
 {
 	ShowHelpHint();
+	class'CD_Welcome'.static.Send(self);
 	SynchSettings();
 	SetupAuthList();
 	ClientSendLoadoutList();
@@ -1353,6 +1358,103 @@ reliable server simulated function SetDisableCustomPostGameMenu(bool bDisable)
  * ============================================================================================================================== */
 
 unreliable client final simulated function ClientOpenURL(string URL){ OnlineSub.OpenURL(URL); }
+
+/* Welcome screen (CD_Welcome / xUI_Welcome) */
+reliable client function ClientWelcome(string Guide, string Img, string T, string M, string LName, string LURL, bool bForce)
+{
+	WelcomeGuide = Guide;
+	WelcomeImage = Img;
+	WelcomeTitle = T;
+	WelcomeText = M;
+	WelcomeLinkName = LName;
+	WelcomeLinkURL = LURL;
+	if (bForce || WelcomeHiddenOn.Find(WelcomeServerKey()) == INDEX_NONE)
+	{
+		SetTimer(bForce ? 0.1f : 1.5f, false, 'ShowWelcome');
+	}
+}
+
+simulated function ShowWelcome()
+{
+	GetGUIController().OpenMenu(class'xUI_Welcome');
+}
+
+/* The server this screen belongs to, for "don't show again" */
+simulated function string WelcomeServerKey()
+{
+	return (WorldInfo.NetMode == NM_Client) ? GetServerNetworkAddress() : "local";
+}
+
+simulated function bool IsWelcomeHidden()
+{
+	return WelcomeHiddenOn.Find(WelcomeServerKey()) != INDEX_NONE;
+}
+
+simulated function SetWelcomeHidden(bool bHide)
+{
+	local string K;
+
+	K = WelcomeServerKey();
+	WelcomeHiddenOn.RemoveItem(K);
+	if (bHide)
+	{
+		WelcomeHiddenOn.AddItem(K);
+		if (WelcomeHiddenOn.Length > 50)
+		{
+			WelcomeHiddenOn.Remove(0, WelcomeHiddenOn.Length - 50);
+		}
+	}
+	SaveConfig();
+}
+
+/* "port:8080/images/x.png" (this server's web server) to a full address */
+simulated function string ResolveServerURL(string S)
+{
+	local string Host;
+	local int i;
+
+	if (!(Left(S, 5) ~= "port:"))
+	{
+		return S;
+	}
+	Host = GetServerNetworkAddress();
+	i = InStr(Host, ":");
+	if (i != INDEX_NONE)
+	{
+		Host = Left(Host, i);
+	}
+	if (Host == "")
+	{
+		Host = "127.0.0.1";
+	}
+	return "http://" $ Host $ ":" $ Mid(S, 5);
+}
+
+simulated function bool HasWelcomeGuide()
+{
+	return WelcomeGuide != "";
+}
+
+/* Page: "" for the guide, "commands.html" for the command list */
+simulated function OpenWelcomeGuide(string Page)
+{
+	local string U;
+
+	if (WelcomeGuide == "")
+	{
+		return;
+	}
+	U = ResolveServerURL(WelcomeGuide);
+	if (Left(WelcomeGuide, 5) ~= "port:")
+	{
+		U $= "/cdguide/";
+	}
+	else if (Right(U, 1) != "/")
+	{
+		U $= "/";
+	}
+	OnlineSub.OpenURL(U $ Page $ "?lang=" $ (WelcomeLang != "" ? WelcomeLang : "en"));
+}
 
 reliable client simulated function OpenCustomMenu(class<KFGUI_Page> MenuClass)
 {

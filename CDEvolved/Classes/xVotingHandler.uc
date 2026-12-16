@@ -198,6 +198,8 @@ function SetupWebApp()
 		else `Log("X-VoteWebAdmin ERROR: No valid WebAdmin application found!");
 		// the public stats pages at /cdstats (answer only while CD_StatsWeb.bPublicStats is on)
 		class'CD_StatsWeb'.static.Register(W);
+		// the newcomer guide and command list at /cdguide (CD_GuideWeb)
+		class'CD_GuideWeb'.static.Register(W);
 	}
 	else `Log("X-VoteWebAdmin ERROR: No WebServer object found!");		
 }

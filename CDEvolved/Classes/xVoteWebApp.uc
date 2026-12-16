@@ -5,6 +5,7 @@
 //   /settings/xCDCycles   CD cycles: every spawn cycle with its score and Tier, pick one
 //   /current/xStatsBoard  CD records: cleared runs, filter, CSV
 //   /settings/xMapVoter   CD map vote: vote settings and the game modes offered
+//   /current/xCDChat      CD chat: chat log with Steam IDs, flag words, mute, kick, ban
 //
 // Language: a dedicated server only reads INT, so the pages carry the text of
 // every language (CD_WebText, generated from the [xVoteWebApp] and
@@ -28,6 +29,7 @@ var string CDInfoURL;
 var string CDSettingsURL;
 var string CyclesURL;
 var string LeaderboardURL;
+var string ChatURL;
 var xVotingHandler xVH;
 
 // Text of every language, "<LANG>|<Key>" -> HTML ready to send.
@@ -38,6 +40,7 @@ var int Lang;           // language of the page being served
 var int BaseLang;       // INT
 var string ChosenLang;  // the visitor's own choice, "" = automatic
 var string I18nScript;  // CDEvolved/Web/cde-i18n.js, decoded once
+var string ChatScript;  // CDEvolved/Web/cde-chat.js, decoded once
 
 // Results of the action on this request, shown at the top of the page.
 var array<string> Notices;
@@ -63,6 +66,7 @@ function registerMenuItems(WebAdminMenu menu)
 	menu.addMenu(CDInfoURL, ServerText("MenuInfo"), self, ServerText("MenuInfoDesc"), -98);
 	menu.addMenu(StatsBoardURL, ServerText("MenuRecords"), self, ServerText("MenuRecordsDesc"), -97);
 	menu.addMenu(LeaderboardURL, ServerText("MenuLeaderboard"), self, ServerText("MenuLeaderboardDesc"), -96);
+	menu.addMenu(ChatURL, ServerText("MenuChat"), self, ServerText("MenuChatDesc"), -95);
 	menu.addMenu(CDSettingsURL, ServerText("MenuSettings"), self, ServerText("MenuSettingsDesc"), -90);
 	menu.addMenu(CyclesURL, ServerText("MenuCycles"), self, ServerText("MenuCyclesDesc"), -89);
 	menu.addMenu(MapVoterURL, ServerText("MenuMapVote"), self, ServerText("MenuMapVoteDesc"), -88);
@@ -83,6 +87,7 @@ function bool handleQuery(WebAdminQuery q)
 		case StatsBoardURL:
 		case LeaderboardURL:
 		case MapVoterURL:
+		case ChatURL:
 			break;
 		default:
 			return false;
@@ -100,6 +105,7 @@ function bool handleQuery(WebAdminQuery q)
 		case StatsBoardURL: handleStatsBoard(q); break;
 		case LeaderboardURL: handleLeaderboard(q); break;
 		case MapVoterURL:   handleMapVotes(q); break;
+		case ChatURL:       handleChat(q); break;
 	}
 	return true;
 }
@@ -485,6 +491,7 @@ final function string TopBar(string PageURL)
 	S $= Tab(CyclesURL, "TabCycles", PageURL);
 	S $= Tab(StatsBoardURL, "TabRecords", PageURL);
 	S $= Tab(LeaderboardURL, "TabLeaderboard", PageURL);
+	S $= Tab(ChatURL, "TabChat", PageURL);
 	S $= Tab(MapVoterURL, "TabMapVote", PageURL);
 	S $= "</div></div>";
 	return S;
@@ -1802,6 +1809,334 @@ final function string TeamMember(string Entry, out string Csv)
 }
 
 /* ==============================================================================================================================
+ *	CD chat: chat log and moderation (ROADMAP #33)
+ * ============================================================================================================================== */
+
+// Every chat line, join and leave (CD_ChatLog) with the player's Steam ID, so an
+// admin can find out who said what after they left or the map changed.  The page
+// script (CDEvolved/Web/cde-chat.js) filters the lines, flags the ones with a word
+// of the flag list, sums up each player and shows a line's context; the actions
+// (mute, kick, ban, flag words) post back here.
+function handleChat(WebAdminQuery q)
+{
+	local CD_Survival CD;
+	local CD_ChatLog ChatLog;
+	local array<string> Lines, F, Words;
+	local string Action, ID, PName, Who, S;
+	local int i, n;
+
+	CD = GetCD();
+	ChatLog = (CD != None) ? CD.ChatLog : None;
+	if (ChatLog == None)
+	{
+		ChatLog = new class'CD_ChatLog';
+	}
+
+	Action = Arg(q, "action");
+	ID = Arg(q, "id");
+	PName = Arg(q, "name");
+	Who = (q.user != None) ? q.user.getUsername() : "WebAdmin";
+	switch (Action)
+	{
+		case "mute":
+		case "unmute":
+			if (ID != "")
+			{
+				ChatLog.SetMuted(ID, Action == "mute");
+				ChatLog.Add("A", ID, PName, Action $ " " $ Who);
+				Note(Fmt(T(Action == "mute" ? "ChatMutedNote" : "ChatUnmutedNote"), "%s", PName != "" ? PName : ID));
+			}
+			break;
+		case "kick":
+			if (KickID(ID))
+			{
+				ChatLog.Add("A", ID, PName, "kick " $ Who);
+				Note(Fmt(T("ChatKickedNote"), "%s", PName != "" ? PName : ID));
+			}
+			else
+			{
+				Note(Fmt(T("ChatNotOnline"), "%s", PName != "" ? PName : ID), true);
+			}
+			break;
+		case "ban":
+		case "unban":
+			if (SetBanned(ID, Action == "ban"))
+			{
+				ChatLog.Add("A", ID, PName, Action $ " " $ Who);
+				Note(Fmt(T(Action == "ban" ? "ChatBannedNote" : "ChatUnbannedNote"), "%s", PName != "" ? PName : ID));
+			}
+			else
+			{
+				Note(T("ChatBadId"), true);
+			}
+			break;
+		case "words":
+			ParseStringIntoArray(Repl(Arg(q, "words"), Chr(13), ""), F, Chr(10), true);
+			for (i = 0; i < F.Length; i++)
+			{
+				S = TrimText(F[i]);
+				if (S != "")
+				{
+					Words.AddItem(S);
+				}
+			}
+			ChatLog.AutoMuteFlags = Max(0, int(Arg(q, "automute", "0")));
+			ChatLog.SetFlagWords(Words);
+			Note(T("ChatWordsSaved"));
+			break;
+	}
+
+	SendHeader(q, "MenuChat", "MenuChatDesc", ChatURL);
+	q.response.SendText("<p class=\"cde-p\">" $ Fmt(T("ChatIntro"), "%n", ChatLog.Limit()) $ "</p>");
+	if (ChatLog.bDisabled)
+	{
+		q.response.SendText("<div class=\"cde-note warn\">" $ T("ChatDisabled") $ "</div>");
+	}
+
+	S = "<h3 class=\"cde-h\">" $ T("ChatPlayersHead") $ "</h3><div id=\"cdeChatPlayers\"></div>";
+	S $= "<h3 class=\"cde-h\" id=\"cdeChatHead\">" $ T("ChatLinesHead") $ "</h3>";
+	S $= "<div class=\"cde-bar\"><input class=\"cde-in find\" type=\"search\" id=\"cdeCFind\" placeholder=\"" $ T("ChatFindPlaceholder") $ "\"/>";
+	S $= "<select class=\"cde-in\" id=\"cdeCKind\"><option value=\"all\">" $ T("ChatShowAll") $ "</option><option value=\"chat\">" $ T("ChatShowChat");
+	S $= "</option><option value=\"flag\">" $ T("ChatShowFlagged") $ "</option></select>";
+	S $= "<span id=\"cdeCWho\" style=\"display:none\">" $ T("ChatPlayerFilter") $ " <span class=\"chip\" id=\"cdeCWhoName\"></span>";
+	S $= "<button class=\"cde-btn sec small\" type=\"button\" id=\"cdeCWhoClear\">" $ T("ChatClear") $ "</button></span>";
+	S $= "<span id=\"cdeCCtx\" style=\"display:none\"><span id=\"cdeCCtxText\"></span> <button class=\"cde-btn sec small\" type=\"button\" id=\"cdeCBack\">" $ T("ChatBack") $ "</button></span>";
+	S $= "<span class=\"muted\" id=\"cdeCCount\"></span>";
+	S $= "<button class=\"cde-btn sec small\" type=\"button\" id=\"cdeCCsv\">" $ T("ExportCsvText") $ "</button></div>";
+	S $= "<table class=\"cde-t chat\" id=\"cdeChat\"><thead><tr><th>" $ T("ColTime") $ "</th><th>" $ T("ColMap") $ "</th><th>" $ T("ColName");
+	S $= "</th><th>" $ T("ChatColMessage") $ "</th><th></th></tr></thead><tbody></tbody></table>";
+	q.response.SendText(S);
+
+	// flag words
+	S = "<h3 class=\"cde-h\">" $ T("ChatWordsHead") $ "</h3>" $ FormStart(ChatURL) $ "<input type=\"hidden\" name=\"action\" value=\"words\"/>";
+	S $= "<p class=\"cde-p\">" $ T("ChatWordsHelp") $ "</p><textarea class=\"cde-in\" name=\"words\" rows=\"6\">";
+	for (i = 0; i < ChatLog.FlagWords.Length; i++)
+	{
+		S $= Esc(ChatLog.FlagWords[i]) $ "&#10;";
+	}
+	S $= "</textarea><div class=\"cde-bar\" style=\"margin-top:8px\"><label>" $ T("ChatAutoMute");
+	S $= " <input class=\"cde-in\" style=\"width:70px\" type=\"number\" min=\"0\" max=\"99\" name=\"automute\" value=\"" $ ChatLog.AutoMuteFlags $ "\"/></label></div>";
+	S $= "<button class=\"cde-btn\" type=\"submit\">" $ T("SaveText") $ "</button></form>";
+	S $= "<form id=\"cdeCAct\" method=\"post\" action=\"" $ webadmin.Path $ ChatURL $ "\" style=\"display:none\"><input type=\"hidden\" name=\"action\"/><input type=\"hidden\" name=\"id\"/><input type=\"hidden\" name=\"name\"/></form>";
+	S $= "<style type=\"text/css\">.cde table.chat tr.flag td{background:rgba(217,83,79,.12)}.cde table.chat tr.ev td{color:#999}";
+	S $= ".cde mark{background:#d9534f;color:#fff;padding:0 2px}.cde .chip.on{border-color:#5aa469;color:#9fd8a8}";
+	S $= ".cde td.acts2{white-space:nowrap;width:1%}.cde td.acts2 button{margin:0 4px 0 0}#cdeChatPlayers td.acts2{white-space:normal;min-width:170px}#cdeChatPlayers td.acts2 button{margin:2px 4px 2px 0}.cde button.cde-btn.small{padding:3px 10px;font-size:12px;margin:0}";
+	S $= ".cde button.cde-btn.danger{background:#d9534f;color:#fff}</style>";
+	q.response.SendText(S);
+
+	// the data for the page script
+	S = "<script type=\"text/javascript\">window.CDE_CHAT={url:'" $ webadmin.Path $ ChatURL $ "',t:{" $ ChatTexts() $ "},";
+	S $= "online:[" $ JsIdList(OnlineIDs()) $ "],muted:[" $ JsIdList(ChatLog.MutedIDs) $ "],banned:[" $ JsIdList(BannedIDList()) $ "],words:[";
+	for (i = 0; i < ChatLog.FlagWords.Length; i++)
+	{
+		S $= ((i > 0) ? "," : "") $ "\"" $ JsStr(ChatLog.FlagWords[i]) $ "\"";
+	}
+	S $= "],lines:[";
+	q.response.SendText(S);
+	ChatLog.GetLines(Lines);
+	S = "";
+	for (i = 0; i < Lines.Length; i++)
+	{
+		ParseStringIntoArray(Lines[i], F, "|", false);
+		if (F.Length < 7 || F[0] != "v1")
+		{
+			continue;
+		}
+		S $= ((n > 0) ? "," : "") $ "[\"" $ class'CD_ChatLog'.static.FieldToJs(F[1]) $ "\",\"" $ F[2] $ "\",\"" $ class'CD_ChatLog'.static.FieldToJs(F[3]);
+		S $= "\",\"" $ class'CD_ChatLog'.static.FieldToJs(F[4]) $ "\",\"" $ class'CD_ChatLog'.static.FieldToJs(F[5]) $ "\",\"" $ class'CD_ChatLog'.static.FieldToJs(F[6]) $ "\"]";
+		n++;
+		if (n % 50 == 0)
+		{
+			q.response.SendText(S);
+			S = "";
+		}
+	}
+	q.response.SendText(S $ "]};</script>");
+	q.response.SendText("<script type=\"text/javascript\" src=\"" $ webadmin.Path $ "/cde/chat.js?v=" $ class'CD_WebDict'.default.Version $ "\"></script>");
+	SendFooter(q);
+}
+
+final function string ChatTexts()
+{
+	local string S;
+
+	S = "steam:'" $ JsText(T("ChatSteam")) $ "',none:'" $ JsText(T("ChatNoLines")) $ "',colPlayer:'" $ JsText(T("ColName"));
+	S $= "',colLines:'" $ JsText(T("ChatColLines")) $ "',colFlagged:'" $ JsText(T("ChatColFlagged")) $ "',colLast:'" $ JsText(T("ChatColLastSeen"));
+	S $= "',colStatus:'" $ JsText(T("ColStatus")) $ "',online:'" $ JsText(T("ChatOnline")) $ "',mutedTag:'" $ JsText(T("ChatMutedTag"));
+	S $= "',bannedTag:'" $ JsText(T("ChatBannedTag")) $ "',hiddenTip:'" $ JsText(T("ChatHiddenTip")) $ "',joined:'" $ JsText(T("ChatJoined"));
+	S $= "',left:'" $ JsText(T("ChatLeft")) $ "',btnLines:'" $ JsText(T("ChatBtnLines")) $ "',btnContext:'" $ JsText(T("ChatBtnContext"));
+	S $= "',btnMute:'" $ JsText(T("ChatBtnMute")) $ "',btnUnmute:'" $ JsText(T("ChatBtnUnmute")) $ "',btnKick:'" $ JsText(T("ChatBtnKick"));
+	S $= "',btnBan:'" $ JsText(T("ChatBtnBan")) $ "',btnUnban:'" $ JsText(T("ChatBtnUnban")) $ "',confirmBan:'" $ JsText(T("ChatConfirmBan"));
+	S $= "',confirmKick:'" $ JsText(T("ChatConfirmKick")) $ "',contextOf:'" $ JsText(T("ChatContextOf")) $ "',evMute:'" $ JsText(T("ChatEvMute"));
+	S $= "',evUnmute:'" $ JsText(T("ChatEvUnmute")) $ "',evAutomute:'" $ JsText(T("ChatEvAutomute")) $ "',evKick:'" $ JsText(T("ChatEvKick"));
+	S $= "',evBan:'" $ JsText(T("ChatEvBan")) $ "',evUnban:'" $ JsText(T("ChatEvUnban")) $ "'";
+	return S;
+}
+
+final function array<string> OnlineIDs()
+{
+	local array<string> IDs;
+	local PlayerController PC;
+	local string ID;
+
+	if (xVH != None)
+	{
+		foreach xVH.WorldInfo.AllControllers(class'PlayerController', PC)
+		{
+			ID = class'CD_ChatLog'.static.IdOf(PC.PlayerReplicationInfo);
+			if (ID != "")
+			{
+				IDs.AddItem(ID);
+			}
+		}
+	}
+	return IDs;
+}
+
+final function array<string> BannedIDList()
+{
+	local array<string> IDs;
+	local AccessControl AC;
+	local UniqueNetId NetId;
+	local int i;
+
+	AC = (xVH != None) ? xVH.WorldInfo.Game.AccessControl : None;
+	if (AC != None)
+	{
+		for (i = 0; i < AC.BannedIDs.Length; i++)
+		{
+			NetId = AC.BannedIDs[i];
+			IDs.AddItem(class'OnlineSubsystem'.static.UniqueNetIdToString(NetId));
+		}
+	}
+	return IDs;
+}
+
+final function PlayerController OnlinePC(string ID)
+{
+	local PlayerController PC;
+
+	if (xVH != None && ID != "")
+	{
+		foreach xVH.WorldInfo.AllControllers(class'PlayerController', PC)
+		{
+			if (class'CD_ChatLog'.static.IdOf(PC.PlayerReplicationInfo) == ID)
+			{
+				return PC;
+			}
+		}
+	}
+	return None;
+}
+
+final function bool KickID(string ID)
+{
+	local PlayerController PC;
+	local AccessControl AC;
+
+	PC = OnlinePC(ID);
+	AC = (xVH != None) ? xVH.WorldInfo.Game.AccessControl : None;
+	if (PC == None || AC == None)
+	{
+		return false;
+	}
+	AC.KickPlayer(PC, AC.DefaultKickReason);
+	return true;
+}
+
+// The game's own ban list (the WebAdmin's Bans page shows the same list).
+final function bool SetBanned(string ID, bool bBan)
+{
+	local AccessControl AC;
+	local UniqueNetId NetId, Each;
+	local PlayerController PC;
+	local int i;
+
+	AC = (xVH != None) ? xVH.WorldInfo.Game.AccessControl : None;
+	if (AC == None || ID == "" || !class'OnlineSubsystem'.static.StringToUniqueNetId(ID, NetId))
+	{
+		return false;
+	}
+	for (i = AC.BannedIDs.Length - 1; i >= 0; i--)
+	{
+		Each = AC.BannedIDs[i];
+		if (class'OnlineSubsystem'.static.UniqueNetIdToString(Each) == ID)
+		{
+			if (bBan)
+			{
+				break;
+			}
+			AC.BannedIDs.Remove(i, 1);
+		}
+	}
+	if (bBan && i < 0)
+	{
+		AC.BannedIDs.AddItem(NetId);
+	}
+	AC.SaveConfig();
+	if (bBan)
+	{
+		PC = OnlinePC(ID);
+		if (PC != None)
+		{
+			AC.KickPlayer(PC, AC.DefaultKickReason);
+		}
+	}
+	return true;
+}
+
+static final function string JsIdList(array<string> IDs)
+{
+	local string S;
+	local int i;
+
+	for (i = 0; i < IDs.Length; i++)
+	{
+		S $= ((i > 0) ? "," : "") $ "\"" $ JsStr(IDs[i]) $ "\"";
+	}
+	return S;
+}
+
+// Any text as the inside of a JavaScript "..." string, ASCII only.
+static final function string JsStr(string S)
+{
+	local string R, C;
+	local int i, A;
+
+	for (i = 0; i < Len(S); i++)
+	{
+		C = Mid(S, i, 1);
+		A = Asc(C);
+		if (A == 34 || A == 92)
+		{
+			R $= "\\" $ C;
+		}
+		else if (A < 32 || A > 126 || A == 60)
+		{
+			R $= "\\u" $ class'CD_StatsWeb'.static.HexDigits(A, 4);
+		}
+		else
+		{
+			R $= C;
+		}
+	}
+	return R;
+}
+
+static final function string TrimText(string S)
+{
+	while (Left(S, 1) == " " || Left(S, 1) == Chr(9))
+	{
+		S = Mid(S, 1);
+	}
+	while (Right(S, 1) == " " || Right(S, 1) == Chr(9))
+	{
+		S = Left(S, Len(S) - 1);
+	}
+	return S;
+}
+
+/* ==============================================================================================================================
  *	CD leaderboard (ROADMAP #13)
  * ============================================================================================================================== */
 
@@ -2242,6 +2577,14 @@ function bool unhandledQuery(WebAdminQuery q)
 		case "/cde/i18n.js":
 			SendI18nScript(q);
 			return true;
+		case "/cde/chat.js":
+			if (ChatScript == "")
+			{
+				ChatScript = DecodeScript(JoinChunks("CHAT"));
+			}
+			q.response.SendStandardHeaders("application/javascript", true);
+			q.response.SendText(ChatScript, true);
+			return true;
 		case "/cde/stats":
 			class'CD_StatsWeb'.static.Serve(q.response, "", webadmin.Path $ "/cde/stats", false);
 			return true;
@@ -2289,6 +2632,7 @@ function decoratePage(WebAdminQuery q)
 	}
 	S $= "],[" $ NavEntry(CDInfoURL, "MenuInfo", "MenuInfoDesc") $ "," $ NavEntry(StatsBoardURL, "MenuRecords", "MenuRecordsDesc");
 	S $= "," $ NavEntry(LeaderboardURL, "MenuLeaderboard", "MenuLeaderboardDesc");
+	S $= "," $ NavEntry(ChatURL, "MenuChat", "MenuChatDesc");
 	S $= "," $ NavEntry(CDSettingsURL, "MenuSettings", "MenuSettingsDesc") $ "," $ NavEntry(CyclesURL, "MenuCycles", "MenuCyclesDesc");
 	S $= "," $ NavEntry(MapVoterURL, "MenuMapVote", "MenuMapVoteDesc") $ "," $ NavEntry("/cde/stats/", "MenuStats", "MenuStatsDesc") $ "]);</script>";
 	q.response.Subst("webadminskins.meta", S);
@@ -2370,4 +2714,5 @@ defaultproperties
 	CDSettingsURL="/settings/xCDSettings"
 	CyclesURL="/settings/xCDCycles"
 	LeaderboardURL="/current/xCDLeaderboard"
+	ChatURL="/current/xCDChat"
 }
