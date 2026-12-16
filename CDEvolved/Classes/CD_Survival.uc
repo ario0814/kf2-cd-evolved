@@ -463,6 +463,17 @@ function ScoreDumpTick()
 	}
 }
 
+/* KF2's own welcome popup: with CD's welcome screen the banner stays empty here, so the popup
+   does not open by itself; each client fills it in and opens it (CD_Welcome.KFPopup) */
+function ReplicateWelcomeScreen()
+{
+	super.ReplicateWelcomeScreen();
+	if ( MyKFGRI != None && class'CD_Welcome'.static.TakesOverKFPopup() )
+	{
+		MyKFGRI.ServerAdInfo.BannerLink = "";
+	}
+}
+
 event InitGame( string Options, out string ErrorMessage )
 {
  	Super.InitGame( Options, ErrorMessage );

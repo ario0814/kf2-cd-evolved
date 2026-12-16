@@ -8,9 +8,10 @@
 |---|---|
 | 作る大きさ | **2048 × 1024**（横:縦 = 2:1）で作り、最後に **1024 × 512** に縮小して使う |
 | 形式 | PNG（24bit、透過なし）。1MB 以下が目安 |
-| 置き場所 | サーバーの `KFGame\Web\images\cdevolved\`。既定では `welcome-1.png`〜`welcome-3.png` の3枚を順番に使います（リポジトリの `config\web\images\cdevolved\` にあり、`tools\New-CDServer.ps1` がサーバーへコピーします） |
-| 枚数や名前を変えるとき | `KFCDEvolved.ini` の `[CDEvolved.CD_Welcome]` に `ImageURLs=` を1行1枚で書く（`my.png` なら同じフォルダ、`http://…` なら外部） |
-| 切り替え | `ImageOrder=next`（既定。開くたびに次の1枚から）か `random`。`ImageSeconds` 秒ごとにフェードで次の画像へ（未設定は9秒、負の数で切り替えない） |
+| 置き場所 | サーバーの `KFGame\Web\images\cdevolved\`。既定では `welcome-1.png`〜`welcome-3.png` の3枚と、画面が自前で描く動く波形の4通りを、ログインのたびに順番に使います（画像はリポジトリの `config\web\images\cdevolved\` にあり、`tools\New-CDServer.ps1` がサーバーへコピーします） |
+| 枚数や名前を変えるとき | `KFCDEvolved.ini` の `[CDEvolved.CD_Welcome]` に `ImageURLs=` を1行1枚で書く（`my.png` なら同じフォルダ、`http://…` なら外部、`banner` なら動く波形） |
+| 順番 | `ImageOrder=next`（既定。ログインごとに次の1枚）か `random` |
+| KF2 のポップアップ | ロビーに出る KF2 標準のウェルカム画面にも、その回の画像が出ます（波形の回は次の画像）。`KFPopup=kf2` で KF2 の `BannerLink` のまま、`off` で出さない |
 
 - ゲームが読める画像は PNG と BMP だけです。JPEG や WebP は表示されません。
 - **http** の URL を使ってください。https で読めるかは確認していません。

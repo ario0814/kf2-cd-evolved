@@ -6,20 +6,18 @@
 // the Steam overlay), a quick start, a language choice (English by default,
 // texts from the [xUI_Welcome] section of every language, baked into
 // CD_WebText by tools/Make-WebText.ps1) and "don't show again on this server".
-// With several pictures it starts at the next one each time (or a random one,
-// CD_Welcome.ImageOrder), downloads them one after another and cross-fades to
-// the next every ImageSeconds, with a mark per picture. Without a picture it
-// draws its own banner.
+// The picture changes with each join (CD_Welcome.ImageOrder; chosen by
+// CD_PlayerController.PickWelcomePicture, KF2's own popup gets the same one).
+// For the "banner" turn, while the picture downloads, or without one, it draws
+// its own moving waveform.
 //=============================================================================
 class xUI_Welcome extends KFGUI_Page;
 
 var protected KFGUI_Button LangButtons[6];
 var protected KFGUI_Button GuideButton, CommandsButton, MenuButton, LinkButton, PlayButton, HideButton;
 var protected KFHTTPImageDownloader Downloader;
-var protected array<string> PicURLs;
-var protected array<Texture2D> Pics;
-var protected int PicStart, PicLoadStep, PicLoadIndex, PicCur, PicPrev;
-var protected float PicCurTime, PicPrevTime;
+var protected Texture2D Picture;
+var protected float PictureTime;
 var protected bool bPictureAsked;
 var protected float OpenTime;
 var protected string TextLang;
@@ -72,37 +70,12 @@ function ShowMenu()
 	Super.ShowMenu();
 	OpenTime = GetPlayer().WorldInfo.RealTimeSeconds;
 	PC = CD_PlayerController(GetPlayer());
-	if (PC != None && !bPictureAsked)
+	if (PC != None && !bPictureAsked && PC.WelcomePicture != "" && !(PC.WelcomePicture ~= "banner"))
 	{
 		bPictureAsked = true;
-		PicCur = -1;
-		PicPrev = -1;
-		PicURLs = PC.WelcomeImages();
-		Pics.Length = PicURLs.Length;
-		if (PicURLs.Length > 0)
-		{
-			PicStart = PC.TakeWelcomeImageStart(PicURLs.Length);
-			PicLoadStep = 0;
-			LoadNextPicture();
-		}
+		Downloader = new(Self) class'KFHTTPImageDownloader';
+		Downloader.DownloadImageFromURL(PC.ResolveServerURL(PC.WelcomePicture), PictureDone);
 	}
-}
-
-/* Downloads the pictures one after another, the first one shown first */
-protected function LoadNextPicture()
-{
-	local CD_PlayerController PC;
-
-	PC = CD_PlayerController(GetPlayer());
-	if (PC == None || PicLoadStep >= PicURLs.Length)
-	{
-		Downloader = None;
-		return;
-	}
-	PicLoadIndex = (PicStart + PicLoadStep) % PicURLs.Length;
-	PicLoadStep++;
-	Downloader = new(Self) class'KFHTTPImageDownloader';
-	Downloader.DownloadImageFromURL(PC.ResolveServerURL(PicURLs[PicLoadIndex]), PictureDone);
 }
 
 function PictureDone(bool bWasSuccessful)
@@ -110,37 +83,10 @@ function PictureDone(bool bWasSuccessful)
 	if (bWasSuccessful && Downloader != None && Downloader.TheTexture != None
 		&& Downloader.TheTexture.SizeX > 0 && Downloader.TheTexture.SizeY > 0)
 	{
-		Pics[PicLoadIndex] = Downloader.TheTexture;
-		if (PicCur < 0)
-		{
-			PicCur = PicLoadIndex;
-			PicCurTime = GetPlayer().WorldInfo.RealTimeSeconds;
-		}
+		Picture = Downloader.TheTexture;
+		PictureTime = GetPlayer().WorldInfo.RealTimeSeconds;
 	}
-	LoadNextPicture();
-}
-
-/* Moves on to the next downloaded picture when the current one has been shown long enough */
-protected function UpdatePictures(CD_PlayerController PC, float TNow)
-{
-	local int i, j;
-
-	if (PicCur < 0 || PC.WelcomeImageSeconds <= 0 || TNow - PicCurTime < PC.WelcomeImageSeconds)
-	{
-		return;
-	}
-	for (i = 1; i < Pics.Length; i++)
-	{
-		j = (PicCur + i) % Pics.Length;
-		if (Pics[j] != None)
-		{
-			PicPrev = PicCur;
-			PicPrevTime = PicCurTime;
-			PicCur = j;
-			PicCurTime = TNow;
-			return;
-		}
-	}
+	Downloader = None;
 }
 
 /* A picture cropped to fill the box, slowly zooming out over Dur seconds */
@@ -221,6 +167,51 @@ function ButtonClicked(KFGUI_Button Sender)
 /* ---------------------------------------------------------------------------
    Texts in the chosen language
    --------------------------------------------------------------------------- */
+
+/* One text of the [xUI_Welcome] section in a language of LangCodes (English when missing) */
+static function string TextFor(string LangCode, string Key)
+{
+	local string Folder, L, Chosen, Eng;
+	local int i, Into;
+	local bool bChosen;
+
+	Folder = "INT";
+	for (i = 0; i < ArrayCount(default.LangCodes); i++)
+	{
+		if (default.LangCodes[i] ~= LangCode)
+		{
+			Folder = default.LangFolders[i];
+		}
+	}
+	Key = "U." $ Key;
+	for (i = 0; i < class'CD_WebText'.default.Entries.Length; i++)
+	{
+		if (class'CD_WebText'.default.Entries[i].K == "")
+		{
+			if (Into == 1)
+				Eng $= class'CD_StatsWeb'.static.Decode(class'CD_WebText'.default.Entries[i].T);
+			else if (Into == 2)
+				Chosen $= class'CD_StatsWeb'.static.Decode(class'CD_WebText'.default.Entries[i].T);
+			continue;
+		}
+		Into = 0;
+		if (class'CD_WebText'.default.Entries[i].K != Key)
+			continue;
+		L = class'CD_WebText'.default.Entries[i].L;
+		if (L == Folder)
+		{
+			Chosen = class'CD_StatsWeb'.static.Decode(class'CD_WebText'.default.Entries[i].T);
+			bChosen = true;
+			Into = 2;
+		}
+		else if (L == "INT")
+		{
+			Eng = class'CD_StatsWeb'.static.Decode(class'CD_WebText'.default.Entries[i].T);
+			Into = 1;
+		}
+	}
+	return bChosen ? Chosen : Eng;
+}
 
 protected function int LangIndex()
 {
@@ -434,15 +425,13 @@ protected function H_Panel(float X, float Y, float W, float H, float A)
    name and the tag line */
 protected function DrawHero(CD_PlayerController PC, float X, float Y, float W, float H, float T, float A, float FS, float YL)
 {
-	local float Sc, XL, TL, F, BarW, BarH, TNow, Fd, Dur, MX, MW, MH, MG;
-	local int i, Steps, Loaded;
+	local float Sc, XL, TL, F, BarW, BarH, TNow, Fd;
+	local int i, Steps;
 	local string ServerTitle;
 
 	TNow = PC.WorldInfo.RealTimeSeconds;
-	UpdatePictures(PC, TNow);
-	Dur = PC.WelcomeImageSeconds > 0 ? PC.WelcomeImageSeconds + 1.2 : 12.f;
-	Fd = PicCur >= 0 ? FClamp((TNow - PicCurTime) / 1.2, 0.f, 1.f) : 0.f;
-	if (PicCur < 0 || (PicPrev < 0 && Fd < 1.f))
+	Fd = Picture != None ? FClamp((TNow - PictureTime) / 1.2, 0.f, 1.f) : 0.f;
+	if (Fd < 1.f)
 	{
 		// a drawn banner: dark surface with rising "wave" bars in amber
 		Owner.CurrentStyle.FillBox(X, Y, W, H, Fade(class'CDTheme'.default.Surface, A));
@@ -458,15 +447,8 @@ protected function DrawHero(CD_PlayerController PC, float X, float Y, float W, f
 		F = (T % 5.f) / 5.f;
 		Owner.CurrentStyle.FillBox(X, Y + H * F, W, Owner.CurrentStyle.Px(2), MakeColor(245, 166, 35, byte(40 * A * (1.f - F))));
 	}
-	if (PicCur >= 0)
-	{
-		// the picture shown before fades out under the new one
-		if (PicPrev >= 0 && Fd < 1.f)
-		{
-			DrawPicture(Pics[PicPrev], X, Y, W, H, TNow - PicPrevTime, Dur, A);
-		}
-		DrawPicture(Pics[PicCur], X, Y, W, H, TNow - PicCurTime, Dur, A * Fd);
-	}
+	// the picture fades in over the waveform when it has arrived
+	DrawPicture(Picture, X, Y, W, H, TNow - PictureTime, 12.f, A * Fd);
 
 	// shade at the bottom for the text
 	Steps = 24;
@@ -494,32 +476,6 @@ protected function DrawHero(CD_PlayerController PC, float X, float Y, float W, f
 	Owner.CurrentStyle.DrawTextShadow(ServerTitle, X + W * 0.022, Y + H - TL - YL * 1.9, 2, Sc);
 	Canvas.DrawColor = Fade(class'CDTheme'.default.TextMuted, A);
 	Owner.CurrentStyle.DrawTextShadow(U("Tagline"), X + W * 0.022, Y + H - YL * 1.65, 1, FS);
-	// a mark per picture, bottom right; the current one fills up until the next change
-	for (i = 0; i < Pics.Length; i++)
-	{
-		if (Pics[i] != None)
-		{
-			Loaded++;
-		}
-	}
-	if (Loaded > 1)
-	{
-		MH = Owner.CurrentStyle.Px(3);
-		MW = YL * 0.9;
-		MG = Owner.CurrentStyle.Px(5);
-		MX = X + W - W * 0.022 - Pics.Length * MW - (Pics.Length - 1) * MG;
-		for (i = 0; i < Pics.Length; i++)
-		{
-			Owner.CurrentStyle.FillBox(MX, Y + H - YL * 1.1, MW, MH,
-				MakeColor(232, 236, 241, byte((Pics[i] != None ? 70 : 25) * A)));
-			if (i == PicCur)
-			{
-				F = PC.WelcomeImageSeconds > 0 ? FClamp((TNow - PicCurTime) / PC.WelcomeImageSeconds, 0.f, 1.f) : 1.f;
-				Owner.CurrentStyle.FillBox(MX, Y + H - YL * 1.1, MW * F, MH, Fade(class'CDTheme'.default.Accent, A));
-			}
-			MX += MW + MG;
-		}
-	}
 	// accent bar along the bottom edge, growing in
 	Owner.CurrentStyle.FillBox(X, Y + H - Owner.CurrentStyle.Px(3), W * 0.22 * FMin(T / 0.6, 1.f), Owner.CurrentStyle.Px(3), Fade(class'CDTheme'.default.Accent, A));
 }

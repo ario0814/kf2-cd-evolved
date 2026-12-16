@@ -525,9 +525,10 @@ modは `Localize()` でゲーム本体の言語設定に従うため、KF2が公
 - 「このサーバーでは次から表示しない」をクライアントに保存（サーバーのアドレスごと）。`!cdwelcome` でいつでも開ける。
 - 画像の指示書：`docs/WELCOME-IMAGE.md`（Gemini 向けのプロンプト3案、構図の安全範囲、置き場所）。
 - 確認：1人プレイで表示、6言語の切り替え（日本語・韓国語・ロシア語の文字）、「次から表示しない」、プレイで閉じる。
-- 画像のローテーション：既定で3枚（`config/web/images/cdevolved/welcome-1.png`〜`3.png`、Gemini で作成、1024×512）。開くたびに次の1枚から始め（クライアントが `WelcomeImageNext` に保存。`ImageOrder=random` で無作為）、開いている間は `ImageSeconds`（既定9秒）ごとにフェードで次へ。右下に枚数分の目印（今の1枚は次の切り替えまでに満ちる）。画像は1枚ずつ順にダウンロードし、届いたものから使う。`ImageURLs` で枚数・名前・外部 URL を変えられる。`Make-Dist.ps1` が `dist\server\Web` に、`New-CDServer.ps1` がサーバーの `KFGame\Web` にコピーする（Workshop には Web のファイルを入れられないため）。
+- 画像のローテーション：ログインするたびに次の1枚（表示中には切り替えない）。既定は3枚の画像（`config/web/images/cdevolved/welcome-1.png`〜`3.png`、Gemini で作成、1024×512）と、自前で描く動く波形（`banner`）の4通り。クライアントが次の番号を `WelcomeImageNext` に保存（`ImageOrder=random` で無作為）。`!cdwelcome` で開き直しても同じ1枚。画像が届くまでは波形を描き、届いたらフェードで画像に替える。`ImageURLs` で枚数・名前・外部 URL を変えられる。`Make-Dist.ps1` が `dist\server\Web` に、`New-CDServer.ps1` がサーバーの `KFGame\Web` にコピーする（Workshop には Web のファイルを入れられないため）。
 - 画像の配信：KF2 標準の `/images/`（ImageServer）は `Content-Length` を返さず、ゲームの画像ダウンロード（`KFHTTPImageDownloader`）は "HTTP error" で失敗していた。CD がサーバー内の画像を `/cdguide/img/<images 以下のパス>` で配信し、`IncludeBinaryFile` の中身を `SendBinary` で数えるだけの `CD_WebFileCounter` でサイズを求めて `Content-Length` を付ける。`bHideGuide` でもこの道は残す。
-- 確認（テスト用サーバーに接続）：画像の表示、9秒ごとの切り替え（廊下 → 波形 → 部隊）、接続し直すと次の画像から始まること、`/cdguide/img/` の `Content-Length` と中身がファイルと一致、`..` などは 404。
+- KF2 標準のウェルカム画面（ロビーの Flash のポップアップ。見た目はゲーム本体の Flash で変えられず、中身は `BannerLink`・`ServerMOTD`・`ClanMotto`・`WebsiteLink`）：`KFPopup=cd`（既定）で、その回の画像と、サーバーのメッセージ＋「!cdwelcome でサーバー情報と初心者ガイド、!cdm で CD メニュー」の1行（ウェルカム画面で選んだ言語、7言語）を出す。波形の回は次の画像。サーバーはバナーを空で送り（`CD_Survival.ReplicateWelcomeScreen`）、ポップアップが勝手に開いて Tripwire の既定の画像と競合しないようにして、クライアントが中身を入れて開く（`CD_PlayerController.ShowKFWelcomePopup`）。`kf2` で KF2 のまま、`off` で出さない。
+- 確認（テスト用サーバーに接続）：ログインごとに廊下 → 波形の画像 → 部隊 → 動く波形の順で替わること、KF2 のポップアップに同じ画像と CD の1行が出ること（波形の回は廊下、日本語を選ぶと日本語の1行）、`/cdguide/img/` の `Content-Length` と中身がファイルと一致、`..` などは 404。
 - 未確認：ガイドのボタンで Steam オーバーレイが開くか。
 
 #### 35. コマンド一覧と初心者ガイド（2026-12-16）
