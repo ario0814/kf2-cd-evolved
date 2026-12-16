@@ -6,6 +6,13 @@
 
   const T = window.CDTier;
   const M = window.CDCycleModel;
+  const I = window.CDI18n;
+  const t = I.t;
+  M.setTranslator((key, vars) => t(key, vars));
+  const metricLabel = (k, d) => (I.has('m.' + k) ? t('m.' + k) : d.label);
+  const metricWhy = (k, d) => (I.has('mw.' + k) ? t('mw.' + k) : d.why);
+  const tierLabel = (id) => (I.has('tier.' + id) ? t('tier.' + id) : ((T.CONFIG.tiers.find((x) => x.id === id) || {}).label || ''));
+  const tagLabel = (id) => (I.has('tag.' + id) ? t('tag.' + id) : T.tagLabel(id));
   const DATA = window.CD_TIER_DATA;
   const C = T.CONFIG;
   const STORE = 'cdevolved.editor.v1';
@@ -26,9 +33,9 @@
   // The game's own difficulties and lengths (names as the game shows them)
   const DIFFS = ['Normal', 'Hard', 'Suicidal', 'Hell on Earth'];
   const LENGTHS = [
-    { id: 'long', label: 'Long（10 Wave）' },
-    { id: 'medium', label: 'Medium（7 Wave）' },
-    { id: 'short', label: 'Short（4 Wave）' },
+    { id: 'long', key: 'ed.lenLongW' },
+    { id: 'medium', key: 'ed.lenMediumW' },
+    { id: 'short', key: 'ed.lenShortW' },
   ];
   // Waves of a 10-wave cycle that the game plays at each length (same as scoring.js)
   const PLAYED = { long: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], medium: [0, 1, 3, 5, 6, 8, 9], short: [0, 3, 6, 9] };
@@ -60,7 +67,7 @@
   const condOf = (id) => (C.presets.find((p) => p.id === id) || { cond: C.baseline }).cond;
   const isShort = () => state.waves.length === 4;
   const gameLength = () => (isShort() ? 'short' : state.length);
-  const lengthLabel = () => LENGTHS.find((l) => l.id === gameLength()).label;
+  const lengthLabel = () => t(LENGTHS.find((l) => l.id === gameLength()).key);
   const condNow = (difficulty) => Object.assign({}, condOf(state.cond),
     { difficulty: difficulty === undefined ? state.difficulty : difficulty, gameLength: gameLength() });
   /** Which wave of the selected game length wave i is: { idx, count }, or null when the game skips it. */
@@ -127,11 +134,11 @@
       const bad = M.checkWave(def).some((p) => p.level === 'error');
       const p = playedAs(i);
       const n = bad || !p ? null : M.waveNumbers(def, p.idx, p.count, cond);
-      const sub = bad ? 'エラー' : !p ? '使われない' : `L ${f1(n.largePct)}%`;
-      const title = p && p.count !== state.waves.length ? ` title="${esc(lengthLabel())} の Wave ${p.idx + 1}"` : '';
+      const sub = bad ? t('ed.tabError') : !p ? t('ed.tabUnused') : `L ${f1(n.largePct)}%`;
+      const title = p && p.count !== state.waves.length ? ` title="${esc(t('ed.tabAs', { len: lengthLabel(), n: p.idx + 1 }))}"` : '';
       return `<button class="wave-tab ${i === state.wave ? 'selected' : ''} ${bad ? 'bad' : ''} ${!p ? 'unused' : ''}" data-wave="${i}"${title}>Wave ${i + 1}<span class="sub">${sub}</span></button>`;
     }).join('');
-    $('wave-title').textContent = `Wave ${state.wave + 1}` + (isShort() ? '（Short）' : '');
+    $('wave-title').textContent = isShort() ? t('ed.waveShort', { n: state.wave + 1 }) : `Wave ${state.wave + 1}`;
   }
 
   function zedOptions(code) {
@@ -149,29 +156,29 @@
       const groups = sq.map((g, k) => {
         if (g.error) {
           return `<span class="group bad" title="${esc(g.error)}"><span class="raw-bad">${esc(g.text)}</span>`
-            + `<button class="flag" data-act="gdel" data-s="${s}" data-g="${k}" title="削除">×</button></span>`;
+            + `<button class="flag" data-act="gdel" data-s="${s}" data-g="${k}" title="${esc(t('ed.del'))}">×</button></span>`;
         }
         const z = M.ZED_BY_KEY[g.code] || {};
-        const spTitle = z.special === 'albino' ? `* = ${z.specialName}` : z.special === 'edar' ? '* = EDAR（種類はランダム）' : '';
+        const spTitle = z.special === 'albino' ? `* = ${z.specialName}` : z.special === 'edar' ? t('ed.spEdar') : '';
         return `<span class="group ${z.cat === 'Large' ? 'large' : ''} ${g.warning ? 'bad' : ''}" ${g.warning ? `title="${esc(g.warning)}"` : ''}>`
-          + `<input type="number" min="1" max="99" value="${g.n}" data-act="gn" data-s="${s}" data-g="${k}" aria-label="数">`
+          + `<input type="number" min="1" max="99" value="${g.n}" data-act="gn" data-s="${s}" data-g="${k}" aria-label="${esc(t('ed.count'))}">`
           + `<select data-act="gz" data-s="${s}" data-g="${k}" aria-label="Zed">${zedOptions(g.code)}</select>`
           + `<button class="flag ${g.special ? 'on' : ''}" data-act="gsp" data-s="${s}" data-g="${k}" ${z.special || g.special ? '' : 'disabled'} title="${esc(spTitle)}">*</button>`
-          + `<button class="flag ${g.raged ? 'on' : ''}" data-act="grg" data-s="${s}" data-g="${k}" ${z.ragable || g.raged ? '' : 'disabled'} title="レイジ状態で湧く">!</button>`
-          + `<button class="flag" data-act="gdel" data-s="${s}" data-g="${k}" title="このグループを削除">×</button></span>`;
+          + `<button class="flag ${g.raged ? 'on' : ''}" data-act="grg" data-s="${s}" data-g="${k}" ${z.ragable || g.raged ? '' : 'disabled'} title="${esc(t('ed.ragedT'))}">!</button>`
+          + `<button class="flag" data-act="gdel" data-s="${s}" data-g="${k}" title="${esc(t('ed.delGroup'))}">×</button></span>`;
       }).join('');
       return `<div class="squad ${hasLarge ? 'has-large' : ''}">
         <span class="idx">${s + 1}</span>
-        <span class="groups">${groups}<button class="icon add-group" data-act="gadd" data-s="${s}" title="グループを追加">＋</button></span>
+        <span class="groups">${groups}<button class="icon add-group" data-act="gadd" data-s="${s}" title="${esc(t('ed.addGroup'))}">＋</button></span>
         <span class="acts">
-          <span class="total" title="このスクワッドの体数">${total}体</span>
-          <button class="icon" data-act="sup" data-s="${s}" title="上へ">↑</button>
-          <button class="icon" data-act="sdown" data-s="${s}" title="下へ">↓</button>
-          <button class="icon" data-act="sdup" data-s="${s}" title="複製">⧉</button>
-          <button class="icon" data-act="sdel" data-s="${s}" title="スクワッドを削除">×</button>
+          <span class="total" title="${esc(t('ed.squadTotalT'))}">${esc(t('ed.zedsN', { n: total }))}</span>
+          <button class="icon" data-act="sup" data-s="${s}" title="${esc(t('ed.up'))}">↑</button>
+          <button class="icon" data-act="sdown" data-s="${s}" title="${esc(t('ed.down'))}">↓</button>
+          <button class="icon" data-act="sdup" data-s="${s}" title="${esc(t('ed.dup'))}">⧉</button>
+          <button class="icon" data-act="sdel" data-s="${s}" title="${esc(t('ed.delSquad'))}">×</button>
         </span>
       </div>`;
-    }).join('') || '<p class="empty">スクワッドがありません。「スクワッドを追加」か、下のテキスト欄に書いてください。</p>';
+    }).join('') || `<p class="empty">${esc(t('ed.noSquads'))}</p>`;
   }
 
   function renderProblems() {
@@ -181,10 +188,10 @@
 
   function renderNumbers() {
     const cond = T.normalizeCond(condNow());
-    $('wave-cond').textContent = `（${lengthLabel()} / ${DIFFS[cond.difficulty]} / WSF ${cond.wsf} / MM ${cond.mm} / CS ${cond.cs}）`;
+    $('wave-cond').textContent = `(${lengthLabel()} / ${DIFFS[cond.difficulty]} / WSF ${cond.wsf} / MM ${cond.mm} / CS ${cond.cs})`;
     const p = playedAs(state.wave);
     if (!p) {
-      $('wave-numbers').innerHTML = `<p class="muted">このWaveは ${esc(lengthLabel())} では使われません。ゲームは Long の Wave ${PLAYED[state.length].map((w) => w + 1).join('・')} を使います。</p>`;
+      $('wave-numbers').innerHTML = `<p class="muted">${esc(t('ed.unusedAt', { len: lengthLabel(), list: PLAYED[state.length].map((w) => w + 1).join(', ') }))}</p>`;
       return;
     }
     const n = M.waveNumbers(state.waves[state.wave], p.idx, p.count, cond);
@@ -193,17 +200,18 @@
       return;
     }
     const pct = (x) => (n.size ? (100 * x) / n.size : 0);
-    const box = (k, v, s) => `<div class="num-box"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s || '&nbsp;'}</div></div>`;
+    const box = (k, v, s) => `<div class="num-box"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div><div class="s">${s ? esc(s) : '&nbsp;'}</div></div>`;
+    const nPct = (x, p) => t('ed.nPct', { n: x, p: f1(p) });
     const zeds = Object.entries(n.counts).sort((a, b) => b[1] - a[1])
       .map(([k, v]) => `<span class="tag">${esc(k === 'EDAR' ? 'EDAR' : k)} ${v}</span>`).join('');
     $('wave-numbers').innerHTML = `
       <div class="numbers">
-        ${box('Waveの体数', n.size, `スクワッド一巡 ${n.perPass}体 × ${n.passes.toFixed(2)}周`)}
-        ${box('Large', `${n.cat.Large}（${f1(n.largePct)}%）`, 'SC・FP・QP')}
-        ${box('同時に生きうる Large', n.peakLarge, `MM ${cond.mm} 体の中の最大`)}
-        ${box('1回の湧きの Large', n.burstLarge, `CS ${cond.cs} 体の中の最大`)}
-        ${box('Medium', `${n.cat.Medium}（${f1(pct(n.cat.Medium))}%）`, 'Bloat・Siren・Husk・EDAR')}
-        ${box('Albino', `${n.albino}（${f1(pct(n.albino))}%）`, n.raged ? `レイジ湧き ${n.raged}` : '')}
+        ${box(t('ed.bxSize'), n.size, t('ed.bxSizeS', { p: n.perPass, x: n.passes.toFixed(2) }))}
+        ${box('Large', nPct(n.cat.Large, n.largePct), t('ed.bxLargeS'))}
+        ${box(t('ed.bxPeak'), n.peakLarge, t('ed.bxPeakS', { mm: cond.mm }))}
+        ${box(t('ed.bxBurst'), n.burstLarge, t('ed.bxBurstS', { cs: cond.cs }))}
+        ${box('Medium', nPct(n.cat.Medium, pct(n.cat.Medium)), t('ed.bxMediumS'))}
+        ${box('Albino', nPct(n.albino, pct(n.albino)), n.raged ? t('ed.bxRaged', { n: n.raged }) : '')}
       </div>
       <div class="stack" aria-hidden="true">
         <span class="Large" style="width:${pct(n.cat.Large)}%"></span>
@@ -216,22 +224,19 @@
 
   function renderScore() {
     $('cond-presets').innerHTML = C.presets.map((p) =>
-      `<button class="btn small ${p.id === state.cond ? 'selected' : ''}" data-cond="${p.id}">${esc(p.label)}${p.id === 'standard' ? '（基準）' : ''}</button>`).join('');
+      `<button class="btn small ${p.id === state.cond ? 'selected' : ''}" data-cond="${p.id}">${esc(p.label)}${p.id === 'standard' ? esc(t('tl.baseMark')) : ''}</button>`).join('');
     $('game-diff').innerHTML = DIFFS.map((d, i) =>
       `<button class="btn small ${i === state.difficulty ? 'selected' : ''}" data-diff="${i}">${esc(d)}</button>`).join('');
     $('game-len').innerHTML = LENGTHS.map((l) =>
-      `<button class="btn small ${l.id === gameLength() ? 'selected' : ''}" data-len="${l.id}" ${isShort() && l.id !== 'short' ? 'disabled title="Short 専用のサイクルです"' : ''}>${esc(l.label)}</button>`).join('');
-    $('cond-note').textContent = state.difficulty === 3 && gameLength() === 'long'
-      ? 'Tier list と同じ基準（Long / Hell on Earth）です。'
-      : 'Tier list の基準は Long / Hell on Earth です。ここでの Tier と順位は、ゲームのサイクルを同じ条件で採点し直して比べています。';
+      `<button class="btn small ${l.id === gameLength() ? 'selected' : ''}" data-len="${l.id}" ${isShort() && l.id !== 'short' ? `disabled title="${esc(t('ed.shortOnlyT'))}"` : ''}>${esc(t(l.key))}</button>`).join('');
+    $('cond-note').textContent = state.difficulty === 3 && gameLength() === 'long' ? t('ed.condBase') : t('ed.condOther');
     renderDiffTable();
     const cond = condNow();
     const r = M.score(state.meta.name, state.waves, cond);
     if (r.error) {
-      $('score').innerHTML = `<p class="score-error">採点できません: ${esc(r.error)}</p>`;
+      $('score').innerHTML = `<p class="score-error">${esc(t('ed.cantScore', { e: r.error }))}</p>`;
       return;
     }
-    const tier = C.tiers.find((t) => t.id === r.autoTier);
     const list = catalogAt(cond);
     const rank = list.filter((x) => x.score > r.score).length + 1;
     const near = list.slice().sort((a, b) => Math.abs(a.score - r.score) - Math.abs(b.score - r.score)).slice(0, 3)
@@ -239,18 +244,18 @@
     const parts = Object.entries(C.metrics).map(([k, def]) => {
       const p = r.parts[k];
       const w = Math.max(0, Math.min(100, (p / (100 * def.weight)) * 100));
-      return `<tr title="${esc(def.why)}"><td>${esc(def.label)}</td><td class="num">${f1(r.metrics[k] * (k.endsWith('Density') ? 100 : 1))}${k.endsWith('Pct') || k.endsWith('Density') ? '%' : ''}</td>`
+      return `<tr title="${esc(metricWhy(k, def))}"><td>${esc(metricLabel(k, def))}</td><td class="num">${f1(r.metrics[k] * (k.endsWith('Density') ? 100 : 1))}${k.endsWith('Pct') || k.endsWith('Density') ? '%' : ''}</td>`
         + `<td><span class="bar"><span style="width:${w}%"></span></span></td><td class="num">${p >= 0 ? '+' : ''}${f1(p)}</td></tr>`;
     }).join('');
     $('score').innerHTML = `
       <div class="score-top">
-        <span class="tier big">${r.autoTier}<span class="sub">${esc(tier ? tier.label : '')}</span></span>
+        <span class="tier big">${r.autoTier}<span class="sub">${esc(tierLabel(r.autoTier))}</span></span>
         <div><div class="score-num">${f1(r.score)}</div>
-        <div class="score-sub">ゲームの ${list.length} サイクル中 ${rank} 位相当</div></div>
+        <div class="score-sub">${esc(t('ed.rankOf', { n: list.length, r: rank }))}</div></div>
       </div>
-      <div>${r.tags.map((t) => `<span class="tag">${esc(T.tagLabel(t))}</span>`).join('') || '<span class="muted">タグなし</span>'}</div>
+      <div>${r.tags.map((x) => `<span class="tag">${esc(tagLabel(x))}</span>`).join('') || `<span class="muted">${esc(t('ed.noTags'))}</span>`}</div>
       <table class="parts"><tbody>${parts}</tbody></table>
-      <div class="near"><div class="muted">近いサイクル</div>
+      <div class="near"><div class="muted">${esc(t('ed.near'))}</div>
         ${near.map((x) => `<div class="cycle-chip">${esc(x.name)}<span class="score">${f1(x.score)} ${x.autoTier}</span></div>`).join('')}
       </div>`;
   }
@@ -260,14 +265,14 @@
     const rows = DIFFS.map((d, i) => {
       const cond = condNow(i);
       const r = M.score(state.meta.name, state.waves, cond);
-      if (r.error) return `<tr><td>${esc(d)}</td><td colspan="4" class="muted">採点できません</td></tr>`;
+      if (r.error) return `<tr><td>${esc(d)}</td><td colspan="4" class="muted">${esc(t('ed.cantScoreShort'))}</td></tr>`;
       const list = catalogAt(cond);
       const rank = list.filter((x) => x.score > r.score).length + 1;
       return `<tr class="${i === state.difficulty ? 'selected' : ''}" data-diff="${i}">`
         + `<td>${esc(d)}</td><td class="num">${r.metrics.totalZeds}</td><td class="num">${f1(r.score)}</td>`
         + `<td><span class="tier">${r.autoTier}</span></td><td class="num">${rank} / ${list.length}</td></tr>`;
     }).join('');
-    $('diff-table').innerHTML = `<table class="diff-table"><thead><tr><th>難易度</th><th class="num">体数</th><th class="num">スコア</th><th>Tier</th><th class="num">順位</th></tr></thead><tbody>${rows}</tbody></table>`;
+    $('diff-table').innerHTML = `<table class="diff-table"><thead><tr><th>${esc(t('ed.hDiff'))}</th><th class="num">${esc(t('ed.hZeds'))}</th><th class="num">${esc(t('ed.hScore'))}</th><th>Tier</th><th class="num">${esc(t('ed.hRank'))}</th></tr></thead><tbody>${rows}</tbody></table>`;
   }
 
   function exportText() {
@@ -288,12 +293,12 @@
     const text = exportText();
     $('export-text').value = text || '';
     const hints = {
-      ini: 'KFCDEvolved.ini の [CDEvolved.CD_Survival] に貼り、試合の長さを選んだ行数に合わせてください（ゲームは行数とゲームの長さが一致しないと読み込みません）。既存の SpawnCycleDefs の行は消してから貼ってください。',
-      uc: `CDEvolvedCycles/Classes/${M.safeClassName(state.meta.name)}.uc として保存し、CD_SpawnCycleCatalog の一覧に登録してビルドするとプリセットになります。`,
-      json: 'このエディターの「貼り付け」でそのまま読み戻せます。',
-      custom: 'サーバーの KFCDEvolved.ini に貼ると、再ビルドなしでこの名前のサイクルが追加されます（試合の長さはすべて含みます）。プレイヤーのサイクルメニューにも出ます。',
+      ini: t('ed.hintIni'),
+      uc: t('ed.hintUc', { file: M.safeClassName(state.meta.name) }),
+      json: t('ed.hintJson'),
+      custom: t('ed.hintCustom'),
     };
-    $('export-hint').textContent = (bad ? 'エラーのあるWaveがあります。書き出す前に直してください。 ' : '') + hints[state.exportKind];
+    $('export-hint').textContent = (bad ? t('ed.hasErrors') : '') + hints[state.exportKind];
   }
 
   // ---- import ----------------------------------------------------------
@@ -305,13 +310,13 @@
         const long = M.blankWaves(10);
         [0, 1, 3, 5, 6, 8, 9].forEach((w, i) => { long[w] = waves[i]; });
         state.waves = long;
-        msg(`${label}: 7 Wave（Medium）なので Long の 1,2,4,6,7,9,10 に入れました。空いた Wave 3・5・8 を埋めてください。`, 'ok');
+        msg(t('ed.mediumIn', { label }), 'ok');
       } else {
-        throw new Error(`Wave が ${waves.length} 個です（Long は10、Short は4、Medium は7）`);
+        throw new Error(t('ed.badWaveCount', { n: waves.length }));
       }
     } else {
       state.waves = waves;
-      msg(`${label} を読み込みました（${waves.length} Wave）。`, 'ok');
+      msg(t('ed.loaded', { label, n: waves.length }), 'ok');
     }
     state.meta = { name: c.name || state.meta.name, author: c.author || '', date: c.date || today() };
     state.wave = 0;
@@ -327,23 +332,19 @@
     try {
       loadCycle(M.fromText(text), label);
     } catch (e) {
-      msg(`読み込めません: ${e.message}`, 'error');
+      msg(t('ed.cantRead', { e: e.message }), 'error');
     }
   }
 
   // ---- events ------------------------------------------------------------
   function bind() {
-    const names = Object.keys(DATA.cycles).sort();
-    $('import-preset').innerHTML = names.map((n) => {
-      const c = DATA.cycles[n];
-      return `<option value="${esc(n)}">${esc(n)}${c.author ? ' - ' + esc(c.author) : ''}${c.inCatalog === false ? '（一覧外）' : ''}</option>`;
-    }).join('');
+    fillPresets();
     $('import-preset-go').onclick = () => {
       const n = $('import-preset').value;
       const c = DATA.cycles[n];
       loadCycle({ name: n, author: c.author, date: c.date, waves: c.defs }, n);
     };
-    $('import-text-go').onclick = () => importText($('import-text').value, '貼り付け');
+    $('import-text-go').onclick = () => importText($('import-text').value, t('ed.pasteName'));
     $('import-file').onchange = (e) => {
       const f = e.target.files[0];
       if (!f) return;
@@ -364,20 +365,20 @@
         const want = +b.dataset.length;
         if (want === state.waves.length) return;
         if (want === 4) {
-          if (!confirm('Short 専用にすると Wave 1・4・7・10 だけが残ります。よろしいですか？')) return;
+          if (!confirm(t('ed.confirmShort'))) return;
           state.waves = [0, 3, 6, 9].map((i) => state.waves[i]);
         } else {
           const long = M.blankWaves(10).map(() => '');
           [0, 3, 6, 9].forEach((w, i) => { long[w] = state.waves[i]; });
           state.waves = long;
-          msg('Wave 1・4・7・10 に今の4 Wave を入れました。空の Wave を埋めてください。', 'ok');
+          msg(t('ed.toLongMsg'), 'ok');
         }
         state.wave = 0;
         changed();
       };
     }
-    $('new-long').onclick = () => { if (confirm('今のサイクルを捨てて新しく作りますか？')) loadCycle({ name: 'my_cycle_v1', waves: M.blankWaves(10).map(() => '4CY') }, '新規（Long）'); };
-    $('new-short').onclick = () => { if (confirm('今のサイクルを捨てて新しく作りますか？')) loadCycle({ name: 'my_cycle_short_v1', waves: M.blankWaves(4).map(() => '4CY') }, '新規（Short）'); };
+    $('new-long').onclick = () => { if (confirm(t('ed.confirmNew'))) loadCycle({ name: 'my_cycle_v1', waves: M.blankWaves(10).map(() => '4CY') }, t('ed.newLong')); };
+    $('new-short').onclick = () => { if (confirm(t('ed.confirmNew'))) loadCycle({ name: 'my_cycle_short_v1', waves: M.blankWaves(4).map(() => '4CY') }, t('ed.newShort')); };
 
     $('wave-tabs').onclick = (e) => {
       const b = e.target.closest('[data-wave]');
@@ -467,26 +468,43 @@
     }
     $('export-len').onchange = renderExport;
     $('export-copy').onclick = () => {
-      const t = $('export-text').value;
-      if (!t) return;
-      (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(
-        () => { $('export-copy').textContent = 'コピーしました'; setTimeout(() => { $('export-copy').textContent = 'コピー'; }, 1500); },
+      const txt = $('export-text').value;
+      if (!txt) return;
+      (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(
+        () => { $('export-copy').textContent = t('ed.copied'); setTimeout(() => { $('export-copy').textContent = t('ed.copy'); }, 1500); },
         () => { $('export-text').select(); document.execCommand('copy'); });
     };
     $('export-save').onclick = () => {
-      const t = $('export-text').value;
-      if (!t) return;
+      const txt = $('export-text').value;
+      if (!txt) return;
       const base = M.safeClassName(state.meta.name);
       const file = state.exportKind === 'uc' ? `${base}.uc` : state.exportKind === 'json' ? `${base}.json` : state.exportKind === 'custom' ? `${base}_custom.ini` : `${base}_${$('export-len').value}.ini`;
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([t], { type: 'text/plain' }));
+      a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain' }));
       a.download = file;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     };
   }
 
+  // the preset list carries a translated mark, the rest is drawn by render()
+  function fillPresets() {
+    const keep = $('import-preset').value;
+    const names = Object.keys(DATA.cycles).sort();
+    $('import-preset').innerHTML = names.map((n) => {
+      const c = DATA.cycles[n];
+      return `<option value="${esc(n)}">${esc(n)}${c.author ? ' - ' + esc(c.author) : ''}${c.inCatalog === false ? esc(t('ed.notInList')) : ''}</option>`;
+    }).join('');
+    if (keep) $('import-preset').value = keep;
+  }
+  function renderStatic() {
+    I.apply(document);
+    document.title = 'CD Evolved - ' + t('shell.editor');
+  }
+  I.onChange(() => { renderStatic(); fillPresets(); render(); });
+
   load();
   bind();
+  renderStatic();
   render();
 })();

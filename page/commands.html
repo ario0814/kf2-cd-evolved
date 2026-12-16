@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CD Evolved - Chat commands</title>
+    <link rel="stylesheet" href="tierlist/tierlist.css">
+    <link rel="stylesheet" href="commands/commands.css">
+    <link rel="stylesheet" href="shell/shell.css">
+    <script src="shell/embed.js"></script>
+    <script src="shell/i18n.js"></script>
+    <script src="commands/data.js"></script>
+    <script src="commands/i18n.js"></script>
+  </head>
+  <!-- Every chat command of CD Evolved. The list comes from commands/data.js,
+       made from the mod source by commands/build.js; the text of the commands
+       is in commands/i18n.js and the settings' help in the mod's Localization. -->
+  <body class="cmd-page">
+    <header class="topbar no-sub">
+      <div class="brand">CD EVOLVED</div>
+      <nav class="tabs">
+        <a class="tab link" href="guide.html" data-i18n="shell.guide">Guide</a>
+        <a class="tab selected" href="commands.html" data-i18n="shell.commands">Commands</a>
+      </nav>
+      <div class="spacer"></div>
+      <label class="lang-pick page-lang">
+        <span data-i18n="shell.language">Language</span>
+        <select id="lang"></select>
+      </label>
+    </header>
+
+    <main class="cmd-main">
+      <section class="cmd-head">
+        <h1 data-i18n="cmd.title">Chat commands</h1>
+        <p class="cmd-intro" data-i18n="cmd.intro"></p>
+        <a class="cmd-guide-link" href="guide.html" data-i18n="cmd.toGuide">New here? Read the guide</a>
+      </section>
+
+      <section class="cmd-tools" aria-label="Filters">
+        <input id="q" type="search" spellcheck="false" autocomplete="off" data-i18n-placeholder="cmd.search" data-i18n-aria="cmd.search">
+        <div class="filter-row">
+          <span class="filter-label" data-i18n="cmd.catLabel">Kind</span>
+          <div class="chips" id="cats"></div>
+        </div>
+        <div class="filter-row">
+          <span class="filter-label" data-i18n="cmd.whoLabel">Who can use</span>
+          <div class="chips" id="whos"></div>
+          <span class="count" id="count"></span>
+        </div>
+      </section>
+
+      <details class="panel cmd-auth" id="auth">
+        <summary class="panel-head" data-i18n="cmd.authTitle">Who can use what</summary>
+        <div class="panel-body">
+          <p data-i18n="cmd.auth.p1"></p>
+          <dl class="auth-list">
+            <dt><span class="who who-everyone" data-i18n="cmd.who.everyone">Everyone</span></dt>
+            <dd data-i18n="cmd.auth.everyone"></dd>
+            <dt><span class="who who-settings" data-i18n="cmd.who.settings">Settings permission</span></dt>
+            <dd data-i18n="cmd.auth.settings"></dd>
+            <dt><span class="who who-admin" data-i18n="cmd.who.admin">Admin</span></dt>
+            <dd id="auth-admin"></dd>
+          </dl>
+          <p class="hint" data-i18n="cmd.auth.extra"></p>
+        </div>
+      </details>
+
+      <div id="list" class="cmd-list" aria-live="polite"></div>
+      <p class="empty cmd-none" id="none" hidden data-i18n="cmd.none">No command matches.</p>
+    </main>
+    <div class="toast" id="toast" role="status" hidden></div>
+    <script src="commands/app.js"></script>
+  </body>
+</html>

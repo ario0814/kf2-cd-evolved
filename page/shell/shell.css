@@ -10,6 +10,18 @@ body.shell {
 }
 .shell-bar { flex: none; position: relative; z-index: 2; }
 .shell-bar .tab { display: flex; align-items: center; }
+.shell-bar .spacer { flex: 1; }
+/* the language switch: always at the top right of the frame */
+.shell-bar .shell-lang {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  color: var(--muted);
+  font-size: 13px;
+}
+.shell-bar .shell-lang select { min-width: 110px; }
+@media (max-width: 720px) { .shell-bar .shell-lang span { display: none; } }
 .shell-views { flex: 1; min-height: 0; position: relative; }
 .shell-frame {
   position: absolute;
@@ -34,6 +46,7 @@ html.embedded .topbar {
 }
 html.embedded .topbar .brand,
 html.embedded .topbar .tab.link,
-html.embedded .topbar .tool-link { display: none; }
+html.embedded .topbar .tool-link,
+html.embedded .topbar .lang-pick { display: none; }
 html.embedded .topbar .tab { padding: 7px 12px 5px; font-size: 13px; }
 html.embedded .topbar.no-sub { display: none; }

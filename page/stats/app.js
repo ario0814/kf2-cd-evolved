@@ -675,7 +675,11 @@
   }
 
   function start() {
-    I.setLang(I.pickLang());
+    I.setLang(I.pickLang(), false);
+    // the frame (or another CD Evolved page) changed the language: draw again
+    const follow = (l) => { if (l && l !== I.lang) { I.setLang(l, false); route(); } };
+    window.addEventListener('message', ev => { const d = ev.data; if (d && d.cde === true && typeof d.lang === 'string') follow(d.lang); });
+    window.addEventListener('storage', ev => { if (ev.key === 'cde.lang') follow(ev.newValue); });
     window.addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });
     const api = document.body.dataset.api;
     if (api) {

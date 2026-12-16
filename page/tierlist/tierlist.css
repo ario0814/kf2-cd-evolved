@@ -17,6 +17,9 @@
   --positive: rgb(88, 200, 120);
   --negative: rgb(230, 84, 72);
   --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  /* native controls (select popups, number spinners, scroll bars) drawn dark
+     too, so their light text never lands on a white popup */
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; border-radius: 0; }
@@ -79,6 +82,9 @@ input, select {
   font: inherit;
   padding: 3px 6px;
 }
+select option, select optgroup { background: var(--sunken); color: var(--text); }
+select option:disabled { color: var(--disabled); }
+input::placeholder, textarea::placeholder { color: var(--disabled); }
 input[type="number"] { width: 64px; }
 input[type="search"] { width: 220px; }
 input[type="checkbox"] { accent-color: var(--accent); }
@@ -105,7 +111,7 @@ input[type="checkbox"] { accent-color: var(--accent); }
 
 .filter-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .filter-row + .filter-row { margin-top: 8px; }
-.filter-label { color: var(--muted); width: 40px; }
+.filter-label { color: var(--muted); min-width: 40px; }
 .check { color: var(--muted); display: flex; gap: 6px; align-items: center; }
 .count { color: var(--muted); margin-left: auto; }
 

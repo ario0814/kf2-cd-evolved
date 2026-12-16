@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="en">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,20 +7,29 @@
     <link rel="stylesheet" href="tierlist/tierlist.css">
     <link rel="stylesheet" href="shell/shell.css">
   </head>
-  <!-- The frame of the CD Evolved pages: the top menu stays, the tools switch below it
-       without loading a new page (each tool is kept as it was left).
-       index.html#<tool> opens a tool; index.html#<tool>:<its own hash> opens a place in it. -->
+  <!-- The frame of the CD Evolved pages: the top menu and the language stay, the
+       tools switch below it without loading a new page (each tool is kept as it
+       was left). index.html#<tool> opens a tool; index.html#<tool>:<its own hash>
+       opens a place in it. -->
   <body class="shell">
     <header class="topbar shell-bar">
       <div class="brand">CD EVOLVED</div>
-      <nav class="tabs" id="shell-tabs" role="tablist" aria-label="ツール">
-        <a class="tab" role="tab" href="#tierlist" data-tool="tierlist">Tier list</a>
-        <a class="tab" role="tab" href="#analyzer" data-tool="analyzer">アナライザー</a>
-        <a class="tab" role="tab" href="#editor" data-tool="editor">サイクルエディター</a>
-        <a class="tab" role="tab" href="#stats" data-tool="stats">戦績</a>
+      <nav class="tabs" id="shell-tabs" role="tablist" data-i18n-aria="shell.tools" aria-label="Tools">
+        <a class="tab" role="tab" href="#stats" data-tool="stats" data-i18n="shell.stats">Stats</a>
+        <a class="tab" role="tab" href="#tierlist" data-tool="tierlist" data-i18n="shell.tierlist">Tier list</a>
+        <a class="tab" role="tab" href="#analyzer" data-tool="analyzer" data-i18n="shell.analyzer">Analyzer</a>
+        <a class="tab" role="tab" href="#editor" data-tool="editor" data-i18n="shell.editor">Cycle editor</a>
+        <a class="tab" role="tab" href="#commands" data-tool="commands" data-i18n="shell.commands">Commands</a>
+        <a class="tab" role="tab" href="#guide" data-tool="guide" data-i18n="shell.guide">Guide</a>
       </nav>
+      <div class="spacer"></div>
+      <label class="lang-pick shell-lang">
+        <span data-i18n="shell.language">Language</span>
+        <select id="shell-lang"></select>
+      </label>
     </header>
     <div class="shell-views" id="shell-views"></div>
+    <script src="shell/i18n.js"></script>
     <script src="shell/shell.js"></script>
   </body>
 </html>

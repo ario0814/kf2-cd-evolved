@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
   const LANGS = [
-    ['ja', '日本語'], ['en', 'English'], ['zh-CN', '简体中文'], ['zh-TW', '繁體中文'], ['ko', '한국어'], ['ru', 'Русский']
+    ['en', 'English'], ['ja', '日本語'], ['zh-CN', '简体中文'], ['zh-TW', '繁體中文'], ['ko', '한국어'], ['ru', 'Русский']
   ];
 
   const T = {
@@ -341,24 +341,18 @@
 
   let lang = 'en';
 
+  // The language of every CD Evolved page (shell/i18n.js keeps the same key):
+  // the saved one, else English. 'cdstats.lang' is what older versions saved.
+  const KEY = 'cde.lang';
   function pickLang() {
     let saved = null;
-    try { saved = localStorage.getItem('cdstats.lang'); } catch (e) { /* storage off */ }
-    if (saved && T[saved]) return saved;
-    const nav = (navigator.languages || [navigator.language || 'en']).map(s => String(s));
-    for (const n of nav) {
-      if (T[n]) return n;
-      const low = n.toLowerCase();
-      if (low.startsWith('zh')) return /tw|hk|hant/.test(low) ? 'zh-TW' : 'zh-CN';
-      const base = low.split('-')[0];
-      if (T[base]) return base;
-    }
-    return 'en';
+    try { saved = localStorage.getItem(KEY) || localStorage.getItem('cdstats.lang'); } catch (e) { /* storage off */ }
+    return saved && T[saved] ? saved : 'en';
   }
 
-  function setLang(l) {
+  function setLang(l, save) {
     lang = T[l] ? l : 'en';
-    try { localStorage.setItem('cdstats.lang', lang); } catch (e) { /* storage off */ }
+    if (save !== false) { try { localStorage.setItem(KEY, lang); } catch (e) { /* storage off */ } }
     document.documentElement.lang = lang;
   }
 

@@ -8,7 +8,9 @@
   2. Makes sure KFEditor.ini lists the packages under [ModPackages] in dependency order.
   3. Copies CombinedSound.upk into Unpublished\BrewedPC and the localization files into KFGame\Localization.
      Runs Make-WebText.ps1, which copies the WebAdmin text of every language into CD_WebText.uc,
-     and Make-StatsWeb.ps1, which copies the stats pages (page\stats.html) into CD_StatsWebFiles.uc.
+     Make-StatsWeb.ps1, which copies the stats pages (page\stats.html) into CD_StatsWebFiles.uc,
+     and Make-GuideWeb.ps1, which copies the guide and command list (page\guide.html,
+     page\commands.html) into CD_GuideWebFiles.uc.
   4. Runs "KFEditor.exe make" and prints the errors and warnings from Launch.log.
   5. With -Launch, starts the game on the unpublished build.
 
@@ -136,6 +138,8 @@ Get-ChildItem (Join-Path $RepoRoot 'Localization') -Directory | ForEach-Object {
 & (Join-Path $PSScriptRoot 'Make-WebText.ps1') -RepoRoot $RepoRoot
 # The stats pages (page\stats.html) served by the server at /cdstats.
 & (Join-Path $PSScriptRoot 'Make-StatsWeb.ps1') -RepoRoot $RepoRoot
+# The guide and the command list (page\guide.html, page\commands.html) served at /cdguide.
+& (Join-Path $PSScriptRoot 'Make-GuideWeb.ps1') -RepoRoot $RepoRoot
 
 # --- 4. Compile --------------------------------------------------------------
 $makeArgs = @('make', '-useunpublished')

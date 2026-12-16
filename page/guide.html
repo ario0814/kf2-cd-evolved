@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CD Evolved - Guide</title>
+    <link rel="stylesheet" href="tierlist/tierlist.css">
+    <link rel="stylesheet" href="guide/guide.css">
+    <link rel="stylesheet" href="shell/shell.css">
+    <script src="shell/embed.js"></script>
+    <script src="shell/i18n.js"></script>
+    <script src="commands/data.js"></script>
+    <script src="commands/i18n.js"></script>
+    <script src="guide/i18n.js"></script>
+  </head>
+  <!-- The guide for first-time players. The game's welcome screen links here
+       (served by the game server at /cdguide/, ?lang=xx picks the language). -->
+  <body class="guide-page">
+    <header class="topbar">
+      <div class="brand">CD EVOLVED</div>
+      <nav class="tabs">
+        <a class="tab" href="#start" data-i18n="g.nav.start">First match</a>
+        <a class="tab" href="#keys" data-i18n="g.nav.keys">Keys and menus</a>
+        <a class="tab" href="#settings" data-i18n="g.nav.settings">Settings</a>
+        <a class="tab" href="#tier" data-i18n="g.nav.tier">Difficulty</a>
+        <a class="tab" href="#rules" data-i18n="g.nav.rules">Chat rules</a>
+        <a class="tab link" href="commands.html" data-i18n="shell.commands">Commands</a>
+      </nav>
+      <div class="spacer"></div>
+      <label class="lang-pick page-lang">
+        <span data-i18n="shell.language">Language</span>
+        <select id="lang"></select>
+      </label>
+    </header>
+
+    <section class="hero">
+      <div class="hero-inner">
+        <p class="kicker" data-i18n="g.kicker">Server guide</p>
+        <h1 class="hero-title"><span data-i18n="g.title">Welcome to CD Evolved</span></h1>
+        <p class="hero-lead" data-i18n="g.lead"></p>
+        <div class="hero-cta">
+          <a class="cta primary" href="#start" data-i18n="g.btnStart">Your first match</a>
+          <a class="cta" href="commands.html" data-i18n="g.btnCmds">All chat commands</a>
+        </div>
+        <ul class="quickkeys">
+          <li><kbd>T</kbd><span data-i18n="g.k.chat">Chat and commands</span></li>
+          <li><kbd>F1</kbd><span data-i18n="g.k.vote">Agree with a vote</span></li>
+          <li><kbd>Tab</kbd><span data-i18n="g.k.score">Scoreboard</span></li>
+          <li><kbd>!cdm</kbd><span data-i18n="g.k.menu">CD menu</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <main class="guide-main">
+      <section class="g-sec" id="what">
+        <h2 data-i18n="g.what.h">What is Controlled Difficulty?</h2>
+        <p data-i18n-html="g.what.p1"></p>
+        <p class="muted" data-i18n="g.what.p2"></p>
+      </section>
+
+      <section class="g-sec" id="start">
+        <h2 data-i18n="g.flow.h">Your first match</h2>
+        <ol class="steps">
+          <li class="step"><span class="step-n">1</span><h3 data-i18n="g.s1.t">Lobby</h3><p data-i18n-html="g.s1.d"></p></li>
+          <li class="step"><span class="step-n">2</span><h3 data-i18n="g.s2.t">Ready up</h3><p data-i18n-html="g.s2.d"></p></li>
+          <li class="step"><span class="step-n">3</span><h3 data-i18n="g.s3.t">Waves</h3><p data-i18n-html="g.s3.d"></p></li>
+          <li class="step"><span class="step-n">4</span><h3 data-i18n="g.s4.t">Trader time</h3><p data-i18n-html="g.s4.d"></p></li>
+          <li class="step"><span class="step-n">5</span><h3 data-i18n="g.s5.t">Team wiped?</h3><p data-i18n-html="g.s5.d"></p></li>
+          <li class="step"><span class="step-n">6</span><h3 data-i18n="g.s6.t">After the match</h3><p data-i18n-html="g.s6.d"></p></li>
+        </ol>
+      </section>
+
+      <section class="g-sec" id="keys">
+        <h2 data-i18n="g.keys.h">Keys and menus</h2>
+        <div class="g-cols">
+          <div>
+            <h3 class="g-h3" data-i18n="g.keys.keys">Keys</h3>
+            <dl class="keylist">
+              <dt><kbd>T</kbd></dt><dd data-i18n="g.key.t"></dd>
+              <dt><kbd>Y</kbd></dt><dd data-i18n="g.key.y"></dd>
+              <dt><kbd>F1</kbd></dt><dd data-i18n="g.key.f1"></dd>
+              <dt><kbd>Tab</kbd></dt><dd data-i18n="g.key.tab"></dd>
+              <dt><kbd>Esc</kbd></dt><dd data-i18n="g.key.esc"></dd>
+              <dt><kbd>F3</kbd> <kbd>~</kbd></dt><dd data-i18n-html="g.key.console"></dd>
+            </dl>
+          </div>
+          <div>
+            <h3 class="g-h3" data-i18n="g.keys.menus">CD menus</h3>
+            <ul class="menu-list" id="menus"></ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="g-sec" id="useful">
+        <h2 data-i18n="g.useful.h">The commands you will use most</h2>
+        <p class="muted" data-i18n="g.useful.p"></p>
+        <div class="useful" id="useful-list"></div>
+        <p><a class="more" href="commands.html" data-i18n="g.useful.all">Every command, with details</a></p>
+      </section>
+
+      <section class="g-sec" id="settings">
+        <h2 data-i18n="g.set.h">The settings in plain words</h2>
+        <p class="muted" data-i18n-html="g.set.p"></p>
+        <div class="setcards" id="setcards"></div>
+      </section>
+
+      <section class="g-sec" id="tier">
+        <h2 data-i18n="g.tier.h">Cycle difficulty and the Tier list</h2>
+        <p data-i18n-html="g.tier.p"></p>
+        <div class="tiers">
+          <span class="tier-pill t-s">S</span><span class="tier-pill t-a">A</span><span class="tier-pill t-b">B</span><span class="tier-pill t-c">C</span><span class="tier-pill t-d">D</span>
+          <span class="tier-note" data-i18n="g.tier.scale">hardest → easiest</span>
+        </div>
+        <p class="frame-only"><a class="more" href="tierlist.html" data-i18n="g.tier.link">Open the Tier list</a></p>
+      </section>
+
+      <section class="g-sec" id="stats">
+        <h2 data-i18n="g.stats.h">Your stats</h2>
+        <p data-i18n-html="g.stats.p"></p>
+        <p class="frame-only"><a class="more" href="stats.html" data-i18n="g.stats.web">Open the Stats tool</a></p>
+        <p class="standalone-only" data-i18n-html="g.stats.server"></p>
+      </section>
+
+      <section class="g-sec rules" id="rules">
+        <h2 data-i18n="g.rules.h">Chat rules</h2>
+        <ul class="rule-list">
+          <li><span class="rule-ic">●</span><span data-i18n="g.rules.1"></span></li>
+          <li><span class="rule-ic warn">●</span><span data-i18n="g.rules.2"></span></li>
+          <li><span class="rule-ic">●</span><span data-i18n="g.rules.3"></span></li>
+          <li><span class="rule-ic">●</span><span data-i18n-html="g.rules.4"></span></li>
+        </ul>
+      </section>
+
+      <p class="foot" data-i18n="g.foot"></p>
+    </main>
+    <script src="guide/guide.js"></script>
+  </body>
+</html>
