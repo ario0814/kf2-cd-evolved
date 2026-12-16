@@ -390,7 +390,17 @@ function VanillaAnalyzePerWave(int WaveIdx, int PlayerCount, int GameLength, int
 	AnalyzeDef(VanillaCycle, WaveSize);
 }
 
+/* WaveIdx counts from 0 */
 function string GetVanillaCycle(int WaveIdx, int PlayerCount, int GameLength, int GameDifficulty, out int WaveSize)
+{
+	WaveSize = GetWaveSize(WaveIdx, PlayerCount, GameLength, GameDifficulty);
+	return GetVanillaCycleSized(WaveIdx, GameLength, GameDifficulty, WaveSize);
+}
+
+/* One wave of the game's own spawning (its squad lists for the length and difficulty, picked at
+   random as KFAISpawnManager does) as a CD wave definition of WaveSize zeds. WaveIdx counts from 0.
+   Needs SpawnCycleCatalog (its AI class list). */
+function string GetVanillaCycleSized(int WaveIdx, int GameLength, int GameDifficulty, int WaveSize)
 {
 	local int LeftSize, NumCycles, NumSpecialRecycles, TotalCount, TotalZedsInSquads;
 	local int i, j, RandNum;
@@ -401,11 +411,10 @@ function string GetVanillaCycle(int WaveIdx, int PlayerCount, int GameLength, in
 	local array<string> Squads;
 	local string Cycle;
 
-	// Setup Wave Info
-	WaveSize = GetWaveSize(WaveIdx, PlayerCount, GameLength, GameDifficulty);
+	// Setup Wave Info (WaveIdx counts from 0; it read Waves[WaveIdx-1], one wave early)
 	TotalCount = 0;
 	NumCycles = 0;
-	WaveInfo = class'KFGameInfo_Survival'.default.SpawnManagerClasses[GameLength].default.DifficultyWaveSettings[GameDifficulty].Waves[WaveIdx-1];
+	WaveInfo = class'KFGameInfo_Survival'.default.SpawnManagerClasses[GameLength].default.DifficultyWaveSettings[GameDifficulty].Waves[WaveIdx];
 
 	do
 	{
@@ -441,11 +450,15 @@ function string GetVanillaCycle(int WaveIdx, int PlayerCount, int GameLength, in
 			bForceSpecial = false;
 		}
 
+		// A new list each squad, like KFAISpawnManager (GetListFromSquad adds to it: without this
+		// every squad held all the earlier ones too)
+		NewSquad.Length = 0;
 		GetListFromSquad(RandNum, AvailableSquads, NewSquad);
 
 		// Special Squad Chance
 		if(bForceSpecial)
 		{
+			SpecialSquad.Length = 0;
 			GetListFromSquad(AvailableSquads.Length-1, AvailableSquads, SpecialSquad);
 			if(TotalCount + NewSquad.length + SpecialSquad.length > WaveSize)
 			{
