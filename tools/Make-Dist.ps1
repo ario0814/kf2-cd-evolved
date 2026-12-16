@@ -21,14 +21,15 @@
      & '<KF2Root>\Binaries\WorkshopUserTool.exe' dist\workshop.txt
 
 .EXAMPLE
-  .\tools\Make-Dist.ps1 -Build -SourceUrl https://github.com/<you>/cd-evolved
+  .\tools\Make-Dist.ps1 -Build
 #>
 [CmdletBinding()]
 param(
     [string]$KF2Root = 'D:\SteamLibrary\steamapps\common\killingfloor2',
     [string]$UserGameDir = (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'My Games\KillingFloor2\KFGame'),
     # Where the source code of this build is published (required by GPL-3.0 before uploading).
-    [string]$SourceUrl = '',
+    # The repository must be public before the Workshop item is.
+    [string]$SourceUrl = 'https://github.com/ario0814/kf2-cd-evolved',
     [string]$Title = 'CD Evolved',
     [string]$Tags = 'GameModes',
     [switch]$Build

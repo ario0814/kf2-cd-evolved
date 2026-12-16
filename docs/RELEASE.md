@@ -3,7 +3,7 @@
 CD Evolved は、ほかのスクリプト mod と同じく Steam Workshop で配る。サーバーがアイテム ID を指定すると、サーバーも、入ってくるプレイヤーも、Workshop から自動でダウンロードする。
 
 ## 1. 公開前に決めること・やること
-- [ ] **ソースコードを公開する**（GPL-3.0 の条件）。GitHub などにリポジトリを公開し、その URL を `-SourceUrl` に渡す。URL は Workshop の説明文と、配布物の `SOURCE.txt` に入る。
+- [ ] **ソースコードを公開する**（GPL-3.0 の条件）。リポジトリは https://github.com/ario0814/kf2-cd-evolved（`Make-Dist.ps1` の `-SourceUrl` の既定値）。Workshop のアイテムを公開する前に、このリポジトリを公開にする。URL は Workshop の説明文と、配布物の `SOURCE.txt` に入る。
 - [ ] **バージョン**：`CDEvolved/CD_BuildInfo.uci` の `CD_VERSION`（今は 0.1.0）と `CD_AUTHOR_TIMESTAMP`。
 - [ ] **説明文**：`config/workshop/description.txt`（BBCode）。ダブルクォート `"` は使えない（アップロードツールが `"` で区切って読むため）。`{{VERSION}}` と `{{SOURCE_URL}}` は自動で埋まる。
 - [ ] **プレビュー画像**：`config/workshop/preview.png`（512×512、1MB 未満）。作り直すときは `python tools/Make-WorkshopPreview.py config/workshop/preview.png`。
@@ -12,7 +12,7 @@ CD Evolved は、ほかのスクリプト mod と同じく Steam Workshop で配
 
 ## 2. 配布物を作る
 ```powershell
-.\tools\Make-Dist.ps1 -Build -SourceUrl https://github.com/<アカウント>/<リポジトリ>
+.\tools\Make-Dist.ps1 -Build
 ```
 `dist\`（git 管理外）に次ができる。アップロードはしない。
 - `dist\package\`：Workshop アイテムの中身
