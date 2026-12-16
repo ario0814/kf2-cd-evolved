@@ -1,0 +1,4 @@
+{
+  "_about": "Translation review state (ROADMAP #30). Only reviewed keys are listed: hash = FNV-1a of INT text + U+0001 + translation when it was reviewed. A key without a record, or whose hash no longer matches (stale), is a draft. Written by tools/loc-review.js import; see page/l10n/model.js.",
+  "languages": {}
+}

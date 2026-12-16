@@ -4,6 +4,8 @@
   /* player colours: validated dark categorical slots on --surface, fixed order */
   --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23;
   --death: #eb6263;
+  --floor: rgba(160, 172, 190, 0.16);
+  --trader: #5fb3d9;
 }
 
 .topbar { flex-wrap: wrap; }
@@ -151,6 +153,8 @@ td.cellbar span { position: relative; z-index: 1; }
 .heat-scale { display: flex; align-items: center; gap: 4px; font-size: 12px; margin-bottom: 8px; }
 .heat-step { width: 22px; height: 10px; display: inline-block; }
 .viz-svg.heat .heat-bg { fill: var(--sunken); stroke: var(--border); }
+.viz-svg.heat .floor { fill: var(--floor); }
+.viz-svg.heat .trader-mark { fill: var(--trader); stroke: var(--surface); stroke-width: 2; }
 .viz-svg.heat .death-ring { stroke: var(--surface); stroke-width: 5; stroke-linecap: round; }
 .viz-svg.heat .death-x { stroke: var(--death); stroke-width: 2.5; stroke-linecap: round; }
 .viz-svg.heat .death-hit { fill: transparent; }

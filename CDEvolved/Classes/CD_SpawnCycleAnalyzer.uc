@@ -93,6 +93,11 @@ protected function SpawnCycleAnalysis GenerateAnalysis(string Cycle, int Wave, i
 		else if(i<L) Large += Count[i];
 		else Bosses += Count[i];
 	}
+	// the boss wave has no cycle entry: show 0% instead of dividing by zero
+	if ( Total == 0 )
+	{
+		Total = 1;
+	}
 
 	LargeDetails = "SC=" $ string(Count[M]) $ " | FP=" $ string(Count[M+3] + Count[M+4]) $ " | QP=" $ string(Count[M+1] + Count[M+2]);
 	LargeBrief = "Large(" $ string(Round(Large*100/Total)) $ "%)";
@@ -343,7 +348,11 @@ protected function SpawnCycleAnalysis AnalyzeWave(CD_SpawnCycle_Preset SCP, int 
 		return Analysis;
 	}
 
-	AnalyzeDef(CycleDefs[WaveIdx], WaveSize);
+	// the boss wave has no cycle entry
+	if ( WaveIdx < CycleDefs.length )
+	{
+		AnalyzeDef(CycleDefs[WaveIdx], WaveSize);
+	}
 
 	Analysis.bFailed = false;
 	return Analysis;

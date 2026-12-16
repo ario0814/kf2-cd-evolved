@@ -83,7 +83,7 @@ static function SetPublic(bool bOn)
    --------------------------------------------------------------------------- */
 
 /* Sub is the path below the page's root: "", "/", "/api/matches", "/stats/app.js"... */
-static function Serve(WebResponse R, string Sub, string Root, bool bAnonymous)
+static function Serve(WebResponse R, string Sub, string Root, bool bAnonymous, optional CD_Survival CD)
 {
 	if ( Sub == "" )
 	{
@@ -98,6 +98,11 @@ static function Serve(WebResponse R, string Sub, string Root, bool bAnonymous)
 	if ( Sub ~= "/api/matches" )
 	{
 		SendMatches(R, bAnonymous);
+		return;
+	}
+	if ( Sub ~= "/api/boards" )
+	{
+		SendBoards(R, CD, bAnonymous);
 		return;
 	}
 	if ( !SendFile(R, Mid(Sub, 1), true) )
@@ -219,6 +224,75 @@ static function SendMatches(WebResponse R, bool bAnonymous)
 		}
 	}
 	R.SendText("]");
+}
+
+/*
+ * The leaderboard, the Weekly CD and the measured cycles for the stats pages:
+ *   {"week": n, "weekFrom": "Y-M-D", "weekTo": "Y-M-D", "weekly": {"cycle", "mm", "wsf", "len"} or null,
+ *    "runs": [cleared runs, as CD_Leaderboard reads them], "cycles": [CD_CycleStats.Stats],
+ *    "wipes": [CD_CycleStats.WaveWipes]}
+ * Without ShareStats the team of a run is left out.
+ */
+static function SendBoards(WebResponse R, CD_Survival CD, bool bAnonymous)
+{
+	local array<CD_Leaderboard.LBEntry> All;
+	local CD_CycleStats CS;
+	local string Cycle, S;
+	local int i, Week, MM, WSF;
+
+	R.SendStandardHeaders("application/json; charset=utf-8", false);
+	if ( CD == None || CD.Leaderboard == None )
+	{
+		R.SendText("{\"runs\": [], \"cycles\": [], \"wipes\": [], \"weekly\": null}");
+		return;
+	}
+	Week = CD.Leaderboard.WeekIndex();
+	CD.Leaderboard.WeeklyPreset(Week, Cycle, MM, WSF);
+	S = "{\"week\": " $ Week $ ", \"weekFrom\": \"" $ class'CD_Leaderboard'.static.CivilFromDays(Week * 7 - 3)
+		$ "\", \"weekTo\": \"" $ class'CD_Leaderboard'.static.CivilFromDays(Week * 7 + 3) $ "\", \"weekly\": ";
+	if ( Cycle == "" )
+	{
+		S $= "null,";
+	}
+	else
+	{
+		S $= "{\"cycle\": \"" $ J(Cycle) $ "\", \"mm\": " $ MM $ ", \"wsf\": " $ WSF $ ", \"len\": " $ CD.GameLength $ "},";
+	}
+	R.SendText(S);
+
+	R.SendText("\"runs\": [");
+	CD.Leaderboard.GetEntries(All);
+	for ( i = 0; i < All.Length; i++ )
+	{
+		R.SendText((i > 0 ? "," : "") $ "{\"when\": \"" $ J(All[i].When) $ "\", \"map\": \"" $ J(All[i].Map)
+			$ "\", \"cycle\": \"" $ J(All[i].Cycle) $ "\", \"mm\": " $ All[i].MM $ ", \"wsf\": " $ All[i].WSF
+			$ ", \"diff\": " $ All[i].Diff $ ", \"len\": " $ All[i].Len $ ", \"cs\": " $ All[i].CS
+			$ ", \"players\": " $ All[i].Players $ ", \"retries\": " $ All[i].Retries $ ", \"deaths\": " $ All[i].Deaths
+			$ ", \"waveTime\": " $ int(All[i].WaveTime) $ ", \"score\": " $ class'CD_SpawnManager'.static.FormatFloatToTwoDecimalPlaces(All[i].Score)
+			$ ", \"tier\": \"" $ J(All[i].Tier) $ "\", \"weekly\": " $ All[i].Weekly
+			$ ", \"team\": \"" $ (bAnonymous ? "" : J(All[i].Team)) $ "\"}");
+	}
+	R.SendText("], \"cycles\": [");
+	CS = CD.CycleStats;
+	for ( i = 0; CS != None && i < CS.Stats.Length; i++ )
+	{
+		R.SendText((i > 0 ? "," : "") $ "{\"cycle\": \"" $ J(CS.Stats[i].Cycle) $ "\", \"len\": " $ CS.Stats[i].Len
+			$ ", \"matches\": " $ CS.Stats[i].Matches $ ", \"wins\": " $ CS.Stats[i].Wins $ ", \"deaths\": " $ CS.Stats[i].Deaths
+			$ ", \"playerMatches\": " $ CS.Stats[i].PlayerMatches $ ", \"ratingSum\": " $ CS.Stats[i].RatingSum
+			$ ", \"ratingCount\": " $ CS.Stats[i].RatingCount $ "}");
+	}
+	R.SendText("], \"wipes\": [");
+	for ( i = 0; CS != None && i < CS.WaveWipes.Length; i++ )
+	{
+		R.SendText((i > 0 ? "," : "") $ "{\"cycle\": \"" $ J(CS.WaveWipes[i].Cycle) $ "\", \"len\": " $ CS.WaveWipes[i].Len
+			$ ", \"wave\": " $ CS.WaveWipes[i].Wave $ ", \"wipes\": " $ CS.WaveWipes[i].Wipes $ "}");
+	}
+	R.SendText("]}");
+}
+
+static function string J(string S)
+{
+	return class'CD_DetailStats'.static.Esc(S);
 }
 
 /* ---------------------------------------------------------------------------

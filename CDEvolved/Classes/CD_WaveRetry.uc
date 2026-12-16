@@ -268,13 +268,14 @@ function bool IsOffering()
 	return bOffering;
 }
 
-function bool HandleTeamWipe()
+function bool HandleTeamWipe(optional bool bForceAuto)
 {
 	if (bOffering)
 	{
 		return true;   // already waiting for votes
 	}
-	if (RetryMode == RETRY_OFF || bDeclined || Checkpoints.Length == 0
+	// bForceAuto: practice mode (#29) always retries, whatever RetryMode says
+	if ((!bForceAuto && (RetryMode == RETRY_OFF || bDeclined)) || Checkpoints.Length == 0
 		|| CheckpointWave != GetCD().WaveNum || CountVoters() == 0)
 	{
 		return false;
@@ -283,7 +284,7 @@ function bool HandleTeamWipe()
 	bOffering = true;
 	YesVoters.Length = 0;
 
-	if (RetryMode == RETRY_AUTO)
+	if (RetryMode == RETRY_AUTO || bForceAuto)
 	{
 		GetCD().BroadcastLocalizedEcho("<local>CD_WaveRetry.AutoMsg</local>");
 		SetTimer(3.f, false, nameof(StartRetry));

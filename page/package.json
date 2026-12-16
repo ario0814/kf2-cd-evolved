@@ -1,10 +1,10 @@
 {
   "name": "cdevolved-page",
   "private": true,
-  "description": "Web spawn cycle analyzer, tier list, stats, command list and guide pages for CD Evolved",
+  "description": "Web spawn cycle analyzer, tier list, stats, command list, guide and translation review pages for CD Evolved",
   "scripts": {
     "build:tierlist": "node tierlist/build.js",
     "build:commands": "node commands/build.js",
-    "test": "node test.js && node tierlist/test.js && node editor/test.js && node stats/test.js && node shell/test.js && node commands/test.js"
+    "test": "node test.js && node tierlist/test.js && node editor/test.js && node stats/test.js && node shell/test.js && node commands/test.js && node l10n/test.js"
   }
 }

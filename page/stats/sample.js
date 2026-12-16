@@ -53,6 +53,27 @@
     { map: 'KF-HOSTILEGROUNDS', centers: [[1400, 1200], [-800, -300], [300, -1600]] },
     { map: 'KF-PRISON', centers: [[-1200, -1200], [900, 300], [-200, 1400]] }
   ];
+  /* A made-up floor plan for the heatmap background (#26): rooms round the centres and
+     corridors between them, as 250-unit cells like the server writes */
+  function sampleShape(centers) {
+    const cell = 250, seen = new Set(), points = [];
+    const add = (x, y) => {
+      const k = Math.floor(x / cell) + ',' + Math.floor(y / cell);
+      if (seen.has(k)) return;
+      seen.add(k);
+      points.push([Math.floor(x / cell) * cell + cell / 2, Math.floor(y / cell) * cell + cell / 2]);
+    };
+    centers.forEach(([cx, cy], i) => {
+      for (let x = -1300; x <= 1300; x += cell) for (let y = -1000; y <= 1000; y += cell) add(cx + x, cy + y);
+      const [nx, ny] = centers[(i + 1) % centers.length];
+      for (let t = 0; t <= 1; t += 0.04) {
+        const x = cx + (nx - cx) * t, y = cy + (ny - cy) * t;
+        add(x, y); add(x + cell, y);
+      }
+    });
+    return { cell, points, traders: [[centers[0][0] + 600, centers[0][1] - 500], [centers[2][0] - 700, centers[2][1] + 400]] };
+  }
+
   const CYCLES = ['ts_mig_v3', 'asp_v3', 'rd_sam', 'jhscc_v3', 'bl_v2', 'doom_v2', 'asl_v3', 'dtf_v1', 'grand_v1', 'basic_moderate'];
   const SOURCES = [['Gorefast', 'Melee'], ['Clot', 'Melee'], ['Crawler', 'Melee'], ['Siren', 'Scream'], ['Bloat', 'Bile'],
     ['Husk', 'Fire'], ['Scrake', 'Melee'], ['Fleshpound', 'Melee'], ['Stalker', 'Melee'], ['Quarter Pound', 'Melee'], ['E.D.A.R', 'Laser']];
@@ -104,7 +125,7 @@
       const winChance = Math.max(0.12, Math.min(0.95, 0.5 + (teamSkill - 1) * 1.6 - (hardness - 0.6)));
       const victory = rnd() < winChance;
       const reached = victory ? total + 1 : int(Math.min(2, total), total);
-      const retryWave = !victory || rnd() > 0.85 ? 0 : int(2, total);   // a wiped wave that was tried again
+      const retryWave = !victory || rnd() > 0.25 ? 0 : int(2, total);   // a wiped wave that was tried again
       const t = start + (end - start) * progress + int(0, 6) * 3600000;
       const d = new Date(t);
       d.setHours(19 + int(0, 4), int(0, 59), int(0, 59));
@@ -228,6 +249,7 @@
         version: 2, mod: 'CD Evolved 0.1.0 (sample)', time, map: m.map, cycle,
         difficulty, gameLength, waveReached: reached, victory,
         settingsCode: `cde1/sc=${cycle}/mm=${mm}/cs=8/sp=0.8/wsf=${wsf}`,
+        mapShape: sampleShape(m.centers),
         teamWaves, players: out
       };
     }
@@ -237,5 +259,56 @@
     return matches;
   }
 
-  return { generate, ROSTER };
+  /* The server's /api/boards (CD_StatsWeb.SendBoards) for the sample matches: the cleared
+     ones as recorded runs with a made-up challenge score, the latest week's runs as Weekly
+     CD runs, and per-cycle stats with made-up ratings */
+  function boards(raws) {
+    let seed = 1217;
+    const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+    const pts = m => /^(\d{4})\/(\d{2})\/(\d{2})/.exec(m.time);
+    const dayOf = m => { const x = pts(m); return x ? Math.floor(Date.UTC(+x[1], +x[2] - 1, +x[3]) / 86400000) : 0; };
+    const weekOf = m => Math.floor((dayOf(m) + 3) / 7);
+    const setting = (m, k) => { const x = new RegExp('/' + k + '=([^/]*)').exec(m.settingsCode || ''); return x ? x[1] : ''; };
+    const day = d => new Date(d * 86400000).toISOString().slice(0, 10);
+    const latest = raws.reduce((w, m) => Math.max(w, weekOf(m)), 0);
+    const weekly = { cycle: 'asp_v3', mm: 40, wsf: 12, len: 2 };
+    const tierOf = v => (v >= 760 ? 'S' : v >= 620 ? 'A' : v >= 480 ? 'B' : v >= 340 ? 'C' : 'D');
+    const runs = raws.filter(m => m.victory).map(m => {
+      const week = weekOf(m);
+      const isWeekly = week >= latest - 3 && rnd() < 0.45;
+      const score = Math.round(260 + rnd() * 600 + m.difficulty * 40);
+      const waves = m.teamWaves || [];
+      const r = {
+        when: m.time.replace(' - ', ' ').slice(0, 16).replace(/\//g, '-'), map: m.map, cycle: m.cycle,
+        mm: Number(setting(m, 'mm')) || 0, wsf: Number(setting(m, 'wsf')) || 12, diff: m.difficulty, len: m.gameLength, cs: 8,
+        players: m.players.length, retries: waves.filter(w => (w.attempt || 1) > 1).length,
+        deaths: m.players.reduce((a, p) => a + ((p.totals && p.totals.deaths) || 0), 0),
+        waveTime: Math.round(waves.reduce((a, w) => a + (w.duration || 0), 0)),
+        score, tier: tierOf(score), weekly: isWeekly ? week : 0,
+        team: m.players.map(p => p.name + ' (' + String((p.contribution && p.contribution.perk) || '').replace('KFPerk_', '') + ')').join(', ')
+      };
+      if (isWeekly) { r.cycle = weekly.cycle; r.mm = weekly.mm; r.wsf = weekly.wsf; r.len = weekly.len; }
+      return r;
+    });
+    const cyc = new Map(), wipes = new Map();
+    raws.forEach(m => {
+      const k = m.cycle + '|' + m.gameLength;
+      const c = cyc.get(k) || { cycle: m.cycle, len: m.gameLength, matches: 0, wins: 0, deaths: 0, playerMatches: 0, ratingSum: 0, ratingCount: 0 };
+      c.matches++; if (m.victory) c.wins++;
+      c.deaths += m.players.reduce((a, p) => a + ((p.totals && p.totals.deaths) || 0), 0);
+      c.playerMatches += m.players.length;
+      if (rnd() < 0.5) { c.ratingSum += 2 + Math.floor(rnd() * 4); c.ratingCount++; }
+      cyc.set(k, c);
+      (m.teamWaves || []).filter(w => w.result === 'wiped').forEach(w => {
+        const wk = k + '|' + w.wave;
+        const x = wipes.get(wk) || { cycle: m.cycle, len: m.gameLength, wave: w.wave, wipes: 0 };
+        x.wipes++;
+        wipes.set(wk, x);
+      });
+    });
+    return { week: latest, weekFrom: day(latest * 7 - 3), weekTo: day(latest * 7 + 3), weekly, runs,
+      cycles: Array.from(cyc.values()), wipes: Array.from(wipes.values()) };
+  }
+
+  return { generate, boards, ROSTER };
 }));

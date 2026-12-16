@@ -25,12 +25,19 @@
     UnusedKey       INT key not referenced by a localized variable or a literal reference in code. Keys built at
                     run time cannot be detected, so check before removing.
 
+  Review (ROADMAP #30, never an error): per language and package, how many translated texts a native
+  speaker has reviewed (Localization\review-status.json, written by tools/loc-review.js import from the
+  page/l10n.html review page). A text without a record is a draft; a record whose hash no longer matches
+  the INT and translated text is stale and counts as draft. -Review lists the draft texts.
+
 .EXAMPLE
   .\tools\Check-Localization.ps1
 .EXAMPLE
   .\tools\Check-Localization.ps1 -Language JPN,CHN -Detail
 .EXAMPLE
   .\tools\Check-Localization.ps1 -JsonPath localization-report.json -FailOnMissing
+.EXAMPLE
+  .\tools\Check-Localization.ps1 -Language KOR -Review
 #>
 [CmdletBinding()]
 param(
@@ -42,7 +49,9 @@ param(
     # Treat Missing and Untranslated as errors (for languages that must be complete).
     [switch]$FailOnMissing,
     # Also write the full result as JSON.
-    [string]$JsonPath
+    [string]$JsonPath,
+    # List the texts of -Language that are not reviewed yet (draft or stale).
+    [switch]$Review
 )
 
 $ErrorActionPreference = 'Stop'
@@ -106,12 +115,14 @@ function Parse-LocFile([string]$Path, [string]$Lang, [string]$Package) {
             } else { $value = $value.Substring(1, $value.Length - 2) }
         }
         $arrayIndexed = $false
-        if ($key -match '^(.+)\[(\d+)\]$') { $key = $Matches[1]; $arrayIndexed = $true }
+        $arrayIndex = -1
+        if ($key -match '^(.+)\[(\d+)\]$') { $key = $Matches[1]; $arrayIndexed = $true; $arrayIndex = [int]$Matches[2] }
         $id = ($section + '|' + $key).ToLowerInvariant()
         if (-not $entries.Contains($id)) {
-            $entries[$id] = [pscustomobject]@{ Section = $section; Key = $key; Values = New-Object System.Collections.Generic.List[string]; Indexed = $arrayIndexed }
+            $entries[$id] = [pscustomobject]@{ Section = $section; Key = $key; Values = New-Object System.Collections.Generic.List[string]; Indexed = $arrayIndexed; Indices = New-Object System.Collections.Generic.List[int] }
         }
         $entries[$id].Values.Add($value)
+        $entries[$id].Indices.Add($arrayIndex)
     }
     $dupSections = @{}
     foreach ($i in $issues) { if ($i.Code -eq 'DuplicateSection' -and $i.Language -eq $Lang -and $i.Package -eq $Package) { $dupSections[$i.Section.ToLowerInvariant()] = $true } }
@@ -207,6 +218,72 @@ function Get-Placeholders([string]$s) {
     (@([regex]::Matches($s, '%[0-9]*[a-zA-Z]') | ForEach-Object { $_.Value }) | Sort-Object) -join ' '
 }
 
+# --- Review state --------------------------------------------------------------
+# Localization\review-status.json lists only the reviewed texts: languages.<LANG>.<Package>."Section.Key" (or
+# "Section.Key[n]" for an array entry) = { state = 'reviewed'; hash }. hash is FNV-1a (32 bit, 8 hex digits) over
+# the UTF-16 code units of INT text + U+0001 + translated text at review time, the same as page/l10n/model.js.
+# No record = draft; a record whose hash no longer matches = stale (counts as draft). Never an error.
+function Get-ReviewHash([string]$IntText, [string]$Text) {
+    $s = $IntText + [char]1 + $Text
+    [uint64]$h = 2166136261
+    foreach ($c in $s.ToCharArray()) { $h = (($h -bxor [uint64][int]$c) * [uint64]16777619) % [uint64]4294967296 }
+    '{0:x8}' -f $h
+}
+$reviewRecords = @{}   # "lang|package|id" -> hash (hashtable keys are case-insensitive)
+$reviewFile = Join-Path $LocRoot 'review-status.json'
+if (Test-Path $reviewFile) {
+    try {
+        $statusJson = [System.IO.File]::ReadAllText($reviewFile) | ConvertFrom-Json
+        if ($statusJson.languages) {
+            foreach ($lp in $statusJson.languages.PSObject.Properties) {
+                foreach ($pp in $lp.Value.PSObject.Properties) {
+                    foreach ($kp in $pp.Value.PSObject.Properties) {
+                        if ($kp.Value.state -eq 'reviewed' -and $kp.Value.hash) {
+                            $reviewRecords["$($lp.Name)|$($pp.Name)|$($kp.Name)"] = [string]$kp.Value.hash
+                        }
+                    }
+                }
+            }
+        }
+    } catch {
+        Write-Host "review-status.json could not be read ($($_.Exception.Message)); every text counts as draft." -ForegroundColor Yellow
+    }
+}
+$reviewSummary = New-Object System.Collections.Generic.List[object]
+$reviewDraft = New-Object System.Collections.Generic.List[object]
+
+# Counts the reviewed / draft / stale texts of one language file against INT (see above).
+function Add-ReviewSummary([string]$Lang, [string]$Package, $Int, $Loc) {
+    $texts = 0; $reviewed = 0; $draft = 0; $stale = 0
+    if ($Loc) {
+        foreach ($id in $Int.Entries.Keys) {
+            if (-not $Loc.Entries.Contains($id)) { continue }
+            $e = $Int.Entries[$id]; $l = $Loc.Entries[$id]
+            $indexed = @($e.Indices | Where-Object { $_ -ge 0 }).Count -gt 0
+            $isArray = $indexed -or $e.Values.Count -gt 1
+            for ($i = 0; $i -lt $e.Values.Count; $i++) {
+                $n = $i; $j = $i
+                if ($indexed) {
+                    if ($e.Indices[$i] -ge 0) { $n = $e.Indices[$i] }
+                    $j = $l.Indices.IndexOf($n)
+                }
+                if ($j -lt 0 -or $j -ge $l.Values.Count) { continue }
+                $unit = if ($isArray) { "$($e.Section).$($e.Key)[$n]" } else { "$($e.Section).$($e.Key)" }
+                $texts++
+                $state = 'draft'
+                $rec = $reviewRecords["$Lang|$Package|$unit"]
+                if ($rec) { $state = if ($rec -eq (Get-ReviewHash $e.Values[$i] $l.Values[$j])) { 'reviewed' } else { 'stale' } }
+                if ($state -eq 'reviewed') { $reviewed++; continue }
+                $draft++
+                if ($state -eq 'stale') { $stale++ }
+                if ($Review) { $reviewDraft.Add([pscustomobject]@{ Language = $Lang; Package = $Package; Id = $unit; State = $state; Text = $l.Values[$j] }) }
+            }
+        }
+    }
+    $done = if ($texts -gt 0) { '{0:0.0}%' -f (100.0 * $reviewed / $texts) } else { '-' }
+    $reviewSummary.Add([pscustomobject]@{ Language = $Lang; Package = $Package; Texts = $texts; Reviewed = $reviewed; Draft = $draft; Stale = $stale; Done = $done })
+}
+
 # --- Main --------------------------------------------------------------------
 $intDir = Join-Path $LocRoot 'INT'
 $intFiles = @(Get-ChildItem $intDir -File | Where-Object { $_.Extension -ieq '.int' })
@@ -261,6 +338,7 @@ foreach ($intFile in $intFiles) {
         if (-not $file) {
             Add-Issue 'Warning' 'MissingFile' $lang $pkg '' '' "no $pkg.$($lang.ToLowerInvariant()) in $lang"
             $summary.Add([pscustomobject]@{ Language = $lang; Package = $pkg; Encoding = '-'; Keys = 0; Missing = $int.Entries.Count; Extra = 0; Untranslated = 0; Errors = 0; Coverage = '0%' })
+            Add-ReviewSummary $lang $pkg $int $null
             continue
         }
         $before = $issues.Count
@@ -314,6 +392,7 @@ foreach ($intFile in $intFiles) {
             Language = $lang; Package = $pkg; Encoding = $loc.Encoding; Keys = $loc.Entries.Count
             Missing = $missing; Extra = $extra; Untranslated = $untranslated; Errors = $errCount; Coverage = $coverage
         })
+        Add-ReviewSummary $lang $pkg $int $loc
     }
 }
 
@@ -339,6 +418,19 @@ Write-Host "`n[INT vs code]"
 $intSummary | Format-Table -AutoSize | Out-String | Write-Host
 Write-Host '[Languages vs INT]  Coverage = keys present and translated / INT keys'
 $summary | Sort-Object Package, Language | Format-Table -AutoSize | Out-String | Write-Host
+Write-Host '[Review]  Reviewed by a native speaker (page/l10n.html); Draft includes Stale (the English or the translation changed since the review)'
+$reviewSummary | Sort-Object Package, Language | Format-Table -AutoSize | Out-String | Write-Host
+if ($Review) {
+    foreach ($grp in ($reviewDraft | Group-Object Language)) {
+        Write-Host ("-- Not reviewed: {0} ({1})" -f $grp.Name, $grp.Count) -ForegroundColor Yellow
+        foreach ($d in $grp.Group) {
+            $text = if ($d.Text.Length -gt 90) { $d.Text.Substring(0, 87) + '...' } else { $d.Text }
+            $mark = if ($d.State -eq 'stale') { ' (stale)' } else { '' }
+            Write-Host "   $($d.Package) $($d.Id)$mark : $text"
+        }
+    }
+    if ($reviewDraft.Count -eq 0) { Write-Host '-- Every translated text is reviewed.' -ForegroundColor Green }
+}
 
 $colors = @{ Error = 'Red'; Warning = 'Yellow'; Info = 'DarkGray' }
 $shown = if ($Detail) { $issues } else { $issues | Where-Object { $_.Severity -eq 'Error' } }
@@ -359,7 +451,9 @@ Write-Host ("Errors: {0}  Warnings: {1}  Info: {2}" -f $errors, $warnings, $info
 if (-not $Detail -and ($warnings + $infos) -gt 0) { Write-Host 'Run with -Detail to list warnings and info.' }
 
 if ($JsonPath) {
-    [pscustomobject]@{ Summary = $summary; Issues = $issues } | ConvertTo-Json -Depth 5 | Set-Content -Path $JsonPath -Encoding UTF8
+    $report = [ordered]@{ Summary = $summary; Issues = $issues; Review = $reviewSummary }
+    if ($Review) { $report.ReviewDraft = $reviewDraft }
+    [pscustomobject]$report | ConvertTo-Json -Depth 5 | Set-Content -Path $JsonPath -Encoding UTF8
     Write-Host "JSON report: $JsonPath"
 }
 if ($errors -gt 0) { exit 1 }

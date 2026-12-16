@@ -1143,6 +1143,55 @@ function SendTo(CD_PlayerController CDPC, optional Controller Target)
 
 	SendContribTo(CDPC, i);
 	SendPlayerStatsTo(CDPC, i, Target);
+	SendSeriesTo(CDPC, i);
+}
+
+/*
+ * Trends (#28): the player's damage and health over each wave attempt, the latest
+ * MAX_SENT_SERIES, the running wave included. One call per attempt keeps each string short.
+ */
+const MAX_SENT_SERIES = 16;
+
+function SendSeriesTo(CD_PlayerController CDPC, int i)
+{
+	local array<SeriesRec> All;
+	local int k, First, TW;
+	local TeamWaveRec R;
+
+	All = Players[i].Series;
+	if ( bTeamWaveActive && (Players[i].CurSeries.Dmg.Length > 0 || Players[i].CurSeries.HP.Length > 0) )
+	{
+		All.AddItem(Players[i].CurSeries);
+		All[All.Length - 1].Attempt = TeamWaves.Length;
+	}
+	First = Max(0, All.Length - MAX_SENT_SERIES);
+	CDPC.ClientBeginSeries(All.Length - First, int(SERIES_STEP));
+	for ( k = First; k < All.Length; k++ )
+	{
+		TW = All[k].Attempt;
+		if ( TW < TeamWaves.Length )
+		{
+			R = TeamWaves[TW];
+		}
+		else
+		{
+			R = CurTeam;
+		}
+		CDPC.ClientReceiveSeries(k - First, R.Wave, R.Loop, R.Attempt, R.bBoss, TW >= TeamWaves.Length,
+			IntsCSV(All[k].Dmg), IntsCSV(All[k].HP));
+	}
+}
+
+static function string IntsCSV(const out array<int> A)
+{
+	local string S;
+	local int k;
+
+	for ( k = 0; k < A.Length; k++ )
+	{
+		S $= ( k == 0 ? "" : "," ) $ A[k];
+	}
+	return S;
 }
 
 /* 6-9: the Player Stats tab for another player (the player's own numbers come from their own machine).
@@ -1353,6 +1402,7 @@ function WriteJSON(bool bVictory)
 	Out.AddItem("  \"waveReached\": " $ MyKFGRI.WaveNum $ ",");
 	Out.AddItem("  \"victory\": " $ (bVictory ? "true" : "false") $ ",");
 	Out.AddItem("  \"settingsCode\": \"" $ Esc(class'CD_SettingsCode'.static.Build(AllSettings)) $ "\",");
+	AddMapShape(Out);
 	Out.AddItem("  \"teamWaves\": [");
 	for ( i = 0; i < TeamWaves.Length; i++ )
 	{
@@ -1493,6 +1543,63 @@ static function string IntsJSON(array<int> A)
 		s $= (k > 0 ? ", " : "") $ A[k];
 	}
 	return "[" $ s $ "]";
+}
+
+/*
+ * The shape of the map for the heatmap background (#26): KF2 has no top-view pictures, so
+ * the cells (SHAPE_CELL units square) that hold a navigation point stand for the floor,
+ * and the traders are marked. Written as "mapShape": {"cell", "points": [[x, y], ...],
+ * "traders": [[x, y], ...]}, the points being cell centres in world units.
+ */
+const SHAPE_CELL = 250;
+const SHAPE_SIDE = 200;     // cells across the grid that removes duplicates (+-25,000 units)
+
+function AddMapShape(out array<string> Out)
+{
+	local NavigationPoint N;
+	local KFTraderTrigger T;
+	local array<byte> Seen;
+	local array<string> Items;
+	local string Line;
+	local int CX, CY, Idx, Count;
+
+	Seen.Length = SHAPE_SIDE * SHAPE_SIDE;
+	foreach WorldInfo.AllNavigationPoints(class'NavigationPoint', N)
+	{
+		CX = FFloor(N.Location.X / SHAPE_CELL) + SHAPE_SIDE / 2;
+		CY = FFloor(N.Location.Y / SHAPE_CELL) + SHAPE_SIDE / 2;
+		if ( CX < 0 || CY < 0 || CX >= SHAPE_SIDE || CY >= SHAPE_SIDE )
+		{
+			continue;
+		}
+		Idx = CX * SHAPE_SIDE + CY;
+		if ( Seen[Idx] != 0 )
+		{
+			continue;
+		}
+		Seen[Idx] = 1;
+		// about 25 points a line: FileWriter breaks lines longer than about 1,000 characters
+		Line $= ( Line == "" ? "" : ", " ) $ "[" $ ((CX - SHAPE_SIDE / 2) * SHAPE_CELL + SHAPE_CELL / 2)
+			$ ", " $ ((CY - SHAPE_SIDE / 2) * SHAPE_CELL + SHAPE_CELL / 2) $ "]";
+		if ( ++Count % 25 == 0 )
+		{
+			Items.AddItem(Line);
+			Line = "";
+		}
+	}
+	if ( Line != "" )
+	{
+		Items.AddItem(Line);
+	}
+	Out.AddItem("  \"mapShape\": {\"cell\": " $ SHAPE_CELL $ ",");
+	AddJSONArray(Out, "points", Items, ",");
+	Items.Length = 0;
+	foreach WorldInfo.AllActors(class'KFTraderTrigger', T)
+	{
+		Items.AddItem("[" $ int(T.Location.X) $ ", " $ int(T.Location.Y) $ "]");
+	}
+	AddJSONArray(Out, "traders", Items, "");
+	Out.AddItem("  },");
 }
 
 static function string PosJSON(vector V)

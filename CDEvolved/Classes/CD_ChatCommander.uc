@@ -373,6 +373,7 @@ function SetupChatCommands()
 	SetupSenderCommand("!cdvote", "", "Start or join a vote for a room profile", VoteProfile, "profile name");
 	SetupSenderCommand("!cdyes", "", "Agree with the running profile vote", VoteYes);
 	SetupSenderCommand("!cdretry", "", "Vote to retry the wave after the team is wiped out", VoteRetry);
+	SetupSenderCommand("!cdpractice", "!cdpr", "Practice one wave again and again (no number: the wave this cycle wipes on most); 'off' ends it", PracticeCommand, "wave|off", , true);
 	SetupSenderCommand("!cdreport", "", "Report a player to the admins; only you see the line, and the report is kept in the chat log", ReportPlayer, "player\nreason...");
 	SetupSenderCommand("!cdrules", "", "Show the server rules; 'all' shows them to everyone (admin)", ShowRules, "all");
 	SetupSenderCommand("!cdafk", "", "Mark yourself away, or back; away players do not hold up the ready check", ToggleAFK);
@@ -898,6 +899,36 @@ private function SetupSenderCommand( const string CmdName, const string SecondNa
 	private function string VoteRetry(const array<string> Params, CD_PlayerController CDPC)
 	{
 		return (WaveRetry != None) ? WaveRetry.Vote(CDPC) : "";
+	}
+
+/***** Practice mode (#29) *****/
+	private function string PracticeCommand(const array<string> Params, CD_PlayerController CDPC)
+	{
+		local int Wave, Wipes;
+
+		if ( Params.Length == 0 )
+		{
+			if ( CycleStats == None )
+			{
+				return "";
+			}
+			Wave = CycleStats.WeakWave( SpawnCycle, GameLength, Wipes );
+			if ( Wave == 0 )
+			{
+				return "<local>CD_Survival.PracticeNoWeakMsg</local>";
+			}
+			return "<local>CD_Survival.PracticeWeakMsg</local>" $ Wipes $ "\n" $ SetPracticeWave( Wave );
+		}
+		if ( Params[0] ~= "off" || Params[0] == "0" )
+		{
+			return SetPracticeWave( 0 );
+		}
+		Wave = int( Params[0] );
+		if ( Wave <= 0 )
+		{
+			return "<local>CD_Survival.PracticeRangeMsg</local>" $ (WaveMax - 1);
+		}
+		return SetPracticeWave( Wave );
 	}
 
 /***** Weekly CD (#12) *****/

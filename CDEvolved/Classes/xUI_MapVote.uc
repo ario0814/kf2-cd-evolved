@@ -9,6 +9,7 @@ var KFGUI_Button Details;
 var KFGUI_ColumnList ContribList, ContribItemList; // Contribution (ROADMAP #23)
 var KFGUI_TextField ContribNote;
 var KFGUI_Button Contrib;
+var KFGUI_Button Trends;   // damage and health over each wave (#28)
 var KFGUI_ComboBox PlayerChoice;                 // whose numbers the stats tabs show (ShareStats)
 var array<PlayerReplicationInfo> ChoicePRIs;
 var PlayerReplicationInfo ViewPRI;
@@ -74,6 +75,7 @@ var localized string DeathsString;
 var localized string RagedString, PastAvgString;
 var localized string DetailsButtonText, TakenSourceString, HitsString, ArmorString, UnragedString, AvgTTKString, WaveColumnString, DeathCauseString, DetailWaitingString;
 var localized string PlayerChoiceToolTip;
+var localized string TrendsButtonText, TrendsDamageString, TrendsHealthString, TrendsMaxString, TrendsBossString, TrendsLoopString, TrendsAttemptString, TrendsRunningString, TrendsNoneString;
 var localized string ContribButtonText, ContribPlayerString, ContribPerkString, ContribItemString, ContribValueString, ContribShareString, ContribNoteString, ContribSoloNoteString;
 
 function InitMenu()
@@ -181,6 +183,9 @@ function InitMenu()
 	Contrib = KFGUI_Button(FindComponentID('Contrib'));
 	Contrib.ButtonText = ContribButtonText;
 
+	Trends = KFGUI_Button(FindComponentID('Trends'));
+	Trends.ButtonText = TrendsButtonText;
+
 	MapVote = KFGUI_Button(FindComponentID('MapVote'));
 	MapVote.ButtonText = MapVoteButtonText;
 
@@ -230,6 +235,8 @@ function DrawMenu()
 	DrawTextShadowHLeftVCenter(S, X+YL, Y+(BorderSize/2), FontScalar);
 	CDI = GetCDGRI().bMatchIsOver ? GetCDGRI().CDFinalParams : GetCDGRI().CDInfoParams;
 	S = CDI.SC;
+	if (GetCDGRI().CycleTier != "")
+		S $= "  (Tier " $ GetCDGRI().CycleTier $ " " $ GetCDGRI().CycleScore $ ")";
 	if (GetCDGRI().WeeklyInfo != "")
 		S $= "    " $ WeeklyRecommendString $ GetCDGRI().WeeklyInfo;
 	DrawTextShadowHLeftVCenter(S, X+YL, Y+(BorderSize/2)+(H*0.25), FontScalar);
@@ -294,6 +301,7 @@ function DrawMenu()
 	else if(CurState == 'PlayerStats') S = PlayerStatsButtonText;
 	else if(CurState == 'Details')     S = DetailsButtonText;
 	else if(CurState == 'Contrib')     S = ContribButtonText;
+	else if(CurState == 'Trends')      S = TrendsButtonText;
 	else if(CurState == 'MapVote')     S = MapVoteButtonText;
 	else CurState = 'MapVote';
 	Canvas.SetDrawColor(250, 250, 250, 255);
@@ -418,6 +426,12 @@ function DrawMenu()
 		}
 	}
 
+	//	Trends (#28)
+	else if(CurState == 'Trends')
+	{
+		DrawTrends(FontScalar, YL);
+	}
+
 	//	Map Vote
 	else if(CurState == 'MapVote')
 	{
@@ -464,6 +478,136 @@ function DrawMenu()
 		Canvas.SetDrawColor(250, 250, 250, 255);
 		DrawTextShadowHRightVCenter(class'WorldInfo'.static.GetWorldInfo().GetAddressURL(), X, Y, W, FontScalar);
 	}
+}
+
+/*
+ * Trends (#28): one small chart per wave attempt, damage dealt every SeriesStep seconds
+ * as bars and health as a line, in the area the detail lists use.
+ */
+final function DrawTrends(float FontScalar, float YL)
+{
+	local CD_PlayerController PC;
+	local float AX, AY, AW, AH, PX, PY, PW, PH, gap, LX;
+	local int N, Cols, Rows, k;
+	local Color C;
+
+	PC = GetCDPC();
+	AX = 0.340 * Canvas.ClipX;
+	AY = 0.240 * Canvas.ClipY;
+	AW = 0.560 * Canvas.ClipX;
+	AH = 0.620 * Canvas.ClipY;
+
+	// legend, to the right of the tab title
+	LX = AX + AW * 0.22;
+	C = class'CDTheme'.default.Accent;
+	Owner.CurrentStyle.FillBox(LX, AY - YL * 1.1, YL * 0.7, YL * 0.7, C);
+	Canvas.DrawColor = class'CDTheme'.default.Text;
+	DrawTextShadowHLeftVCenter(TrendsDamageString $ " (" $ PC.SeriesStep $ "s)", LX + YL, AY - YL * 1.45, FontScalar);
+	LX += AW * 0.30;
+	Owner.CurrentStyle.FillBox(LX, AY - YL * 0.85, YL * 0.7, YL * 0.2, class'CDTheme'.default.Positive);
+	Canvas.DrawColor = class'CDTheme'.default.Text;
+	DrawTextShadowHLeftVCenter(TrendsHealthString, LX + YL, AY - YL * 1.45, FontScalar);
+
+	N = PC.SeriesViews.Length;
+	if ( N == 0 )
+	{
+		Canvas.DrawColor = class'CDTheme'.default.TextMuted;
+		DrawTextShadowHLeftVCenter(PC.SeriesExpected == 0 ? TrendsNoneString : DetailWaitingString, AX, AY + YL, FontScalar);
+		return;
+	}
+	Cols = N <= 1 ? 1 : (N <= 4 ? 2 : (N <= 9 ? 3 : 4));
+	Rows = (N + Cols - 1) / Cols;
+	gap = YL * 0.5;
+	PW = (AW - gap * (Cols - 1)) / Cols;
+	PH = (AH - gap * (Rows - 1)) / Rows;
+	for ( k = 0; k < N; k++ )
+	{
+		PX = AX + (k % Cols) * (PW + gap);
+		PY = AY + (k / Cols) * (PH + gap);
+		DrawTrendPanel(PC.SeriesViews[k], PC.SeriesStep, PX, PY, PW, PH, FontScalar, YL);
+	}
+}
+
+final function DrawTrendPanel(CD_PlayerController.SeriesView V, int Step, float X, float Y, float W, float H, float FontScalar, float YL)
+{
+	local float PX, PY, PW, PH, BW, BH, X1, Y1, X2, Y2, FS;
+	local int k, Buckets, MaxDmg;
+	local string S;
+	local Color C;
+
+	Owner.CurrentStyle.DrawPanel(X, Y, W, H, class'CDTheme'.default.Surface, class'CDTheme'.default.Border);
+	FS = FontScalar * FMin(1.f, H / (YL * 6.f));
+
+	// title: wave, loop, attempt
+	S = V.bBoss ? TrendsBossString : (WaveColumnString @ V.Wave);
+	if ( V.Loop > 1 )
+	{
+		S $= "  " $ Repl(TrendsLoopString, "%n", V.Loop);
+	}
+	if ( V.Attempt > 1 )
+	{
+		S $= "  " $ Repl(TrendsAttemptString, "%n", V.Attempt);
+	}
+	if ( V.bRunning )
+	{
+		S $= "  " $ TrendsRunningString;
+	}
+	Canvas.DrawColor = class'CDTheme'.default.Text;
+	DrawTextShadowHLeftVCenter(S, X + YL * 0.4, Y + YL * 0.1, FS);
+
+	Buckets = Max(V.Dmg.Length, V.HP.Length);
+	for ( k = 0; k < V.Dmg.Length; k++ )
+	{
+		MaxDmg = Max(MaxDmg, V.Dmg[k]);
+	}
+	Canvas.DrawColor = class'CDTheme'.default.TextMuted;
+	S = Repl(Repl(TrendsMaxString, "%d", class'CD_Object'.static.AddCommaToInt(MaxDmg)), "%t", MinSec(Buckets * Step));
+	DrawTextShadowHRightVCenter(S, X, Y + YL * 0.1, W - YL * 0.4, FS);
+
+	PX = X + YL * 0.4;
+	PY = Y + YL * 1.3;
+	PW = W - YL * 0.8;
+	PH = H - YL * 1.7;
+	Owner.CurrentStyle.FillBox(PX, PY, PW, PH, class'CDTheme'.default.Sunken);
+	if ( Buckets == 0 )
+	{
+		return;
+	}
+	BW = PW / Buckets;
+
+	// damage bars, with a 1px gap when there is room
+	C = class'CDTheme'.default.Accent;
+	for ( k = 0; k < V.Dmg.Length; k++ )
+	{
+		if ( V.Dmg[k] <= 0 || MaxDmg <= 0 )
+		{
+			continue;
+		}
+		BH = PH * 0.92 * V.Dmg[k] / float(MaxDmg);
+		Owner.CurrentStyle.FillBox(PX + k * BW + (BW > 4 ? 1 : 0), PY + PH - BH, FMax(1.f, BW - (BW > 4 ? 2 : 0)), BH, C);
+	}
+
+	// health (0-100 and over with armor ignored), drawn twice for a 2px line
+	C = class'CDTheme'.default.Positive;
+	for ( k = 1; k < V.HP.Length; k++ )
+	{
+		X1 = PX + (k - 0.5) * BW;
+		X2 = PX + (k + 0.5) * BW;
+		Y1 = PY + PH * (1.f - FClamp(V.HP[k - 1] / 100.f, 0.f, 1.f));
+		Y2 = PY + PH * (1.f - FClamp(V.HP[k] / 100.f, 0.f, 1.f));
+		Canvas.Draw2DLine(X1, Y1, X2, Y2, C);
+		Canvas.Draw2DLine(X1, Y1 + 1, X2, Y2 + 1, C);
+	}
+	if ( V.HP.Length == 1 )
+	{
+		Y1 = PY + PH * (1.f - FClamp(V.HP[0] / 100.f, 0.f, 1.f));
+		Owner.CurrentStyle.FillBox(PX, Y1, BW, 2, C);
+	}
+}
+
+static final function string MinSec(int Secs)
+{
+	return (Secs / 60) $ ":" $ Right("0" $ (Secs % 60), 2);
 }
 
 final function FillDetailList(KFGUI_ColumnList L, int Section)
@@ -792,7 +936,7 @@ function PlayerChosen(KFGUI_ComboBox Sender)
 final function RequestStats()
 {
 	bListUpdate = false;
-	if(CurState == 'Details' || CurState == 'Contrib' || (CurState == 'PlayerStats' && ViewingOther()))
+	if(CurState == 'Details' || CurState == 'Contrib' || CurState == 'Trends' || (CurState == 'PlayerStats' && ViewingOther()))
 	{
 		StatsList.EmptyList();
 		CategoryKillList.EmptyList();
@@ -829,6 +973,8 @@ final function ToggleComponents()
 	LargeList.bVisible = CurState == 'Details';
 	WaveList.bVisible  = CurState == 'Details';
 	DeathList.bVisible = CurState == 'Details';
+	Trends.bDisabled      = CurState == 'Trends' || GetCDGRI().WaveNum < 1;
+	Trends.bSelected      = CurState == 'Trends';
 	Contrib.bDisabled     = CurState == 'Contrib' || GetCDGRI().WaveNum < 1;
 	Contrib.bSelected     = CurState == 'Contrib';
 	ContribList.bVisible     = CurState == 'Contrib';
@@ -847,7 +993,7 @@ final function ToggleComponents()
 	GameModeCombo.bVisible = CurState == 'MapVote';
 
 	RefreshPlayerChoices();
-	PlayerChoice.bVisible = (CurState == 'PlayerStats' || CurState == 'Details' || CurState == 'Contrib')
+	PlayerChoice.bVisible = (CurState == 'PlayerStats' || CurState == 'Details' || CurState == 'Contrib' || CurState == 'Trends')
 		&& StatsShared() && ChoicePRIs.Length > 1;
 }
 
@@ -995,6 +1141,10 @@ function ButtonClicked(KFGUI_Button Sender)
 			break;
 		case 'Contrib':
 			CurState = 'Contrib';
+			RequestStats();
+			break;
+		case 'Trends':
+			CurState = 'Trends';
 			RequestStats();
 			break;
 		case 'MapVote':
@@ -1238,64 +1388,75 @@ defaultproperties
 	Begin Object Class=KFGUI_Button Name=TeamAward
 		XPosition=0.369
 		YPosition=0.896
-		XSize=0.082
+		XSize=0.070
 		YSize=0.045
-		FontScale=1.3
+		FontScale=1.2
 		ID="TeamAward"
 		OnClickLeft=ButtonClicked
 		TextColor=(R=255, G=255, B=255, A=255)
 	End Object
 
 	Begin Object Class=KFGUI_Button Name=PlayerStats
-		XPosition=0.453
+		XPosition=0.441
 		YPosition=0.896
-		XSize=0.082
+		XSize=0.070
 		YSize=0.045
-		FontScale=1.3
+		FontScale=1.2
 		ID="PlayerStats"
 		OnClickLeft=ButtonClicked
 		TextColor=(R=255, G=255, B=255, A=255)
 	End Object
 
 	Begin Object Class=KFGUI_Button Name=Details
-		XPosition=0.537
+		XPosition=0.513
 		YPosition=0.896
-		XSize=0.082
+		XSize=0.070
 		YSize=0.045
-		FontScale=1.3
+		FontScale=1.2
 		ID="Details"
 		OnClickLeft=ButtonClicked
 		TextColor=(R=255, G=255, B=255, A=255)
 	End Object
 
-	Begin Object Class=KFGUI_Button Name=Contrib
-		XPosition=0.621
+	Begin Object Class=KFGUI_Button Name=Trends
+		XPosition=0.585
 		YPosition=0.896
-		XSize=0.082
+		XSize=0.070
 		YSize=0.045
-		FontScale=1.3
+		FontScale=1.2
+		ID="Trends"
+		OnClickLeft=ButtonClicked
+		TextColor=(R=255, G=255, B=255, A=255)
+	End Object
+
+	Begin Object Class=KFGUI_Button Name=Contrib
+		XPosition=0.657
+		YPosition=0.896
+		XSize=0.070
+		YSize=0.045
+		FontScale=1.2
 		ID="Contrib"
 		OnClickLeft=ButtonClicked
 		TextColor=(R=255, G=255, B=255, A=255)
 	End Object
 
 	Begin Object Class=KFGUI_Button Name=MapVote
-		XPosition=0.705
+		XPosition=0.729
 		YPosition=0.896
-		XSize=0.082
+		XSize=0.070
 		YSize=0.045
-		FontScale=1.3
+		FontScale=1.2
 		ID="MapVote"
 		OnClickLeft=ButtonClicked
 		TextColor=(R=255, G=255, B=255, A=255)
 	End Object
 
 	Begin Object Class=KFGUI_Button Name=Close
-		XPosition=0.789
+		XPosition=0.801
 		YPosition=0.896
-		XSize=0.082
+		XSize=0.070
 		YSize=0.045
-		FontScale=1.3
+		FontScale=1.2
 		ID="Close"
 		OnClickLeft=ButtonClicked
 		TextColor=(R=255, G=255, B=255, A=255)
@@ -1315,6 +1476,7 @@ defaultproperties
 	Components.Add(ContribItemsList)
 	Components.Add(ContribNoteBox)
 	Components.Add(Contrib)
+	Components.Add(Trends)
 	Components.Add(CurrentVotesList)
 	Components.Add(MapList)
 	Components.Add(GameModeCombo)

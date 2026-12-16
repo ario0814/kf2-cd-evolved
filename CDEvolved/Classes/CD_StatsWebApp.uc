@@ -15,5 +15,5 @@ function Query(WebRequest Request, WebResponse Response)
 		return;
 	}
 	CD = (WorldInfo != None) ? CD_Survival(WorldInfo.Game) : None;
-	class'CD_StatsWeb'.static.Serve(Response, Request.URI, Path, CD != None && !CD.bShareStats);
+	class'CD_StatsWeb'.static.Serve(Response, Request.URI, Path, CD != None && !CD.bShareStats, CD);
 }

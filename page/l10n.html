@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CD Evolved - Translations</title>
+    <link rel="stylesheet" href="tierlist/tierlist.css">
+    <link rel="stylesheet" href="l10n/l10n.css">
+    <link rel="stylesheet" href="shell/shell.css">
+    <script src="shell/embed.js"></script>
+    <script src="shell/i18n.js"></script>
+    <script src="l10n/i18n.js"></script>
+    <script src="l10n/model.js"></script>
+    <script src="l10n/data.js"></script>
+  </head>
+  <!-- Translation review (ROADMAP #30): every text of the mod with the English,
+       the translation and its review state. l10n/data.js is made by
+       node tools/loc-review.js export; Save downloads the edits and review marks,
+       which node tools/loc-review.js import writes back into Localization/. -->
+  <body class="lr-page">
+    <header class="topbar no-sub">
+      <div class="brand">CD EVOLVED</div>
+      <nav class="tabs">
+        <a class="tab link" href="guide.html" data-i18n="shell.guide">Guide</a>
+        <a class="tab selected" href="l10n.html" data-i18n="shell.l10n">Translations</a>
+      </nav>
+      <div class="spacer"></div>
+      <label class="lang-pick page-lang">
+        <span data-i18n="shell.language">Language</span>
+        <select id="ui-lang"></select>
+      </label>
+    </header>
+
+    <main class="lr-main">
+      <section class="lr-head">
+        <h1 data-i18n="lr.title">Translation review</h1>
+        <p class="lr-intro" data-i18n="lr.intro"></p>
+      </section>
+
+      <section class="lr-tools" aria-label="Filters">
+        <div class="filter-row">
+          <label class="lr-field"><span data-i18n="lr.lang">Language</span><select id="tl"></select></label>
+          <label class="lr-field"><span data-i18n="lr.pkg">Package</span><select id="pkg"></select></label>
+          <label class="lr-field"><span data-i18n="lr.sec">Section</span><select id="sec"></select></label>
+          <input id="q" type="search" spellcheck="false" autocomplete="off" data-i18n-placeholder="lr.search" data-i18n-aria="lr.search">
+        </div>
+        <div class="filter-row">
+          <span class="filter-label" data-i18n="lr.stateLabel">Show</span>
+          <div class="chips" id="states"></div>
+          <span class="count" id="count"></span>
+        </div>
+        <div class="filter-row lr-actions">
+          <button class="btn primary" id="save" type="button"></button>
+          <button class="btn" id="discard" type="button" data-i18n="lr.discard">Discard edits</button>
+          <span class="lr-progress" id="progress"></span>
+          <span class="hint lr-keys" data-i18n="lr.keys"></span>
+        </div>
+      </section>
+
+      <p class="empty" id="nodata" hidden data-i18n="lr.noData"></p>
+      <table class="lr-table" id="table">
+        <thead>
+          <tr>
+            <th class="c-key" data-i18n="lr.col.key">Key</th>
+            <th class="c-int" data-i18n="lr.col.int">English (INT)</th>
+            <th class="c-tr" data-i18n="lr.col.tr">Translation</th>
+            <th class="c-state" data-i18n="lr.col.state">State</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <p class="empty" id="none" hidden data-i18n="lr.none">No text matches.</p>
+      <p class="lr-more-wrap"><button class="btn" id="more" type="button" hidden></button></p>
+      <p class="hint" data-i18n="lr.kept"></p>
+    </main>
+    <div class="toast" id="toast" role="status" hidden></div>
+    <script src="l10n/app.js"></script>
+  </body>
+</html>

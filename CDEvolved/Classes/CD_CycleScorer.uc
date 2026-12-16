@@ -81,6 +81,10 @@ var const float TierMin[5];
 // Baseline every published score/tier uses: Long / HoE / WSF 12 / MM 32 / CS 6.
 var const ScoreCondition Baseline;
 
+// KF2's own spawning (SpawnCycle=unmodded) scored at the baseline, Normal .. Hell on Earth:
+// the mean of 50 sampled matches each (page/tierlist/data/vanilla.json, long/3/12/32/6)
+var const float KF2Ref[4];
+
 // Wave sizes (KF2): base numbers per game length, players multiplier, difficulty.
 var const int BaseNumShort[4], BaseNumMedium[7], BaseNumLong[10];
 var const float WSMulti[6];
@@ -268,6 +272,12 @@ function CycleScore ScoreDefs(const out array<string> Defs, ScoreCondition Cond)
 
 	R.bValid = true;
 	return R;
+}
+
+/* How many times as hard as KF2's own Hell on Earth a score is, e.g. "2.1" */
+function string VsHoE(float Score)
+{
+	return FormatScore(Score / KF2Ref[3]);
 }
 
 function string TierFor(float Score)
@@ -719,6 +729,11 @@ defaultproperties
 	TierMin(4)=-1000000.0
 
 	Baseline=(GameLength=2,Difficulty=3,WSF=12,MM=32,CS=6)
+
+	KF2Ref(0)=0.0
+	KF2Ref(1)=1.4
+	KF2Ref(2)=13.6
+	KF2Ref(3)=25.4
 
 	BaseNumShort(0)=25
 	BaseNumShort(1)=32

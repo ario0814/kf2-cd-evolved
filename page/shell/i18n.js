@@ -115,12 +115,12 @@
 
   // the frame's own text (index.html)
   add({
-    en: { 'shell.tools': 'Tools', 'shell.stats': 'Stats', 'shell.tierlist': 'Tier list', 'shell.analyzer': 'Analyzer', 'shell.editor': 'Cycle editor', 'shell.commands': 'Commands', 'shell.guide': 'Guide', 'shell.language': 'Language' },
-    ja: { 'shell.tools': 'ツール', 'shell.stats': '戦績', 'shell.tierlist': 'Tier list', 'shell.analyzer': 'アナライザー', 'shell.editor': 'サイクルエディター', 'shell.commands': 'コマンド', 'shell.guide': 'ガイド', 'shell.language': '言語' },
-    'zh-CN': { 'shell.tools': '工具', 'shell.stats': '战绩', 'shell.tierlist': 'Tier 列表', 'shell.analyzer': '分析器', 'shell.editor': '刷怪循环编辑器', 'shell.commands': '命令', 'shell.guide': '指南', 'shell.language': '语言' },
-    'zh-TW': { 'shell.tools': '工具', 'shell.stats': '戰績', 'shell.tierlist': 'Tier 列表', 'shell.analyzer': '分析器', 'shell.editor': '刷怪循環編輯器', 'shell.commands': '指令', 'shell.guide': '指南', 'shell.language': '語言' },
-    ko: { 'shell.tools': '도구', 'shell.stats': '전적', 'shell.tierlist': '티어 리스트', 'shell.analyzer': '분석기', 'shell.editor': '사이클 편집기', 'shell.commands': '명령어', 'shell.guide': '가이드', 'shell.language': '언어' },
-    ru: { 'shell.tools': 'Инструменты', 'shell.stats': 'Статистика', 'shell.tierlist': 'Тир-лист', 'shell.analyzer': 'Анализатор', 'shell.editor': 'Редактор циклов', 'shell.commands': 'Команды', 'shell.guide': 'Руководство', 'shell.language': 'Язык' }
+    en: { 'shell.tools': 'Tools', 'shell.stats': 'Stats', 'shell.tierlist': 'Tier list', 'shell.analyzer': 'Analyzer', 'shell.editor': 'Cycle editor', 'shell.commands': 'Commands', 'shell.guide': 'Guide', 'shell.l10n': 'Translations', 'shell.language': 'Language' },
+    ja: { 'shell.tools': 'ツール', 'shell.stats': '戦績', 'shell.tierlist': 'Tier list', 'shell.analyzer': 'アナライザー', 'shell.editor': 'サイクルエディター', 'shell.commands': 'コマンド', 'shell.guide': 'ガイド', 'shell.l10n': '翻訳', 'shell.language': '言語' },
+    'zh-CN': { 'shell.tools': '工具', 'shell.stats': '战绩', 'shell.tierlist': 'Tier 列表', 'shell.analyzer': '分析器', 'shell.editor': '刷怪循环编辑器', 'shell.commands': '命令', 'shell.guide': '指南', 'shell.l10n': '翻译', 'shell.language': '语言' },
+    'zh-TW': { 'shell.tools': '工具', 'shell.stats': '戰績', 'shell.tierlist': 'Tier 列表', 'shell.analyzer': '分析器', 'shell.editor': '刷怪循環編輯器', 'shell.commands': '指令', 'shell.guide': '指南', 'shell.l10n': '翻譯', 'shell.language': '語言' },
+    ko: { 'shell.tools': '도구', 'shell.stats': '전적', 'shell.tierlist': '티어 리스트', 'shell.analyzer': '분석기', 'shell.editor': '사이클 편집기', 'shell.commands': '명령어', 'shell.guide': '가이드', 'shell.l10n': '번역', 'shell.language': '언어' },
+    ru: { 'shell.tools': 'Инструменты', 'shell.stats': 'Статистика', 'shell.tierlist': 'Тир-лист', 'shell.analyzer': 'Анализатор', 'shell.editor': 'Редактор циклов', 'shell.commands': 'Команды', 'shell.guide': 'Руководство', 'shell.l10n': 'Переводы', 'shell.language': 'Язык' }
   });
   return api;
 });

@@ -12,7 +12,7 @@
   const COLORS = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23'];
   const OTHER = '#7d8796';
 
-  const state = { matches: [], source: 'none', status: '' };
+  const state = { matches: [], source: 'none', status: '', boards: null, boardsStatus: '' };
   const app = document.getElementById('app');
 
   /* ---------- formatting ---------- */
@@ -171,6 +171,7 @@
       const ok = ms.filter(Boolean);
       if (state.source === 'sample') { state.matches = []; }
       state.source = 'files';
+      state.boards = null;
       const added = M.addMatches(state.matches, ok);
       try { sessionStorage.removeItem('cdstats.source'); } catch (e) { /* storage off */ }
       remember(ok);
@@ -197,6 +198,7 @@
       M.addMatches(state.matches, window.CDStatsSample.generate(SAMPLE_MATCHES).map(raw => M.normalize(raw)));
       state.source = 'sample';
       state.status = '';
+      state.boards = null;
       try { sessionStorage.setItem('cdstats.source', 'sample'); } catch (e) { /* storage off */ }
       route();
     };
@@ -211,6 +213,7 @@
     state.matches = [];
     state.source = 'none';
     state.status = '';
+    state.boards = null;
     rememberedRaw = [];
     try { sessionStorage.removeItem('cdstats.files'); sessionStorage.removeItem('cdstats.source'); } catch (e) { /* storage off */ }
     location.hash = '#/matches';
@@ -250,7 +253,8 @@
     const bar = h('header', 'topbar');
     bar.appendChild(h('div', 'brand', 'CD EVOLVED'));
     const nav = h('nav', 'tabs');
-    [['matches', t('navMatches'), '#/matches'], ['players', t('navPlayers'), '#/players']].forEach(([k, label, href]) => {
+    [['matches', t('navMatches'), '#/matches'], ['players', t('navPlayers'), '#/players'], ['leaderboard', t('navLeaderboard'), '#/leaderboard'],
+      ['weekly', t('navWeekly'), '#/weekly'], ['cycles', t('navCycles'), '#/cycles']].forEach(([k, label, href]) => {
       const a = link(label, href, 'tab' + (active === k ? ' selected' : ''));
       nav.appendChild(a);
     });
@@ -550,15 +554,18 @@
     body.appendChild(tools);
     // the frame stays the same when one player is picked, so places line up
     const everyone = M.positions(m, '');
-    const bins = M.binPositions(everyone.hits.concat(everyone.deaths), 24);
+    // the frame takes in the whole map when its shape is known (#26)
+    const frame = everyone.hits.concat(everyone.deaths, m.shape ? m.shape.points.concat(m.shape.traders) : []);
+    const bins = M.binPositions(frame, m.shape ? 32 : 24);
     const pos = M.positions(m, matchState.heat);
     const L = {
       hits: t('heatHits'), deaths: t('heatDeaths'), few: t('heatFew'), many: t('heatMany'),
-      cell: n => t('heatCell', { n }), death: p => t('heatDeath', { p })
+      cell: n => t('heatCell', { n }), death: p => t('heatDeath', { p }),
+      floor: t('heatFloor'), trader: t('heatTrader')
     };
     body.appendChild(C.framed(t('tabHeatmap'), box => {
-      C.heatmap(box, { bins, hits: pos.hits, deaths: pos.deaths, labels: L });
-      box.appendChild(h('p', 'note', t('heatNote')));
+      C.heatmap(box, { bins, hits: pos.hits, deaths: pos.deaths, shape: m.shape, labels: L });
+      box.appendChild(h('p', 'note', t(m.shape ? 'heatNoteShape' : 'heatNote')));
     }, () => C.simpleTable([t('colPlayer'), t('heatHits'), t('heatDeaths')],
       m.players.filter(p => !matchState.heat || p.steamId === matchState.heat)
         .map(p => [p.name, n0(p.hitPositions.length), n0(p.deathPositions.length)]), 1),
@@ -655,6 +662,147 @@
     return Promise.resolve();
   }
 
+  /* ---------- boards: leaderboard, Weekly CD, measured cycles ---------- */
+  /* From the server (its records go further back than the stored matches), or else
+     made from the loaded matches (no challenge score, no Weekly) */
+  function boards() {
+    if (state.boards) return state.boards;
+    if (state.source === 'server') return null;
+    if (state.source === 'sample' && window.CDStatsSample && window.CDStatsSample.boards) {
+      return (state.boards = M.normalizeBoards(window.CDStatsSample.boards(state.matches.map(m => m._raw))));
+    }
+    return state.matches.length ? M.boardsFromMatches(state.matches) : null;
+  }
+
+  function tierTag(tier) {
+    if (!tier) return t('noValue');
+    const s = h('span', 'tier', tier);
+    s.dataset.t = tier;
+    return s;
+  }
+  const settingsText = r => [r.cycle, I.diff(r.diff), I.length(r.len), 'MM ' + r.mm, 'WSF ' + r.wsf].join(' · ');
+
+  function boardsMissing(main) {
+    if (state.source === 'server') {
+      if (state.boards) return false;
+      main.appendChild(panel(null, h('p', 'muted', state.boardsStatus || t('boardsLoading'))));
+      return true;
+    }
+    if (!state.matches.length) { viewMatches(main); return true; }
+    return false;
+  }
+
+  const lbState = { group: '' };
+  function viewLeaderboard(main) {
+    if (boardsMissing(main)) return;
+    const B = boards();
+    if (!B || !B.runs.length) { main.appendChild(panel(null, h('p', 'muted', t('lbEmpty')))); return; }
+    const retried = B.runs.filter(r => r.retries > 0).length;
+
+    // hardest clears
+    const hard = M.hardest(B.runs).slice(0, 50);
+    if (B.source === 'matches') {
+      main.appendChild(panel(t('lbHardest'), h('p', 'muted', t('lbNoScore'))));
+    } else {
+      main.appendChild(panel(t('lbHardest'), [h('p', 'hint', t('lbHardestNote')), sortTable([
+        { label: '#', num: true, sort: r => hard.indexOf(r), cell: r => n0(hard.indexOf(r) + 1) },
+        { label: t('colScore'), num: true, sort: r => r.score, cell: r => n0(r.score) },
+        { label: t('colTier'), sort: r => r.tier, cell: r => tierTag(r.tier) },
+        { label: t('colCycle'), sort: r => r.cycle, cell: r => r.cycle },
+        { label: t('colDiff'), sort: r => r.diff, cell: r => I.diff(r.diff) },
+        { label: t('colLength'), sort: r => r.len, cell: r => I.length(r.len) },
+        { label: t('colMM'), num: true, sort: r => r.mm, cell: r => n0(r.mm) },
+        { label: t('colWSF'), num: true, sort: r => r.wsf, cell: r => n0(r.wsf) },
+        { label: t('colTeam'), sort: r => r.team, cell: r => r.team || t('noValue') },
+        { label: t('colWaveTime'), num: true, sort: r => r.waveTime || 1e9, cell: r => dur(r.waveTime) },
+        { label: t('colDate'), sort: r => (r.when ? r.when.getTime() : 0), cell: r => (r.when ? when(r.when) : r.whenText) }
+      ], hard, { sortIdx: 0, empty: t('lbEmpty') })]));
+    }
+
+    // fastest clears with the same settings
+    const groups = M.fastestGroups(B.runs);
+    if (groups.length) {
+      if (!groups.some(g => g.key === lbState.group)) lbState.group = groups[0].key;
+      const g = groups.find(x => x.key === lbState.group);
+      const pick = h('select', 'group-pick');
+      pick.setAttribute('aria-label', t('lbFastestPick'));
+      groups.forEach(x => {
+        const o = h('option', null, settingsText(x) + '  (' + x.runs.length + ')');
+        o.value = x.key;
+        if (x.key === g.key) o.selected = true;
+        pick.appendChild(o);
+      });
+      pick.onchange = () => { lbState.group = pick.value; route(); };
+      const tools = el('div', 'filters', [h('span', 'muted', t('lbFastestPick')), pick]);
+      main.appendChild(panel(t('lbFastest'), [tools, sortTable([
+        { label: '#', num: true, sort: r => g.runs.indexOf(r), cell: r => n0(g.runs.indexOf(r) + 1) },
+        { label: t('colWaveTime'), num: true, sort: r => r.waveTime, cell: r => dur(r.waveTime) },
+        { label: t('colTeam'), sort: r => r.team, cell: r => r.team || t('noValue') },
+        { label: t('colPlayers'), num: true, sort: r => r.players, cell: r => n0(r.players) },
+        { label: t('colDeaths'), num: true, sort: r => r.deaths, cell: r => (r.deaths < 0 ? t('noValue') : n0(r.deaths)) },
+        { label: t('colMap'), sort: r => M.mapName(r.map), cell: r => M.mapName(r.map) },
+        { label: t('colDate'), sort: r => (r.when ? r.when.getTime() : 0), cell: r => (r.when ? when(r.when) : r.whenText) }
+      ], g.runs, { sortIdx: 0 })]));
+    }
+    if (retried) main.appendChild(h('p', 'note', t('lbRetried', { n: retried })));
+  }
+
+  function viewWeekly(main) {
+    if (boardsMissing(main)) return;
+    const B = boards();
+    if (!B || B.source === 'matches') { main.appendChild(panel(t('navWeekly'), h('p', 'muted', t('wkServerOnly')))); return; }
+    const weeks = M.weeklyRuns(B.runs);
+    const cur = weeks.find(w => w.week === B.week);
+    const head = [];
+    if (B.weekly) {
+      head.push(h('p', 'wk-dates', t('wkDates', { from: B.weekFrom, to: B.weekTo })));
+      head.push(el('div', 'tiles', [
+        tile(t('colCycle'), B.weekly.cycle, true), tile(t('colMM'), String(B.weekly.mm)),
+        tile(t('colWSF'), String(B.weekly.wsf)), tile(t('colLength'), I.length(B.weekly.len), true)
+      ]));
+      head.push(h('p', 'hint', t('wkHowTo')));
+    } else {
+      head.push(h('p', 'muted', t('wkNoPreset')));
+    }
+    main.appendChild(panel(t('wkThisWeek'), head));
+    const list = cur ? cur.runs : [];
+    main.appendChild(panel(t('wkRanking'), sortTable([
+      { label: '#', num: true, sort: r => list.indexOf(r), cell: r => n0(list.indexOf(r) + 1) },
+      { label: t('colWaveTime'), num: true, sort: r => r.waveTime, cell: r => dur(r.waveTime) },
+      { label: t('colDiff'), sort: r => r.diff, cell: r => I.diff(r.diff) },
+      { label: t('colTeam'), sort: r => r.team, cell: r => r.team || t('noValue') },
+      { label: t('colMap'), sort: r => M.mapName(r.map), cell: r => M.mapName(r.map) },
+      { label: t('colDate'), sort: r => (r.when ? r.when.getTime() : 0), cell: r => (r.when ? when(r.when) : r.whenText) }
+    ], list, { sortIdx: 0, empty: t('wkNone') })));
+    const past = weeks.filter(w => w.week !== B.week);
+    if (past.length) {
+      main.appendChild(panel(t('wkPast'), sortTable([
+        { label: t('colWeek'), sort: w => w.week, cell: w => { const d = M.weekDates(w.week); return d.from + ' – ' + d.to; } },
+        { label: t('colCycle'), sort: w => w.runs[0].cycle, cell: w => w.runs[0].cycle + ' · MM ' + w.runs[0].mm + ' · WSF ' + w.runs[0].wsf },
+        { label: t('colRuns'), num: true, sort: w => w.runs.length, cell: w => n0(w.runs.length) },
+        { label: t('colBest'), num: true, sort: w => w.runs[0].waveTime, cell: w => dur(w.runs[0].waveTime) },
+        { label: t('colTeam'), sort: w => w.runs[0].team, cell: w => w.runs[0].team || t('noValue') }
+      ], past, { sortIdx: 0, asc: false })));
+    }
+  }
+
+  function viewCycles(main) {
+    if (boardsMissing(main)) return;
+    const B = boards();
+    if (!B || !B.cycles.length) { main.appendChild(panel(null, h('p', 'muted', t('cyEmpty')))); return; }
+    main.appendChild(panel(t('cyTitle'), [h('p', 'hint', t(B.source === 'matches' ? 'cyNoteFiles' : 'cyNote')), sortTable([
+      { label: t('colCycle'), sort: c => c.cycle, cell: c => c.cycle },
+      { label: t('colLength'), sort: c => c.len, cell: c => I.length(c.len) },
+      { label: t('matches'), num: true, sort: c => c.matches, cell: c => n0(c.matches) },
+      { label: t('wins'), num: true, sort: c => c.wins, cell: c => n0(c.wins) },
+      { label: t('winRate'), num: true, sort: c => (c.winRate === null ? -1 : c.winRate), cell: c => pct(c.winRate) },
+      { label: t('colDeathsPP'), num: true, sort: c => (c.deathsPerPlayer === null ? -1 : c.deathsPerPlayer), cell: c => n2(c.deathsPerPlayer) },
+      { label: t('colRating'), num: true, sort: c => (c.rating === null ? -1 : c.rating), cell: c => (c.rating === null ? t('noValue') : n1(c.rating) + ' / 5') },
+      { label: t('colWeakWave'), sort: c => (c.weakWave ? c.weakWave.wipes : 0), cell: c => (c.weakWave ? t('weakWave', { w: c.weakWave.wave, n: c.weakWave.wipes }) : t('noValue')) }
+    ], B.cycles, { sortIdx: 2, asc: false })]));
+    main.appendChild(h('p', 'note', t('cyPractice')));
+  }
+
   /* ---------- routing ---------- */
   function route() {
     C.hideTip();
@@ -670,6 +818,9 @@
     if (view === 'match') viewMatch(main, parts[1], parts[2]);
     else if (view === 'players') viewPlayers(main);
     else if (view === 'player') viewPlayer(main, parts[1]);
+    else if (view === 'leaderboard') viewLeaderboard(main);
+    else if (view === 'weekly') viewWeekly(main);
+    else if (view === 'cycles') viewCycles(main);
     else viewMatches(main);
     app.appendChild(h('footer', 'page-foot', t(document.body.dataset.api ? 'footerServer' : 'footer')));
   }
@@ -690,6 +841,10 @@
         M.addMatches(state.matches, ms);
         route();
       }).catch(() => { state.status = t('loadBad', { n: 1 }); route(); });
+      // the leaderboard, Weekly and cycles live next to the matches (CD_StatsWeb: api/boards)
+      fetch(api.replace(/matches$/, 'boards'), { credentials: 'same-origin' }).then(r => (r.ok ? r.json() : Promise.reject(r.status)))
+        .then(raw => { state.boards = M.normalizeBoards(raw); route(); })
+        .catch(() => { state.boardsStatus = t('boardsFailed'); route(); });
       return;
     }
     let restored = false;

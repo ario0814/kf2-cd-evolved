@@ -11,10 +11,26 @@
     editor: { page: 'editor.html' },
     commands: { page: 'commands.html' },
     guide: { page: 'guide.html' }
+    // A tool listed with after: (the tab it follows) is added to the menu here, not in index.html.
+    // The translation review (#30, l10n.html) is hidden for now; to show its tab again, put back:
+    //   l10n: { page: 'l10n.html', after: 'guide' }
   };
   const title = (tool) => I.t('shell.' + tool);
   const DEFAULT = 'stats';
   const views = document.getElementById('shell-views');
+  const nav = document.getElementById('shell-tabs');
+  Object.keys(TOOLS).forEach((tool) => {
+    if (!TOOLS[tool].after || nav.querySelector('[data-tool="' + tool + '"]')) return;
+    const a = document.createElement('a');
+    a.className = 'tab';
+    a.setAttribute('role', 'tab');
+    a.href = '#' + tool;
+    a.dataset.tool = tool;
+    a.dataset.i18n = 'shell.' + tool;
+    a.textContent = title(tool);
+    const prev = nav.querySelector('[data-tool="' + TOOLS[tool].after + '"]');
+    nav.insertBefore(a, prev ? prev.nextSibling : null);
+  });
   const tabs = Array.from(document.querySelectorAll('#shell-tabs .tab'));
   const frames = {};
   let current = '';

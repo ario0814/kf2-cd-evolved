@@ -749,11 +749,14 @@ function DrawCDSettings()
 		"\nSpawnMod=" $ CDGRI.CDInfoParams.SM $
 		"\nSpawnPoll=" $ CDGRI.CDInfoParams.SP $
 		"\nSpawnCycle=" $ CDGRI.CDInfoParams.SC;
+	// the cycle's difficulty: Tier, score and KF2 Hell on Earth times (as the tier list)
+	if (CDGRI.CycleTier != "")
+		s $= "\nTier=" $ CDGRI.CycleTier $ " (" $ CDGRI.CycleScore $ ", HoE x" $ CDGRI.CycleVsHoE $ ")";
 	Canvas.TextSize("SpawnCycle=nam_poundemonium", XL, YL, Sc, Sc); // The longest setting sentense
 
 	X = Canvas.ClipX * 0.34;
 	Y = Canvas.ClipY * 0.7605;
-	DrawTitledInfoBox(CDSettingsString, s, Sc, XL, YL, X, Y, 6);
+	DrawTitledInfoBox(CDSettingsString, s, Sc, XL, YL, X, Y, CDGRI.CycleTier != "" ? 7 : 6);
 }
 
 /* Spectator HUD (#15): every player's perk, health, kills, damage and dosh,
