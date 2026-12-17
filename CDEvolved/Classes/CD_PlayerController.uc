@@ -80,6 +80,15 @@ var string RecommendedCycles;  // from the server (CD_CycleStats.Recommend, #25)
 var config string WelcomeLang;              // its language: en ja zh-CN zh-TW ko ru ("" = en)
 var config array<string> WelcomeHiddenOn;   // servers where "don't show again" is ticked
 var config int WelcomeImageNext;            // the picture of the list shown the next time this player joins
+// Command bar (xUI_CommandBar)
+var config name CommandBarKey;              // the key that opens it (None: no key)
+var config array<string> RecentCommands;    // the lines sent from it, newest first
+var transient CD_CommandIndex CommandIndex;
+var transient PlayerInput CommandKeyInput;  // the input the key is hooked on
+// the settings' values the server sent (RequestMatchSettings), for the bar
+var transient array<string> SettingNames, SettingCurrent, SettingStaged;
+var class<KFGUI_Page> CommandBarMenuClass;
+var class<xUI_MenuBase> CommandsMenuClass;
 var string WelcomeGuide, WelcomeImage, WelcomeTitle, WelcomeText, WelcomeLinkName, WelcomeLinkURL;
 var bool bWelcomeImageRandom;               // a random picture each join instead of the next one
 var string WelcomePicture;                  // this join's picture ("banner" = the drawn waveform)
@@ -212,6 +221,12 @@ public function CD_RPCHandler GetRPCHandler()
 			}
         }
     }
+	// The handler can arrive without its owner (CD_RPCHandler
+	// bSkipActorPropertyReplication); calls to the server need it.
+	if (RPCHandler != None && Role < ROLE_Authority && RPCHandler.Owner != self)
+	{
+		RPCHandler.SetOwner(self);
+	}
 
 	return RPCHandler;
 }
@@ -266,6 +281,7 @@ simulated event PostBeginPlay()
 		SetTimer(1.0f, false, 'SendPickupInfo');
 		SetTimer(2.f, true, 'ModifyAI');
 		SetTimer(0.5f, true, 'PatchAlphaRally');
+		SetTimer(1.f, true, 'HookCommandBarKey');
 	}
 
 	if (ROLE == ROLE_AUTHORITY)
@@ -308,9 +324,14 @@ reliable client simulated function SetupConfig()
 		ShowDeathRecap = true;
 		bChanged = true;
 	}
+	if(IniVer < 11)
+	{
+		CommandBarKey = 'Slash';
+		bChanged = true;
+	}
 	if(bChanged)
 	{
-		IniVer = 10;
+		IniVer = 11;
 		SaveConfig();
 //		SetTimer(1.f, false, 'ShowUpdateOverview');
 	}
@@ -2184,6 +2205,156 @@ private function DelayedOpenAdminMenu()
 	OpenCustomMenu(AdminMenuClass);
 }
 
+/* ---- Command bar (xUI_CommandBar) ---- */
+
+simulated function CD_CommandIndex GetCommandIndex()
+{
+	if (CommandIndex == None)
+	{
+		CommandIndex = new class'CD_CommandIndex';
+		CommandIndex.Load();
+	}
+	return CommandIndex;
+}
+
+exec function CDCommandBar()
+{
+	OpenCommandBar("");
+}
+
+// CDCommandBarKey Slash, CDCommandBarKey None (no key)
+exec function CDCommandBarKey(name Key)
+{
+	CommandBarKey = Key;
+	SaveConfig();
+	ClientMessage("CommandBarKey=" $ Key, 'CDEcho');
+}
+
+reliable client simulated function ClientOpenCommandBar(string Text)
+{
+	OpenCommandBar(Text);
+}
+
+simulated function OpenCommandBar(string Text)
+{
+	local xUI_CommandBar Bar;
+
+	Bar = xUI_CommandBar(GetGUIController().OpenMenu(CommandBarMenuClass));
+	if (Bar != None && Text != "")
+	{
+		Bar.SetInput(Text);
+	}
+}
+
+// The key works through the player input's key delegate; the GUI takes the
+// same delegate over while one of its menus is open and gives it back after.
+simulated function HookCommandBarKey()
+{
+	local KF2GUIController GUI;
+
+	if (PlayerInput == None || PlayerInput == CommandKeyInput || KF2GUIInput(PlayerInput) != None)
+	{
+		return;
+	}
+	GUI = GetGUIController();
+	if (GUI == None || GUI.bIsInMenuState)
+	{
+		return;
+	}
+	CommandKeyInput = PlayerInput;
+	PlayerInput.OnReceivedNativeInputKey = CommandBarKeyPressed;
+}
+
+simulated function bool CommandBarKeyPressed(int ControllerId, name Key, EInputEvent Event, optional float AmountDepressed = 1.f, optional bool bGamepad)
+{
+	local KF2GUIController GUI;
+
+	if (Event != IE_Pressed || Key != CommandBarKey || Key == 'None' || Key == '')
+	{
+		return false;
+	}
+	GUI = GetGUIController();
+	if (GUI == None || GUI.bIsInMenuState || (MyGFxManager != None && MyGFxManager.bMenusActive))
+	{
+		return false;
+	}
+	OpenCommandBar("");
+	return true;
+}
+
+// "!" alone (or "!cd") sent in chat opens the command bar instead.
+exec function Say(string Msg)
+{
+	if (IsCommandBarShortcut(Msg))
+	{
+		OpenCommandBar("");
+		return;
+	}
+	super.Say(Msg);
+}
+
+exec function TeamSay(string Msg)
+{
+	if (IsCommandBarShortcut(Msg))
+	{
+		OpenCommandBar("");
+		return;
+	}
+	super.TeamSay(Msg);
+}
+
+simulated function bool IsCommandBarShortcut(string Msg)
+{
+	Msg = Locs(class'CD_ChatText'.static.NormalizeChat(Msg));
+	while (Right(Msg, 1) == " ")
+	{
+		Msg = Left(Msg, Len(Msg) - 1);
+	}
+	return Msg == "!" || Msg == "!cd" || Msg == "/";
+}
+
+simulated function RememberCommand(string Line)
+{
+	RecentCommands.RemoveItem(Line);
+	RecentCommands.InsertItem(0, Line);
+	if (RecentCommands.Length > 8)
+	{
+		RecentCommands.Length = 8;
+	}
+	SaveConfig();
+}
+
+simulated function NoteSettingValue(string Option, string Current, string Staged)
+{
+	local int i;
+
+	i = SettingNames.Find(Option);
+	if (i == INDEX_NONE)
+	{
+		i = SettingNames.Length;
+		SettingNames.AddItem(Option);
+		SettingCurrent.AddItem(Current);
+		SettingStaged.AddItem(Staged);
+		return;
+	}
+	SettingCurrent[i] = Current;
+	SettingStaged[i] = Staged;
+}
+
+simulated function bool SettingValue(string Option, out string Current, out string Staged)
+{
+	local int i;
+
+	i = SettingNames.Find(Option);
+	if (i == INDEX_NONE)
+	{
+		return false;
+	}
+	Current = SettingCurrent[i];
+	Staged = SettingStaged[i];
+	return true;
+}
+
 exec function ImAdmin(){ AssignAdmin(); }
 
 exec function ForceSpawnAI(string ZedName)
@@ -2362,6 +2533,8 @@ defaultproperties
 	PlayersMenuClass=class'xUI_PlayersMenu'
 	AutoTraderMenuClass=class'xUI_AutoTrader'
 	MapVoteMenuClass=class'xUI_MapVote'
+	CommandBarMenuClass=class'xUI_CommandBar'
+	CommandsMenuClass=class'xUI_CommandsMenu'
 
 	CDEchoMessageColor="00FF0A"
 	RPWEchoMessageColor="FF20B7"

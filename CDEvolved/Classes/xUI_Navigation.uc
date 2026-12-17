@@ -8,6 +8,7 @@ var KFGUI_Button AutoTraderMenuButton;
 var KFGUI_Button CycleMenuButton;
 var KFGUI_Button MatchSettingsMenuButton;
 var KFGUI_Button ActionsMenuButton;
+var KFGUI_Button CommandsMenuButton;
 var KFGUI_Button PlayersMenuButton;
 var KFGUI_Button AdminMenuButton;
 var KFGUI_Button CloseButton;
@@ -61,6 +62,11 @@ public function DrawMenu()
 	ActionsMenuButton.ButtonText = CDPC.default.ActionsMenuClass.default.Title;
 	ActionsMenuButton.bDisabled = isThisMenu(CDPC.default.ActionsMenuClass);
 	ActionsMenuButton.bSelected = ActionsMenuButton.bDisabled;
+
+	CommandsMenuButton = KFGUI_Button(FindComponentID('CommandsMenuButton'));
+	CommandsMenuButton.ButtonText = CDPC.default.CommandsMenuClass.default.Title;
+	CommandsMenuButton.bDisabled = isThisMenu(CDPC.default.CommandsMenuClass);
+	CommandsMenuButton.bSelected = CommandsMenuButton.bDisabled;
 
 	PlayersMenuButton = KFGUI_Button(FindComponentID('PlayersMenuButton'));
 	PlayersMenuButton.ButtonText = CDPC.default.PlayersMenuClass.default.Title;
@@ -141,6 +147,13 @@ private function ButtonClicked(KFGUI_Button Sender)
 			if(!isThisMenu(CDPC.default.MatchSettingsMenuClass))
 			{
 				Owner.OpenMenu(CDPC.default.MatchSettingsMenuClass, true);
+				DoClose();
+			}
+			break;
+		case('CommandsMenuButton'):
+			if(!isThisMenu(CDPC.default.CommandsMenuClass))
+			{
+				Owner.OpenMenu(CDPC.default.CommandsMenuClass, true);
 				DoClose();
 			}
 			break;
@@ -234,9 +247,20 @@ defaultproperties
 	End Object
 	Components.Add(ActionsMenu)
 
-	Begin Object Class=KFGUI_Button Name=PlayersMenu
+	Begin Object Class=KFGUI_Button Name=CommandsMenu
 		XPosition=0.08
 		YPosition=0.365
+		XSize=0.92
+		YSize=0.058
+		ID="CommandsMenuButton"
+		OnClickLeft=ButtonClicked
+		TextColor=(R=255, G=255, B=255, A=255)
+	End Object
+	Components.Add(CommandsMenu)
+
+	Begin Object Class=KFGUI_Button Name=PlayersMenu
+		XPosition=0.08
+		YPosition=0.423
 		XSize=0.92
 		YSize=0.058
 		ID="PlayersMenuButton"
@@ -247,7 +271,7 @@ defaultproperties
 
 	Begin Object Class=KFGUI_Button Name=AdminMenu
 		XPosition=0.08
-		YPosition=0.423
+		YPosition=0.481
 		XSize=0.92
 		YSize=0.058
 		ID="AdminMenuButton"

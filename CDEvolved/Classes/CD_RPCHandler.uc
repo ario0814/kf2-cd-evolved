@@ -449,6 +449,9 @@ protected reliable client simulated function ReceiveMatchSetting(int Index, int 
 {
 	local xUI_MatchSettingsMenu Menu;
 
+	// the command bar shows a setting's value under it
+	GetCDPC().NoteSettingValue(OptionName, Current, Staged);
+
 	Menu = xUI_MatchSettingsMenu(GetCDPC().GetGUIController().FindActiveMenu('MatchSettingsMenu'));
 	if (Menu != None)
 	{
@@ -641,6 +644,47 @@ public reliable server simulated function RequestInfo(name Info, string Arg)
 	}
 }
 
+// The Commands page (xUI_CommandsMenu): runs a command line as if this
+// player typed it.  A look-up's answer (and a problem: unknown command,
+// usage, no authority) comes back to the page; other answers go to the chat.
+public reliable server simulated function RunCommandFromMenu(string Line)
+{
+	local CD_Survival CD;
+	local CD_ChatCommander.ChatCall Call;
+	local string Cmd;
+
+	CD = GetCD();
+	if (CD == None || CD.ChatCommander == None)
+	{
+		return;
+	}
+	Line = class'CD_ChatText'.static.NormalizeChat(Left(Line, 255));
+	Cmd = Locs(Line);
+	CD.ChatCommander.ResolveChat(GetCDPC(), Cmd, false, Call);
+	CD.ChatCommander.RawCommand = Line;
+	if (Call.bPrivate || (Call.Problem != class'CD_ChatCommander'.const.CHAT_OK && Call.Problem != class'CD_ChatCommander'.const.CHAT_EXTRA))
+	{
+		ReceiveCommandReply(CD.ChatCommander.RunForReply(GetCDPC(), Cmd));
+	}
+	else
+	{
+		CD.ChatCommander.RunCDChatCommandIfAuthorized(GetCDPC(), Cmd);
+		ReceiveCommandReply("");
+	}
+	CD.ChatCommander.RawCommand = "";
+}
+
+protected reliable client simulated function ReceiveCommandReply(string Text)
+{
+	local xUI_CommandsMenu Menu;
+
+	Menu = xUI_CommandsMenu(GetCDPC().GetGUIController().FindActiveMenu('CommandsMenu'));
+	if (Menu != None)
+	{
+		Menu.ReceiveReply(GetCDPC().LocalizeSentence(Text));
+	}
+}
+
 protected reliable client simulated function ReceiveInfo(string Text)
 {
 	local xUI_ActionsMenu Menu;
@@ -656,4 +700,9 @@ defaultproperties
 {
 	bAlwaysRelevant=false
 	bOnlyRelevantToOwner = true
+	// ReplicationInfo skips Actor properties after the first update.  Owner
+	// must reach the client: without it the client has no connection for
+	// this actor and its calls to the server never leave the client.  The
+	// first update can come before the controller is known there.
+	bSkipActorPropertyReplication=false
 }
