@@ -340,6 +340,7 @@ function SetupChatCommands()
 	SetupSenderCommand("!cdbadges", "!cdbadge", "Show your achievement badges", ShowBadges);
 	SetupSenderCommand("!cdrate", "", "Rate the cycle of the match that just ended, 1 (bad) to 5 (great)", RateCycle, "1-5");
 	SetupSenderCommand("!cdhealth", "", "Show the server health line and write the recent events to the log", ShowHealth, , AdminLevel);
+	SetupSenderCommand("!cdhold", "", "Show the slots held for players who dropped and the join queue; 'clear' (admin) lets the held slots go", RejoinHoldCommand, "clear");
 
 	// Server Interact
 	SetupSimpleCommand("!cdpt", "!cdpausetrader", "Pause TraderTime countdown", PauseTraderTime);
@@ -1706,6 +1707,26 @@ private function SetupSenderCommand( const string CmdName, const string SecondNa
 		{
 			return "<local>CD_Survival.UnavailableInWaveMsg</local>";
 		}
+	}
+
+	private function string RejoinHoldCommand(const array<string> Params, CD_PlayerController CDPC)
+	{
+		local int n;
+
+		if ( RejoinRestorer == None )
+		{
+			return "";
+		}
+		if ( Params.Length > 0 && Params[0] ~= "clear" )
+		{
+			if ( CDPC.GetCDPRI().AuthorityLevel < AdminLevel )
+			{
+				return "<local>CD_RejoinRestore.AdminOnlyMsg</local>";
+			}
+			n = RejoinRestorer.ClearHolds();
+			return "<local>CD_RejoinRestore.HoldClearedMsg</local>" $ n;
+		}
+		return RejoinRestorer.StatusText();
 	}
 
 	private function string HandleKillZeds(const array<string> Params, CD_PlayerController CDPC)

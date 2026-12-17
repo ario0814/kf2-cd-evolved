@@ -1,0 +1,107 @@
+//=============================================================================
+// CD_Loadout
+//
+// What a player carries, saved and given back: Dosh, armor, grenades and every
+// weapon with its upgrade and ammo.  Used by the wave retry (#1, CD_WaveRetry)
+// and the rejoin restore (#40, CD_RejoinRestore).
+//=============================================================================
+class CD_Loadout extends Object;
+
+struct SavedWeapon
+{
+	var class<KFWeapon> WeaponClass;
+	var int UpgradeIndex;
+	var int Ammo[2];
+	var int SpareAmmo[2];
+};
+
+struct SavedLoadout
+{
+	var float Dosh;
+	var byte Grenades;
+	var byte Armor;
+	var array<SavedWeapon> Weapons;
+};
+
+/* What a living player has. */
+static function CaptureLoadout(KFPawn_Human KFP, PlayerReplicationInfo PRI, out SavedLoadout CP)
+{
+	local KFInventoryManager KFIM;
+	local KFWeapon KFW;
+	local SavedWeapon SW;
+
+	KFIM = KFInventoryManager(KFP.InvManager);
+	CP.Dosh = PRI.Score;
+	CP.Armor = KFP.Armor;
+	CP.Grenades = (KFIM != None) ? KFIM.GrenadeCount : 0;
+	CP.Weapons.Length = 0;
+
+	if (KFIM != None)
+	{
+		foreach KFIM.InventoryActors(class'KFWeapon', KFW)
+		{
+			SW.WeaponClass = KFW.Class;
+			SW.UpgradeIndex = KFW.CurrentWeaponUpgradeIndex;
+			SW.Ammo[0] = KFW.AmmoCount[0];
+			SW.Ammo[1] = KFW.AmmoCount[1];
+			SW.SpareAmmo[0] = KFW.SpareAmmoCount[0];
+			SW.SpareAmmo[1] = KFW.SpareAmmoCount[1];
+			CP.Weapons.AddItem(SW);
+		}
+	}
+}
+
+/* Gives a freshly spawned pawn a saved loadout, replacing its respawn weapons. */
+static function ApplyLoadout(KFPawn_Human KFP, PlayerReplicationInfo PRI, SavedLoadout CP)
+{
+	local KFInventoryManager KFIM;
+	local KFWeapon KFW;
+	local Inventory Inv, NextInv;
+	local int w;
+
+	KFIM = KFInventoryManager(KFP.InvManager);
+
+	PRI.Score = CP.Dosh;
+	PRI.bForceNetUpdate = true;
+	KFP.Armor = Min(CP.Armor, KFP.MaxArmor);
+
+	if (KFIM == None || CP.Weapons.Length == 0)
+	{
+		return;
+	}
+
+	// Replace the respawn loadout with the saved weapons.  (DiscardInventory
+	// would drop the respawn weapons on the floor.)
+	for (Inv = KFIM.InventoryChain; Inv != None; Inv = NextInv)
+	{
+		NextInv = Inv.Inventory;
+		KFIM.RemoveFromInventory(Inv);
+		Inv.Destroy();
+	}
+	for (w = 0; w < CP.Weapons.Length; w++)
+	{
+		KFW = KFWeapon(KFIM.CreateInventory(CP.Weapons[w].WeaponClass, true));
+		if (KFW == None)
+		{
+			continue;
+		}
+		if (CP.Weapons[w].UpgradeIndex > 0)
+		{
+			KFW.SetWeaponUpgradeLevel(CP.Weapons[w].UpgradeIndex);
+		}
+		KFW.AmmoCount[0] = CP.Weapons[w].Ammo[0];
+		KFW.AmmoCount[1] = CP.Weapons[w].Ammo[1];
+		KFW.SpareAmmoCount[0] = CP.Weapons[w].SpareAmmo[0];
+		KFW.SpareAmmoCount[1] = CP.Weapons[w].SpareAmmo[1];
+		KFW.ClientForceAmmoUpdate(KFW.AmmoCount[0], KFW.SpareAmmoCount[0]);
+		KFW.ClientForceSecondaryAmmoUpdate(KFW.AmmoCount[1]);
+		KFW.bNetDirty = true;
+	}
+	KFIM.GrenadeCount = CP.Grenades;
+	KFIM.bNetDirty = true;
+	KFIM.SwitchToBestWeapon(true);
+}
+
+defaultproperties
+{
+}

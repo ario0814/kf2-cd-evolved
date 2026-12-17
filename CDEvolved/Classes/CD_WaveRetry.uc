@@ -20,23 +20,12 @@
 
 class CD_WaveRetry extends Info
 	config(CDEvolved)
-	DependsOn(KFGameInfo_Survival);
-
-struct SavedWeapon
-{
-	var class<KFWeapon> WeaponClass;
-	var int UpgradeIndex;
-	var int Ammo[2];
-	var int SpareAmmo[2];
-};
+	DependsOn(KFGameInfo_Survival, CD_Loadout);
 
 struct PlayerCheckpoint
 {
 	var CD_PlayerController CDPC;
-	var float Dosh;
-	var byte Grenades;
-	var byte Armor;
-	var array<SavedWeapon> Weapons;
+	var SavedLoadout Saved;
 	var bool bRestorePending;
 };
 
@@ -87,9 +76,6 @@ function TakeCheckpoint(int WaveToStart)
 	local CD_PlayerController CDPC;
 	local PlayerCheckpoint CP;
 	local KFPawn_Human KFP;
-	local KFInventoryManager KFIM;
-	local KFWeapon KFW;
-	local SavedWeapon SW;
 
 	Checkpoints.Length = 0;
 	CheckpointWave = WaveToStart;
@@ -112,28 +98,9 @@ function TakeCheckpoint(int WaveToStart)
 		{
 			continue;
 		}
-		KFIM = KFInventoryManager(KFP.InvManager);
-
+		class'CD_Loadout'.static.CaptureLoadout(KFP, CDPC.PlayerReplicationInfo, CP.Saved);
 		CP.CDPC = CDPC;
-		CP.Dosh = CDPC.PlayerReplicationInfo.Score;
-		CP.Armor = KFP.Armor;
-		CP.Grenades = (KFIM != None) ? KFIM.GrenadeCount : 0;
-		CP.Weapons.Length = 0;
 		CP.bRestorePending = false;
-
-		if (KFIM != None)
-		{
-			foreach KFIM.InventoryActors(class'KFWeapon', KFW)
-			{
-				SW.WeaponClass = KFW.Class;
-				SW.UpgradeIndex = KFW.CurrentWeaponUpgradeIndex;
-				SW.Ammo[0] = KFW.AmmoCount[0];
-				SW.Ammo[1] = KFW.AmmoCount[1];
-				SW.SpareAmmo[0] = KFW.SpareAmmoCount[0];
-				SW.SpareAmmo[1] = KFW.SpareAmmoCount[1];
-				CP.Weapons.AddItem(SW);
-			}
-		}
 		Checkpoints.AddItem(CP);
 	}
 }
@@ -144,10 +111,7 @@ function RestoreIfPending(Controller C)
 {
 	local CD_PlayerController CDPC;
 	local KFPawn_Human KFP;
-	local KFInventoryManager KFIM;
-	local KFWeapon KFW;
-	local Inventory Inv, NextInv;
-	local int i, w;
+	local int i;
 
 	CDPC = CD_PlayerController(C);
 	if (CDPC == None)
@@ -165,54 +129,16 @@ function RestoreIfPending(Controller C)
 	{
 		return;
 	}
-	Checkpoints[i].bRestorePending = false;
 
+	// RestartPlayer can run once without a pawn (waiting for the perk): keep
+	// the checkpoint for the call that spawns one.
 	KFP = KFPawn_Human(CDPC.Pawn);
 	if (KFP == None)
 	{
 		return;
 	}
-	KFIM = KFInventoryManager(KFP.InvManager);
-
-	CDPC.PlayerReplicationInfo.Score = Checkpoints[i].Dosh;
-	CDPC.PlayerReplicationInfo.bForceNetUpdate = true;
-	KFP.Armor = Min(Checkpoints[i].Armor, KFP.MaxArmor);
-
-	if (KFIM == None || Checkpoints[i].Weapons.Length == 0)
-	{
-		return;
-	}
-
-	// Replace the respawn loadout with the saved weapons.  (DiscardInventory
-	// would drop the respawn weapons on the floor.)
-	for (Inv = KFIM.InventoryChain; Inv != None; Inv = NextInv)
-	{
-		NextInv = Inv.Inventory;
-		KFIM.RemoveFromInventory(Inv);
-		Inv.Destroy();
-	}
-	for (w = 0; w < Checkpoints[i].Weapons.Length; w++)
-	{
-		KFW = KFWeapon(KFIM.CreateInventory(Checkpoints[i].Weapons[w].WeaponClass, true));
-		if (KFW == None)
-		{
-			continue;
-		}
-		if (Checkpoints[i].Weapons[w].UpgradeIndex > 0)
-		{
-			KFW.SetWeaponUpgradeLevel(Checkpoints[i].Weapons[w].UpgradeIndex);
-		}
-		KFW.AmmoCount[0] = Checkpoints[i].Weapons[w].Ammo[0];
-		KFW.AmmoCount[1] = Checkpoints[i].Weapons[w].Ammo[1];
-		KFW.SpareAmmoCount[0] = Checkpoints[i].Weapons[w].SpareAmmo[0];
-		KFW.SpareAmmoCount[1] = Checkpoints[i].Weapons[w].SpareAmmo[1];
-		KFW.ClientForceAmmoUpdate(KFW.AmmoCount[0], KFW.SpareAmmoCount[0]);
-		KFW.ClientForceSecondaryAmmoUpdate(KFW.AmmoCount[1]);
-		KFW.bNetDirty = true;
-	}
-	KFIM.GrenadeCount = Checkpoints[i].Grenades;
-	KFIM.bNetDirty = true;
-	KFIM.SwitchToBestWeapon(true);
+	Checkpoints[i].bRestorePending = false;
+	class'CD_Loadout'.static.ApplyLoadout(KFP, CDPC.PlayerReplicationInfo, Checkpoints[i].Saved);
 }
 
 /* ------------------------------------------------------------------------------------------------

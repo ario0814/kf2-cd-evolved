@@ -186,6 +186,18 @@
      "auth": 4
     },
     {
+     "id": "cdhold",
+     "names": [
+      "!cdhold"
+     ],
+     "cat": "info",
+     "params": [
+      "clear"
+     ],
+     "desc": "Show the slots held for players who dropped and the join queue; 'clear' (admin) lets the held slots go",
+     "auth": 0
+    },
+    {
      "id": "cdpt",
      "names": [
       "!cdpt",
@@ -943,6 +955,34 @@
      "write": true
     },
     {
+     "id": "cdrejoin",
+     "names": [
+      "!cdrejoin",
+      "!cdrejoinrestore"
+     ],
+     "cat": "settings",
+     "group": "players",
+     "option": "RejoinRestore",
+     "dynamic": false,
+     "values": "true|false",
+     "read": true,
+     "write": true
+    },
+    {
+     "id": "cdrjh",
+     "names": [
+      "!cdrejoinhold",
+      "!cdrjh"
+     ],
+     "cat": "settings",
+     "group": "players",
+     "option": "RejoinHoldMinutes",
+     "dynamic": false,
+     "values": "0-60",
+     "read": true,
+     "write": true
+    },
+    {
      "id": "cddf",
      "names": [
       "!cddisabledfeatures",
@@ -1425,6 +1465,14 @@
       "name": "Share Stats",
       "help": "true lets players view each other's numbers on the result screen. false shows each player only their own."
      },
+     "RejoinRestore": {
+      "name": "Rejoin Restore",
+      "help": "true: a player whose connection drops gets their Dosh, weapons (with upgrades and ammo), grenades and armor back when they rejoin the same match. Health is not kept. Kept for RejoinKeepMinutes (KFCDEvolved.ini, 15 by default). false: KF2's own rejoin (starting weapons)."
+     },
+     "RejoinHoldMinutes": {
+      "name": "Rejoin Hold (min)",
+      "help": "Minutes a player's slot stays held after their connection drops mid-match, so they can come back after a crash or a restart. Meanwhile new players wait in the join queue as spectators and play when a slot opens (bJoinQueue in KFCDEvolved.ini); with no spectator slot left they are told why they can't join. Needs RejoinRestore. 0: no hold. !cdhold shows the held slots and the queue; !cdhold clear (admin) lets them go."
+     },
      "DisabledFeatures": {
       "name": "Disabled Features",
       "help": "CD features turned off in this room, comma-separated: scoreboard, deathrecap, leaderboard, badges, profilevote. none keeps all on."
@@ -1626,6 +1674,14 @@
      "ShareStats": {
       "name": "成績の公開",
       "help": "true にすると、試合結果画面でほかのプレイヤーの成績も見られます。false では自分の数値だけを表示します。"
+     },
+     "RejoinRestore": {
+      "name": "再接続時の復元",
+      "help": "true：回線が切れて同じ試合に入り直したプレイヤーに、切断前の Dosh・武器（強化段階と弾）・グレネード・アーマーを戻す。体力は戻さない。保存は RejoinKeepMinutes（KFCDEvolved.ini、既定 15 分）まで。false：KF2 標準の再接続（初期装備）。"
+     },
+     "RejoinHoldMinutes": {
+      "name": "戻り待ちの枠（分）",
+      "help": "試合中に回線が切れたプレイヤーの枠を、クラッシュや再起動から戻れるように空けておく時間（分）。その間に入ろうとした人は観戦者として入室キューに並び、枠が空くと順にプレイヤーになる（KFCDEvolved.ini の bJoinQueue）。観戦枠もないときは、入れない理由を表示する。RejoinRestore が有効なときだけ。0：空けておかない。!cdhold で確保中の枠とキューを表示、!cdhold clear（管理者）で解放。"
      },
      "DisabledFeatures": {
       "name": "無効にする機能",
@@ -1829,6 +1885,14 @@
       "name": "公开战绩",
       "help": "设为 true 时，可在比赛结果界面查看其他玩家的战绩。false 时只显示自己的数据。"
      },
+     "RejoinRestore": {
+      "name": "重连恢复",
+      "help": "true：掉线后重新加入同一场比赛的玩家，会取回断线前的 Dosh、武器（含升级与弹药）、手雷和护甲。生命值不保留。保存时间为 RejoinKeepMinutes（KFCDEvolved.ini，默认 15 分钟）。false：KF2 原版的重连（初始装备）。"
+     },
+     "RejoinHoldMinutes": {
+      "name": "断线保留位置（分）",
+      "help": "比赛中断线的玩家的位置保留多少分钟，让他们在崩溃或重启后能回来。期间新玩家以观战者身份进入加入队列，有位置时依次成为玩家（KFCDEvolved.ini 的 bJoinQueue）；没有观战位时会告诉他们无法加入的原因。需要开启 RejoinRestore。0：不保留。!cdhold 显示保留的位置和队列；!cdhold clear（管理员）释放。"
+     },
      "DisabledFeatures": {
       "name": "关闭的功能",
       "help": "本房间关闭的 CD 功能，用逗号分隔（scoreboard, deathrecap, leaderboard, badges, profilevote）。none 表示全部开启。"
@@ -2030,6 +2094,14 @@
      "ShareStats": {
       "name": "公開戰績",
       "help": "設為 true 時，可在比賽結果畫面查看其他玩家的戰績。false 則只顯示自己的數據。"
+     },
+     "RejoinRestore": {
+      "name": "重連恢復",
+      "help": "true：斷線後重新加入同一場比賽的玩家，會取回斷線前的 Dosh、武器（含升級與彈藥）、手榴彈和護甲。生命值不保留。保存時間為 RejoinKeepMinutes（KFCDEvolved.ini，預設 15 分鐘）。false：KF2 原版的重連（初始裝備）。"
+     },
+     "RejoinHoldMinutes": {
+      "name": "斷線保留位置（分）",
+      "help": "比賽中斷線的玩家的位置保留多少分鐘，讓他們在當機或重新啟動後能回來。期間新玩家以觀戰者身分進入加入佇列，有位置時依序成為玩家（KFCDEvolved.ini 的 bJoinQueue）；沒有觀戰位時會告訴他們無法加入的原因。需要開啟 RejoinRestore。0：不保留。!cdhold 顯示保留的位置和佇列；!cdhold clear（管理員）釋放。"
      },
      "DisabledFeatures": {
       "name": "關閉的功能",
@@ -2233,6 +2305,14 @@
       "name": "전적 공개",
       "help": "true로 하면 경기 결과 화면에서 다른 플레이어의 전적도 볼 수 있습니다. false면 자기 수치만 표시합니다."
      },
+     "RejoinRestore": {
+      "name": "재접속 복원",
+      "help": "true: 연결이 끊겨 같은 경기에 다시 들어온 플레이어에게 끊기기 전의 Dosh, 무기(강화와 탄약), 수류탄, 방어구를 돌려줌. 체력은 돌려주지 않음. 보관 기간은 RejoinKeepMinutes(KFCDEvolved.ini, 기본 15분). false: KF2 기본 재접속(초기 장비)."
+     },
+     "RejoinHoldMinutes": {
+      "name": "재접속 대기 자리(분)",
+      "help": "경기 중 연결이 끊긴 플레이어가 충돌이나 재시작 후 돌아올 수 있도록 자리를 비워 두는 시간(분). 그동안 새 플레이어는 관전자로 입장 대기열에 서고, 자리가 나면 순서대로 플레이어가 됩니다(KFCDEvolved.ini의 bJoinQueue). 관전 자리도 없으면 들어올 수 없는 이유를 알려 줍니다. RejoinRestore가 켜져 있어야 합니다. 0: 비워 두지 않음. !cdhold로 비워 둔 자리와 대기열을 보고, !cdhold clear(관리자)로 풀어 줍니다."
+     },
      "DisabledFeatures": {
       "name": "끄는 기능",
       "help": "이 방에서 끄는 CD 기능을 쉼표로 구분해 지정합니다 (scoreboard, deathrecap, leaderboard, badges, profilevote). none이면 모두 켭니다."
@@ -2434,6 +2514,14 @@
      "ShareStats": {
       "name": "Открытая статистика",
       "help": "true — на экране итогов видна статистика других игроков. false — каждый видит только свою."
+     },
+     "RejoinRestore": {
+      "name": "Восстановление при переподключении",
+      "help": "true: игрок, у которого оборвалась связь, при возвращении в тот же матч получает обратно доши, оружие (с улучшениями и патронами), гранаты и броню. Здоровье не сохраняется. Хранится RejoinKeepMinutes (KFCDEvolved.ini, по умолчанию 15 минут). false: обычное переподключение KF2 (стартовое снаряжение)."
+     },
+     "RejoinHoldMinutes": {
+      "name": "Место для возврата (мин)",
+      "help": "Сколько минут место игрока, у которого оборвалось соединение во время матча, остаётся за ним, чтобы он мог вернуться после вылета или перезапуска. В это время новые игроки встают в очередь как зрители и входят в игру, когда место освобождается (bJoinQueue в KFCDEvolved.ini); если мест для зрителей нет, им объясняют, почему нельзя войти. Нужен RejoinRestore. 0: не держать. !cdhold показывает занятые места и очередь; !cdhold clear (админ) освобождает их."
      },
      "DisabledFeatures": {
       "name": "Отключённые функции",
