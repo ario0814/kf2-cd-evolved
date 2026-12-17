@@ -7,6 +7,7 @@ var KFGUI_ColumnList StatsList, CategoryKillList, WeapDmgList, ZedKillList;
 var KFGUI_ColumnList TakenList, LargeList, WaveList, DeathList; // Details (ROADMAP #23)
 var KFGUI_Button Details;
 var KFGUI_ColumnList ContribList, ContribItemList; // Contribution (ROADMAP #23)
+var KFGUI_ColumnList PerkList;                      // Perk detail (ROADMAP #37)
 var KFGUI_TextField ContribNote;
 var KFGUI_Button Contrib;
 var KFGUI_Button Trends;   // damage and health over each wave (#28)
@@ -77,6 +78,7 @@ var localized string DetailsButtonText, TakenSourceString, HitsString, ArmorStri
 var localized string PlayerChoiceToolTip;
 var localized string TrendsButtonText, TrendsDamageString, TrendsHealthString, TrendsMaxString, TrendsBossString, TrendsLoopString, TrendsAttemptString, TrendsRunningString, TrendsNoneString;
 var localized string ContribButtonText, ContribPlayerString, ContribPerkString, ContribItemString, ContribValueString, ContribShareString, ContribNoteString, ContribSoloNoteString;
+var localized string PerkItemString, PerkNowString, PerkPastString;
 
 function InitMenu()
 {
@@ -149,6 +151,10 @@ function InitMenu()
 	ContribItemList.Columns.AddItem(newFColumnItem(ContribItemString, 0.52));
 	ContribItemList.Columns.AddItem(newFColumnItem(ContribValueString, 0.26));
 	ContribItemList.Columns.AddItem(newFColumnItem(ContribShareString, 0.22));
+	PerkList = KFGUI_ColumnList(FindComponentID('ContribPerk'));
+	PerkList.Columns.AddItem(newFColumnItem(PerkItemString, 0.48));
+	PerkList.Columns.AddItem(newFColumnItem(PerkNowString, 0.22));
+	PerkList.Columns.AddItem(newFColumnItem(PerkPastString, 0.30));
 
 	//	MapVote
 	CurrentVotes = KFGUI_ColumnList(FindComponentID('Votes'));
@@ -234,6 +240,9 @@ function DrawMenu()
 	Canvas.SetDrawColor(250, 250, 250, 255);
 	DrawTextShadowHLeftVCenter(S, X+YL, Y+(BorderSize/2), FontScalar);
 	CDI = GetCDGRI().bMatchIsOver ? GetCDGRI().CDFinalParams : GetCDGRI().CDInfoParams;
+	// the ended match goes into the history whichever tab is open
+	if(GetCDGRI().bMatchIsOver && !GetCDPC().bMatchHistorySaved)
+		SaveOwnMatchHistory(CDI.CHSPP);
 	S = CDI.SC;
 	if (GetCDGRI().CycleTier != "")
 		S $= "  (Tier " $ GetCDGRI().CycleTier $ " " $ GetCDGRI().CycleScore $ ")";
@@ -418,6 +427,7 @@ function DrawMenu()
 			GetCDPC().bDetailDirty = false;
 			FillContribList();
 			FillDetailList(ContribItemList, 5);
+			FillPerkList();
 		}
 		else if(GetCDPC().DetailRows.Length < 6)
 		{
@@ -650,6 +660,94 @@ final function FillContribList()
 	ContribNote.SetText(ChoicePRIs.Length <= 1 ? ContribSoloNoteString : ContribNoteString);
 }
 
+/* Perk detail (#37): the numbers of the player's main perk, and for their own the average of their past matches on it */
+final function FillPerkList()
+{
+	local array<string> Rows, Cols;
+	local int i;
+	local name Perk;
+	local class<KFPerk> PerkClass;
+	local bool bOwn;
+
+	PerkList.EmptyList();
+	if(GetCDPC().DetailRows.Length < 11 || GetCDPC().DetailRows[10] == "")
+		return;
+	ParseStringIntoArray(GetCDPC().DetailRows[10], Rows, "|", true);
+	if(Rows.Length < 2)
+		return;
+	Perk = name(Rows[0]);
+	PerkClass = class<KFPerk>(DynamicLoadObject("KFGame." $ Rows[0], class'Class', true));
+	PerkList.AddLine((PerkClass != None ? PerkClass.default.PerkName : Rows[0]) $ "\n\n");
+	bOwn = !ViewingOther();
+	for(i=1; i<Rows.Length; i++)
+	{
+		ParseStringIntoArray(Rows[i], Cols, "\n", false);
+		if(Cols.Length < 3)
+			continue;
+		PerkList.AddLine(Cols[0] $ "\n" $ Cols[1] $ "\n" $ ((bOwn && i <= 3) ? PerkPast(Perk, i - 1, Cols.Length > 3 ? Cols[3] : "") : ""));
+	}
+	if(bOwn)
+		NotePerkHistory(Perk, Rows);
+}
+
+/* Average of one of the first three perk numbers over the player's past matches on that perk */
+final function string PerkPast(name Perk, int Which, string Unit)
+{
+	local CD_PlayerController PC;
+	local int i, n, Last;
+	local float Sum, V;
+	local string s;
+
+	PC = GetCDPC();
+	Last = PC.MatchHistory.Length - (PC.bMatchHistorySaved ? 1 : 0);
+	for(i=0; i<Last; i++)
+	{
+		if(PC.MatchHistory[i].Perk != Perk)
+			continue;
+		V = Which == 0 ? PC.MatchHistory[i].PerkStat1 : (Which == 1 ? PC.MatchHistory[i].PerkStat2 : PC.MatchHistory[i].PerkStat3);
+		if(V < 0.f)
+			continue;
+		Sum += V;
+		n++;
+	}
+	if(n == 0)
+		return "-";
+	s = class'CD_SpawnManager'.static.FormatFloatToOneDecimalPlace(float(Round(Sum / n * 10.f)) / 10.f);
+	if(Unit == "s")
+		s $= Localize("CD_DetailStats", "SecondsString", "CDEvolved");
+	else if(Unit == "%")
+		s $= "%";
+	else if(Unit == "/min")
+		s $= Localize("CD_DetailStats", "PerMinString", "CDEvolved");
+	return s $ " (" $ n $ ")";
+}
+
+/* Keep the player's own perk numbers for the history; once the match is over, they go into its entry */
+final function NotePerkHistory(name Perk, const out array<string> Rows)
+{
+	local CD_PlayerController PC;
+	local array<string> Cols;
+	local int i, Last;
+
+	PC = GetCDPC();
+	PC.PendingPerk = Perk;
+	PC.PendingPerkStats.Length = 0;
+	for(i=1; i<Rows.Length && i<=3; i++)
+	{
+		ParseStringIntoArray(Rows[i], Cols, "\n", false);
+		PC.PendingPerkStats.AddItem(Cols.Length > 2 ? float(Cols[2]) : -1.f);
+	}
+	Last = PC.MatchHistory.Length - 1;
+	if(PC.bMatchHistorySaved && GetCDGRI().bMatchIsOver && Last >= 0)
+	{
+		PC.MatchHistory[Last].Perk = Perk;
+		PC.MatchHistory[Last].PerkStat1 = PC.PendingPerkStats.Length > 0 ? PC.PendingPerkStats[0] : -1.f;
+		PC.MatchHistory[Last].PerkStat2 = PC.PendingPerkStats.Length > 1 ? PC.PendingPerkStats[1] : -1.f;
+		PC.MatchHistory[Last].PerkStat3 = PC.PendingPerkStats.Length > 2 ? PC.PendingPerkStats[2] : -1.f;
+		PC.SaveConfig();
+	}
+}
+
 /* Player Stats from this machine's own numbers */
 final function FillOwnPlayerStats(bool bHeadshotsPerPellet)
 {
@@ -675,11 +773,22 @@ final function FillOwnPlayerStats(bool bHeadshotsPerPellet)
 		CMS != None ? CMS.RobotKills : 0, CMS != None ? CMS.BossKills : 0, ZedKills, WDL);
 	bComparePast = false;
 	if(GetCDGRI().bMatchIsOver)
-	{
-		SaveMatchHistory(PC.ShotsFired, PC.ShotsHit, Headshots, MS.TotalDamageDealt + MS.GetDamageDealtInWave(),
-			MS.TotalDamageTaken + MS.GetDamageTakenInWave(), MS.TotalAmountHealGiven + MS.GetHealGivenInWave(),
-			PC.GetCDPRI().Kills, PC.GetCDPRI().Deaths);
-	}
+		SaveOwnMatchHistory(bHeadshotsPerPellet);
+}
+
+/* This machine's own numbers for the ended match, saved once */
+final function SaveOwnMatchHistory(bool bHeadshotsPerPellet)
+{
+	local CD_PlayerController PC;
+	local EphemeralMatchStats MS;
+
+	PC = GetCDPC();
+	MS = PC.MatchStats;
+	if(MS == None)
+		return;
+	SaveMatchHistory(PC.ShotsFired, PC.ShotsHit, bHeadshotsPerPellet ? PC.ShotsHitHeadshot : MS.TotalHeadShots + MS.GetHeadShotsInWave(),
+		MS.TotalDamageDealt + MS.GetDamageDealtInWave(), MS.TotalDamageTaken + MS.GetDamageTakenInWave(),
+		MS.TotalAmountHealGiven + MS.GetHealGivenInWave(), PC.GetCDPRI().Kills, PC.GetCDPRI().Deaths);
 }
 
 /* The ended match goes into the player's own history once (CDEvolved_LocalData) */
@@ -701,6 +810,10 @@ final function SaveMatchHistory(int Fired, int Hit, int Headshots, int Dealt, in
 	E.HealGiven = HealGiven;
 	E.Kills = Kills;
 	E.Deaths = Deaths;
+	E.Perk = PC.PendingPerk;
+	E.PerkStat1 = PC.PendingPerkStats.Length > 0 ? PC.PendingPerkStats[0] : -1.f;
+	E.PerkStat2 = PC.PendingPerkStats.Length > 1 ? PC.PendingPerkStats[1] : -1.f;
+	E.PerkStat3 = PC.PendingPerkStats.Length > 2 ? PC.PendingPerkStats[2] : -1.f;
 	PC.MatchHistory.AddItem(E);
 	if(PC.MatchHistory.Length > class'CD_PlayerController'.const.MATCH_HISTORY_MAX)
 		PC.MatchHistory.Remove(0, PC.MatchHistory.Length - class'CD_PlayerController'.const.MATCH_HISTORY_MAX);
@@ -948,6 +1061,7 @@ final function RequestStats()
 		DeathList.EmptyList();
 		ContribList.EmptyList();
 		ContribItemList.EmptyList();
+		PerkList.EmptyList();
 		GetCDPC().RequestDetailStats(ViewingOther() ? ViewPRI : None);
 	}
 }
@@ -980,6 +1094,7 @@ final function ToggleComponents()
 	ContribList.bVisible     = CurState == 'Contrib';
 	ContribItemList.bVisible = CurState == 'Contrib';
 	ContribNote.bVisible     = CurState == 'Contrib';
+	PerkList.bVisible        = CurState == 'Contrib';
 	MapVote.bDisabled     = CurState == 'MapVote';
 	MapVote.bSelected = MapVote.bDisabled;
 
@@ -1316,9 +1431,19 @@ defaultproperties
 	Begin Object Class=KFGUI_ColumnList Name=ContribItemsList
 		XPosition=0.340
 		YPosition=0.583
-		XSize=0.560
+		XSize=0.275
 		YSize=0.277
 		ID="ContribItems"
+		bCanSortColumn=false
+		OnClickedItem=IgnoreClick
+		OnDblClickedItem=IgnoreClick
+	End Object
+	Begin Object Class=KFGUI_ColumnList Name=ContribPerkList
+		XPosition=0.625
+		YPosition=0.583
+		XSize=0.275
+		YSize=0.277
+		ID="ContribPerk"
 		bCanSortColumn=false
 		OnClickedItem=IgnoreClick
 		OnDblClickedItem=IgnoreClick
@@ -1474,6 +1599,7 @@ defaultproperties
 	Components.Add(Details)
 	Components.Add(ContribTeamList)
 	Components.Add(ContribItemsList)
+	Components.Add(ContribPerkList)
 	Components.Add(ContribNoteBox)
 	Components.Add(Contrib)
 	Components.Add(Trends)

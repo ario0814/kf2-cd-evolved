@@ -4117,11 +4117,29 @@ function int TotalBosses()
 /* NoZedTime (#4): no ZED time, except the celebration when the match is won */
 function DramaticEvent(float ZedTimeChance, optional float Duration=3.f)
 {
+	local bool bWasOn;
+
 	if ( bNoZedTime && !(MyKFGRI != None && MyKFGRI.bMatchIsOver) )
 	{
 		return;
 	}
+	bWasOn = ZedTimeRemaining > 0.f;
 	super.DramaticEvent( ZedTimeChance, Duration );
+	// perk detail (#37): a new ZED time, not an extension
+	if ( !bWasOn && ZedTimeRemaining > 0.f && DetailStats != None )
+	{
+		DetailStats.ZTStart();
+	}
+}
+
+/* Perk detail (#37): the end of a ZED time */
+function TickZedTime( float DeltaTime )
+{
+	super.TickZedTime( DeltaTime );
+	if ( ZedTimeRemaining <= 0.f && DetailStats != None && DetailStats.bZTOn )
+	{
+		DetailStats.ZTEnd();
+	}
 }
 
 defaultproperties

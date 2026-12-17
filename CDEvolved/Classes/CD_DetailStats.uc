@@ -92,6 +92,22 @@ struct ContribWave
 	var int Taken;        // HP and armor lost
 	var int Grabs;
 	var int Deaths;
+	// perk detail (#37)
+	var int ZTSeen;       // ZED times while alive
+	var int ZTExtended;   // ZED times this player extended at least once
+	var int ZTMaxed;      // ZED times whose chain reached this player's perk limit (perks that extend more than once)
+	var int ZTShort;      // ... that ended before it
+	var float ZTTime;     // seconds of the ZED times seen, summed
+	var float ZTLongest;  // the longest ZED time seen
+	var int ZTDmg;        // own damage to zeds during ZED time
+	var int ZTTeamDmg;    // the team's damage during the ZED times seen
+	var int HealEvents;   // heals given to teammates
+	var int HealWasted;   // ... to a teammate already at full health
+	var int RespCount;    // teammates under half health healed by this player
+	var float RespSum;    // seconds from under half health to this player's heal, summed
+	var int BuffSamples;  // samples of living teammates while this player was a medic with a buff skill
+	var int BuffOn;       // ... with a medic buff on
+	var float WaveTime;   // seconds of the wave attempts taken part in
 };
 
 /* A player's contribution over some wave attempts */
@@ -127,6 +143,23 @@ struct DeathRec
 	var string Killer; // "<Source> (<local>...Kind_X</local>)"
 };
 
+/* Health this player healed on one teammate (#37) */
+struct HealToRec
+{
+	var int P;            // index in Players
+	var int HP;
+};
+
+/* One line of the perk detail (#37) */
+struct PerkStat
+{
+	var string Key;       // JSON key
+	var string Label;     // shown text, may hold <local> keys
+	var float Num;        // -1: no data
+	var string Unit;      // "", "s", "%", "/min"
+	var int Decimals;
+};
+
 struct PlayerDetail
 {
 	var Controller C;
@@ -147,6 +180,12 @@ struct PlayerDetail
 	var array<vector> HitPos;    // where the player took damage, at most one every HIT_POS_GAP seconds
 	var array<vector> DeathPos;
 	var float LastHitPosTime;
+	// perk detail (#37)
+	var array<HealToRec> HealTo;
+	var float NeedSince;  // real time the player fell under half health, 0 when not
+	var bool bInZT;       // alive when the running ZED time began
+	var int ZTMine;       // extensions in the running ZED time
+	var int ZTMax;        // extensions the player's perk allows in one ZED time
 };
 
 const SERIES_STEP = 10.0;      // seconds per bucket of the timelines
@@ -190,6 +229,11 @@ struct TeamWaveRec
 	var int HealsGiven;
 	var int LargeUnraged;     // large zeds killed before they raged (#39)
 	var float LargeTTKSum;    // seconds from spawn to death of the large zeds killed, summed (#39)
+	var int ZTCount;          // ZED times (#37)
+	var float ZTTime;         // seconds of ZED time
+	var float ZTLongest;
+	var int ZTExt;            // extensions
+	var int ZTDmg;            // damage to zeds during ZED time
 };
 
 var array<TeamWaveRec> TeamWaves;
@@ -197,6 +241,10 @@ var TeamWaveRec CurTeam;
 var bool bTeamWaveActive;
 var float TeamWaveStartTime, LastTeamSampleTime, LastTeamWaveEndTime;
 var bool bLastSampleAtMM;
+// ZED time being recorded (#37)
+var bool bZTOn;
+var float ZTStartReal;
+var int ZTChain, ZTTeamDmgAtStart;
 
 // Row separator in the strings sent to clients; columns are separated by "\n" (KFGUI_ColumnList.AddLine)
 const ROWSEP = "|";
@@ -264,6 +312,10 @@ function RecordHit(Controller C, const out RecapHit Hit)
 		Players[i].HitPos.AddItem(C.Pawn.Location);
 		Players[i].LastHitPosTime = WorldInfo.TimeSeconds;
 	}
+	if ( C.Pawn != None && C.Pawn.Health > 0 && C.Pawn.Health * 2 < C.Pawn.HealthMax && Players[i].NeedSince <= 0.f )
+	{
+		Players[i].NeedSince = WorldInfo.RealTimeSeconds;
+	}
 	Players[i].Taken[k].Hits += 1;
 	Players[i].Taken[k].HealthLost += Hit.HealthLost;
 	Players[i].Taken[k].ArmorLost += Hit.ArmorLost;
@@ -291,6 +343,7 @@ function RecordDeath(Controller C, string Killer)
 	}
 	D.Wave = MyKFGRI.WaveNum;
 	D.Killer = Killer;
+	Players[i].NeedSince = 0.f;
 	Players[i].Deaths.AddItem(D);
 	if ( C.Pawn != None )
 	{
@@ -329,6 +382,11 @@ function RecordZedDamage(Controller C, KFPawn_Monster Zed, int Amount, bool bNew
 			Players[i].CurSeries.Dmg.Length = k + 1;
 		}
 		Players[i].CurSeries.Dmg[k] += Amount;
+		if ( bZTOn )
+		{
+			Players[i].Cur.ZTDmg += Amount;
+			CurTeam.ZTDmg += Amount;
+		}
 	}
 	if ( Amount > 0 && Zed.HealthMax > 0 )
 	{
@@ -365,6 +423,190 @@ function RecordZTExtension(Controller C, int LivingPlayers)
 	}
 	Players[i].Cur.ZTExt += 1;
 	Players[i].Cur.ZTPts += class'CD_Contribution'.default.ZTPointsPerPlayer * Max(LivingPlayers, 1);
+	Players[i].ZTMine += 1;
+	ZTChain += 1;
+	CurTeam.ZTExt += 1;
+}
+
+/* ------------------------------------------------- perk detail (#37) */
+
+/* A ZED time began (CD_Survival.DramaticEvent): who is in it and how far each can extend it */
+function ZTStart()
+{
+	local KFPlayerController KFPC;
+	local int i;
+
+	bZTOn = true;
+	ZTStartReal = WorldInfo.RealTimeSeconds;
+	ZTChain = 0;
+	ZTTeamDmgAtStart = CurTeam.ZTDmg;
+	for ( i = 0; i < Players.Length; i++ )
+	{
+		Players[i].bInZT = false;
+	}
+	if ( !bTeamWaveActive )
+	{
+		return;
+	}
+	foreach WorldInfo.AllControllers(class'KFPlayerController', KFPC)
+	{
+		if ( KFPC.Pawn == None || !KFPC.Pawn.IsAliveAndWell() )
+		{
+			continue;
+		}
+		i = FindPlayer(KFPC);
+		if ( i == INDEX_NONE )
+		{
+			continue;
+		}
+		Players[i].bInZT = true;
+		Players[i].ZTMine = 0;
+		Players[i].ZTMax = KFPC.GetPerk() != None ? Round(KFPC.GetPerk().GetZedTimeExtension(KFPC.GetLevel())) : 0;
+	}
+}
+
+/* The ZED time ended (CD_Survival.TickZedTime), or the wave did */
+function ZTEnd()
+{
+	local float Dur;
+	local int i, TeamDmg;
+
+	if ( !bZTOn )
+	{
+		return;
+	}
+	bZTOn = false;
+	if ( !bTeamWaveActive )
+	{
+		return;
+	}
+	Dur = WorldInfo.RealTimeSeconds - ZTStartReal;
+	TeamDmg = CurTeam.ZTDmg - ZTTeamDmgAtStart;
+	CurTeam.ZTCount += 1;
+	CurTeam.ZTTime += Dur;
+	CurTeam.ZTLongest = FMax(CurTeam.ZTLongest, Dur);
+	for ( i = 0; i < Players.Length; i++ )
+	{
+		if ( !Players[i].bInZT )
+		{
+			continue;
+		}
+		Players[i].bInZT = false;
+		Players[i].Cur.ZTSeen += 1;
+		Players[i].Cur.ZTTime += Dur;
+		Players[i].Cur.ZTLongest = FMax(Players[i].Cur.ZTLongest, Dur);
+		Players[i].Cur.ZTTeamDmg += TeamDmg;
+		if ( Players[i].ZTMine > 0 )
+		{
+			Players[i].Cur.ZTExtended += 1;
+		}
+		if ( Players[i].ZTMax >= 2 )
+		{
+			if ( ZTChain >= Players[i].ZTMax )
+			{
+				Players[i].Cur.ZTMaxed += 1;
+			}
+			else
+			{
+				Players[i].Cur.ZTShort += 1;
+			}
+		}
+	}
+}
+
+/* A heal on a teammate (CD_Pawn_Human.HealDamage); Gained is the health it will give back, 0 when the teammate was full */
+function RecordHeal(Controller Healer, Controller Target, int Gained)
+{
+	local int i, t, k;
+	local HealToRec H;
+
+	if ( Healer == None || Target == None || Healer == Target )
+	{
+		return;
+	}
+	i = FindPlayer(Healer);
+	t = FindPlayer(Target);
+	if ( i == INDEX_NONE || t == INDEX_NONE )
+	{
+		return;
+	}
+	if ( Gained > 0 )
+	{
+		for ( k = 0; k < Players[i].HealTo.Length; k++ )
+		{
+			if ( Players[i].HealTo[k].P == t )
+			{
+				break;
+			}
+		}
+		if ( k == Players[i].HealTo.Length )
+		{
+			H.P = t;
+			Players[i].HealTo.AddItem(H);
+		}
+		Players[i].HealTo[k].HP += Gained;
+	}
+	if ( !bTeamWaveActive )
+	{
+		return;
+	}
+	Players[i].Cur.HealEvents += 1;
+	if ( Gained <= 0 )
+	{
+		Players[i].Cur.HealWasted += 1;
+	}
+	else if ( Players[t].NeedSince > 0.f )
+	{
+		Players[i].Cur.RespCount += 1;
+		Players[i].Cur.RespSum += WorldInfo.RealTimeSeconds - Players[t].NeedSince;
+		Players[t].NeedSince = 0.f;
+	}
+}
+
+/* Every half second in a wave (TeamSample): who still needs a heal, and the medic buffs kept on teammates */
+function SamplePerks()
+{
+	local KFPlayerController M, T;
+	local KFPerk Perk;
+	local KFPawn_Human HP;
+	local int i;
+
+	foreach WorldInfo.AllControllers(class'KFPlayerController', T)
+	{
+		i = FindPlayer(T, false);
+		if ( i != INDEX_NONE && Players[i].NeedSince > 0.f
+			&& ( T.Pawn == None || T.Pawn.Health <= 0 || T.Pawn.Health * 2 >= T.Pawn.HealthMax ) )
+		{
+			Players[i].NeedSince = 0.f;
+		}
+	}
+	foreach WorldInfo.AllControllers(class'KFPlayerController', M)
+	{
+		Perk = M.GetPerk();
+		if ( KFPerk_FieldMedic(Perk) == None || M.Pawn == None || !M.Pawn.IsAliveAndWell()
+			|| !( Perk.GetHealingDamageBoostActive() || Perk.GetHealingShieldActive() ) )
+		{
+			continue;
+		}
+		i = FindPlayer(M, false);
+		if ( i == INDEX_NONE )
+		{
+			continue;
+		}
+		foreach WorldInfo.AllControllers(class'KFPlayerController', T)
+		{
+			HP = KFPawn_Human(T.Pawn);
+			if ( T == M || HP == None || !HP.IsAliveAndWell() )
+			{
+				continue;
+			}
+			Players[i].Cur.BuffSamples += 1;
+			if ( HP.GetHealingDamageBoostModifier() > 1.f || HP.GetHealingShieldModifier() < 1.f )
+			{
+				Players[i].Cur.BuffOn += 1;
+			}
+		}
+	}
 }
 
 /* A teammate took ammo, armor or grenades from this player (CD_PlayerController.PerformedUseAction) */
@@ -416,6 +658,21 @@ static function AddWave(out ContribWave Sum, const out ContribWave W)
 	Sum.Taken += W.Taken;
 	Sum.Grabs += W.Grabs;
 	Sum.Deaths += W.Deaths;
+	Sum.ZTSeen += W.ZTSeen;
+	Sum.ZTExtended += W.ZTExtended;
+	Sum.ZTMaxed += W.ZTMaxed;
+	Sum.ZTShort += W.ZTShort;
+	Sum.ZTTime += W.ZTTime;
+	Sum.ZTLongest = FMax(Sum.ZTLongest, W.ZTLongest);
+	Sum.ZTDmg += W.ZTDmg;
+	Sum.ZTTeamDmg += W.ZTTeamDmg;
+	Sum.HealEvents += W.HealEvents;
+	Sum.HealWasted += W.HealWasted;
+	Sum.RespCount += W.RespCount;
+	Sum.RespSum += W.RespSum;
+	Sum.BuffSamples += W.BuffSamples;
+	Sum.BuffOn += W.BuffOn;
+	Sum.WaveTime += W.WaveTime;
 }
 
 /* Every player's indices over one wave attempt (Only >= 0) or all of them; players never alive in a wave are left out */
@@ -861,7 +1118,10 @@ function TeamWaveStart(int LivingPlayers, int MM, int WaveTotal)
 	{
 		Players[k].Cur = EmptyContrib;
 		Players[k].CurSeries = EmptySeries;
+		Players[k].NeedSince = 0.f;
+		Players[k].bInZT = false;
 	}
+	bZTOn = false;
 	Rages.Length = 0;
 	TeamWaveStartTime = WorldInfo.RealTimeSeconds;
 	LastTeamSampleTime = TeamWaveStartTime;
@@ -907,6 +1167,7 @@ function TeamSample(int Alive, int LargeAlive, int MM, int Waiting, bool bAllSpa
 		}
 	}
 	CheckRages();
+	SamplePerks();
 	if ( bLastSampleAtMM )
 	{
 		CurTeam.TimeAtMM += Now - LastTeamSampleTime;
@@ -975,6 +1236,7 @@ function TeamWaveEnd(EWaveEndCondition WinCondition, int LivingPlayers, int Spaw
 	{
 		return;
 	}
+	ZTEnd();
 	Now = WorldInfo.RealTimeSeconds;
 	if ( bLastSampleAtMM )
 	{
@@ -1013,6 +1275,7 @@ function TeamWaveEnd(EWaveEndCondition WinCondition, int LivingPlayers, int Spaw
 		if ( Players[i].Cur.Alive > 0.f || Players[i].Cur.ZedPts > 0.f || Players[i].Cur.LargePts > 0.f )
 		{
 			Players[i].Cur.Attempt = TeamWaves.Length;
+			Players[i].Cur.WaveTime = CurTeam.Duration;
 			Players[i].Contrib.AddItem(Players[i].Cur);
 		}
 		if ( Players[i].CurSeries.Dmg.Length > 0 || Players[i].CurSeries.HP.Length > 0 )
@@ -1072,7 +1335,9 @@ function string TeamWaveJSON(TeamWaveRec R)
 		$ ", \"largeTTK\": " $ (R.LargeKills > 0 ? Sec(R.LargeTTKSum / R.LargeKills) : "null") $ ", \"deaths\": " $ R.Deaths
 		$ ", \"damageDealt\": " $ R.DamageDealt $ ", \"damageTaken\": " $ R.DamageTaken $ ", \"healsGiven\": " $ R.HealsGiven
 		$ ", \"killsPerMinute\": " $ (R.Duration > 0.f ? Sec(60.f * R.ZedKills / R.Duration) : "0")
-		$ ", \"damagePerSecond\": " $ (R.Duration > 0.f ? Sec(R.DamageDealt / R.Duration) : "0") $ "}";
+		$ ", \"damagePerSecond\": " $ (R.Duration > 0.f ? Sec(R.DamageDealt / R.Duration) : "0")
+		$ ", \"zedTimes\": " $ R.ZTCount $ ", \"zedTimeSeconds\": " $ Sec(R.ZTTime) $ ", \"zedTimeLongest\": " $ Sec(R.ZTLongest)
+		$ ", \"zedTimeExtensions\": " $ R.ZTExt $ ", \"zedTimeDamage\": " $ R.ZTDmg $ "}";
 }
 
 /* ------------------------------------------------------- sending to client */
@@ -1094,7 +1359,7 @@ function SendTo(CD_PlayerController CDPC, optional Controller Target)
 	i = FindPlayer(Target, Target == CDPC);
 	if ( i == INDEX_NONE )
 	{
-		for ( b = 0; b < 10; b++ )
+		for ( b = 0; b < 11; b++ )
 		{
 			CDPC.ClientReceiveDetailStats(b, "");
 		}
@@ -1354,6 +1619,204 @@ function SendContribTo(CD_PlayerController CDPC, int Me)
 	Rows.AddItem( "<local>CD_DetailStats.ItemAlive</local>\n" $ class'CD_Leaderboard'.static.FormatTime(Mine.Alive) $ "\n" $ Pct(Round(Mine.Alive), Round(Team.Alive)) );
 	JoinArray(Rows, s, ROWSEP);
 	CDPC.ClientReceiveDetailStats(5, s);
+	CDPC.ClientReceiveDetailStats(10, PerkRows(Me));
+}
+
+/* --------------------------------------------- perk detail (#37), output */
+
+/* The perk a player played longest, over the finished wave attempts */
+function name MainPerk(int i)
+{
+	local array<name> Perks;
+	local array<float> T;
+	local int k, j, Best;
+
+	for ( k = 0; k < Players[i].Contrib.Length; k++ )
+	{
+		if ( Players[i].Contrib[k].Perk == '' )
+		{
+			continue;
+		}
+		j = Perks.Find(Players[i].Contrib[k].Perk);
+		if ( j == INDEX_NONE )
+		{
+			j = Perks.Length;
+			Perks.AddItem(Players[i].Contrib[k].Perk);
+			T.AddItem(0.f);
+		}
+		T[j] += Players[i].Contrib[k].Alive;
+	}
+	if ( Perks.Length == 0 )
+	{
+		return '';
+	}
+	Best = 0;
+	for ( j = 1; j < Perks.Length; j++ )
+	{
+		if ( T[j] > T[Best] )
+		{
+			Best = j;
+		}
+	}
+	return Perks[Best];
+}
+
+static function AddStat(out array<PerkStat> Out, string Key, string Label, float Num, string Unit, int Decimals)
+{
+	local PerkStat S;
+
+	S.Key = Key;
+	S.Label = "<local>CD_DetailStats." $ Label $ "</local>";
+	S.Num = Num;
+	S.Unit = Unit;
+	S.Decimals = Decimals;
+	Out.AddItem(S);
+}
+
+/* The numbers that tell how a player did at their perk's own job; the first three are kept in the player's history */
+function PerkStats(int i, out name Perk, out array<PerkStat> Out)
+{
+	local ContribWave S, One;
+	local float Min, TTKSum;
+	local int k, LargeKills, Raged;
+
+	Out.Length = 0;
+	Perk = MainPerk(i);
+	for ( k = 0; k < Players[i].Contrib.Length; k++ )
+	{
+		One = Players[i].Contrib[k];
+		AddWave(S, One);
+	}
+	for ( k = 0; k < Players[i].Larges.Length; k++ )
+	{
+		LargeKills += Players[i].Larges[k].Kills;
+		TTKSum += Players[i].Larges[k].TTKSum;
+		Raged += Players[i].Larges[k].Raged;
+	}
+	Min = S.Alive / 60.f;
+	switch ( Perk )
+	{
+		case '':
+			return;
+		case 'KFPerk_Commando':
+			AddStat(Out, "zedTimeAvg", "PerkZTAvg", S.ZTSeen > 0 ? S.ZTTime / S.ZTSeen : -1.f, "s", 1);
+			AddStat(Out, "zedTimeMaxedPct", "PerkZTMaxRate", (S.ZTMaxed + S.ZTShort) > 0 ? 100.f * S.ZTMaxed / (S.ZTMaxed + S.ZTShort) : -1.f, "%", 0);
+			AddStat(Out, "extensionsPerZedTime", "PerkZTExtPer", S.ZTSeen > 0 ? float(S.ZTExt) / S.ZTSeen : -1.f, "", 1);
+			AddStat(Out, "zedTimeLongest", "PerkZTLongest", S.ZTSeen > 0 ? S.ZTLongest : -1.f, "s", 1);
+			AddStat(Out, "extensions", "PerkZTExt", S.ZTExt, "", 0);
+			AddStat(Out, "zedTimesNotExtended", "PerkZTNoExt", S.ZTSeen - S.ZTExtended, "", 0);
+			AddStat(Out, "zedTimeTeamDamage", "PerkZTTeamDmg", S.ZTTeamDmg, "", 0);
+			AddStat(Out, "zedTimeOwnDamage", "PerkZTOwnDmg", S.ZTDmg, "", 0);
+			break;
+		case 'KFPerk_FieldMedic':
+			AddStat(Out, "healPerMinute", "PerkHealRate", Min >= 0.5f ? S.Heal / Min : -1.f, "/min", 0);
+			AddStat(Out, "healResponse", "PerkResponse", S.RespCount > 0 ? S.RespSum / S.RespCount : -1.f, "s", 1);
+			AddStat(Out, "buffUptimePct", "PerkBuffUptime", S.BuffSamples > 0 ? 100.f * S.BuffOn / S.BuffSamples : -1.f, "%", 0);
+			AddStat(Out, "healOnFullPct", "PerkHealWasted", S.HealEvents > 0 ? 100.f * S.HealWasted / S.HealEvents : -1.f, "%", 0);
+			AddStat(Out, "aliveRatePct", "PerkSelfAlive", S.WaveTime > 0.f ? 100.f * FMin(S.Alive / S.WaveTime, 1.f) : -1.f, "%", 0);
+			AddStat(Out, "healResponses", "PerkResponses", S.RespCount, "", 0);
+			break;
+		case 'KFPerk_Sharpshooter':
+		case 'KFPerk_Gunslinger':
+		case 'KFPerk_Demolitionist':
+			AddStat(Out, "largePerMinute", "PerkLargeRate", Min >= 0.5f ? S.LargePts / Min : -1.f, "/min", 1);
+			AddStat(Out, "largeTTK", "PerkLargeTTK", LargeKills > 0 ? TTKSum / LargeKills : -1.f, "s", 1);
+			AddStat(Out, "largeEnraged", "PerkRages", Raged, "", 0);
+			AddStat(Out, "largeKills", "PerkLargeKills", LargeKills, "", 0);
+			AddStat(Out, "largeStuns", "PerkLargeStuns", S.LargeStuns, "", 0);
+			break;
+		case 'KFPerk_Firebug':
+		case 'KFPerk_SWAT':
+			AddStat(Out, "clearPerMinute", "PerkClearRate", Min >= 0.5f ? S.ZedPts / Min : -1.f, "/min", 1);
+			AddStat(Out, "stunsPerMinute", "PerkStunRate", Min >= 0.5f ? S.Stuns / Min : -1.f, "/min", 1);
+			AddStat(Out, "takenPerMinute", "PerkTakenRate", Min >= 0.5f ? S.Taken / Min : -1.f, "/min", 0);
+			AddStat(Out, "largePerMinute", "PerkLargeRate", Min >= 0.5f ? S.LargePts / Min : -1.f, "/min", 1);
+			break;
+		default:
+			AddStat(Out, "largePerMinute", "PerkLargeRate", Min >= 0.5f ? S.LargePts / Min : -1.f, "/min", 1);
+			AddStat(Out, "clearPerMinute", "PerkClearRate", Min >= 0.5f ? S.ZedPts / Min : -1.f, "/min", 1);
+			AddStat(Out, "takenPerMinute", "PerkTakenRate", Min >= 0.5f ? S.Taken / Min : -1.f, "/min", 0);
+			AddStat(Out, "largeKills", "PerkLargeKills", LargeKills, "", 0);
+			AddStat(Out, "grabs", "PerkGrabs", S.Grabs, "", 0);
+	}
+}
+
+static function string StatText(const out PerkStat S)
+{
+	local string V;
+
+	if ( S.Num < 0.f )
+	{
+		return "-";
+	}
+	// rounded here: the shared one-decimal formatter cuts off (0.67 would show 0.6)
+	V = S.Decimals > 0 ? Sec(float(Round(S.Num * 10.f)) / 10.f) : string(Round(S.Num));
+	switch ( S.Unit )
+	{
+		case "s":    return V $ "<local>CD_DetailStats.SecondsString</local>";
+		case "%":    return V $ "%";
+		case "/min": return V $ "<local>CD_DetailStats.PerMinString</local>";
+	}
+	return V;
+}
+
+/* "<perk class>|label\nshown\nnumber\nunit|..." for the Contribution tab; heals per teammate for a medic */
+function string PerkRows(int i)
+{
+	local array<PerkStat> Stats;
+	local array<string> Rows;
+	local name Perk;
+	local int k;
+	local string s;
+
+	PerkStats(i, Perk, Stats);
+	if ( Perk == '' )
+	{
+		return "";
+	}
+	Rows.AddItem(string(Perk));
+	for ( k = 0; k < Stats.Length; k++ )
+	{
+		Rows.AddItem( Stats[k].Label $ "\n" $ StatText(Stats[k]) $ "\n"
+			$ (Stats[k].Num < 0.f ? "-1" : class'CD_SpawnManager'.static.FormatFloatToTwoDecimalPlaces(Stats[k].Num)) $ "\n" $ Stats[k].Unit );
+	}
+	if ( Perk == 'KFPerk_FieldMedic' )
+	{
+		for ( k = 0; k < Players[i].HealTo.Length; k++ )
+		{
+			Rows.AddItem( "<local>CD_DetailStats.PerkHealTo</local>" $ Clean(Players[Players[i].HealTo[k].P].PlayerName)
+				$ "\n" $ Players[i].HealTo[k].HP $ "\n" $ Players[i].HealTo[k].HP $ "\n" );
+		}
+	}
+	JoinArray(Rows, s, ROWSEP);
+	return s;
+}
+
+/* The same as JSON: {"perk", "stats": {key: number or null}, "healTo": [{"name", "hp"}]} */
+function string PerkJSON(int i)
+{
+	local array<PerkStat> Stats;
+	local name Perk;
+	local int k;
+	local string s;
+
+	PerkStats(i, Perk, Stats);
+	if ( Perk == '' )
+	{
+		return "null";
+	}
+	s = "{\"perk\": \"" $ Perk $ "\", \"stats\": {";
+	for ( k = 0; k < Stats.Length; k++ )
+	{
+		s $= (k > 0 ? ", " : "") $ "\"" $ Stats[k].Key $ "\": "
+			$ (Stats[k].Num < 0.f ? "null" : class'CD_SpawnManager'.static.FormatFloatToTwoDecimalPlaces(Stats[k].Num));
+	}
+	s $= "}, \"healTo\": [";
+	for ( k = 0; k < Players[i].HealTo.Length; k++ )
+	{
+		s $= (k > 0 ? ", " : "") $ "{\"name\": \"" $ Esc(Players[Players[i].HealTo[k].P].PlayerName) $ "\", \"hp\": " $ Players[i].HealTo[k].HP $ "}";
+	}
+	return s $ "]}";
 }
 
 private function int ByDamageTaken(DamageTakenRec A, DamageTakenRec B)
@@ -1512,6 +1975,7 @@ function WriteJSON(bool bVictory)
 		AddJSONArray(Out, "hitPositions", Items, ",");
 
 		Out.AddItem("      \"contribution\": " $ ContribJSON(i, Contribs) $ ",");
+		Out.AddItem("      \"perkDetail\": " $ PerkJSON(i) $ ",");
 		Out.AddItem("      \"badges\": " $ ((Badges != None) ? Badges.JSONFor(Players[i].SteamID) : "[]") $ ",");
 		Items.Length = 0;
 		for ( k = 0; k < Players[i].Contrib.Length; k++ )
@@ -1675,7 +2139,12 @@ static function string ContribWaveJSON(ContribWave W, string WaveRef)
 		$ ", \"largePoints\": " $ class'CD_SpawnManager'.static.FormatFloatToTwoDecimalPlaces(W.LargePts)
 		$ ", \"stuns\": " $ W.Stuns $ ", \"largeStuns\": " $ W.LargeStuns $ ", \"heal\": " $ W.Heal
 		$ ", \"ztExtensions\": " $ W.ZTExt $ ", \"supplies\": " $ W.Supplies $ ", \"taken\": " $ W.Taken
-		$ ", \"grabs\": " $ W.Grabs $ ", \"deaths\": " $ W.Deaths $ "}";
+		$ ", \"grabs\": " $ W.Grabs $ ", \"deaths\": " $ W.Deaths
+		$ ", \"zedTimes\": " $ W.ZTSeen $ ", \"zedTimesExtended\": " $ W.ZTExtended $ ", \"zedTimesMaxed\": " $ W.ZTMaxed
+		$ ", \"zedTimesShort\": " $ W.ZTShort $ ", \"zedTimeSeconds\": " $ Sec(W.ZTTime) $ ", \"zedTimeDamage\": " $ W.ZTDmg
+		$ ", \"zedTimeTeamDamage\": " $ W.ZTTeamDmg $ ", \"heals\": " $ W.HealEvents $ ", \"healsOnFull\": " $ W.HealWasted
+		$ ", \"healResponses\": " $ W.RespCount $ ", \"healResponseSeconds\": " $ Sec(W.RespSum)
+		$ ", \"buffSamples\": " $ W.BuffSamples $ ", \"buffOn\": " $ W.BuffOn $ ", \"waveTime\": " $ Sec(W.WaveTime) $ "}";
 }
 
 /* JSON string escaping */

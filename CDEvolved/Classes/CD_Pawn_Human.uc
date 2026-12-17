@@ -19,6 +19,22 @@ simulated event PostBeginPlay()
 //	Infinite Flashlight
 simulated function UpdateBatteryDrainRate(){ BatteryDrainRate = 0.f; }
 
+// Perk detail (#37): heals from teammates, with how much they gave back (0 when already full)
+event bool HealDamage(int Amount, Controller Healer, class<DamageType> DamageType, optional bool bCanRepairArmor=true, optional bool bMessageHealer=true)
+{
+	local int Before;
+	local bool bResult;
+
+	Before = Health + HealthToRegen;
+	bResult = super.HealDamage(Amount, Healer, DamageType, bCanRepairArmor, bMessageHealer);
+	if ( Role == ROLE_Authority && Healer != None && Controller != None && Healer != Controller
+		&& CD_Survival(WorldInfo.Game) != None && CD_Survival(WorldInfo.Game).DetailStats != None )
+	{
+		CD_Survival(WorldInfo.Game).DetailStats.RecordHeal( Healer, Controller, Max(Health + HealthToRegen - Before, 0) );
+	}
+	return bResult;
+}
+
 // Death recap (ROADMAP #3): remember what each hit took (after armor and perk
 // reductions), and send the recap to the player when a hit kills them.
 event TakeDamage(int Damage, Controller InstigatedBy, vector HitLocation, vector Momentum, class<DamageType> DamageType, optional TraceHitInfo HitInfo, optional Actor DamageCauser)
