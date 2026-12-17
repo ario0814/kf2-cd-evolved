@@ -2333,6 +2333,20 @@ exec function DebugGUI(
 	`cdlog("DebugGUI: Component not found: " $ string(ComponentID) $ " in " $ string(MenuID));
 }
 
+/* Rejoin restore (#40): KF2 removes the pawn before GameInfo.Logout, so the
+   loadout is saved here, while the pawn and its weapons still exist. */
+event Destroyed()
+{
+	local CD_Survival CD;
+
+	CD = CD_Survival(WorldInfo.Game);
+	if ( Role == ROLE_Authority && CD != None && CD.RejoinRestorer != None )
+	{
+		CD.RejoinRestorer.SavePlayer(self);
+	}
+	super.Destroyed();
+}
+
 defaultproperties
 {
 	SeriesExpected=-1

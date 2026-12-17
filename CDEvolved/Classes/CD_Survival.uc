@@ -141,6 +141,12 @@ var bool bEnableReadySystem;
 // result screen: whether players can see each other's stats (ROADMAP #23)
 var config string ShareStats;
 var bool bShareStats;
+// rejoin: a player who drops and comes back gets their loadout back (ROADMAP #40)
+var config string RejoinRestore;
+var bool bRejoinRestore;
+var config string RejoinHoldMinutes;   // minutes a dropped player's slot stays theirs
+var int RejoinHoldMinutesInt;
+var private string LoginId;            // the player Login is letting in (AtCapacity is asked without it)
 // dynamic difficulty (ROADMAP #39, CD_DifficultyController); the mode and source in
 // effect are fixed when the match starts
 var config string DifficultyMode;      // classic | adaptive | progressive
@@ -217,6 +223,7 @@ var CD_BasicSetting SpawnCycleSetting;
 var CD_BasicSetting TraderTimeSetting;
 var CD_BasicSetting EnableReadySystemSetting;
 var CD_BasicSetting ShareStatsSetting;
+var CD_BasicSetting RejoinRestoreSetting, RejoinHoldMinutesSetting;
 var CD_BasicSetting DifficultyModeSetting, CycleSourceSetting, StartDifficultySetting, DifficultySeedSetting, ProgressiveEndlessSetting;
 var CD_BasicSetting DisabledFeaturesSetting, NoZedTimeSetting, HeadshotOnlySetting, ZedSpeedSetting,
 	ZedDamageSetting, BossCountSetting, LoopWavesSetting, ExcludedVolumesSetting,
@@ -346,6 +353,7 @@ var config CDSettings DefaultCDSettings;
 var CD_AuthorityHandler AuthorityHandler;
 var CD_ProfileVote ProfileVote;
 var CD_WaveRetry WaveRetry;
+var CD_RejoinRestore RejoinRestorer;
 
 // ?CDScoreDump=1: next preset to write to the log
 var int ScoreDumpNext;
@@ -584,6 +592,7 @@ event InitGame( string Options, out string ErrorMessage )
 		AuthorityHandler = Spawn(class'CD_AuthorityHandler', self);
 		ProfileVote = Spawn(class'CD_ProfileVote', self);
 		WaveRetry = Spawn(class'CD_WaveRetry', self);
+		RejoinRestorer = Spawn(class'CD_RejoinRestore', self);
 		Recorder = Spawn(class'CD_Recorder', self);
 		Leaderboard = Spawn(class'CD_Leaderboard', self);
 		HealthLog = Spawn(class'CD_HealthLog', self);
@@ -719,6 +728,12 @@ function SetupBasicSettings()
 
 	ShareStatsSetting = new(self) class'CD_BasicSetting_ShareStats';
 	RegisterBasicSetting( ShareStatsSetting );
+
+	RejoinRestoreSetting = new(self) class'CD_BasicSetting_RejoinRestore';
+	RegisterBasicSetting( RejoinRestoreSetting );
+
+	RejoinHoldMinutesSetting = new(self) class'CD_BasicSetting_RejoinHoldMinutes';
+	RegisterBasicSetting( RejoinHoldMinutesSetting );
 
 	DisabledFeaturesSetting = new(self) class'CD_BasicSetting_DisabledFeatures';
 	RegisterBasicSetting( DisabledFeaturesSetting );
@@ -1022,6 +1037,21 @@ event PreLogin(string Options, string Address, const UniqueNetId UniqueId, bool 
 	
 	bPerfTesting = ( ParseOption( Options, "AutomatedPerfTesting" ) ~= "1" );
 	bSpectator = bPerfTesting || ( ParseOption( Options, "SpectatorOnly" ) ~= "1" ) || ( ParseOption( Options, "CauseEvent" ) ~= "FlyThrough" );
+
+	// Rejoin slot hold and join queue (#40): Login turns a queued player into a spectator.
+	if ( !bSpectator && RejoinRestorer != None && WorldInfo.NetMode != NM_Standalone )
+	{
+		switch ( RejoinRestorer.CheckJoin( class'OnlineSubsystem'.static.UniqueNetIdToString(UniqueId),
+			ParseOption( Options, "Name" ), NumSpectators < MaxSpectators ) )
+		{
+			case 1:
+				bSpectator = true;
+				break;
+			case 2:
+				ErrorMessage = RejoinRestorer.RefusalText();
+				return;
+		}
+	}
 	
 	if (AccessControl != None)
 	{
@@ -1127,6 +1157,98 @@ function SendAuthList(CD_PlayerController CDPC)
 
 /* --------------------------------------------------------------------------------------------------------------------------------- */
 
+/* Rejoin slot hold (#40, CD_RejoinRestore): a slot kept for a player who
+   dropped counts as taken, except for that player, and the join queue goes
+   first.  Login asks again without the ID, hence LoginId. */
+function bool AtCapacity(bool bSpectator, optional const UniqueNetId PlayerID)
+{
+	local UniqueNetId NoId;
+	local string Id;
+	local int Held;
+
+	if ( !bSpectator && RejoinRestorer != None && WorldInfo.NetMode != NM_Standalone && MaxPlayers > 0 )
+	{
+		Id = ( PlayerID != NoId ) ? class'OnlineSubsystem'.static.UniqueNetIdToString(PlayerID) : LoginId;
+		Held = RejoinRestorer.TakenFor( Id );
+		if ( Held > 0 && GetNumPlayers() + Held >= MaxPlayers )
+		{
+			if ( HealthLog != None )
+			{
+				HealthLog.Note( "At capacity: " $ Held $ " slot(s) held or queued" );
+			}
+			return true;
+		}
+	}
+	return super.AtCapacity(bSpectator, PlayerID);
+}
+
+/* The server browser shows the held slots as taken: the maximum it shows is
+   lowered by them (on PC, Steam counts the players itself). */
+function UpdateGameSettings()
+{
+	local KFOnlineGameSettings KFGameSettings;
+	local name SessionName;
+	local int Held;
+
+	super.UpdateGameSettings();
+
+	if ( RejoinRestorer == None || WorldInfo.NetMode != NM_DedicatedServer || GameInterface == None
+		|| (PlayfabInter != None && PlayfabInter.GetGameSettings() != None) )
+	{
+		return;
+	}
+	Held = RejoinRestorer.HeldSlots();
+	if ( Held <= 0 )
+	{
+		return;
+	}
+	SessionName = PlayerReplicationInfoClass.default.SessionName;
+	KFGameSettings = KFOnlineGameSettings( GameInterface.GetGameSettings(SessionName) );
+	if ( KFGameSettings == None )
+	{
+		return;
+	}
+	KFGameSettings.NumPublicConnections = Max( 1, KFGameSettings.NumPublicConnections - Held );
+	GameInterface.UpdateOnlineGame( SessionName, KFGameSettings, true );
+}
+
+/* A player PreLogin put in the join queue comes in as a spectator. */
+event PlayerController Login(string Portal, string Options, const UniqueNetID UniqueID, out string ErrorMessage)
+{
+	local PlayerController PC;
+
+	LoginId = class'OnlineSubsystem'.static.UniqueNetIdToString(UniqueID);
+	if ( RejoinRestorer != None && RejoinRestorer.IsQueued(LoginId) )
+	{
+		Options = Repl( Options, "?SpectatorOnly=0", "" ) $ "?SpectatorOnly=1";
+	}
+	PC = super.Login(Portal, Options, UniqueID, ErrorMessage);
+	LoginId = "";
+	return PC;
+}
+
+/* Turns a spectator into a player, as !cdswitchrole does; used by the join queue. */
+function bool MakeSpectatorPlayer(CD_PlayerController CDPC)
+{
+	if ( CDPC == None || CDPC.PlayerReplicationInfo == None || !CDPC.PlayerReplicationInfo.bOnlySpectator )
+	{
+		return false;
+	}
+	CDPC.PlayerReplicationInfo.bOnlySpectator = false;
+	CDPC.PlayerReplicationInfo.bIsSpectator = false;
+	CDPC.PlayerReplicationInfo.bOutOfLives = false;
+	CDPC.PlayerReplicationInfo.bReadyToPlay = CDGRI.bMatchHasBegun;
+	CDPC.GotoState('PlayerWaiting');
+	CDPC.ServerRestartPlayer();
+	CDPC.ServerChangeTeam(0);
+	++ NumPlayers;
+	-- NumSpectators;
+	CDPC.UpdateSpectateURL(false);
+	return true;
+}
+
+/* --------------------------------------------------------------------------------------------------------------------------------- */
+
 event PostLogin( PlayerController NewPlayer )
 {
 	super.PostLogin(NewPlayer);
@@ -1134,6 +1256,14 @@ event PostLogin( PlayerController NewPlayer )
 	if ( ChatLog != None && NewPlayer != None && NewPlayer.PlayerReplicationInfo != None && !NewPlayer.PlayerReplicationInfo.bBot )
 	{
 		ChatLog.Add("J", class'CD_ChatLog'.static.IdOf(NewPlayer.PlayerReplicationInfo), NewPlayer.PlayerReplicationInfo.PlayerName, "");
+	}
+	if ( RejoinRestorer != None )
+	{
+		RejoinRestorer.PlayerJoined(NewPlayer);
+		if ( CD_PlayerController(NewPlayer) != None )
+		{
+			RejoinRestorer.QueuedLoggedIn( CD_PlayerController(NewPlayer) );
+		}
 	}
 }
 
@@ -1146,6 +1276,11 @@ function Logout( Controller Exiting )
 	if ( HealthLog != None && Exiting != None && Exiting.PlayerReplicationInfo != None )
 	{
 		HealthLog.Note( "Logout: " $ Exiting.PlayerReplicationInfo.PlayerName );
+	}
+	if ( RejoinRestorer != None )
+	{
+		RejoinRestorer.SavePlayer(Exiting);
+		RejoinRestorer.PlayerLeft(Exiting);
 	}
 	if(PlayerController(Exiting) != none)
 	{
@@ -1410,13 +1545,24 @@ function RestartPlayer(Controller P)
 
 	super.RestartPlayer(P);
 
-	Player = CD_Pawn_Human(P.Pawn);	
+	Player = CD_Pawn_Human(P.Pawn);
+	// RestartPlayer runs without a pawn while KF2 waits for the perk or the
+	// player spectates until the wave ends.
+	if ( Player == None )
+	{
+		return;
+	}
 	Player.ModifyInventory(bStartwithFullAmmo, bStartwithFullGrenade, bStartwithFullArmor, StartingWeaponTierInt);
 
 	// Respawning for a wave retry: back to what the player had when the wave started.
 	if (WaveRetry != None)
 	{
 		WaveRetry.RestoreIfPending(P);
+	}
+	// Rejoined after a dropped connection: back to what they had when they left.
+	if (RejoinRestorer != None)
+	{
+		RejoinRestorer.RestoreIfPending(P);
 	}
 }
 
