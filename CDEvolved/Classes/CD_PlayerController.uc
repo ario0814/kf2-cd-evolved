@@ -37,8 +37,12 @@ struct MatchHistoryEntry
 	var int HealGiven;
 	var int Kills;
 	var int Deaths;
+	var name Perk;          // perk detail (#37): the perk played longest
+	var float PerkStat1, PerkStat2, PerkStat3; // its first three numbers, -1 when none
 };
 var config array<MatchHistoryEntry> MatchHistory;
+var name PendingPerk;                 // perk detail (#37) seen this match, for the history
+var array<float> PendingPerkStats;
 var bool bMatchHistorySaved;   // this match is in MatchHistory (a new controller every map)
 const MATCH_HISTORY_MAX = 20;
 
@@ -98,7 +102,7 @@ var string WelcomeKFBanner;                 // the server's KF2 BannerLink (when
 var int WelcomePopupTries;
 var float DeathRecapTime;
 // Detailed stats (ROADMAP #23): rows sent by CD_DetailStats.SendTo
-var array<string> DetailRows; // 0 damage taken, 1 large zeds, 2 waves, 3 deaths, 4-5 contribution, 6-9 another player's Player Stats
+var array<string> DetailRows; // 0 damage taken, 1 large zeds, 2 waves, 3 deaths, 4-5 contribution, 6-9 another player's Player Stats, 10 perk detail
 
 /* Trends (#28): one wave attempt of the viewed player's damage and health, as sent by CD_DetailStats.SendSeriesTo */
 struct SeriesView
@@ -2061,9 +2065,9 @@ reliable client function ClientReceiveSeries(byte Index, int Wave, int Loop, int
 
 reliable client function ClientReceiveDetailStats(byte Section, string Rows)
 {
-	if ( DetailRows.Length < 10 )
+	if ( DetailRows.Length < 11 )
 	{
-		DetailRows.Length = 10;
+		DetailRows.Length = 11;
 	}
 	DetailRows[Section] = LocalizeSentence(Rows);
 	bDetailDirty = true;
