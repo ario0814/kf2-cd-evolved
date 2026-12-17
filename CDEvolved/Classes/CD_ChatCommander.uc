@@ -328,6 +328,7 @@ function SetupChatCommands()
 	// Info
 	SetupSimpleCommand("!cdversion", "", "Display mod version", GetCDVersionChatString);
 	SetupSimpleCommand("!cdlb", "!cdleaderboard", "Display the leaderboard", GetLeaderboardChatString);
+	SetupSimpleCommand("!cddiff", "!cddifficulty", "Show the dynamic difficulty: mode, load and the last wave's team margin", GetDifficultyChatString);
 	SetupSenderCommand("!cdweekly", "!cdwk", "Show this week's Weekly CD settings and ranking; 'apply' sets them", ShowWeekly, "apply");
 	SetupSimpleCommand("!cdpi", "!cdplayerinfo", "Display Players' skills and weapons info", DisplayPlayerInfo);
 	SetupParamCommand("!cdinfo", "", "full|basic|dynamic|albino|start|boss", "Display CD config", GetCDInfoChatStringCommand);

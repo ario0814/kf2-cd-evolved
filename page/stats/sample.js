@@ -250,8 +250,46 @@
         difficulty, gameLength, waveReached: reached, victory,
         settingsCode: `cde1/sc=${cycle}/mm=${mm}/cs=8/sp=0.8/wsf=${wsf}`,
         mapShape: sampleShape(m.centers),
-        teamWaves, players: out
+        teamWaves, players: out,
+        // every sixth run played with dynamic difficulty (#39); made from the waves, so the
+        // random stream (and every other sample) stays the same
+        dynamicDifficulty: k % 6 === 5 ? sampleDynamic(teamWaves, mm, wsf, k % 12 === 11) : undefined
       };
+    }
+
+    function sampleDynamic(teamWaves, mm, wsf, progressive) {
+      const steps = [[90, 15], [75, 10], [60, 5], [45, 0], [30, -5], [15, -10], [0, -15]];
+      let load = 1, cleared = 0, peak = 1;
+      const waves = teamWaves.map(tw => {
+        const wiped = tw.result === 'wiped';
+        const survival = wiped ? 0 : Math.max(0, 100 - 100 * tw.deaths / Math.max(1, tw.players));
+        const zeds = Math.max(0, Math.min(100, 100 - (tw.timeAtMMPct || 0) * 1.5));
+        const score = r1(0.5 * survival + 0.3 * zeds + 12);
+        const before = load;
+        let reason;
+        if (tw.boss) reason = 'hold_boss';
+        else if (progressive) {
+          if (wiped) reason = 'hold_wipe';
+          else { cleared++; load = [1, 1.1, 1.2, 1.3, 1.5, 1.7, 2, 2.3, 2.6, 3][Math.min(cleared, 9)]; reason = 'progressive'; }
+        } else {
+          if (!wiped) cleared++;
+          let step = steps.find(x => score >= x[0])[1] / 100;
+          if (wiped) step = Math.min(step, 0);
+          load = Math.round(Math.min(3, Math.max(0.8, load * (1 + step))) * 100) / 100;
+          reason = step > 0 ? 'up' : step < 0 ? 'down' : 'hold';
+        }
+        peak = Math.max(peak, load);
+        const k = before;
+        return {
+          wave: tw.wave, loop: tw.loop, attempt: tw.attempt, result: tw.result, score, smoothed: score, confidence: 1,
+          axes: { zeds: r1(zeds), survival: r1(survival), large: null, spawn: r1(60 + (tw.wave % 3) * 10), supply: null, support: null },
+          loadBefore: before, loadAfter: load, step: Math.round(100 * (load / before - 1)), reason,
+          mm: Math.round(mm * Math.pow(k, 0.7)), cs: Math.round(8 * Math.pow(k, 0.5)), wsf: Math.round(wsf * Math.pow(k, 1.1)),
+          sp: Math.round(0.8 / Math.pow(k, 0.3) * 100) / 100
+        };
+      });
+      return { mode: progressive ? 'progressive' : 'adaptive', source: 'existing', start: 'custom', seed: null, generator: 1,
+        endless: false, settingsChanged: false, cleared, peakLoad: peak, waves };
     }
 
     const matches = [];

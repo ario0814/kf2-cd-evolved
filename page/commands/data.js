@@ -42,6 +42,17 @@
      "auth": 0
     },
     {
+     "id": "cddiff",
+     "names": [
+      "!cddiff",
+      "!cddifficulty"
+     ],
+     "cat": "info",
+     "params": [],
+     "desc": "Show the dynamic difficulty: mode, load and the last wave's team margin",
+     "auth": 0
+    },
+    {
      "id": "cdweekly",
      "names": [
       "!cdweekly",
@@ -1100,6 +1111,76 @@
      "write": true
     },
     {
+     "id": "cddmode",
+     "names": [
+      "!cddifficultymode",
+      "!cddmode"
+     ],
+     "cat": "settings",
+     "group": "other",
+     "option": "DifficultyMode",
+     "dynamic": false,
+     "values": "classic|adaptive|progressive",
+     "read": true,
+     "write": true
+    },
+    {
+     "id": "cdcsrc",
+     "names": [
+      "!cdcyclesource",
+      "!cdcsrc"
+     ],
+     "cat": "settings",
+     "group": "other",
+     "option": "CycleSource",
+     "dynamic": false,
+     "values": "existing|generated",
+     "read": true,
+     "write": true
+    },
+    {
+     "id": "cdsdiff",
+     "names": [
+      "!cdstartdifficulty",
+      "!cdsdiff"
+     ],
+     "cat": "settings",
+     "group": "other",
+     "option": "StartDifficulty",
+     "dynamic": false,
+     "values": "custom|easy|normal|hard|extreme",
+     "read": true,
+     "write": true
+    },
+    {
+     "id": "cdseed",
+     "names": [
+      "!cddifficultyseed",
+      "!cdseed"
+     ],
+     "cat": "settings",
+     "group": "other",
+     "option": "DifficultySeed",
+     "dynamic": false,
+     "values": "int, 0 = random",
+     "read": true,
+     "write": true
+    },
+    {
+     "id": "cdendless",
+     "names": [
+      "!cdprogressiveendless",
+      "!cdendless"
+     ],
+     "cat": "settings",
+     "group": "other",
+     "option": "ProgressiveEndless",
+     "dynamic": false,
+     "values": "true|false",
+     "read": true,
+     "write": true
+    },
+    {
      "id": "cdbhpf",
      "names": [
       "!cdbosshpfakes",
@@ -1392,6 +1473,26 @@
       "name": "Fakes Mode",
       "help": "ignore_humans: the fakes values are the player count. add_with_humans: the human players are added to them."
      },
+     "DifficultyMode": {
+      "name": "Difficulty Mode",
+      "help": "classic: the settings stay as they are. adaptive: the next wave's load goes up or down from the team's margin in the last wave. progressive: the load rises after every cleared wave. Takes effect from the next match."
+     },
+     "CycleSource": {
+      "name": "Cycle Source",
+      "help": "existing: the squads come from SpawnCycle. generated: each wave's squads are built from templates, aimed at a difficulty that follows StartDifficulty and the load (DifficultySeed). Takes effect from the next match."
+     },
+     "StartDifficulty": {
+      "name": "Starting Difficulty",
+      "help": "Starting load of adaptive and progressive matches. custom keeps MaxMonsters, WaveSizeFakes and CohortSize as set; easy, normal, hard and extreme use preset values (MaxMonsters 16, 24, 32, 48). Also sets how hard generated waves are."
+     },
+     "DifficultySeed": {
+      "name": "Generator Seed",
+      "help": "Seed of the generated cycle. 0 picks a new one every match; the same number gives the same squads again."
+     },
+     "ProgressiveEndless": {
+      "name": "Endless Progressive",
+      "help": "With DifficultyMode=progressive: true goes back to wave 1 after the last wave (no boss) and keeps raising the load until the team is wiped out."
+     },
      "BossHPFakes": {
       "name": "Boss HP Fakes",
       "help": "Boss health is calculated as if this many players were playing (6 means 6-player health). 1-32."
@@ -1573,6 +1674,26 @@
      "FakesMode": {
       "name": "Fakesの数え方",
       "help": "ignore_humans：Fakes の値をそのまま人数として使う。add_with_humans：実際のプレイヤー数を足す。"
+     },
+     "DifficultyMode": {
+      "name": "難易度モード",
+      "help": "classic：設定のまま。adaptive：前の Wave でのチームの余力に応じて、次の Wave の負荷を上げ下げする。progressive：Wave をクリアするたびに負荷を上げる。次の試合から有効。"
+     },
+     "CycleSource": {
+      "name": "サイクルの供給元",
+      "help": "existing：SpawnCycle の分隊を使う。generated：Wave ごとの分隊をテンプレートから自動で作る。難しさは StartDifficulty と負荷に合わせる（DifficultySeed）。次の試合から有効。"
+     },
+     "StartDifficulty": {
+      "name": "開始難易度",
+      "help": "adaptive と progressive の開始時の負荷。custom は MaxMonsters・WaveSizeFakes・CohortSize を設定のまま使い、easy・normal・hard・extreme は決まった値（MaxMonsters 16・24・32・48）を使う。自動生成する Wave の難しさも決める。"
+     },
+     "DifficultySeed": {
+      "name": "生成のシード",
+      "help": "自動生成サイクルのシード。0 は試合ごとに新しく選ぶ。同じ数を指定すると、同じ分隊になる。"
+     },
+     "ProgressiveEndless": {
+      "name": "進行型エンドレス",
+      "help": "DifficultyMode=progressive のとき、true にすると最後の Wave のあと Wave 1 に戻り（ボスなし）、全滅するまで負荷を上げ続ける。"
      },
      "BossHPFakes": {
       "name": "ボスのHP人数換算",
@@ -1756,6 +1877,26 @@
       "name": "Fakes 计算方式",
       "help": "ignore_humans：直接以 Fakes 值作为人数。add_with_humans：再加上实际玩家人数。"
      },
+     "DifficultyMode": {
+      "name": "难度模式",
+      "help": "classic：保持设置不变。adaptive：根据上一波团队的余力，提高或降低下一波的负荷。progressive：每通过一波就提高负荷。从下一场比赛起生效。"
+     },
+     "CycleSource": {
+      "name": "循环来源",
+      "help": "existing：使用 SpawnCycle 的小队。generated：每一波的小队由模板自动生成，难度跟随 StartDifficulty 和负荷（DifficultySeed）。从下一场比赛起生效。"
+     },
+     "StartDifficulty": {
+      "name": "起始难度",
+      "help": "adaptive 和 progressive 的起始负荷。custom 保持 MaxMonsters、WaveSizeFakes、CohortSize 的设置；easy、normal、hard、extreme 使用预设值（MaxMonsters 16、24、32、48）。也决定自动生成波次的难度。"
+     },
+     "DifficultySeed": {
+      "name": "生成种子",
+      "help": "自动生成循环的种子。0 表示每场比赛重新选择；相同的数字会生成相同的小队。"
+     },
+     "ProgressiveEndless": {
+      "name": "无尽递进",
+      "help": "DifficultyMode=progressive 时，设为 true 会在最后一波后回到第 1 波（无首领），并持续提高负荷直到团灭。"
+     },
      "BossHPFakes": {
       "name": "首领血量人数",
       "help": "按这么多玩家计算首领血量（6 表示 6 人血量）。1-32。"
@@ -1937,6 +2078,26 @@
      "FakesMode": {
       "name": "Fakes 計算方式",
       "help": "ignore_humans：直接以 Fakes 值當作人數。add_with_humans：再加上實際玩家人數。"
+     },
+     "DifficultyMode": {
+      "name": "難度模式",
+      "help": "classic：維持設定不變。adaptive：依上一波團隊的餘力，提高或降低下一波的負荷。progressive：每通過一波就提高負荷。從下一場比賽起生效。"
+     },
+     "CycleSource": {
+      "name": "循環來源",
+      "help": "existing：使用 SpawnCycle 的小隊。generated：每一波的小隊由範本自動產生，難度跟隨 StartDifficulty 與負荷（DifficultySeed）。從下一場比賽起生效。"
+     },
+     "StartDifficulty": {
+      "name": "起始難度",
+      "help": "adaptive 與 progressive 的起始負荷。custom 維持 MaxMonsters、WaveSizeFakes、CohortSize 的設定；easy、normal、hard、extreme 使用預設值（MaxMonsters 16、24、32、48）。也決定自動產生波次的難度。"
+     },
+     "DifficultySeed": {
+      "name": "產生種子",
+      "help": "自動產生循環的種子。0 表示每場比賽重新選擇；相同的數字會產生相同的小隊。"
+     },
+     "ProgressiveEndless": {
+      "name": "無盡遞進",
+      "help": "DifficultyMode=progressive 時，設為 true 會在最後一波後回到第 1 波（無首領），並持續提高負荷直到團滅。"
      },
      "BossHPFakes": {
       "name": "頭目生命值人數",
@@ -2120,6 +2281,26 @@
       "name": "Fakes 계산 방식",
       "help": "ignore_humans: Fakes 값을 그대로 인원수로 사용. add_with_humans: 실제 플레이어 수를 더함."
      },
+     "DifficultyMode": {
+      "name": "난이도 모드",
+      "help": "classic: 설정 그대로. adaptive: 이전 웨이브에서 팀의 여유에 따라 다음 웨이브의 부하를 올리거나 내림. progressive: 웨이브를 클리어할 때마다 부하를 올림. 다음 경기부터 적용."
+     },
+     "CycleSource": {
+      "name": "사이클 출처",
+      "help": "existing: SpawnCycle의 분대를 사용. generated: 웨이브마다 템플릿으로 분대를 자동 생성하며, 난이도는 StartDifficulty와 부하를 따름(DifficultySeed). 다음 경기부터 적용."
+     },
+     "StartDifficulty": {
+      "name": "시작 난이도",
+      "help": "adaptive와 progressive의 시작 부하. custom은 MaxMonsters, WaveSizeFakes, CohortSize를 설정 그대로 쓰고, easy, normal, hard, extreme은 정해진 값(MaxMonsters 16, 24, 32, 48)을 씀. 자동 생성 웨이브의 난이도도 정함."
+     },
+     "DifficultySeed": {
+      "name": "생성 시드",
+      "help": "자동 생성 사이클의 시드. 0은 경기마다 새로 고르고, 같은 숫자면 같은 분대가 나옴."
+     },
+     "ProgressiveEndless": {
+      "name": "무한 프로그레시브",
+      "help": "DifficultyMode=progressive일 때 true면 마지막 웨이브 후 웨이브 1로 돌아가며(보스 없음), 전멸할 때까지 부하를 계속 올림."
+     },
      "BossHPFakes": {
       "name": "보스 체력 기준 인원",
       "help": "보스 체력을 이 인원수로 플레이하는 것으로 계산합니다(6이면 6인 기준 체력). 1-32."
@@ -2301,6 +2482,26 @@
      "FakesMode": {
       "name": "Режим fakes",
       "help": "ignore_humans: значения fakes — это число игроков. add_with_humans: к ним добавляются живые игроки."
+     },
+     "DifficultyMode": {
+      "name": "Режим сложности",
+      "help": "classic: настройки как есть. adaptive: нагрузка следующей волны растёт или падает по запасу сил команды в прошлой волне. progressive: нагрузка растёт после каждой пройденной волны. Действует со следующего матча."
+     },
+     "CycleSource": {
+      "name": "Источник цикла",
+      "help": "existing: отряды из SpawnCycle. generated: отряды каждой волны собираются из шаблонов под сложность по StartDifficulty и нагрузке (DifficultySeed). Действует со следующего матча."
+     },
+     "StartDifficulty": {
+      "name": "Начальная сложность",
+      "help": "Начальная нагрузка матчей adaptive и progressive. custom оставляет MaxMonsters, WaveSizeFakes и CohortSize как заданы; easy, normal, hard и extreme берут готовые значения (MaxMonsters 16, 24, 32, 48). Также задаёт сложность сгенерированных волн."
+     },
+     "DifficultySeed": {
+      "name": "Зерно генератора",
+      "help": "Зерно сгенерированного цикла. 0 выбирает новое в каждом матче; то же число даёт те же отряды."
+     },
+     "ProgressiveEndless": {
+      "name": "Бесконечный progressive",
+      "help": "При DifficultyMode=progressive: true возвращает к волне 1 после последней (без босса) и поднимает нагрузку, пока команда не погибнет."
      },
      "BossHPFakes": {
       "name": "HP Fakes босса",

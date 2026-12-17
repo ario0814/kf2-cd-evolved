@@ -29,6 +29,7 @@ Players download it from the Workshop when they join.
 [*] [b]Spawn cycle Tier list[/b]: every cycle scored and ranked S to D ([b]!cdscore[/b], [b]!cdsc tier:A[/b] for a random A cycle, Tier filter in the cycle menu).
 [*] [b]Stats[/b]: damage taken by source, large zed kills, per-wave numbers, and a contribution rating on four axes adjusted for each perk. Other players' stats can be hidden with [b]ShareStats[/b].
 [*] [b]Leaderboard[/b] ([b]!cdlb[/b]), [b]Weekly CD[/b] ([b]!cdweekly[/b]) and [b]badges[/b] ([b]!cdbadges[/b]).
+[*] [b]Dynamic difficulty[/b] (room setting, off by default): [b]adaptive[/b] raises or lowers the next wave's spawns from how the team did, [b]progressive[/b] raises them after every cleared wave (optionally endless), and [b]generated[/b] cycles build each wave's squads from a seed. [b]!cddiff[/b] shows why. These runs have their own records, apart from the normal leaderboard.
 [*] [b]Room options[/b]: headshot only, no ZED time, zed speed and damage, several bosses, looping waves, excluded spawn volumes, and turning off single features.
 [*] [b]WebAdmin pages[/b]: status, all settings, cycles, records, leaderboard and map vote, in the visitor's language.
 [*] Match stats are written as JSON on the server. Nothing is sent to any outside server.
@@ -41,6 +42,7 @@ English and Japanese. Korean, Traditional Chinese and Russian are machine-assist
 [h1]日本語[/h1]
 Controlled Difficulty - Combined Edition をもとにした CD サーバー mod です。チャットコマンドを使わずに操作できるメニュー、練習用の機能、詳しい戦績、多言語対応を加えています。
 起動は [b]?Game=CDEvolved.CD_Survival[/b]、設定ファイルは KFCDEvolved.ini です。Combined Edition の設定は引き継がれません。チャットで [b]!cdset[/b]（ゲーム設定）、[b]!cdact[/b]（操作）、[b]!cdh[/b]（ヘルプ）が使えます。
+部屋の設定で、チームの出来に合わせて次の Wave の湧き方を変える動的難易度（adaptive・progressive）と、シードから分隊を作る自動生成サイクルも選べます（既定はオフ）。
 Combined Edition で起きていた、マップが変わったあと最初の Wave で参加者のゲームが落ちる問題を直しています（Boss=cyst のボスも含めて）。
 
 [h1]Credits and license[/h1]

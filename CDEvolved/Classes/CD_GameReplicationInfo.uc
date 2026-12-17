@@ -57,13 +57,31 @@ var bool bShareStats; // the room lets players see each other's stats on the res
 // Empty when the cycle cannot be scored.
 var string CycleTier, CycleScore, CycleVsHoE;
 
+// Dynamic difficulty (#39), filled by CD_DifficultyController.PublishHUD
+struct DifficultyHUDInfo
+{
+	var byte Mode;        // 0 classic, 1 adaptive, 2 progressive
+	var bool bGenerated;  // CycleSource=generated
+	var bool bHide;       // bHideDifficultyHUD
+	var bool bLatched;    // the match has started: these are the values in effect
+	var string Preset;    // StartDifficulty
+	var float Load;       // load of the current or next wave, 1.0 = the settings as they are
+	var int Score;        // the last wave's team margin 0-100, -1 when none
+	var int StepPct;      // the change it led to, in percent
+	var byte Reason;      // CD_DifficultyController.EReason
+	var int MM, CS, WSF;
+	var float SP;
+	var int Cleared;      // waves cleared in this match (progressive counts across loops)
+};
+var DifficultyHUDInfo DiffInfo;
+
 replication
 {
 	if((Role == ROLE_Authority) && bNetDirty)
 		FirstCommando, FirstMedic, bEnableSolePerksSystem, CDInfoParams, CDFinalParams,
 		DamageDealer, Healer, Precision, Headpopper, ZedSlayer, LargeKiller, HuskKiller, Guardian,
 		MaxUpgrade, PracticeInfo, VoteInfo, bShareStats, FeatureOffMask, LoopCount, WeeklyInfo,
-		CycleTier, CycleScore, CycleVsHoE;
+		CycleTier, CycleScore, CycleVsHoE, DiffInfo;
 }
 
 simulated function bool ShouldSetBossCamOnBossSpawn()

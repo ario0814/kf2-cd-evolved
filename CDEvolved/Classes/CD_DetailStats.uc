@@ -188,6 +188,8 @@ struct TeamWaveRec
 	var int DamageDealt;
 	var int DamageTaken;
 	var int HealsGiven;
+	var int LargeUnraged;     // large zeds killed before they raged (#39)
+	var float LargeTTKSum;    // seconds from spawn to death of the large zeds killed, summed (#39)
 };
 
 var array<TeamWaveRec> TeamWaves;
@@ -954,6 +956,11 @@ function TeamZedKilled(KFPawn_Monster Zed)
 	if ( Zed.bLargeZed )
 	{
 		CurTeam.LargeKills += 1;
+		CurTeam.LargeTTKSum += WorldInfo.TimeSeconds - Zed.CreationTime;
+		if ( !Zed.bIsEnraged )
+		{
+			CurTeam.LargeUnraged += 1;
+		}
 	}
 }
 
@@ -1061,7 +1068,8 @@ function string TeamWaveJSON(TeamWaveRec R)
 		$ ", \"allSpawnedAt\": " $ (R.AllSpawnedAt < 0.f ? "null" : Sec(R.AllSpawnedAt))
 		$ ", \"peakAlive\": " $ R.PeakAlive $ ", \"avgAlive\": " $ (R.Samples > 0 ? Sec(R.AliveSum / R.Samples) : "0")
 		$ ", \"peakLargeAlive\": " $ R.PeakLargeAlive $ ", \"peakWaiting\": " $ R.PeakWaiting
-		$ ", \"zedKills\": " $ R.ZedKills $ ", \"largeKills\": " $ R.LargeKills $ ", \"deaths\": " $ R.Deaths
+		$ ", \"zedKills\": " $ R.ZedKills $ ", \"largeKills\": " $ R.LargeKills $ ", \"largeUnraged\": " $ R.LargeUnraged
+		$ ", \"largeTTK\": " $ (R.LargeKills > 0 ? Sec(R.LargeTTKSum / R.LargeKills) : "null") $ ", \"deaths\": " $ R.Deaths
 		$ ", \"damageDealt\": " $ R.DamageDealt $ ", \"damageTaken\": " $ R.DamageTaken $ ", \"healsGiven\": " $ R.HealsGiven
 		$ ", \"killsPerMinute\": " $ (R.Duration > 0.f ? Sec(60.f * R.ZedKills / R.Duration) : "0")
 		$ ", \"damagePerSecond\": " $ (R.Duration > 0.f ? Sec(R.DamageDealt / R.Duration) : "0") $ "}";
@@ -1402,6 +1410,10 @@ function WriteJSON(bool bVictory)
 	Out.AddItem("  \"waveReached\": " $ MyKFGRI.WaveNum $ ",");
 	Out.AddItem("  \"victory\": " $ (bVictory ? "true" : "false") $ ",");
 	Out.AddItem("  \"settingsCode\": \"" $ Esc(class'CD_SettingsCode'.static.Build(AllSettings)) $ "\",");
+	if ( DifficultyController != None )
+	{
+		Out.AddItem("  \"dynamicDifficulty\": " $ DifficultyController.JSON() $ ",");
+	}
 	AddMapShape(Out);
 	Out.AddItem("  \"teamWaves\": [");
 	for ( i = 0; i < TeamWaves.Length; i++ )

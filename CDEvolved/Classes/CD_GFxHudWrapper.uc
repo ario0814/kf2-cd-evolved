@@ -52,6 +52,10 @@ var localized array<string> CDTips;
 var localized string PracticeHUDTitle, PracticeAliveString, PracticeLargeString, PracticeRemainingString;
 var localized string PracticeSpawnedString, PracticeNextString, PracticeRandomString, PracticeLeftoverString;
 var localized string DeathRecapTitle;
+// dynamic difficulty (#39)
+var localized string DiffHUDTitle, DiffLoadString, DiffLastString, DiffGeneratedString;
+var localized string DiffModeText[3];
+var localized string DiffReasonText[11];
 var localized string VoteTitle, VoteRetryString, VoteProfileString, VoteCountString, VoteKeyString, VoteDoneString;
 var const float DeathRecapSeconds;
 
@@ -141,6 +145,9 @@ function PostRender()
 
 			if(CDPC.ShowPracticeHUD && CDGRI.PracticeInfo.bActive)
 				DrawPracticeHUD();
+
+			if(CDGRI.DiffInfo.bLatched && !CDGRI.DiffInfo.bHide && (CDGRI.DiffInfo.Mode != 0 || CDGRI.DiffInfo.bGenerated) && !CDGRI.bMatchIsOver)
+				DrawDifficultyHUD(CDPC.ShowPracticeHUD && CDGRI.PracticeInfo.bActive);
 
 			if(CDPC.DeathRecapText != "" && CDPC.WorldInfo.TimeSeconds - CDPC.DeathRecapTime < DeathRecapSeconds
 				&& (CDPC.Pawn == none || !CDPC.Pawn.IsAliveAndWell()))
@@ -652,6 +659,32 @@ function DrawPracticeHUD()
 	DrawContainer(PracticeHUDTitle, Body, Canvas.ClipX * 0.023, Canvas.ClipY * 0.36);
 }
 
+/* Dynamic difficulty (#39): the mode and load, the last wave's team margin and why the load changed,
+   and the values the load gave this wave */
+function DrawDifficultyHUD(bool bBelowPractice)
+{
+	local string Body;
+	local int M;
+
+	M = Min(CDGRI.DiffInfo.Mode, 2);
+	Body = DiffModeText[M] $ (CDGRI.DiffInfo.bGenerated ? " + " $ DiffGeneratedString : "");
+	if (M != 0)
+	{
+		Body $= "  " $ DiffLoadString @ "x" $ class'CD_DifficultyController'.static.Fmt(CDGRI.DiffInfo.Load, 2);
+	}
+	if (CDGRI.DiffInfo.Score >= 0 && M != 0)
+	{
+		Body $= "\n" $ DiffLastString @ CDGRI.DiffInfo.Score
+			$ (CDGRI.DiffInfo.StepPct != 0 ? "  " $ (CDGRI.DiffInfo.StepPct > 0 ? "+" : "") $ CDGRI.DiffInfo.StepPct $ "%" : "")
+			$ "  " $ DiffReasonText[Min(CDGRI.DiffInfo.Reason, 10)];
+	}
+	Body $= "\nMM " $ CDGRI.DiffInfo.MM $ "  CS " $ CDGRI.DiffInfo.CS $ "  SP " $ class'CD_DifficultyController'.static.Fmt(CDGRI.DiffInfo.SP, 2)
+		$ "  WSF " $ CDGRI.DiffInfo.WSF;
+
+	// the left column under the wave widget and its cycle line; below the practice box when that is shown
+	DrawContainer(DiffHUDTitle, Body, Canvas.ClipX * 0.023, Canvas.ClipY * (bBelowPractice ? 0.53 : 0.36));
+}
+
 /* Running retry or profile vote: what, how far, and the key that agrees (F1, the game's own vote key) */
 function DrawCDVote()
 {
@@ -752,11 +785,15 @@ function DrawCDSettings()
 	// the cycle's difficulty: Tier, score and KF2 Hell on Earth times (as the tier list)
 	if (CDGRI.CycleTier != "")
 		s $= "\nTier=" $ CDGRI.CycleTier $ " (" $ CDGRI.CycleScore $ ", HoE x" $ CDGRI.CycleVsHoE $ ")";
+	// dynamic difficulty (#39)
+	if (CDGRI.DiffInfo.Mode != 0 || CDGRI.DiffInfo.bGenerated)
+		s $= "\nDifficulty=" $ DiffModeText[Min(CDGRI.DiffInfo.Mode, 2)] $ (CDGRI.DiffInfo.bGenerated ? " + " $ DiffGeneratedString : "")
+			$ ((CDGRI.DiffInfo.Preset != "custom" && CDGRI.DiffInfo.Preset != "") ? " (" $ CDGRI.DiffInfo.Preset $ ")" : "");
 	Canvas.TextSize("SpawnCycle=nam_poundemonium", XL, YL, Sc, Sc); // The longest setting sentense
 
 	X = Canvas.ClipX * 0.34;
 	Y = Canvas.ClipY * 0.7605;
-	DrawTitledInfoBox(CDSettingsString, s, Sc, XL, YL, X, Y, CDGRI.CycleTier != "" ? 7 : 6);
+	DrawTitledInfoBox(CDSettingsString, s, Sc, XL, YL, X, Y, 6 + (CDGRI.CycleTier != "" ? 1 : 0) + ((CDGRI.DiffInfo.Mode != 0 || CDGRI.DiffInfo.bGenerated) ? 1 : 0));
 }
 
 /* Spectator HUD (#15): every player's perk, health, kills, damage and dosh,

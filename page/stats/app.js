@@ -453,6 +453,31 @@
       { label: t('colDPS'), num: true, sort: w => w.damagePerSecond, cell: (w, td) => barCell(maxDps, n0)(w.damagePerSecond || 0, td) },
       { label: t('colTrader'), num: true, sort: w => w.traderBefore, cell: w => (w.traderBefore ? dur(w.traderBefore) : t('noValue')) }
     ], tw, { sortIdx: 0, asc: true }));
+    if (m.dynamic) body.appendChild(dynamicPanel(m.dynamic));
+  }
+
+  /* Dynamic difficulty (#39): each wave's team margin and the load it gave the next wave */
+  function dynamicPanel(d) {
+    const n2 = v => (v === null || v === undefined || isNaN(v) ? t('noValue') : nf(2).format(v));
+    const PARTS = ['zeds', 'survival', 'large', 'spawn', 'supply', 'support'];
+    const summary = t('dynSummary', {
+      mode: t('dm_' + (d.mode || 'classic')),
+      gen: d.source === 'generated' ? t('dynGen', { seed: d.seed }) : '',
+      start: d.start || 'custom', cleared: d.cleared || 0, peak: n2(d.peakLoad)
+    }) + (d.settingsChanged ? t('dynChanged') : '');
+    const rows = d.waves.map((w, i) => Object.assign({ index: i }, w));
+    const table = sortTable([
+      { label: t('colWave'), sort: w => w.index, cell: w => waveName({ wave: w.wave, loop: Math.max(0, (w.loop || 1) - 1), attempt: w.attempt, boss: w.reason === 'hold_boss' }) },
+      { label: t('colResult'), sort: w => w.result, cell: w => h('span', w.result === 'wiped' ? 'res-loss' : w.result === 'cleared' ? 'res-win' : null, waveResult(w.result)) },
+      { label: t('colMargin'), num: true, sort: w => w.score, cell: (w, td) => barCell(100, n1)(w.score || 0, td) },
+      { label: t('colParts'), sort: w => w.score, cell: w => PARTS.map(k => (w.axes && w.axes[k] !== null && w.axes[k] !== undefined ? Math.round(w.axes[k]) : '-')).join(' / ') },
+      { label: t('colLoad'), num: true, sort: w => w.loadAfter, cell: w => 'x' + n2(w.loadBefore) + ' → x' + n2(w.loadAfter) },
+      { label: t('colStep'), num: true, sort: w => w.step, cell: w => (w.step > 0 ? '+' : '') + (w.step || 0) + '%' },
+      { label: t('colReason'), sort: w => w.reason, cell: w => t('rs_' + w.reason) },
+      { label: t('colKnobs'), sort: w => w.mm, cell: w => [w.mm, w.cs, n2(w.sp), w.wsf].join(' / ') },
+      { label: t('colSquads'), sort: w => w.squads || '', cell: w => w.squads || t('noValue') }
+    ], rows, { sortIdx: 0, asc: true });
+    return panel(t('dynHead'), [h('p', null, summary), h('p', 'muted', t('dynNote')), table]);
   }
 
   const switchLabels = () => ({ chart: t('showChart'), table: t('showTable') });
