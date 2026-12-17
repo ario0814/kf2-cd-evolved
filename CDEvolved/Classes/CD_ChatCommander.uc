@@ -25,6 +25,16 @@ struct StructChatCommand
 	var byte AuthLevel;
 	var bool ModifiesConfig;
 	var bool bNeedSender;
+	var byte ViewKind;   // VIEW_*: who sees the line and the reply
+};
+
+// A chat line after ResolveChat: what it is and who sees it.
+struct ChatCall
+{
+	var array<string> Tokens;   // the command and its parameters (a sharing "all" removed)
+	var int Index;              // ChatCommands index of the command, or of the one whose usage to show
+	var byte Problem;           // CHAT_*
+	var bool bPrivate;          // only the sender sees the line and the reply
 };
 
 struct ExCmdCombo
@@ -48,6 +58,23 @@ var transient array<float> ReportTimes;
 const ReportCooldown = 30.0;
 
 const AdminLevel = 4;
+
+// Who sees a command (ViewKind).  The line typed and the reply go to the
+// sender only, unless the player ends a look-up with "all".
+const VIEW_PUBLIC = 0;        // everyone (actions the team should know about)
+const VIEW_LOOKUP = 1;        // only the sender; "all" shows it to everyone
+const VIEW_LOOKUP_BARE = 2;   // like VIEW_LOOKUP without parameters; public with them
+const VIEW_SELF = 3;          // only the sender (own menus, reports)
+
+// ChatCall.Problem
+const CHAT_NONE = 0;      // not a command: plain chat
+const CHAT_OK = 1;
+const CHAT_EXTRA = 2;     // a preset or configured reply (ExtraCommands)
+const CHAT_UNKNOWN = 3;   // "!cd..." that is no command
+const CHAT_USAGE = 4;     // a command with parameters it does not take
+const CHAT_DENIED = 5;    // the player's authority level is too low
+const CHAT_BARE = 6;      // just "!" or "!cd"
+
 
 delegate string ChatCommandNullaryImpl();
 delegate string ChatCommandParamsImpl( const out array<string> params );
@@ -148,7 +175,6 @@ function int LoadSettingsCodeAsWebAdmin( string Code, out int Bad )
 function RunCDChatCommandIfAuthorized( Actor Sender, string CommandString, optional bool bSkipAuth )
 {
 	local CD_PlayerController CDPC;
-	local byte AuthLevel;
 	local string ResponseMessage;
 	local array<string> CommandTokens;
 	local name GameStateName;
@@ -156,6 +182,7 @@ function RunCDChatCommandIfAuthorized( Actor Sender, string CommandString, optio
 	local CD_Setting CDSetting;
 	local string TempString;
 	local name EchoType;
+	local ChatCall Call;
 
 	local delegate<ChatCommandNullaryImpl> CNDeleg;
 	local delegate<ChatCommandParamsImpl> CPDeleg;
@@ -170,20 +197,14 @@ function RunCDChatCommandIfAuthorized( Actor Sender, string CommandString, optio
 		return;
 	}
 
-	if ( bSkipAuth )
-	{
-		AuthLevel = 255;
-	}
-	else
-	{
-		AuthLevel = CDPC.GetCDPRI().AuthorityLevel;
-	}
-	ParseStringIntoArray( CommandString, CommandTokens, " ", true );
+	ResolveChat( CDPC, CommandString, bSkipAuth, Call );
+	CommandTokens = Call.Tokens;
 	ResponseMessage = "";
 	EchoType = 'CDEcho';
 
-	if ( MatchChatCommand( CommandTokens[0], Cmd, AuthLevel, CommandTokens.Length - 1 ) )
+	if ( Call.Problem == CHAT_OK )
 	{
+		Cmd = ChatCommands[Call.Index];
 		CNDeleg = Cmd.NullaryImpl;
 		CPDeleg = Cmd.ParamsImpl;
 		CSDeleg = Cmd.SenderImpl;
@@ -226,9 +247,14 @@ function RunCDChatCommandIfAuthorized( Actor Sender, string CommandString, optio
 			}
 		}
 	}
-	else
+	else if ( Call.Problem == CHAT_EXTRA )
 	{
 		ResponseMessage = GetExtraCommand(CommandTokens[0], EchoType);
+	}
+	else if ( Call.Problem != CHAT_NONE )
+	{
+		ResponseMessage = ProblemMessage( Call );
+		EchoType = 'UMEcho';
 	}
 
 	if ( "" != ResponseMessage )
@@ -238,44 +264,293 @@ function RunCDChatCommandIfAuthorized( Actor Sender, string CommandString, optio
 			CapturedReply = ResponseMessage;
 			return;
 		}
-		BroadcastLocalizedEcho( ResponseMessage, EchoType );
+		if ( Call.bPrivate && CDPC != None )
+		{
+			CDPC.LocalizedClientMessage( ResponseMessage, EchoType );
+		}
+		else
+		{
+			BroadcastLocalizedEcho( ResponseMessage, EchoType );
+		}
 		return;
 	}
 	`cdlog("Discarding unknown or unauthorized command: "$ CommandString, bLogControlledDifficulty);
 }
 
-private function bool MatchChatCommand( const string CmdName, out StructChatCommand Cmd, const byte AuthLevel, const int ParamCount )
+// Chat line -> what runs and who sees it.  Run and the chat routing
+// (ChatRoute) both use this, so the line is shown exactly as the reply is.
+function ResolveChat( CD_PlayerController CDPC, string CommandString, bool bSkipAuth, out ChatCall Call )
 {
-	local int CCIndex;
-	local int NameIndex;
+	local int n, Fit, Named;
+	local byte AuthLevel;
+	local bool bShare;
+	local string T0;
 
-	for ( CCIndex = 0; CCIndex < ChatCommands.length; CCIndex++ )
+	Call.Tokens.Length = 0;
+	Call.Index = INDEX_NONE;
+	Call.Problem = CHAT_NONE;
+	Call.bPrivate = false;
+
+	ParseStringIntoArray( CommandString, Call.Tokens, " ", true );
+	if ( Call.Tokens.Length == 0 )
 	{
-		// a last hint that ends in "..." takes the rest of the line
-		if ( ParamCount > ChatCommands[CCIndex].ParamHints.Length &&
-		     !(ChatCommands[CCIndex].ParamHints.Length > 0 && Right(ChatCommands[CCIndex].ParamHints[ChatCommands[CCIndex].ParamHints.Length - 1], 3) == "...") )
+		return;
+	}
+	T0 = Call.Tokens[0];
+	if ( Left(T0, 1) != "!" )
+	{
+		if ( HasExtraCommand(T0) )
 		{
-			continue;
+			Call.Problem = CHAT_EXTRA;
 		}
+		return;
+	}
+	if ( T0 == "!" || T0 == "!cd" )
+	{
+		Call.Problem = CHAT_BARE;
+		Call.bPrivate = true;
+		return;
+	}
 
-		for ( NameIndex = 0; NameIndex < ChatCommands[CCIndex].Names.Length; NameIndex++ )
+	if ( bSkipAuth )
+	{
+		AuthLevel = 255;
+	}
+	else
+	{
+		AuthLevel = 0;
+		if ( CDPC != None && CDPC.GetCDPRI() != None )
 		{
-			if ( ChatCommands[CCIndex].Names[NameIndex] == CmdName )
-			{
-				if ( AuthLevel < ChatCommands[CCIndex].AuthLevel )
-				{
-					BroadCastLocalizedEcho("<local>CD_ChatCommander.AuthorityShortageMsg</local>", 'UMEcho');
-					return false;
-				}		
-
-				Cmd = ChatCommands[CCIndex];
-				return true;
-				`cdlog("MatchChatCommand["$ CCIndex $"]: found Name="$ CmdName $" ParamCount="$ ParamCount $" AuthLevel="$ AuthLevel, bLogControlledDifficulty);
-			}
+			AuthLevel = CDPC.GetCDPRI().AuthorityLevel;
 		}
 	}
 
+	// "!cdinfo full all": a look-up shown to everyone
+	n = Call.Tokens.Length - 1;
+	if ( n >= 1 && Call.Tokens[n] == "all" )
+	{
+		Fit = FindChatCommand( T0, n - 1, Named );
+		if ( Fit != INDEX_NONE && CanShare(Fit, n - 1) )
+		{
+			bShare = true;
+			Call.Tokens.Remove( n, 1 );
+			n--;
+		}
+	}
+
+	Fit = FindChatCommand( T0, n, Named );
+	if ( Fit == INDEX_NONE )
+	{
+		if ( Named != INDEX_NONE )
+		{
+			Call.Problem = CHAT_USAGE;
+			Call.Index = Named;
+		}
+		else if ( HasExtraCommand(T0) )
+		{
+			Call.Problem = CHAT_EXTRA;
+			return;
+		}
+		else if ( Left(T0, 3) == "!cd" || Suggest(T0) != "" )
+		{
+			Call.Problem = CHAT_UNKNOWN;
+		}
+		else
+		{
+			return;   // "!!!", "!gg": plain chat
+		}
+		Call.bPrivate = true;
+		return;
+	}
+
+	Call.Index = Fit;
+	if ( AuthLevel < ChatCommands[Fit].AuthLevel )
+	{
+		Call.Problem = CHAT_DENIED;
+		Call.bPrivate = true;
+		return;
+	}
+	Call.Problem = CHAT_OK;
+	Call.bPrivate = !bShare && IsPrivateCall( Fit, n );
+}
+
+// 0: plain chat, 1: a command everyone sees, 2: a command only the sender
+// sees (CD_Survival.Broadcast shows the typed line to the sender only).
+function int ChatRoute( Actor Sender, string CommandString )
+{
+	local ChatCall Call;
+
+	ResolveChat( CD_PlayerController(Sender), CommandString, false, Call );
+	if ( Call.Problem == CHAT_NONE )
+	{
+		return 0;
+	}
+	return Call.bPrivate ? 2 : 1;
+}
+
+// The command called CmdName that takes ParamCount parameters, or INDEX_NONE.
+// Named: a command with that name at all (the one with the most parameters,
+// for its usage), or INDEX_NONE.
+private function int FindChatCommand( const string CmdName, const int ParamCount, out int Named )
+{
+	local int i, Hints;
+
+	Named = INDEX_NONE;
+	for ( i = 0; i < ChatCommands.Length; i++ )
+	{
+		if ( ChatCommands[i].Names.Find(CmdName) == INDEX_NONE )
+		{
+			continue;
+		}
+		Hints = ChatCommands[i].ParamHints.Length;
+		if ( Named == INDEX_NONE || Hints > ChatCommands[Named].ParamHints.Length )
+		{
+			Named = i;
+		}
+		// a last hint that ends in "..." takes the rest of the line
+		if ( ParamCount <= Hints || (Hints > 0 && Right(ChatCommands[i].ParamHints[Hints - 1], 3) == "...") )
+		{
+			return i;
+		}
+	}
+	return INDEX_NONE;
+}
+
+private function bool IsPrivateCall( int Index, int ParamCount )
+{
+	switch ( ChatCommands[Index].ViewKind )
+	{
+		case VIEW_LOOKUP:
+			return !Outer.bPublicInfoReplies;
+		case VIEW_LOOKUP_BARE:
+			return ParamCount == 0 && !Outer.bPublicInfoReplies;
+		case VIEW_SELF:
+			return true;
+	}
 	return false;
+}
+
+// "all" at the end shares a look-up, unless "all" is a parameter of the
+// command itself (!cdrules all).
+private function bool CanShare( int Index, int ParamCount )
+{
+	local int i;
+
+	for ( i = 0; i < ChatCommands[Index].ParamHints.Length; i++ )
+	{
+		if ( InStr("|" $ ChatCommands[Index].ParamHints[i] $ "|", "|all|") != INDEX_NONE )
+		{
+			return false;
+		}
+	}
+	return ChatCommands[Index].ViewKind == VIEW_LOOKUP ||
+		(ChatCommands[Index].ViewKind == VIEW_LOOKUP_BARE && ParamCount == 0);
+}
+
+private function string ProblemMessage( const out ChatCall Call )
+{
+	local string S;
+
+	switch ( Call.Problem )
+	{
+		case CHAT_BARE:
+			return "<local>CD_ChatCommander.CommandBarHintMsg</local>";
+		case CHAT_UNKNOWN:
+			S = "<local>CD_ChatCommander.UnknownCommandMsg</local> " $ Call.Tokens[0];
+			if ( Suggest(Call.Tokens[0]) != "" )
+			{
+				S $= "  <local>CD_ChatCommander.DidYouMeanMsg</local> " $ Suggest(Call.Tokens[0]);
+			}
+			return S $ "\n<local>CD_ChatCommander.CommandBarHintMsg</local>";
+		case CHAT_USAGE:
+			return "<local>CD_ChatCommander.UsageMsg</local> " $ UsageOf(Call.Index);
+		case CHAT_DENIED:
+			return "<local>CD_ChatCommander.AuthorityShortageMsg</local>";
+	}
+	return "";
+}
+
+// "!cdinfo [full|basic|...]  (!cdinformation)"
+function string UsageOf( int Index )
+{
+	local string S;
+	local int i;
+
+	S = ChatCommands[Index].Names[0];
+	for ( i = 0; i < ChatCommands[Index].ParamHints.Length; i++ )
+	{
+		S @= "[" $ ChatCommands[Index].ParamHints[i] $ "]";
+	}
+	for ( i = 1; i < ChatCommands[Index].Names.Length; i++ )
+	{
+		S $= ", " $ ChatCommands[Index].Names[i];
+	}
+	return S;
+}
+
+// Up to three command names close to a mistyped one: names that start with
+// it first, then names one edit away (two for "!cd..." names).
+function string Suggest( string Token )
+{
+	local array<string> Found;
+	local int Pass, i, j, Limit;
+	local string N;
+
+	Limit = (Left(Token, 3) == "!cd") ? 2 : 1;
+	for ( Pass = 0; Pass <= Limit && Found.Length < 3; Pass++ )
+	{
+		for ( i = 0; i < ChatCommands.Length && Found.Length < 3; i++ )
+		{
+			for ( j = 0; j < ChatCommands[i].Names.Length && Found.Length < 3; j++ )
+			{
+				N = ChatCommands[i].Names[j];
+				if ( N == Token || Found.Find(N) != INDEX_NONE )
+				{
+					continue;
+				}
+				if ( Pass == 0 ? (Len(Token) >= 4 && Left(N, Len(Token)) == Token)
+				               : class'CD_ChatText'.static.Distance(Token, N, Pass) == Pass )
+				{
+					Found.AddItem(N);
+				}
+			}
+		}
+	}
+	JoinArray( Found, N, ", " );
+	return N;
+}
+
+function bool HasExtraCommand( string Key )
+{
+	local int i;
+
+	for ( i = 0; i < PresetClass.default.Commands.Length; i++ )
+	{
+		if ( PresetClass.default.Commands[i].Key.Find(Key) != INDEX_NONE )
+		{
+			return true;
+		}
+	}
+	return Left(Key, 3) == "!cd" && ExtraCommands.Find('Key', Mid(Key, 3)) != INDEX_NONE;
+}
+
+// Sets ViewKind of the commands named in Names (first names, space separated).
+private function SetViewCommands( string Names, byte Kind )
+{
+	local array<string> List;
+	local int i, j;
+
+	ParseStringIntoArray( Names, List, " ", true );
+	for ( i = 0; i < ChatCommands.Length; i++ )
+	{
+		for ( j = 0; j < List.Length; j++ )
+		{
+			if ( ChatCommands[i].Names[0] == List[j] )
+			{
+				ChatCommands[i].ViewKind = Kind;
+			}
+		}
+	}
 }
 
 function string GetExtraCommand(string Key, out name EchoType)
@@ -369,6 +644,7 @@ function SetupChatCommands()
 	SetupSenderCommand("!cdset", "!cdsettings", "Open the match settings menu", OpenMatchSettingsMenu);
 	SetupSenderCommand("!cdwelcome", "!cdwc", "Open the welcome screen (server info, guide and command list)", OpenWelcome);
 	SetupSenderCommand("!cdact", "!cdactions", "Open the actions page (buttons for votes, trader and info)", OpenActionsMenu);
+	SetupSenderCommand("!cdbar", "!cdcommandbar", "Open the command bar: commands and their parameters are suggested as you type", OpenCommandBar);
 	SetupSimpleCommand("!cdcode", "!cdsettingscode", "Show the settings code of the current settings", ShowSettingsCode);
 	SetupSenderCommand("!cdload", "!cdloadcode", "Load settings from a settings code", LoadSettingsCode, "settings code");
 	SetupSenderCommand("!cdprofile", "!cdpf", "List the room profiles", ListProfiles);
@@ -387,16 +663,23 @@ function SetupChatCommands()
 	SetupSenderCommand("!cdkz", "!cdkillzeds", "Kill all existing zeds", HandleKillZeds);
 	SetupSenderCommand("!cddosh", "", "Get Doshinegun or spawn Dosh Drone for fun", DoshPlayCommand, "drone");
 
+	// Who sees the line and the reply (the rest: everyone)
+	SetViewCommands("!cdversion !cdlb !cddiff !cdpi !cdinfo !cdsca !cds !rpwinfo !cdh !cdal !cdbadges !cdhealth !cdcode !cdprofile !cdscore", VIEW_LOOKUP);
+	SetViewCommands("!cdweekly !cdhold !cdmuc !cdaoc !cdrules", VIEW_LOOKUP_BARE);
+	SetViewCommands("!cdreport !cdrate !cdfs !tdd !cdat !cdms !ot !cdm !mv !mr !cdam !cdwho !cdscp !cdset !cdwelcome !cdact !cdbar", VIEW_SELF);
+
 	// CD settings
 	for ( i = 0; i < AllSettings.Length; i++ )
 	{
 		if ( AllSettings[i].GetChatReadCommand( scc ) )
 		{
+			scc.ViewKind = VIEW_LOOKUP;
 			ChatCommands.AddItem( scc );
 		}
 
 		if ( AllSettings[i].GetChatWriteCommand( scc ) )
 		{
+			scc.ViewKind = VIEW_PUBLIC;
 			// Server owners can keep setting changes to authorized players
 			// (everyone else votes for a profile instead, #8).
 			scc.AuthLevel = Max( scc.AuthLevel, class'CD_ProfileVote'.default.MinSettingsAuthLevel );
@@ -894,6 +1177,12 @@ private function SetupSenderCommand( const string CmdName, const string SecondNa
 	private function string OpenActionsMenu(const array<string> Params, CD_PlayerController CDPC)
 	{
 		CDPC.Actions();
+		return "";
+	}
+
+	private function string OpenCommandBar(const array<string> Params, CD_PlayerController CDPC)
+	{
+		CDPC.ClientOpenCommandBar("");
 		return "";
 	}
 

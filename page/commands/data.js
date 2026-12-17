@@ -28,7 +28,8 @@
      "cat": "info",
      "params": [],
      "desc": "Display mod version",
-     "auth": 0
+     "auth": 0,
+     "view": 1
     },
     {
      "id": "cdlb",
@@ -39,7 +40,8 @@
      "cat": "info",
      "params": [],
      "desc": "Display the leaderboard",
-     "auth": 0
+     "auth": 0,
+     "view": 1
     },
     {
      "id": "cddiff",
@@ -50,7 +52,8 @@
      "cat": "info",
      "params": [],
      "desc": "Show the dynamic difficulty: mode, load and the last wave's team margin",
-     "auth": 0
+     "auth": 0,
+     "view": 1
     },
     {
      "id": "cdweekly",
@@ -63,7 +66,8 @@
       "apply"
      ],
      "desc": "Show this week's Weekly CD settings and ranking; 'apply' sets them",
-     "auth": 0
+     "auth": 0,
+     "view": 2
     },
     {
      "id": "cdpi",
@@ -74,7 +78,8 @@
      "cat": "info",
      "params": [],
      "desc": "Display Players' skills and weapons info",
-     "auth": 0
+     "auth": 0,
+     "view": 1
     },
     {
      "id": "cdinfo",
@@ -86,7 +91,8 @@
       "full|basic|dynamic|albino|start|boss"
      ],
      "desc": "Display CD config",
-     "auth": 0
+     "auth": 0,
+     "view": 1
     },
     {
      "id": "cdsca",
@@ -101,7 +107,8 @@
       "wsfX"
      ],
      "desc": "Display Spawn Cycle Analysis",
-     "auth": 0
+     "auth": 0,
+     "view": 1
     },
     {
      "id": "cds",
@@ -114,7 +121,8 @@
       "acc|dmgd|dmgt|dosh|hs|hsacc|healsg|healsr|larg|hu|shotsf|shotsh"
      ],
      "desc": "Display players stats",
-     "auth": 0
+     "auth": 0,
+     "view": 1
     },
     {
      "id": "rpwinfo",
@@ -126,7 +134,8 @@
       "perk|skill|level|weapon"
      ],
      "desc": "Display restricions info",
-     "auth": 0
+     "auth": 0,
+     "view": 1
     },
     {
      "id": "cdh",
@@ -139,7 +148,8 @@
       "cdr|ini"
      ],
      "desc": "Display some help about CD",
-     "auth": 0
+     "auth": 0,
+     "view": 1
     },
     {
      "id": "cdal",
@@ -150,7 +160,8 @@
      "cat": "info",
      "params": [],
      "desc": "Display player's authority level",
-     "auth": 0
+     "auth": 0,
+     "view": 1
     },
     {
      "id": "cdbadges",
@@ -161,7 +172,8 @@
      "cat": "info",
      "params": [],
      "desc": "Show your achievement badges",
-     "auth": 0
+     "auth": 0,
+     "view": 1
     },
     {
      "id": "cdrate",
@@ -173,7 +185,8 @@
       "1-5"
      ],
      "desc": "Rate the cycle of the match that just ended, 1 (bad) to 5 (great)",
-     "auth": 0
+     "auth": 0,
+     "view": 3
     },
     {
      "id": "cdhealth",
@@ -183,7 +196,8 @@
      "cat": "info",
      "params": [],
      "desc": "Show the server health line and write the recent events to the log",
-     "auth": 4
+     "auth": 4,
+     "view": 1
     },
     {
      "id": "cdhold",
@@ -195,7 +209,8 @@
       "clear"
      ],
      "desc": "Show the slots held for players who dropped and the join queue; 'clear' (admin) lets the held slots go",
-     "auth": 0
+     "auth": 0,
+     "view": 2
     },
     {
      "id": "cdpt",
@@ -206,7 +221,8 @@
      "cat": "server",
      "params": [],
      "desc": "Pause TraderTime countdown",
-     "auth": 0
+     "auth": 0,
+     "view": 0
     },
     {
      "id": "cdupt",
@@ -217,7 +233,8 @@
      "cat": "server",
      "params": [],
      "desc": "Unpause TraderTime countdown",
-     "auth": 0
+     "auth": 0,
+     "view": 0
     },
     {
      "id": "cdst",
@@ -228,7 +245,8 @@
      "cat": "server",
      "params": [],
      "desc": "Skip trader time without countdown",
-     "auth": 4
+     "auth": 4,
+     "view": 0
     },
     {
      "id": "cdr",
@@ -239,7 +257,8 @@
      "cat": "server",
      "params": [],
      "desc": "Ready up to begin the wave",
-     "auth": 0
+     "auth": 0,
+     "view": 0
     },
     {
      "id": "cdur",
@@ -250,7 +269,8 @@
      "cat": "server",
      "params": [],
      "desc": "Cancel your ready state",
-     "auth": 0
+     "auth": 0,
+     "view": 0
     },
     {
      "id": "cdahpf",
@@ -263,7 +283,8 @@
       "int"
      ],
      "desc": "Set HP Fakes for all categories",
-     "auth": 0
+     "auth": 0,
+     "view": 0
     },
     {
      "id": "cdsr",
@@ -274,7 +295,8 @@
      "cat": "server",
      "params": [],
      "desc": "Switch roles between an active player and a spectator",
-     "auth": 0
+     "auth": 0,
+     "view": 0
     },
     {
      "id": "cdfs",
@@ -287,7 +309,8 @@
       "fal"
      ],
      "desc": "Buy ammo for dropped weapons",
-     "auth": 0
+     "auth": 0,
+     "view": 3
     },
     {
      "id": "tdd",
@@ -298,7 +321,8 @@
      "cat": "server",
      "params": [],
      "desc": "Toggle if you disable to pickup dual pistols",
-     "auth": 0
+     "auth": 0,
+     "view": 3
     },
     {
      "id": "cdmuc",
@@ -311,7 +335,8 @@
       "int"
      ],
      "desc": "Check or change upgrade limit",
-     "auth": 0
+     "auth": 0,
+     "view": 2
     },
     {
      "id": "cdaoc",
@@ -324,7 +349,8 @@
       "bool"
      ],
      "desc": "Check or change AntiOverCap",
-     "auth": 0
+     "auth": 0,
+     "view": 2
     },
     {
      "id": "cdat",
@@ -335,7 +361,8 @@
      "cat": "server",
      "params": [],
      "desc": "Automatically purchase registered loadout",
-     "auth": 0
+     "auth": 0,
+     "view": 3
     },
     {
      "id": "cdms",
@@ -346,7 +373,8 @@
      "cat": "client",
      "params": [],
      "desc": "Display your detailed stats",
-     "auth": 0
+     "auth": 0,
+     "view": 3
     },
     {
      "id": "ot",
@@ -357,7 +385,8 @@
      "cat": "client",
      "params": [],
      "desc": "Open trader menu",
-     "auth": 0
+     "auth": 0,
+     "view": 3
     },
     {
      "id": "cdm",
@@ -368,7 +397,8 @@
      "cat": "client",
      "params": [],
      "desc": "Open your client option menu",
-     "auth": 0
+     "auth": 0,
+     "view": 3
     },
     {
      "id": "mv",
@@ -379,7 +409,8 @@
      "cat": "client",
      "params": [],
      "desc": "Open the map vote menu",
-     "auth": 0
+     "auth": 0,
+     "view": 3
     },
     {
      "id": "mr",
@@ -390,7 +421,8 @@
      "cat": "client",
      "params": [],
      "desc": "Open the match result menu",
-     "auth": 0
+     "auth": 0,
+     "view": 3
     },
     {
      "id": "cdam",
@@ -401,7 +433,8 @@
      "cat": "client",
      "params": [],
      "desc": "Open the admin menu",
-     "auth": 4
+     "auth": 4,
+     "view": 3
     },
     {
      "id": "cdwho",
@@ -411,7 +444,8 @@
      "cat": "client",
      "params": [],
      "desc": "Display participants info",
-     "auth": 0
+     "auth": 0,
+     "view": 3
     },
     {
      "id": "cdrs",
@@ -422,7 +456,8 @@
      "cat": "client",
      "params": [],
      "desc": "Reset strange CD settings",
-     "auth": 0
+     "auth": 0,
+     "view": 0
     },
     {
      "id": "cdscp",
@@ -433,7 +468,8 @@
      "cat": "client",
      "params": [],
      "desc": "Display Spawn Cycle Presets",
-     "auth": 0
+     "auth": 0,
+     "view": 3
     },
     {
      "id": "cdset",
@@ -444,7 +480,8 @@
      "cat": "client",
      "params": [],
      "desc": "Open the match settings menu",
-     "auth": 0
+     "auth": 0,
+     "view": 3
     },
     {
      "id": "cdwelcome",
@@ -455,7 +492,8 @@
      "cat": "client",
      "params": [],
      "desc": "Open the welcome screen (server info, guide and command list)",
-     "auth": 0
+     "auth": 0,
+     "view": 3
     },
     {
      "id": "cdact",
@@ -466,7 +504,20 @@
      "cat": "client",
      "params": [],
      "desc": "Open the actions page (buttons for votes, trader and info)",
-     "auth": 0
+     "auth": 0,
+     "view": 3
+    },
+    {
+     "id": "cdbar",
+     "names": [
+      "!cdbar",
+      "!cdcommandbar"
+     ],
+     "cat": "client",
+     "params": [],
+     "desc": "Open the command bar: commands and their parameters are suggested as you type",
+     "auth": 0,
+     "view": 3
     },
     {
      "id": "cdcode",
@@ -477,7 +528,8 @@
      "cat": "client",
      "params": [],
      "desc": "Show the settings code of the current settings",
-     "auth": 0
+     "auth": 0,
+     "view": 1
     },
     {
      "id": "cdload",
@@ -490,7 +542,8 @@
       "settings code"
      ],
      "desc": "Load settings from a settings code",
-     "auth": 0
+     "auth": 0,
+     "view": 0
     },
     {
      "id": "cdprofile",
@@ -501,7 +554,8 @@
      "cat": "client",
      "params": [],
      "desc": "List the room profiles",
-     "auth": 0
+     "auth": 0,
+     "view": 1
     },
     {
      "id": "cdvote",
@@ -513,7 +567,8 @@
       "profile name"
      ],
      "desc": "Start or join a vote for a room profile",
-     "auth": 0
+     "auth": 0,
+     "view": 0
     },
     {
      "id": "cdyes",
@@ -523,7 +578,8 @@
      "cat": "client",
      "params": [],
      "desc": "Agree with the running profile vote",
-     "auth": 0
+     "auth": 0,
+     "view": 0
     },
     {
      "id": "cdretry",
@@ -533,7 +589,8 @@
      "cat": "client",
      "params": [],
      "desc": "Vote to retry the wave after the team is wiped out",
-     "auth": 0
+     "auth": 0,
+     "view": 0
     },
     {
      "id": "cdpractice",
@@ -546,7 +603,8 @@
       "wave|off"
      ],
      "desc": "Practice one wave again and again (no number: the wave this cycle wipes on most); 'off' ends it",
-     "auth": 0
+     "auth": 0,
+     "view": 0
     },
     {
      "id": "cdreport",
@@ -559,7 +617,8 @@
       "reason..."
      ],
      "desc": "Report a player to the admins; only you see the line, and the report is kept in the chat log",
-     "auth": 0
+     "auth": 0,
+     "view": 3
     },
     {
      "id": "cdrules",
@@ -571,7 +630,8 @@
       "all"
      ],
      "desc": "Show the server rules; 'all' shows them to everyone (admin)",
-     "auth": 0
+     "auth": 0,
+     "view": 2
     },
     {
      "id": "cdafk",
@@ -581,7 +641,8 @@
      "cat": "client",
      "params": [],
      "desc": "Mark yourself away, or back; away players do not hold up the ready check",
-     "auth": 0
+     "auth": 0,
+     "view": 0
     },
     {
      "id": "cdscore",
@@ -594,7 +655,8 @@
       "cycle name|ini"
      ],
      "desc": "Show the difficulty score and Tier of a spawn cycle",
-     "auth": 0
+     "auth": 0,
+     "view": 1
     },
     {
      "id": "cdsz",
@@ -607,7 +669,8 @@
       "zed code"
      ],
      "desc": "Spawn brain-dead zed",
-     "auth": 0
+     "auth": 0,
+     "view": 0
     },
     {
      "id": "cdsa",
@@ -620,7 +683,8 @@
       "zed code"
      ],
      "desc": "Spawn AI zed",
-     "auth": 0
+     "auth": 0,
+     "view": 0
     },
     {
      "id": "cdkz",
@@ -631,7 +695,8 @@
      "cat": "fun",
      "params": [],
      "desc": "Kill all existing zeds",
-     "auth": 0
+     "auth": 0,
+     "view": 0
     },
     {
      "id": "cddosh",
@@ -643,7 +708,8 @@
       "drone"
      ],
      "desc": "Get Doshinegun or spawn Dosh Drone for fun",
-     "auth": 0
+     "auth": 0,
+     "view": 0
     }
    ],
    "settings": [

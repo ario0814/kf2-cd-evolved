@@ -31,6 +31,11 @@ it('data.js is up to date with the mod source (node page/commands/build.js)', ()
   assert.strictEqual(read('commands/data.js').replace(/\r\n/g, '\n'), B.generate(), 'data.js is stale: run node page/commands/build.js');
 });
 
+it('CD_CommandCatalog.uc is up to date with the source (node page/commands/build.js)', () => {
+  assert.ok(fs.existsSync(B.UC_OUT), 'CD_CommandCatalog.uc missing');
+  assert.ok(fs.readFileSync(B.UC_OUT, 'utf8') === B.generateCatalog(), 'CD_CommandCatalog.uc is stale: run node page/commands/build.js');
+});
+
 it('the source gave the commands, the settings and their categories', () => {
   assert.ok(D.commands.length >= 45, 'commands: ' + D.commands.length);
   assert.ok(D.settings.length >= 40, 'settings: ' + D.settings.length);

@@ -344,6 +344,9 @@ var config bool bDisableCDRecordOnline;
 var config bool bDisableCustomPostGameMenu;
 // Practice HUD (ROADMAP #2): True hides alive zeds / MM / next squads from everyone
 var config bool bDisablePracticeHUD;
+// true: look-up chat commands answer everyone, as in Combined Edition (the
+// player's own menus and reports stay private; CD_ChatCommander.IsPrivateCall)
+var config bool bPublicInfoReplies;
 // Detailed stats (ROADMAP #23): write each match as JSON to KFGame/Stats
 var config bool bWriteMatchStatsJSON;
 var config int INIVer;
@@ -2962,43 +2965,55 @@ function BroadcastTeam( Controller Sender, coerce string Msg, optional name Type
 event Broadcast(Actor Sender, coerce string Msg, optional name Type)
 {
 	local PlayerReplicationInfo PRI;
+	local string Line, Cmd;
+	local int Route;
 
-	// !cdreport: only the sender sees the line; the report itself is logged (kind R)
-	if ( Type == 'Say' && Left(Locs(Msg), 10) == "!cdreport " )
+	if ( Type != 'Say' )
 	{
-		PRI = (Controller(Sender) != None) ? Controller(Sender).PlayerReplicationInfo : PlayerReplicationInfo(Sender);
+		super.Broadcast(Sender, Msg, Type);
+		return;
+	}
+
+	PRI = (Controller(Sender) != None) ? Controller(Sender).PlayerReplicationInfo : PlayerReplicationInfo(Sender);
+	// Full-width "!cdinfo" (typed with the IME on) works like the half-width one.
+	Line = class'CD_ChatText'.static.NormalizeChat(Msg);
+	Cmd = Locs(Line);
+	Route = ChatCommander.ChatRoute(Sender, Cmd);
+
+	// A look-up, the player's own menu, a typo or a report: the line and the
+	// answer go to the sender only (CD_ChatCommander.ViewKind).
+	if ( Route == 2 )
+	{
 		if ( PlayerController(Sender) != None )
 		{
 			BroadcastHandler.BroadcastText(PRI, PlayerController(Sender), Msg, Type);
 		}
-		ChatCommander.RawCommand = Msg;
-		ChatCommander.RunCDChatCommandIfAuthorized( Sender, Locs(Msg) );
+		// the line as typed (case kept), for the reason of !cdreport
+		ChatCommander.RawCommand = Line;
+		ChatCommander.RunCDChatCommandIfAuthorized( Sender, Cmd );
 		ChatCommander.RawCommand = "";
 		return;
 	}
 
-	if ( Type == 'Say' && ChatLog != None )
+	if ( ChatLog != None && PRI != None && !ChatLog.OnChat(PRI, Msg) )
 	{
-		PRI = (Controller(Sender) != None) ? Controller(Sender).PlayerReplicationInfo : PlayerReplicationInfo(Sender);
-		if ( PRI != None && !ChatLog.OnChat(PRI, Msg) )
+		// Muted (CD_ChatLog): only the sender sees the line.
+		if ( PlayerController(Sender) != None )
 		{
-			// Muted (CD_ChatLog): only the sender sees the line.
-			if ( PlayerController(Sender) != None )
-			{
-				BroadcastHandler.BroadcastText(PRI, PlayerController(Sender), Msg, Type);
-			}
-			Msg = Locs(Msg);
-			ChatCommander.RunCDChatCommandIfAuthorized( Sender, Msg );
-			return;
+			BroadcastHandler.BroadcastText(PRI, PlayerController(Sender), Msg, Type);
 		}
+		if ( Route == 1 )
+		{
+			ChatCommander.RunCDChatCommandIfAuthorized( Sender, Cmd );
+		}
+		return;
 	}
 
 	super.Broadcast(Sender, Msg, Type);
 
-	if ( Type == 'Say')
+	if ( Route == 1 )
 	{
-		Msg = Locs(Msg);
-		ChatCommander.RunCDChatCommandIfAuthorized( Sender, Msg );
+		ChatCommander.RunCDChatCommandIfAuthorized( Sender, Cmd );
 	}
 }
 
@@ -3085,7 +3100,8 @@ private function string GetLeaderboardChatString()
 
 private function string GetCDVersionChatString()
 {
-	return  "Build=" $ `CD_BUILD_TYPE $ "\nVersion=" $ `CD_VERSION $ "\nAuthor=" $ `CD_AUTHOR;
+	// The credits of Blackout Edition and Combined Edition are in NOTICE.md.
+	return "CD Evolved v" $ `CD_VERSION $ " by " $ `CD_AUTHOR;
 }
 
 /* ==============================================================================================================================
