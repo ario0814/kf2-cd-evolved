@@ -15,6 +15,8 @@ class xUI_Welcome extends KFGUI_Page;
 
 var protected KFGUI_Button LangButtons[6];
 var protected KFGUI_Button GuideButton, CommandsButton, MenuButton, LinkButton, PlayButton, HideButton;
+var protected KFGUI_Button CopyButton; // copies the guide's address, for a player's own browser or phone
+var protected float CopiedTime;        // when it was copied: the button says so for a moment
 var protected KFHTTPImageDownloader Downloader;
 var protected Texture2D Picture;
 var protected float PictureTime;
@@ -44,6 +46,8 @@ function InitMenu()
 	CommandsButton = NewButton('Commands');
 	MenuButton = NewButton('Menu');
 	LinkButton = NewButton('Link');
+	CopyButton = NewButton('CopyURL');
+	CopyButton.DrawOverride = DrawChip;
 	PlayButton = NewButton('Play');
 	PlayButton.DrawOverride = DrawPrimary;
 	PlayButton.TextColor = class'CDTheme'.default.OnAccent;
@@ -150,6 +154,10 @@ function ButtonClicked(KFGUI_Button Sender)
 		case 'Menu':
 			DoClose();
 			PC.ClientOption();
+			break;
+		case 'CopyURL':
+			PC.CopyToClipboard(PC.WelcomeGuideURL(""));
+			CopiedTime = PC.WorldInfo.RealTimeSeconds;
 			break;
 		case 'Link':
 			if (PC.WelcomeLinkURL != "")
@@ -303,7 +311,7 @@ protected function Place(KFGUI_Button B, float X, float Y, float W, float H)
 function DrawMenu()
 {
 	local CD_PlayerController PC;
-	local float SW, SH, PW, PH, PX, PY, HH, A, T, Pad, FS, XL, YL, X, Y, W, LW, RX, RW, BarH, BH, CW, Sc;
+	local float SW, SH, PW, PH, PX, PY, HH, A, T, Pad, FS, XL, YL, X, Y, W, LW, RX, RW, BarH, BH, CW, Sc, BS, BL;
 	local int i, n;
 	local string S;
 
@@ -383,6 +391,13 @@ function DrawMenu()
 	Canvas.DrawColor = Fade(class'CDTheme'.default.TextDisabled, A);
 	Sc = FS * 0.8;
 	Owner.CurrentStyle.DrawTextShadow(PC.HasWelcomeGuide() ? U("WebNote") : U("NoGuide"), RX + Pad, Y, 1, Sc);
+	// small "copy URL" chip at the right end of that line
+	CopyButton.bVisible = PC.HasWelcomeGuide();
+	S = (CopiedTime > 0 && PC.WorldInfo.RealTimeSeconds - CopiedTime < 2.5) ? U("Copied") : U("BtnCopyURL");
+	Canvas.Font = Owner.CurrentStyle.PickFont(BS);   // the font the button draws its text with
+	Canvas.TextSize(S, CW, BL, BS, BS);
+	Place(CopyButton, RX + RW - Pad - CW * 1.25, Y - BL * 0.15, CW * 1.25, BL * 1.25);
+	CopyButton.ButtonText = S;
 	Y += YL * 1.3;
 	// as many quick start lines as fit in the panel
 	n = int((PY + PH - BarH - Pad - Y - YL * 1.6) / (YL * 1.45));

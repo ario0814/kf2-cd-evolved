@@ -201,6 +201,23 @@ it('makes boards from match files and from the sample', () => {
   assert.ok(B.cycles.some(c => c.rating !== null));
 });
 
+it('dynamic difficulty (#39) is kept, and only from files that have it', () => {
+  const dyn = { mode: 'adaptive', source: 'generated', seed: 7, start: 'normal', cleared: 1, peakLoad: 1.1,
+    waves: [{ wave: 1, loop: 1, attempt: 1, result: 'cleared', score: 80, axes: { zeds: 70, survival: 100, large: null }, loadBefore: 1, loadAfter: 1.1, step: 10, reason: 'up', mm: 24, cs: 4, wsf: 8, sp: 0.6, squads: '4CY' }] };
+  assert.strictEqual(M.normalize(match({ dynamicDifficulty: dyn })).dynamic.mode, 'adaptive');
+  assert.strictEqual(M.normalize(match({})).dynamic, null);
+  assert.strictEqual(M.normalize(match({ dynamicDifficulty: { mode: 'x' } })).dynamic, null);
+});
+
+it('some sample matches have dynamic difficulty, with a load that stays in its limits', () => {
+  const S = require('./sample.js');
+  const ms = S.generate(60).map((r, i) => M.normalize(r, 's' + i));
+  const dyn = ms.filter(m => m.dynamic);
+  assert.ok(dyn.length >= 5 && dyn.length < ms.length);
+  assert.ok(dyn.some(m => m.dynamic.mode === 'progressive') && dyn.some(m => m.dynamic.mode === 'adaptive'));
+  dyn.forEach(m => m.dynamic.waves.forEach(w => assert.ok(w.loadAfter >= 0.8 && w.loadAfter <= 3, 'load ' + w.loadAfter)));
+});
+
 it('every language has every text key', () => {
   const root = {};
   const fn = new Function('self', require('fs').readFileSync(require('path').join(__dirname, 'i18n.js'), 'utf8'));

@@ -190,6 +190,7 @@
     en: {
       cdversion: ['Show the mod version.', 'Prints the version of CD Evolved the server runs. Useful when you report a problem.'],
       cdlb: ['Show the leaderboard for the current settings.', 'Shows two rankings of cleared runs with the current cycle, MaxMonsters, WSF, difficulty and length: the hardest clears (by challenge score) and the fastest clears (by time spent in waves). Runs that used a wave retry are not ranked.'],
+      cddiff: ['Show the dynamic difficulty.', 'Shows the difficulty mode (classic, adaptive or progressive), whether the cycle is generated and its seed, the current load and the values it gave this wave (MaxMonsters, CohortSize, SpawnPoll, WSF), and the last wave\'s team margin with its six parts: zeds, survival, large zeds, spawns, ammo and dosh, support.'],
       cdweekly: ['Show this week\'s Weekly CD; apply sets it.', 'Without a parameter it shows this week\'s preset (cycle, MaxMonsters and WSF) and its ranking. apply sets that cycle, MaxMonsters and WSF, with the same permission as changing them yourself.'],
       cdpi: ['Show every player\'s skills and weapons.', 'Lists each player\'s perk, chosen skills and weapons in chat, so the team can check its setup before a wave.'],
       cdinfo: ['Show the current CD settings.', 'Without a parameter it shows a short summary. full = every setting, basic = the main spawn settings, dynamic = the settings that can change by wave or player count, albino = the albino zed settings, start = starting weapon tier, ammo, armor and grenades, boss = the boss settings.'],
@@ -244,6 +245,7 @@
     ja: {
       cdversion: ['modのバージョンを表示します。', 'サーバーで動いている CD Evolved のバージョンを表示します。不具合を報告するときに役立ちます。'],
       cdlb: ['今の設定のリーダーボードを表示します。', '今のサイクル・MaxMonsters・WSF・難易度・長さでクリアした記録を、2つの順位で表示します。難しいクリア（チャレンジスコア順）と、速いクリア（Wave にかかった時間順）です。Wave のリトライを使った記録は順位に入りません。'],
+      cddiff: ['動的難易度の状態を表示します。', '難易度モード（classic・adaptive・progressive）、自動生成サイクルかどうかとそのシード、今の負荷と、その負荷で決まったこの Wave の値（MaxMonsters・CohortSize・SpawnPoll・WSF）、前の Wave のチームの余力とその内訳（Zed 処理・生存・大型・湧き・弾薬と Dosh・支援）を表示します。'],
       cdweekly: ['今週の Weekly CD を表示します。apply で設定します。', '何も付けないと、今週のお題（サイクル・MaxMonsters・WSF）とその順位を表示します。apply を付けると、そのサイクル・MaxMonsters・WSF に設定します。権限は自分で設定を変えるときと同じです。'],
       cdpi: ['全員のスキルと武器を表示します。', '各プレイヤーのパーク、選んだスキル、武器をチャットに一覧で出します。Wave の前にチームの構成を確かめるのに使います。'],
       cdinfo: ['今の CD の設定を表示します。', '何も付けないと短い概要を表示します。full = すべての設定、basic = 主な湧きの設定、dynamic = Wave や人数で変わる設定、albino = アルビノZedの設定、start = 開始時の武器Tier・弾薬・アーマー・グレネード、boss = ボスの設定。'],
@@ -298,6 +300,7 @@
     'zh-CN': {
       cdversion: ['显示 mod 版本。', '显示服务器运行的 CD Evolved 版本。报告问题时很有用。'],
       cdlb: ['显示当前设置的排行榜。', '按当前的刷怪循环、MaxMonsters、WSF、难度和长度，显示两种通关排名：最难的通关（按挑战分）和最快的通关（按波次内用时）。使用过波次重试的记录不参与排名。'],
+      cddiff: ['显示动态难度的状态。', '显示难度模式（classic、adaptive 或 progressive）、是否为自动生成循环及其种子、当前负荷及其决定的本波数值（MaxMonsters、CohortSize、SpawnPoll、WSF），以及上一波的团队余力和六项细分：清怪、生存、大型、刷怪、弹药与金钱、支援。'],
       cdweekly: ['显示本周的 Weekly CD；apply 应用它。', '不带参数时显示本周的预设（刷怪循环、MaxMonsters、WSF）及其排名。apply 会设置这些值，所需权限与自己修改设置相同。'],
       cdpi: ['显示所有玩家的技能和武器。', '在聊天中列出每位玩家的职业、所选技能和武器，方便队伍在波次前确认配置。'],
       cdinfo: ['显示当前的 CD 设置。', '不带参数时显示简短概要。full = 全部设置，basic = 主要刷怪设置，dynamic = 随波次或人数变化的设置，albino = 白化 Zed 设置，start = 初始武器等级、弹药、护甲和手雷，boss = Boss 设置。'],
@@ -352,6 +355,7 @@
     'zh-TW': {
       cdversion: ['顯示 mod 版本。', '顯示伺服器執行的 CD Evolved 版本。回報問題時很有用。'],
       cdlb: ['顯示目前設定的排行榜。', '依目前的生怪循環、MaxMonsters、WSF、難度和長度，顯示兩種通關排名：最難的通關（依挑戰分）和最快的通關（依波次內用時）。使用過波次重試的紀錄不列入排名。'],
+      cddiff: ['顯示動態難度的狀態。', '顯示難度模式（classic、adaptive 或 progressive）、是否為自動產生循環及其種子、目前負荷及其決定的本波數值（MaxMonsters、CohortSize、SpawnPoll、WSF），以及上一波的團隊餘力和六項細分：清怪、生存、大型、刷怪、彈藥與金錢、支援。'],
       cdweekly: ['顯示本週的 Weekly CD；apply 套用它。', '不帶參數時顯示本週的預設（生怪循環、MaxMonsters、WSF）及其排名。apply 會設定這些值，所需權限與自己修改設定相同。'],
       cdpi: ['顯示所有玩家的技能和武器。', '在聊天中列出每位玩家的職業、所選技能和武器，方便隊伍在波次前確認配置。'],
       cdinfo: ['顯示目前的 CD 設定。', '不帶參數時顯示簡短概要。full = 全部設定，basic = 主要生怪設定，dynamic = 隨波次或人數變化的設定，albino = 白化 Zed 設定，start = 初始武器等級、彈藥、護甲和手榴彈，boss = Boss 設定。'],
@@ -406,6 +410,7 @@
     ko: {
       cdversion: ['모드 버전을 표시합니다.', '서버에서 실행 중인 CD Evolved 버전을 표시합니다. 문제를 제보할 때 유용합니다.'],
       cdlb: ['현재 설정의 리더보드를 표시합니다.', '현재 사이클, MaxMonsters, WSF, 난이도, 길이로 클리어한 기록을 두 가지 순위로 보여 줍니다. 가장 어려운 클리어(챌린지 점수 순)와 가장 빠른 클리어(웨이브에 걸린 시간 순)입니다. 웨이브 재시도를 쓴 기록은 순위에 들지 않습니다.'],
+      cddiff: ['동적 난이도 상태를 표시합니다.', '난이도 모드(classic, adaptive, progressive), 자동 생성 사이클 여부와 시드, 현재 부하와 그 부하로 정해진 이번 웨이브의 값(MaxMonsters, CohortSize, SpawnPoll, WSF), 이전 웨이브의 팀 여유와 그 내역(처리, 생존, 대형, 스폰, 탄약과 도시, 지원)을 보여 줍니다.'],
       cdweekly: ['이번 주 Weekly CD를 표시합니다. apply로 적용합니다.', '매개변수 없이 쓰면 이번 주 프리셋(사이클, MaxMonsters, WSF)과 순위를 보여 줍니다. apply는 그 사이클, MaxMonsters, WSF로 설정하며, 직접 설정을 바꿀 때와 같은 권한이 필요합니다.'],
       cdpi: ['모든 플레이어의 스킬과 무기를 표시합니다.', '각 플레이어의 퍽, 선택한 스킬, 무기를 채팅에 나열합니다. 웨이브 전에 팀 구성을 확인할 때 씁니다.'],
       cdinfo: ['현재 CD 설정을 표시합니다.', '매개변수 없이 쓰면 짧은 요약을 보여 줍니다. full = 모든 설정, basic = 주요 스폰 설정, dynamic = 웨이브나 인원수에 따라 바뀌는 설정, albino = 알비노 제드 설정, start = 시작 무기 티어·탄약·방어구·수류탄, boss = 보스 설정.'],
@@ -460,6 +465,7 @@
     ru: {
       cdversion: ['Показать версию мода.', 'Выводит версию CD Evolved на сервере. Пригодится, когда сообщаете о проблеме.'],
       cdlb: ['Показать таблицу лидеров для текущих настроек.', 'Показывает два рейтинга пройденных забегов с текущими циклом, MaxMonsters, WSF, сложностью и длиной: самые сложные прохождения (по очкам испытания) и самые быстрые (по времени в волнах). Забеги с повтором волны в рейтинг не входят.'],
+      cddiff: ['Показать состояние динамической сложности.', 'Показывает режим сложности (classic, adaptive или progressive), сгенерирован ли цикл и его зерно, текущую нагрузку и заданные ею значения этой волны (MaxMonsters, CohortSize, SpawnPoll, WSF), а также запас сил команды в прошлой волне по шести частям: зеды, выживание, крупные, спавн, патроны и дош, поддержка.'],
       cdweekly: ['Показать Weekly CD этой недели; apply применяет её.', 'Без параметра показывает пресет недели (цикл, MaxMonsters и WSF) и его рейтинг. apply устанавливает эти цикл, MaxMonsters и WSF с теми же правами, что и при ручном изменении.'],
       cdpi: ['Показать навыки и оружие всех игроков.', 'Выводит в чат перк, выбранные навыки и оружие каждого игрока, чтобы команда проверила состав перед волной.'],
       cdinfo: ['Показать текущие настройки CD.', 'Без параметра показывает краткую сводку. full — все настройки, basic — основные настройки появления, dynamic — настройки, меняющиеся по волнам или числу игроков, albino — настройки зедов-альбиносов, start — стартовый тир оружия, патроны, броня и гранаты, boss — настройки босса.'],

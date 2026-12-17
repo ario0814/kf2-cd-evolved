@@ -274,6 +274,95 @@ function CycleScore ScoreDefs(const out array<string> Defs, ScoreCondition Cond)
 	return R;
 }
 
+/*
+ * Score of one wave (ROADMAP #39, the cycle generator): the cycle metrics that
+ * make sense for a single wave (largePct, peakDensity, fpPct, scPct,
+ * mediumPct, albinoPct, avgSquad, burstDensity), with the same anchors and
+ * weights, scaled back to 100.  Not on the Tier scale: a wave score says how
+ * hard this wave is for its place in the match, nothing more.
+ * Returns false (Err set) when Def cannot be read.
+ */
+function bool ScoreWave(string Def, int WaveIdx, ScoreCondition Cond, out float Score, out string Err)
+{
+	local array<SpawnGroup> Groups;
+	local array<int> RunStart, RunLen;
+	local int i, Size, Spawned, n, SquadCount, SquadZeds, GroupSum;
+	local int WaveLarge, WaveMedium, WaveAlbino, WaveRaged, NFP, NQP, NSC;
+	local float T, M[10], Raw, WSum;
+	local bool bProgress;
+
+	NormalizeCondition(Cond);
+	Score = 0.f;
+	Spawned = 0;
+	if (!ParseWave(Def, Groups, SquadCount, SquadZeds, Err))
+	{
+		return false;
+	}
+	Size = WaveSize(Clamp(WaveIdx, 0, (Cond.GameLength == 0 ? 3 : (Cond.GameLength == 1 ? 6 : 9))), Cond.GameLength, Cond.Difficulty, Cond.WSF);
+	for (i = 0; i < Groups.Length; i++)
+	{
+		GroupSum += Groups[i].N;
+	}
+	if (Groups.Length == 0 || GroupSum <= 0 || Size <= 0)
+	{
+		Err = "empty wave";
+		return false;
+	}
+	while (Spawned < Size)
+	{
+		bProgress = false;
+		for (i = 0; i < Groups.Length && Spawned < Size; i++)
+		{
+			n = Min(Groups[i].N, Size - Spawned);
+			if (n <= 0)
+			{
+				continue;
+			}
+			bProgress = true;
+			if (Groups[i].Cat == ZC_Large)
+			{
+				WaveLarge += n;
+				RunStart.AddItem(Spawned);
+				RunLen.AddItem(n);
+				if (Groups[i].Key == ZK_FP) NFP += n;
+				else if (Groups[i].Key == ZK_QP) NQP += n;
+				else if (Groups[i].Key == ZK_SC) NSC += n;
+			}
+			else if (Groups[i].Cat == ZC_Medium)
+			{
+				WaveMedium += n;
+			}
+			if (Groups[i].bAlbino) WaveAlbino += n;
+			if (Groups[i].bRaged) WaveRaged += n;
+			Spawned += n;
+		}
+		if (!bProgress)
+		{
+			break;
+		}
+	}
+	T = float(Max(Spawned, 1));
+	M[0] = 100.f * WaveLarge / T;
+	M[2] = float(MaxWindowSum(RunStart, RunLen, Spawned, Cond.MM)) / Baseline.MM;
+	M[3] = 100.f * (FPWeightFP * NFP + FPWeightQP * NQP + FPWeightRaged * WaveRaged) / T;
+	M[4] = 100.f * NSC / T;
+	M[6] = 100.f * WaveMedium / T;
+	M[7] = 100.f * WaveAlbino / T;
+	M[8] = (SquadCount > 0) ? float(SquadZeds) / SquadCount : 0.f;
+	M[9] = float(MaxWindowSum(RunStart, RunLen, Spawned, Cond.CS)) / Baseline.CS;
+	for (i = 0; i < 10; i++)
+	{
+		if (i == 1 || i == 5)
+		{
+			continue;   // finalLargePct and earlyLargePct belong to the whole cycle
+		}
+		Raw += 100.f * MetricWeight[i] * (M[i] - MetricLo[i]) / (MetricHi[i] - MetricLo[i]);
+		WSum += MetricWeight[i];
+	}
+	Score = (WSum > 0.f) ? FloorF(Raw / WSum * 10.f + 0.5f) / 10.f : 0.f;
+	return true;
+}
+
 /* How many times as hard as KF2's own Hell on Earth a score is, e.g. "2.1" */
 function string VsHoE(float Score)
 {

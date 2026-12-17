@@ -1540,11 +1540,20 @@ simulated function bool HasWelcomeGuide()
 /* Page: "" for the guide, "commands.html" for the command list */
 simulated function OpenWelcomeGuide(string Page)
 {
+	if (WelcomeGuide != "")
+	{
+		OnlineSub.OpenURL(WelcomeGuideURL(Page));
+	}
+}
+
+/* The address of a guide page in the player's language ("" without a guide) */
+simulated function string WelcomeGuideURL(string Page)
+{
 	local string U;
 
 	if (WelcomeGuide == "")
 	{
-		return;
+		return "";
 	}
 	U = ResolveServerURL(WelcomeGuide);
 	if (Left(WelcomeGuide, 5) ~= "port:")
@@ -1555,7 +1564,7 @@ simulated function OpenWelcomeGuide(string Page)
 	{
 		U $= "/";
 	}
-	OnlineSub.OpenURL(U $ Page $ "?lang=" $ (WelcomeLang != "" ? WelcomeLang : "en"));
+	return U $ Page $ "?lang=" $ (WelcomeLang != "" ? WelcomeLang : "en");
 }
 
 reliable client simulated function OpenCustomMenu(class<KFGUI_Page> MenuClass)

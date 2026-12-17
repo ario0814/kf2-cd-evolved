@@ -53,6 +53,7 @@ struct LBEntry
 	var string Tier;
 	var string Team;         // "Name (Perk), ..."
 	var int Weekly;          // the week number of a Weekly CD run (#12), 0 otherwise
+	var string Dyn;          // dynamic difficulty (#39): adaptive, progressive, or "generated"; empty for classic runs
 };
 
 const META = "#cde2";
@@ -133,7 +134,8 @@ function string BuildMeta()
 	return META $ " d=" $ int( G.GameDifficulty ) $ " l=" $ G.GameLength $ " w=" $ G.WaveSizeFakesInt $ " c=" $ G.CohortSizeInt
 		$ " p=" $ G.PlayerCountToRec $ " t=" $ class'CD_SpawnManager'.static.FormatFloatToOneDecimalPlace( WaveTime )
 		$ " r=" $ Retries $ " x=" $ Deaths $ " s=" $ Score $ ( Tier != "" ? " k=" $ Tier : "" )
-		$ ( IsWeeklyRun() ? " e=" $ WeekIndex() : "" );
+		$ ( IsWeeklyRun() ? " e=" $ WeekIndex() : "" )
+		$ ( G.DifficultyController != None ? G.DifficultyController.MetaTag() : "" );
 }
 
 /* One record of CD_Recorder.CDRecords: "time|map|cycle|MM|?options?|ID : Perk : Name|...|#cde2 k=v ...|" */
@@ -165,6 +167,7 @@ static function bool ParseRecord( string Record, int RecIndex, out LBEntry E )
 	E.Score = -1.f;
 	E.Tier = "";
 	E.Team = "";
+	E.Dyn = "";
 
 	for ( i = 5; i < F.Length; i++ )
 	{
@@ -192,6 +195,8 @@ static function bool ParseRecord( string Record, int RecIndex, out LBEntry E )
 					case "s": E.Score = float( Val ); break;
 					case "k": E.Tier = Val; break;
 					case "e": E.Weekly = int( Val ); break;
+					case "m": if ( Val != "classic" ) E.Dyn = Val; break;
+					case "g": if ( E.Dyn == "" ) E.Dyn = "generated"; break;
 				}
 			}
 			continue;
@@ -260,7 +265,8 @@ function GetEntries( out array<LBEntry> All )
 
 static function bool IsRanked( const out LBEntry E )
 {
-	return E.Retries == 0;
+	// dynamic difficulty runs (#39) have their own records
+	return E.Retries == 0 && E.Dyn == "";
 }
 
 static function bool SameSettings( const out LBEntry A, const out LBEntry B )
@@ -454,6 +460,10 @@ function string ChatText()
 		S $= "\n <local>CD_Leaderboard.NoneText</local>";
 	}
 	S $= "\n\n<local>CD_Leaderboard.RetryNote</local>";
+	if ( G.DifficultyController != None && G.DifficultyController.ProgressiveBoardText() != "" )
+	{
+		S $= "\n\n" $ G.DifficultyController.ProgressiveBoardText();
+	}
 	return S;
 }
 

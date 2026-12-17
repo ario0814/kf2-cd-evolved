@@ -27,7 +27,9 @@ var config array<string> ImageURLs; // pictures to rotate, one per join (http, P
                                  // screen's own moving waveform
 var config string ImageURL;      // one picture, used when ImageURLs is empty; "none" = no picture.
                                  // Both empty: welcome-1.png to welcome-3.png of this server and the
-                                 // waveform (or the KF2 BannerLink when the web server is off)
+                                 // waveform.  With the web server off (also in solo play) the pictures
+                                 // cannot be sent: the waveform, or the KF2 BannerLink if the admin
+                                 // set one of their own (KF2's stock banner is only its logo)
 var config string ImageOrder;    // "next" (default): each join, the next picture; "random": a random one
 var config string KFPopup;       // KF2's own welcome popup in the lobby: "cd" (default) with this
                                  // join's picture and the server's message plus a line about
@@ -95,7 +97,9 @@ static function string ImageList(string Port, KFGameInfo G)
 	}
 	else
 	{
-		return G != None ? G.BannerLink : "";
+		// no web server to send the pictures from
+		S = G != None ? G.BannerLink : "";
+		return (S == "" || InStr(Locs(S), "tripwirecdn.com") != INDEX_NONE) ? "banner" : S;
 	}
 	for ( i = 0; i < L.Length; i++ )
 	{

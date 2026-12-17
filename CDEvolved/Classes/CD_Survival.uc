@@ -141,6 +141,20 @@ var bool bEnableReadySystem;
 // result screen: whether players can see each other's stats (ROADMAP #23)
 var config string ShareStats;
 var bool bShareStats;
+// dynamic difficulty (ROADMAP #39, CD_DifficultyController); the mode and source in
+// effect are fixed when the match starts
+var config string DifficultyMode;      // classic | adaptive | progressive
+var config string CycleSource;         // existing | generated
+var config string StartDifficulty;     // custom | easy | normal | hard | extreme
+var config string DifficultySeed;      // 0: a new seed each match
+var config string ProgressiveEndless;  // true | false
+// limits, set in KFCDEvolved.ini only; 0 or empty uses the default
+var config float DifficultyMinLoad;    // 0.8
+var config float DifficultyMaxLoad;    // 3.0
+var config float DifficultyMaxStepUp;  // 0.15 (15%)
+var config float DifficultyMaxStepDown;// 0.15
+var config string DifficultyAdjust;    // knobs the load changes: "MM,CS,SP,WSF"
+var config bool bHideDifficultyHUD;
 // feature flags (#16), restriction modes (#4), loop (#5), zed modifiers (#9), spawn volumes (#10)
 var config string DisabledFeatures;
 var config string NoZedTime;
@@ -203,6 +217,7 @@ var CD_BasicSetting SpawnCycleSetting;
 var CD_BasicSetting TraderTimeSetting;
 var CD_BasicSetting EnableReadySystemSetting;
 var CD_BasicSetting ShareStatsSetting;
+var CD_BasicSetting DifficultyModeSetting, CycleSourceSetting, StartDifficultySetting, DifficultySeedSetting, ProgressiveEndlessSetting;
 var CD_BasicSetting DisabledFeaturesSetting, NoZedTimeSetting, HeadshotOnlySetting, ZedSpeedSetting,
 	ZedDamageSetting, BossCountSetting, LoopWavesSetting, ExcludedVolumesSetting,
 	ZedReplaceSetting, SpecialWaveSetting, FakesModeSetting, VolumeWeightsSetting;
@@ -346,6 +361,7 @@ var CD_HealthLog HealthLog;
 var CD_ChatLog ChatLog;
 var CD_Badges Badges;
 var CD_CycleStats CycleStats;   // measured cycle scores and recommendations (#25)
+var CD_DifficultyController DifficultyController;  // dynamic difficulty (#39)
 var xVotingHandler xMut;
 
 var array<PickupSetting> PickupSettings;
@@ -558,6 +574,7 @@ event InitGame( string Options, out string ErrorMessage )
 	ChatCommander.SetupChatCommands();
 	StatsSystem = new(self) class'CD_StatsSystem';
 	DetailStats = new(self) class'CD_DetailStats';
+	DifficultyController = new(self) class'CD_DifficultyController';
 	SpawnCycleAnalyzer = new(self) class'CD_SpawnCycleAnalyzer';
 	TraderHelper = Spawn(class'CD_TraderItemsHelper');
 	PickupTracker = Spawn(class'CD_DroppedPickupTracker', Self);
@@ -738,6 +755,18 @@ function SetupBasicSettings()
 
 	FakesModeSetting = new(self) class'CD_BasicSetting_FakesMode';
 	RegisterBasicSetting( FakesModeSetting );
+
+	// dynamic difficulty (#39)
+	DifficultyModeSetting = new(self) class'CD_BasicSetting_DifficultyMode';
+	RegisterBasicSetting( DifficultyModeSetting );
+	CycleSourceSetting = new(self) class'CD_BasicSetting_CycleSource';
+	RegisterBasicSetting( CycleSourceSetting );
+	StartDifficultySetting = new(self) class'CD_BasicSetting_StartDifficulty';
+	RegisterBasicSetting( StartDifficultySetting );
+	DifficultySeedSetting = new(self) class'CD_BasicSetting_DifficultySeed';
+	RegisterBasicSetting( DifficultySeedSetting );
+	ProgressiveEndlessSetting = new(self) class'CD_BasicSetting_ProgressiveEndless';
+	RegisterBasicSetting( ProgressiveEndlessSetting );
 }
 
 function SetupDynamicSettings()
@@ -1824,7 +1853,13 @@ function EndOfMatch(bool bVictory)
 function WaveEnded( EWaveEndCondition WinCondition )
 {
 	local string CDSettingChangeMessage;
-	local bool bPracticeClear;
+	local bool bPracticeClear, bEndless;
+
+	// dynamic difficulty (#39): the wave's adjusted MaxMonsters etc. go back to the settings' values
+	if ( DifficultyController != None )
+	{
+		DifficultyController.RestoreBase();
+	}
 
 	// While a retry vote is open the base game calls this again every second; note it once.
 	if ( HealthLog != None && !(WinCondition == WEC_TeamWipedOut && WaveRetry != None && WaveRetry.IsOffering()) )
@@ -1836,6 +1871,12 @@ function WaveEnded( EWaveEndCondition WinCondition )
 	if ( DetailStats != None )
 	{
 		DetailStats.TeamWaveEnd( WinCondition, GetLivingPlayerCount(), NumAISpawnsQueued );
+	}
+
+	// dynamic difficulty (#39): evaluate the team and pick the next wave's load
+	if ( DifficultyController != None )
+	{
+		DifficultyController.WaveEnded( WinCondition );
 	}
 
 	// Wipes per cycle and wave, for practice mode's weak wave (#29); practice wipes are left out
@@ -1859,8 +1900,10 @@ function WaveEnded( EWaveEndCondition WinCondition )
 	// never ends the match, and StartWave goes back to the same wave
 	bPracticeClear = PracticeWave > 0 && WinCondition != WEC_TeamWipedOut && WaveNum < WaveMax;
 
-	// LoopWaves (#5): the last wave was cleared; go back to wave 1 instead of ending
-	if ( !bPracticeClear && bLoopWaves && bDisableBoss && WaveNum == WaveMax - 1 && WinCondition != WEC_TeamWipedOut )
+	// LoopWaves (#5): the last wave was cleared; go back to wave 1 instead of ending.
+	// An endless progressive match (#39) loops too, and skips the boss.
+	bEndless = DifficultyController != None && DifficultyController.IsEndless();
+	if ( !bPracticeClear && ((bLoopWaves && bDisableBoss) || bEndless) && WaveNum == WaveMax - 1 && WinCondition != WEC_TeamWipedOut )
 	{
 		if ( LoopCount == 0 )
 		{
@@ -1885,6 +1928,10 @@ function WaveEnded( EWaveEndCondition WinCondition )
 
 	if(!bPracticeClear && WaveNum == WaveMax - 1 && WinCondition != WEC_TeamWipedOut)
 	{
+		if ( DifficultyController != None )
+		{
+			DifficultyController.MatchEnded( true );
+		}
 		MatchEndRecord(true);
 		// A looped match (#5) was already recorded when the first loop was cleared
 		if (bShouldRecord && LoopCount == 0) CDRecord();
@@ -1897,6 +1944,10 @@ function WaveEnded( EWaveEndCondition WinCondition )
 	}
 	else if(WinCondition == WEC_TeamWipedOut)
 	{
+		if ( DifficultyController != None )
+		{
+			DifficultyController.MatchEnded( false );
+		}
 		MatchEndRecord(false);
 		if(WaveNum == WaveMax)
 			xMut.bBossDefeat = true;
@@ -1907,6 +1958,10 @@ function WaveEnded( EWaveEndCondition WinCondition )
 	if ( ApplyStagedConfig( CDSettingChangeMessage, "<local>CD_Survival.ApplySettingString</local>" ) )
 	{
 		BroadcastLocalizedEcho( CDSettingChangeMessage );
+		if ( DifficultyController != None )
+		{
+			DifficultyController.SettingsChangedMidMatch();
+		}
 		RefleshWebInfo();
 	}
 	
@@ -1958,9 +2013,20 @@ function StartWave()
 	if ( ApplyStagedConfig( CDSettingChangeMessage, "<local>CD_Survival.ApplySettingString</local>" ) )
 	{
 		BroadcastLocalizedEcho( CDSettingChangeMessage );
+		if ( DifficultyController != None && WaveNum > 0 )
+		{
+			DifficultyController.SettingsChangedMidMatch();
+		}
 	}	
 
 	ProgramSettingsForNextWave();
+
+	// dynamic difficulty (#39): fix the mode at the first wave, then set this wave's
+	// MaxMonsters, CohortSize, SpawnPoll, WaveSizeFakes and generated squads
+	if ( DifficultyController != None )
+	{
+		DifficultyController.BeforeWaveStart();
+	}
 
 	// Restart the SpawnManager's wakeup timer.
 	// This synchronizing effect is virtually unnoticeable when SpawnPoll is
@@ -2856,6 +2922,12 @@ function BriefCycleAnalisis()
 	DisplayCycleAnalisisInHUD(SpawnCycle, Analysis.ShortMessage);
 }
 
+/* !cddiff: dynamic difficulty (#39) */
+private function string GetDifficultyChatString()
+{
+	return DifficultyController != None ? DifficultyController.StatusText() : "";
+}
+
 private function string GetLeaderboardChatString()
 {
 	if ( !FeatureOn("leaderboard") )
@@ -3534,6 +3606,10 @@ function RefleshWebInfo()
 		CDGRI.CDInfoParams.SCHPF = ScrakeHPFakes;
 		CDGRI.CDInfoParams.CHSPP = bCountHeadshotsPerPellet;
 		UpdateCycleRating();
+		if ( DifficultyController != None )
+		{
+			DifficultyController.PublishHUD();
+		}
 	}
 }
 

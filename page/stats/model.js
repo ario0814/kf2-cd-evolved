@@ -101,6 +101,7 @@
       maxMonsters: settings.mm ? Number(settings.mm) || settings.mm : null,
       wsf: settings.wsf ? Number(settings.wsf) || settings.wsf : null,
       teamWaves, players, duration,
+      dynamic: raw.dynamicDifficulty && Array.isArray(raw.dynamicDifficulty.waves) ? raw.dynamicDifficulty : null,
       shape: shapeOf(raw.mapShape),
       hasSeries: players.some(p => p.series.length > 0),
       hasPositions: players.some(p => p.hitPositions.length > 0 || p.deathPositions.length > 0)
