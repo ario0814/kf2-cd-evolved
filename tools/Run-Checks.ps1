@@ -58,7 +58,9 @@ Invoke-Step 'Web: cycle parser' { & node (Join-Path $root 'page/test.js') }
 Invoke-Step 'Web: tier list' { & node (Join-Path $root 'page/tierlist/test.js') }
 Invoke-Step 'Web: cycle editor' { & node (Join-Path $root 'page/editor/test.js') }
 Invoke-Step 'Web: stats pages' { & node (Join-Path $root 'page/stats/test.js') }
+Invoke-Step 'Web: page frame' { & node (Join-Path $root 'page/shell/test.js') }
 Invoke-Step 'Web: commands and guide' { & node (Join-Path $root 'page/commands/test.js') }
+Invoke-Step 'Web: translation review' { & node (Join-Path $root 'page/l10n/test.js') }
 if ($Scores) {
   Invoke-Step 'Cycle scores (game vs web)' { & pwsh -NoProfile -File (Join-Path $root 'tools/Check-CycleScores.ps1') }
 }

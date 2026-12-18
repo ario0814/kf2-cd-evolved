@@ -155,57 +155,6 @@ simulated function bool GetWeaponDefs(int Index, out class<KFWeaponDefinition> O
 	return true;
 }
 
-function bool IsWeaponDefReplaced(class<KFWeaponDefinition> KFWeapDef)
-{
-	local int Index;
-	
-	Index = TraderModList.Find('ReplWeapDef', KFWeapDef);
-	
-	if (Index == INDEX_NONE)
-		return false;
-		
-	return true;
-}
-
-static function class<KFWeaponDefinition> FindWeaponDef(string WeaponName, bool bGameplayWeaponsOnly)
-{
-	local int i;
-	local class<KFWeaponDefinition> WeaponDef;
-	
-	for (i = 0;i < default.TraderModList.Length;i++)
-	{
-		if (!bGameplayWeaponsOnly || default.TraderModList[i].bAffectsGameplay)
-		{
-			WeaponDef = default.TraderModList[i].NewWeapDef;
-			if (Instr(WeaponDef.default.WeaponClassPath, WeaponName, false, true) != INDEX_NONE)
-				return WeaponDef;
-		}
-	}
-	
-	return None;
-}
-
-static function class<KFWeaponDefinition> GetOriginalWeaponDef(class<KFWeaponDefinition> UMWeapDef)
-{
-	local int i;
-	
-	// First check
-	if (UMWeapDef.GetPackageName() != 'CDEvolved')
-	{
-		`log("WeaponDef from outside package!" @ UMWeapDef.GetPackageName() $ "." $ UMWeapDef.name);
-		return None;
-	}
-
-	for (i = 0;i < default.TraderModList.Length;i++)
-	{
-		if (default.TraderModList[i].NewWeapDef == UMWeapDef)
-			return default.TraderModList[i].ReplWeapDef;
-	}
-
-	`log("Couldn't find original WeaponDef for" @ UMWeapDef.name $ "!?");
-	return None;
-}
-
 static simulated function CopyWeaponSkins()
 {
 	local int i;

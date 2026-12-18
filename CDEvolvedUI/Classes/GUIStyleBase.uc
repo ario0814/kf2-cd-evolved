@@ -17,7 +17,6 @@ var transient KF2GUIController Owner;
 var transient CustomGFxHudWrapper HUDOwner;
 
 var Font MainFont, NumberFont, InfiniteFont;
-var Color BlurColor, BlurColor2;
 
 enum ECornerPosition
 {
@@ -58,9 +57,6 @@ function InitStyle()
 		ItemTex=Texture2D'EngineMaterials.DefaultWhiteGrid';
 
 	NumberFont = Font(DynamicLoadObject("UI_Canvas_Fonts.Font_General", class'Font'));
-
-	BlurColor = MakeColor(60, 60, 60, 220);
-	BlurColor2 = MakeColor(40, 40, 40, 140);
 
 	ColorInfo.Code='Q';
 	ColorInfo.Color = MakeColor(0, 140, 0,255); // Dark Green
@@ -299,26 +295,6 @@ final function DrawColoredText(coerce string S, float X, float Y, optional float
 			X += XL;
 		}
 	}
-}
-final function DrawTextBlurry(coerce string S, float X, float Y, optional float Scale=1.f)
-{
-	local Color OldDrawColor;
-
-	OldDrawColor = Canvas.DrawColor;
-	BlurColor.A = OldDrawColor.A * 0.85;
-	BlurColor2.A = OldDrawColor.A * 0.55;
-
-	Canvas.DrawColor = BlurColor;
-	Canvas.SetPos(X + Owner.FontBlurX, Y + Owner.FontBlurY);
-	Canvas.DrawText(S, ,Scale, Scale);
-
-	Canvas.DrawColor = BlurColor2;
-	Canvas.SetPos(X + Owner.FontBlurX2, Y + Owner.FontBlurY2);
-	Canvas.DrawText(S, ,Scale, Scale);
-
-	Canvas.DrawColor = OldDrawColor;
-	Canvas.SetPos(X, Y);
-	Canvas.DrawText(S, ,Scale, Scale);
 }
 final function DrawTextOutline(coerce string S, float X, float Y, int Size, Color OutlineColor, optional float Scale=1.f, optional FontRenderInfo FRI)
 {

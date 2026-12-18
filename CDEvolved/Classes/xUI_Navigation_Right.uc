@@ -23,8 +23,11 @@ public function DrawMenu()
 
 	CDPC = GetCDPC();
 
-	MapVoteMenuButton = KFGUI_Button(FindComponentID('MapVoteMenuButton'));
-	MapVoteMenuButton.ButtonText = CDPC.default.MapVoteMenuClass.default.Title;
+	if (MapVoteMenuButton == None)
+	{
+		MapVoteMenuButton = KFGUI_Button(FindComponentID('MapVoteMenuButton'));
+		MapVoteMenuButton.ButtonText = CDPC.default.MapVoteMenuClass.default.Title;
+	}
 }
 
 protected function ButtonClicked(KFGUI_Button Sender)

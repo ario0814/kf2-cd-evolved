@@ -8,7 +8,6 @@ var PlayerReplicationInfo FirstMedic;
 var bool bEnableSolePerksSystem;
 var int MaxUpgrade;
 
-var array<string> DebugTexts;
 
 var CDInfoForFrontend CDInfoParams;
 var CDInfoForFrontend CDFinalParams;

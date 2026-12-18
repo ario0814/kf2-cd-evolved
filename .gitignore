@@ -3,3 +3,5 @@
 dist
 *.sh
 !/tools/new-cdserver.sh
+/translation-review/
+__pycache__/

@@ -28,7 +28,6 @@ var int ShowMenuDelay;
 var string PendingMapURL;
 var bool bMapvoteHasEnded;
 var bool bMapVoteTimer;
-var bool bHistorySaved;
 
 /* Unique */
 
@@ -653,11 +652,9 @@ function ShowMapVote(name OpenState, PlayerController PC)
 		if (ActiveVoters[i].PlayerOwner==PC)
 		{
 			ActiveVoters[i].ClientOpenMapvote(OpenState, false);
-			`Log("Player Owner Found");
 			return;
 		}
 	}
-	`Log("Owner Not Found");
 }
 
 function MsgToAll(string S, optional bool bLocalize)
@@ -741,18 +738,22 @@ function NavigationPoint FindPlayerStart(Controller Player, optional byte InTeam
 	local int i;
 	local KFPathnode N;
 	local array<string> splitbuf;
+	local string MapName;
+	local int Want;
 
-	if(DisableCustomStarts) return super.FindPlayerStart(Player, InTeam, incomingName);
+	if(DisableCustomStarts || CustomStarts.length == 0) return super.FindPlayerStart(Player, InTeam, incomingName);
 
+	MapName = WorldInfo.GetMapName( true );
 	for(i=0; i<CustomStarts.length; i++)
 	{
-		if(CustomStarts[i].MapName ~= WorldInfo.GetMapName( true ))
+		if(CustomStarts[i].MapName ~= MapName)
 		{
+			Want = CustomStarts[i].NodeIndex[StartCycle];
 			ForEach AllActors( class 'KFPathnode', N )
 			{
 				ParseStringIntoArray(string(N), splitbuf, "_", true);
 
-				if(int(splitbuf[1]) == CustomStarts[i].NodeIndex[StartCycle])
+				if(int(splitbuf[1]) == Want)
 				{
 					StartCycle += 1;
 					StartCycle = StartCycle % CustomStarts[i].NodeIndex.length;

@@ -141,28 +141,6 @@ function PurgePickupList()
 	}
 }
 
-/** Get dosh value for passed pickup */
-function int GetSellValueFor(CD_DroppedPickup KFDP, PlayerController PC)
-{
-	local KFGameReplicationInfo KFGRI;
-	local KFInventoryManager KFIM;
-	local byte ItemIndex;
-	local KFGFxObject_TraderItems.STraderItem TraderItem;
-	
-	// Shouldn't happen, but check anyways
-	if (KFGameReplicationInfo(WorldInfo.GRI) == None || PC.Pawn == None || KFInventoryManager(PC.Pawn.InvManager) == None)
-		return 0;
-		
-	KFGRI = KFGameReplicationInfo(WorldInfo.GRI);
-	KFIM = KFInventoryManager(PC.Pawn.InvManager);
-
-	if (!KFGRI.TraderItems.GetItemIndicesFromArche(ItemIndex, KFDP.InventoryClass.name))
-		return 0;
-		
-	TraderItem = KFGRI.TraderItems.SaleItems[ItemIndex];
-	return KFIM.GetAdjustedSellPriceFor(TraderItem);
-}
-
 function LogoutCheck(PlayerReplicationInfo PRI)
 {
 	local int i;

@@ -46,7 +46,6 @@ html.embedded .topbar {
 }
 html.embedded .topbar .brand,
 html.embedded .topbar .tab.link,
-html.embedded .topbar .tool-link,
 html.embedded .topbar .lang-pick { display: none; }
 html.embedded .topbar .tab { padding: 7px 12px 5px; font-size: 13px; }
 html.embedded .topbar.no-sub { display: none; }

@@ -25,6 +25,17 @@ var protected float OpenTime;
 var protected string TextLang;
 var protected array<string> TextKeys, TextValues;
 
+// line breaks of the texts DrawWrapped drew last
+struct WrapEntry
+{
+	var string S;
+	var float W, Sc;
+	var int MaxLines;
+	var Font F;
+	var array<string> Lines;
+};
+var protected transient array<WrapEntry> WrapCache;
+
 var const string LangCodes[6];
 var const string LangFolders[6];
 var const string LangNames[6];
@@ -588,8 +599,52 @@ protected function float DrawQuick(string Line, float X, float Y, float W, float
 }
 
 /* Wraps at spaces, or between any two characters when a word does not fit
-   (Japanese, Chinese).  Returns the Y below the last line. */
+   (Japanese, Chinese).  Returns the Y below the last line.
+   The line breaks cost one TextSize per character, so they are kept until the
+   text, the width, the scale, the line limit or the font changes. */
 protected function float DrawWrapped(string S, float X, float Y, float W, float Sc, float LineH, int MaxLines)
+{
+	local array<string> Lines;
+	local int e, i;
+
+	for (e = 0; e < WrapCache.Length; e++)
+	{
+		if (WrapCache[e].W == W && WrapCache[e].Sc == Sc && WrapCache[e].MaxLines == MaxLines
+			&& WrapCache[e].F == Canvas.Font && WrapCache[e].S == S)
+			break;
+	}
+	if (e == WrapCache.Length)
+	{
+		if (e >= 4)
+		{
+			WrapCache.Length = 0;
+			e = 0;
+		}
+		WrapLines(S, W, Sc, MaxLines, Lines);
+		WrapCache.Length = e + 1;
+		WrapCache[e].S = S;
+		WrapCache[e].W = W;
+		WrapCache[e].Sc = Sc;
+		WrapCache[e].MaxLines = MaxLines;
+		WrapCache[e].F = Canvas.Font;
+		WrapCache[e].Lines = Lines;
+	}
+	for (i = 0; i < WrapCache[e].Lines.Length; i++)
+	{
+		if (WrapCache[e].Lines[i] == Chr(10))
+		{
+			// an empty paragraph: half a line
+			Y += LineH * 0.5;
+			continue;
+		}
+		Owner.CurrentStyle.DrawTextShadow(WrapCache[e].Lines[i], X, Y, 1, Sc);
+		Y += LineH;
+	}
+	return Y;
+}
+
+/* The lines DrawWrapped draws, in order; Chr(10) stands for the gap of an empty paragraph */
+protected function WrapLines(string S, float W, float Sc, int MaxLines, out array<string> Result)
 {
 	local array<string> Paras;
 	local string P, Line, Ch;
@@ -619,15 +674,13 @@ protected function float DrawWrapped(string S, float X, float Y, float W, float 
 				Line = Left(P, LastSpace);
 				j = LastSpace + 1;
 			}
-			Owner.CurrentStyle.DrawTextShadow(Line, X, Y, 1, Sc);
-			Y += LineH;
+			Result.AddItem(Line);
 			Lines++;
 			P = Mid(P, j);
 		}
 		if (P == "" && Paras[i] == "")
-			Y += LineH * 0.5;
+			Result.AddItem(Chr(10));
 	}
-	return Y;
 }
 
 /* ---------------------------------------------------------------------------

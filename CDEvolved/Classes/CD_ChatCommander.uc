@@ -80,50 +80,6 @@ delegate string ChatCommandNullaryImpl();
 delegate string ChatCommandParamsImpl( const out array<string> params );
 delegate string ChatCommandSenderImpl( const array<string> params, CD_PlayerController CDPC);
 
-function PrintCDChatHelp()
-{
-	local string HelpString;
-	local int CCIndex, NameIndex, ParamIndex;
-
-	GameInfo_CDCP.Print("Controlled Difficulty Chat Commands", false);
-	GameInfo_CDCP.Print("----------------------------------------------------", false);
-	GameInfo_CDCP.Print("CD knows the following chat commands.  Type any command in global chat.", false);
-	GameInfo_CDCP.Print("Commands typed in team chat are ignored.  Commands marked CDAUTH_READ ", false);
-	GameInfo_CDCP.Print("are usable by anyone.  Dedicated server admins may optionally restrict ", false);
-	GameInfo_CDCP.Print("access to commands marked CDAUTH_WRITE.", false);
-
-	for ( CCIndex = 0; CCIndex < ChatCommands.Length; CCIndex++ )
-	{
-		HelpString = "  " $ ChatCommands[CCIndex].Names[0];
-
-		for ( ParamIndex = 0; ParamIndex < ChatCommands[CCIndex].ParamHints.Length; ParamIndex++ )
-		{
-			HelpString $= " <" $ ChatCommands[CCIndex].ParamHints[ParamIndex] $ ">";
-		}
-
-		if ( 1 < ChatCommands[CCIndex].Names.Length )
-		{
-			HelpString $= " (alternate name(s): ";
-
-			for ( NameIndex = 1; NameIndex < ChatCommands[CCIndex].Names.Length; NameIndex++ )
-			{
-				if ( 1 < NameIndex )
-				{
-					HelpString $= ", ";
-				}
-				HelpString $= ChatCommands[CCIndex].Names[NameIndex];
-			}
-
-			HelpString $= ")";
-		}
-
-		HelpString $= " [" $ string(ChatCommands[CCIndex].AuthLevel) $ "]";
-
-		GameInfo_CDCP.Print(HelpString, false);
-		GameInfo_CDCP.Print("    " $ ChatCommands[CCIndex].Description, false);
-	}
-}
-
 // bSkipAuth: run with full authority.  Only for changes the server itself
 // decided on, such as a profile that won a vote (CD_ProfileVote).
 // Runs a chat command for one player and returns its response instead of
@@ -449,7 +405,7 @@ private function bool CanShare( int Index, int ParamCount )
 
 private function string ProblemMessage( const out ChatCall Call )
 {
-	local string S;
+	local string S, Hint;
 
 	switch ( Call.Problem )
 	{
@@ -457,9 +413,10 @@ private function string ProblemMessage( const out ChatCall Call )
 			return "<local>CD_ChatCommander.CommandBarHintMsg</local>";
 		case CHAT_UNKNOWN:
 			S = "<local>CD_ChatCommander.UnknownCommandMsg</local> " $ Call.Tokens[0];
-			if ( Suggest(Call.Tokens[0]) != "" )
+			Hint = Suggest(Call.Tokens[0]);   // a search over every command name: once
+			if ( Hint != "" )
 			{
-				S $= "  <local>CD_ChatCommander.DidYouMeanMsg</local> " $ Suggest(Call.Tokens[0]);
+				S $= "  <local>CD_ChatCommander.DidYouMeanMsg</local> " $ Hint;
 			}
 			return S $ "\n<local>CD_ChatCommander.CommandBarHintMsg</local>";
 		case CHAT_USAGE:
@@ -738,11 +695,6 @@ private function SetupSenderCommand( const string CmdName, const string SecondNa
 }
 
 /***** Info and Help *****/
-	private function string GetCDChatHelpReferralString()
-	{
-		return "Type CDChatHelp in console for chat command info";
-	}
-
 	private function string GetCDInfoChatStringCommand( const out array<string> params)
 	{
 		if(params.length == 0)
@@ -1064,7 +1016,7 @@ private function SetupSenderCommand( const string CmdName, const string SecondNa
 
 	private function string DisplayCDHelp(const array<string> Params, CD_PlayerController CDPC)
 	{
-		if(Params[0] == "ini")
+		if(Params.Length > 0 && Params[0] == "ini")
 		{
 			BroadcastLocalizedEcho("<local>CD_Survival.IniHelpHeader</local>");
 			return	"1. Go to the following directory in your documents:\n" $
@@ -1420,7 +1372,6 @@ private function SetupSenderCommand( const string CmdName, const string SecondNa
 		{
 			for(i=0; i<PendingCommands.length; i++)
 			{
-				`cdlog(PendingCommands[i]);
 				RunCDChatCommandIfAuthorized(CDPC, PendingCommands[i]);
 			}
 			return "<local>CD_ChatCommander.ResetSettingsMsg</local>";
@@ -1517,7 +1468,6 @@ private function SetupSenderCommand( const string CmdName, const string SecondNa
 	{
 		CDPC.bDisableDual = !CDPC.bDisableDual;
 		BroadcastPersonalEcho("DisableDual=" $ string(CDPC.bDisableDual), 'CDEcho', CDPC);
-		//CheckUnglowPickupForPlayer(CD_Pawn_Human(CDPC.Pawn));
 		return "";
 	}
 

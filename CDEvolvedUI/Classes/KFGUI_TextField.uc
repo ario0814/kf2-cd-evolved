@@ -198,7 +198,7 @@ function InitSize()
 	Canvas.Font = InitFont;
 	Canvas.TextSize("ABC", XS, TextHeight, InitFontScale, InitFontScale);
 
-	ParseLines(CompPos[2] / InitFontScale);
+	ParseLines(CompPos[2]);
 	MaxHeight = (Lines.Length * TextHeight);
 	bShowScrollbar = (MaxHeight >= CompPos[3]);
 	bClickable = bShowScrollbar;
@@ -227,7 +227,7 @@ function InitSize()
 
 		// Recompute line sizes because we now have a scrollbar.
 		Lines = OrgLines;
-		ParseLines((CompPos[2]-ScrollWidth) / InitFontScale);
+		ParseLines(CompPos[2]-ScrollWidth);
 
 		if (Components.Find(ScrollBar) == -1)
 			Components.AddItem(ScrollBar);
@@ -239,21 +239,23 @@ function InitSize()
 		Components.RemoveItem(ScrollBar);
 }
 
-// Parse textlines to see if they're too long.
+// Parse textlines to see if they're too long. ClipX is in screen pixels, and the text is measured
+// at the size it is drawn.
 final function ParseLines(float ClipX)
 {
 	local float X, XS, YS;
-	local int i, j, z, n, InsertCount;
+	local int i, j, z, n;
 
-	InsertCount=0;
+	// a wrapped line's rest is inserted into Lines, so line i is drawn i lines down
+	// (counting the inserts again left an empty line under each wrap)
 	for (i=0; i < Lines.Length; ++i)
 	{
-		Lines[i].Y = (i+InsertCount)*TextHeight;
+		Lines[i].Y = i*TextHeight;
 		X = 0.f;
 		for (j=0; j < Lines[i].Text.Length; ++j)
 		{
-			Lines[i].Text[j].X = (X*InitFontScale);
-			Canvas.TextSize(Lines[i].Text[j].S, XS, YS);
+			Lines[i].Text[j].X = X;
+			Canvas.TextSize(Lines[i].Text[j].S, XS, YS, InitFontScale, InitFontScale);
 
 			if ((X+XS) > ClipX)
 			{
@@ -279,8 +281,6 @@ final function ParseLines(float ClipX)
 				// End the current line at wrapping point.
 				Lines[i].Text[j].S = Left(Lines[i].Text[j].S, z);
 				Lines[i].Text.Length = j+1;
-
-				InsertCount+=1;
 				break;
 			}
 			X+=XS;
@@ -288,43 +288,29 @@ final function ParseLines(float ClipX)
 	}
 }
 
-// Slow, find wrapped splitting point in text.
+// Where to wrap S, X along a line ClipX wide: after the last whole word that fits (a line with no
+// space is cut between letters). Whole prefixes are measured: a sum of single letters reads
+// shorter than the drawn text, and long lines then ran past the right edge unwrapped.
 final function int FindSplitPoint(string S, float X, float ClipX)
 {
-	local int i, l,PrevWord;
+	local int i, l, PrevWord;
 	local float XL, YL;
-	local bool bWasWhite, bStartedZero;
+	local bool bStartedZero;
 
 	bStartedZero = (X == 0.f);
-	Canvas.TextSize(Mid(S, 0,1), XL, YL);
-	X += XL;
-	i = 1;
 	l = Len(S);
 	PrevWord = 0;
-	bWasWhite = true;
-	while (i < l)
+	for (i = 1; i <= l; ++i)
 	{
-		if (Mid(S, i,1) == " ")
-		{
-			if (!bWasWhite)
-			{
-				PrevWord = i;
-				bWasWhite = true;
-			}
-		}
-		else
-		{
-			bWasWhite = false;
-		}
-		Canvas.TextSize(Mid(S, i,1), XL, YL);
-		X+=XL;
-		if (X > ClipX ) // Split here if possible.
+		Canvas.TextSize(Left(S, i), XL, YL, InitFontScale, InitFontScale);
+		if (X + XL > ClipX)
 		{
 			if (PrevWord == 0)
-				return (bStartedZero ? i : 0); // No wrap.
+				return (bStartedZero ? Max(i - 1, 1) : 0); // No wrap.
 			return PrevWord;
 		}
-		++i;
+		if (i < l && Mid(S, i, 1) == " " && Mid(S, i - 1, 1) != " ")
+			PrevWord = i;
 	}
 	return l;
 }

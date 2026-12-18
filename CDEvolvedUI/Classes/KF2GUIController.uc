@@ -32,9 +32,7 @@ var Color CursorColor;
 var int CurrentCursorIndex, CursorSize;
 
 var Texture DefaultPens[3];
-var byte CursorFade, FastCursorFade, CursorFlash;
-var int CursorStep, FastCursorStep;
-var int FontBlurX, FontBlurX2, FontBlurY, FontBlurY2, FastFontBlurX, FastFontBlurX2, FastFontBlurY, FastFontBlurY2;
+var byte CursorFlash;
 
 var bool bMouseWasIdle, bIsInMenuState, bAbsorbInput, bIsInvalid, bHideCursor, bUsingGamepad, bForceEngineCursor, bNoInputReset;
 var bool bForceConsoleInput;
@@ -74,9 +72,6 @@ simulated function PostBeginPlay()
 	CurrentStyle.InitStyle();
 	CurrentStyle.Owner = self;
 
-	SetTimer(0.1, true, 'SetupFontBlur');
-	SetTimer(0.05, true, 'SetupFastFontBlur');
-
 	SetTimer(0.75, true, 'SetupCursorFlash');
 }
 
@@ -85,53 +80,6 @@ simulated function SetupCursorFlash()
 	if (CursorFlash == 255)
 		CursorFlash = 0;
 	else CursorFlash = 255;
-}
-
-simulated function SetupFastFontBlur()
-{
-	FastFontBlurX = RandRange(-8, 8);
-	FastFontBlurX2 = RandRange(-8, 8);
-	FastFontBlurY = RandRange(-8, 8);
-	FastFontBlurY2 = RandRange(-8, 8);
-}
-
-simulated function SetupFontBlur()
-{
-	FontBlurX = RandRange(-8, 8);
-	FontBlurX2 = RandRange(-8, 8);
-	FontBlurY = RandRange(-8, 8);
-	FontBlurY2 = RandRange(-8, 8);
-}
-
-simulated function Tick(float DT)
-{
-	Super.Tick(DT);
-
-	DT /= WorldInfo.TimeDilation;
-
-	CursorFade += 255 * DT * CursorStep;
-	if (CursorFade <= 0)
-	{
-		CursorFade = 0;
-		CursorStep = 1;
-	}
-	else if (CursorFade >= 255)
-	{
-		CursorFade = 255;
-		CursorStep = -1;
-	}
-
-	FastCursorFade += 8192 * DT * FastCursorStep;
-	if (FastCursorFade <= 0)
-	{
-		FastCursorFade = 0;
-		FastCursorStep = 1;
-	}
-	else if (FastCursorFade >= 255)
-	{
-		FastCursorFade = 255;
-		FastCursorStep = -1;
-	}
 }
 
 simulated function Destroyed()
@@ -520,9 +468,10 @@ simulated function KFGUI_Page OpenMenu(class<KFGUI_Page> MenuClass, optional boo
 		{
 			if (ActiveMenus[i].Class == MenuClass)
 			{
-				if (i > 0 && ActiveMenus[i].BringPageToFront() ) // Sort it upfront.
+				// the open page is returned even when it is already in front
+				M = ActiveMenus[i];
+				if (i > 0 && M.BringPageToFront() ) // Sort it upfront.
 				{
-					M = ActiveMenus[i];
 					ActiveMenus.Remove(i, 1);
 					i = GetFreeIndex(M.bAlwaysTop);
 					ActiveMenus[i] = M;

@@ -14,6 +14,15 @@ var() bool bPersistant, // Reuse the same menu object throughout the level.
 var bool bWindowFocused; // This page is currently focused.
 var Color FrameColor;
 
+// answers of FitScale for texts that had to shrink
+struct FitEntry
+{
+	var string S;
+	var float W, ScIn, ScOut;
+	var Font F;
+};
+var transient array<FitEntry> FitCache;
+
 function DrawMenu()
 {
 	if (!bNoBackground)
@@ -129,15 +138,38 @@ function FColumnItem newFColumnItem(string Text, float Width)
 function FitScale(string s, float w, out float sc)
 {
 	local float XL, YL;
+	local int i;
+
+	Canvas.TextSize(s, XL, YL, sc, sc);
+	if(XL < w)
+		return;
+
+	// The text has to shrink, one TextSize per step: remember the answer for this text, width, start scale and font.
+	for(i=0; i<FitCache.Length; i++)
+	{
+		if(FitCache[i].W == w && FitCache[i].ScIn == sc && FitCache[i].F == Canvas.Font && FitCache[i].S == s)
+		{
+			sc = FitCache[i].ScOut;
+			return;
+		}
+	}
+	if(FitCache.Length >= 64)
+		FitCache.Length = 0;
+	i = FitCache.Length;
+	FitCache.Length = i + 1;
+	FitCache[i].S = s;
+	FitCache[i].W = w;
+	FitCache[i].ScIn = sc;
+	FitCache[i].F = Canvas.Font;
 
 	while(true)
 	{
+		sc -= 0.001;
 		Canvas.TextSize(s, XL, YL, sc, sc);
 		if(XL < w)
-			return;
-
-		sc -= 0.001;
+			break;
 	}
+	FitCache[i].ScOut = sc;
 }
 
 defaultproperties

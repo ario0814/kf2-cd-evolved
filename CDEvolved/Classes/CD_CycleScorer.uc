@@ -517,8 +517,8 @@ function bool ParseWave(string Def, out array<SpawnGroup> Groups, out int SquadC
 /* "3GF*" -> N=3, Key=GF, Albino.  Format: digits, letters, then * and ! */
 function bool ParseGroup(string Piece, out SpawnGroup G, out string Err)
 {
-	local int L, NumEnd;
-	local string Rest, Core, Code, Suffix;
+	local int L, NumEnd, Num;
+	local string Rest, Core, Code, Suffix, NumStr;
 	local bool bSpecial;
 	local byte Special;   // 0 none, 1 albino, 2 edar
 	local byte Ragable;
@@ -526,8 +526,10 @@ function bool ParseGroup(string Piece, out SpawnGroup G, out string Err)
 	// Mostly native string calls: loops count toward the engine's
 	// 1,000,000-iteration limit per script call.
 	L = Len(Piece);
-	NumEnd = Len(string(int(Piece)));   // int() reads the leading digits
-	if (L == 0 || !IsDigit(Asc(Piece)) || Left(Piece, NumEnd) != string(int(Piece)))
+	Num = int(Piece);                   // int() reads the leading digits
+	NumStr = string(Num);
+	NumEnd = Len(NumStr);
+	if (L == 0 || !IsDigit(Asc(Piece)) || Left(Piece, NumEnd) != NumStr)
 	{
 		// leading zeros ("03CY") or no number
 		NumEnd = 0;
@@ -554,7 +556,7 @@ function bool ParseGroup(string Piece, out SpawnGroup G, out string Err)
 		return false;
 	}
 
-	G.N = int(Left(Piece, NumEnd));
+	G.N = Num;   // the same digits with or without leading zeros
 	bSpecial = InStr(Suffix, "*") != INDEX_NONE;
 	G.bRaged = InStr(Suffix, "!") != INDEX_NONE && Ragable != 0;
 	G.bAlbino = bSpecial && Special == 1;
@@ -573,27 +575,30 @@ function bool ParseGroup(string Piece, out SpawnGroup G, out string Err)
  */
 function bool ResolveZedCode(string Up, out byte Key, out byte Cat, out byte Special, out byte Ragable)
 {
+	local string UpC;
+
+	UpC = "," $ Up $ ",";   // built once for Named()
 	Special = 0;
 	Ragable = 0;
 	Cat = ZC_Trash;
 
-	if (Named(Up, "CLOTC,CC") || Ranged(Up, "CYST", 2))                    { Key = ZK_CY; return true; }
-	if (Named(Up, "CLOTH,HC,CH"))                                          { Key = ZK_HC; return true; }
-	if (Named(Up, "CLOTS,CS") || Ranged(Up, "SLASHER", 2))                 { Key = ZK_SL; return true; }
+	if (Named(UpC, ",CLOTC,CC,") || Ranged(Up, "CYST", 2))                    { Key = ZK_CY; return true; }
+	if (Named(UpC, ",CLOTH,HC,CH,"))                                          { Key = ZK_HC; return true; }
+	if (Named(UpC, ",CLOTS,CS,") || Ranged(Up, "SLASHER", 2))                 { Key = ZK_SL; return true; }
 	if (Ranged(Up, "BLOAT", 1))                                            { Key = ZK_BL; Cat = ZC_Medium; return true; }
 	if (Ranged(Up, "SIREN", 2))                                            { Key = ZK_SI; Cat = ZC_Medium; return true; }
 	if (Ranged(Up, "SCRAKE", 2))                                           { Key = ZK_SC; Cat = ZC_Large; return true; }
-	if (Named(Up, "CLOTA,CA") || Ranged(Up, "ALPHA", 2))                   { Key = ZK_AL; Special = 1; return true; }
-	if (Named(Up, "G,GF") || Ranged(Up, "GOREFAST", 1))                    { Key = ZK_GF; Special = 1; return true; }
+	if (Named(UpC, ",CLOTA,CA,") || Ranged(Up, "ALPHA", 2))                   { Key = ZK_AL; Special = 1; return true; }
+	if (Named(UpC, ",G,GF,") || Ranged(Up, "GOREFAST", 1))                    { Key = ZK_GF; Special = 1; return true; }
 	if (Ranged(Up, "STALKER", 2))                                          { Key = ZK_ST; Special = 2; return true; }
 	if (Ranged(Up, "CRAWLER", 2))                                          { Key = ZK_CR; Special = 1; return true; }
 	if (Ranged(Up, "HUSK", 1))                                             { Key = ZK_HU; Cat = ZC_Medium; Special = 2; return true; }
-	if (Named(Up, "FP") || Ranged(Up, "FLESHPOUND", 1))                    { Key = ZK_FP; Cat = ZC_Large; Ragable = 1; return true; }
-	if (Named(Up, "MF,MFP,QP") || Ranged(Up, "MINIFLESHPOUND", 2))         { Key = ZK_QP; Cat = ZC_Large; Ragable = 1; return true; }
-	if (Named(Up, "TR,TRAPPER,DE") || Ranged(Up, "DAREMP", 4))             { Key = ZK_DE; Cat = ZC_Medium; return true; }
-	if (Named(Up, "BO,BOOMER,DR") || Ranged(Up, "DARROCKET", 4))           { Key = ZK_DR; Cat = ZC_Medium; return true; }
-	if (Named(Up, "BA,BLASTER,DL") || Ranged(Up, "DARLASER", 4))           { Key = ZK_DL; Cat = ZC_Medium; return true; }
-	if (Named(Up, "AS,POO") || Ranged(Up, "ABOMINATIONSPAWN", 2))          { Key = ZK_AS; return true; }
+	if (Named(UpC, ",FP,") || Ranged(Up, "FLESHPOUND", 1))                    { Key = ZK_FP; Cat = ZC_Large; Ragable = 1; return true; }
+	if (Named(UpC, ",MF,MFP,QP,") || Ranged(Up, "MINIFLESHPOUND", 2))         { Key = ZK_QP; Cat = ZC_Large; Ragable = 1; return true; }
+	if (Named(UpC, ",TR,TRAPPER,DE,") || Ranged(Up, "DAREMP", 4))             { Key = ZK_DE; Cat = ZC_Medium; return true; }
+	if (Named(UpC, ",BO,BOOMER,DR,") || Ranged(Up, "DARROCKET", 4))           { Key = ZK_DR; Cat = ZC_Medium; return true; }
+	if (Named(UpC, ",BA,BLASTER,DL,") || Ranged(Up, "DARLASER", 4))           { Key = ZK_DL; Cat = ZC_Medium; return true; }
+	if (Named(UpC, ",AS,POO,") || Ranged(Up, "ABOMINATIONSPAWN", 2))          { Key = ZK_AS; return true; }
 	return false;
 }
 
@@ -601,9 +606,10 @@ function bool ResolveZedCode(string Up, out byte Key, out byte Cat, out byte Spe
 // Helpers
 //-----------------------------------------------------------------------------
 
-private function bool Named(string Up, string Names)
+/* UpC is ",CODE," and Names is ",A,B," so that only whole names match */
+private function bool Named(string UpC, string Names)
 {
-	return InStr("," $ Names $ ",", "," $ Up $ ",") != INDEX_NONE;
+	return InStr(Names, UpC) != INDEX_NONE;
 }
 
 private function bool Ranged(string Up, string Full, int MinLen)

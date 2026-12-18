@@ -140,20 +140,19 @@ function bool CaptureMouse()
  */
 protected function bool SomeAncestorIsInvisible()
 {
-	local array<KFGUI_Base> Ancestors;
 	local KFGUI_Base Parent;
 	local int count;
 
 	Parent = ParentComponent;
 
-	while (Parent != None && Parent != Self && Ancestors.Find(Parent) == INDEX_NONE)
+	// the count below stops a parent loop; no list of the ancestors is kept (this runs per component per frame)
+	while (Parent != None && Parent != Self)
 	{
 		if (!Parent.bVisible)
 		{
 			return true;
 		}
 
-		Ancestors.AddItem(Parent);
 		Parent = Parent.ParentComponent;
 
 		count++;

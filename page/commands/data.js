@@ -1654,16 +1654,16 @@
     },
     "ja": {
      "AlbinoAlphas": {
-      "name": "アルビノAlpha Clot",
-      "help": "false にすると、Rioter（アルビノのAlpha Clot）が通常のAlpha Clotに置き換わります。"
+      "name": "アルビノのアルファクロト",
+      "help": "false にすると、暴徒（アルビノのアルファクロト）が通常のアルファクロトに置き換わります。"
      },
      "AlbinoCrawlers": {
-      "name": "アルビノCrawler",
-      "help": "false にすると、Elite Crawler（アルビノのCrawler）が通常のCrawlerに置き換わります。"
+      "name": "アルビノのクローラー",
+      "help": "false にすると、エリートクロウラー（アルビノのクローラー）が通常のクローラーに置き換わります。"
      },
      "AlbinoGorefasts": {
-      "name": "アルビノGorefast",
-      "help": "false にすると、Gorefiend（アルビノのGorefast）が通常のGorefastに置き換わります。"
+      "name": "アルビノのゴアファスト",
+      "help": "false にすると、ゴアフィンド（アルビノのゴアファスト）が通常のゴアファストに置き換わります。"
      },
      "AutoPause": {
       "name": "トレーダーの自動一時停止",
@@ -1671,19 +1671,19 @@
      },
      "Boss": {
       "name": "ボス",
-      "help": "ボスWaveに出るボスを選びます。volter / patriarch / kfp / abomination / matriarch / cyst（ボスの代わりにCyst）/ random（ランダム）/ all（5体すべて）。"
+      "help": "ボスウェーブのボスを選びます。volter / patriarch / kfp / abomination / matriarch / cyst（ボスの代わりにシスト）/ random（ランダム）/ all（5体すべて）。"
      },
      "BossDifficulty": {
       "name": "ボスの難易度",
       "help": "ボスのHPと攻撃力をどの難易度で計算するかを選びます。0=Normal、1=Hard、2=Suicidal、3=Hell on Earth。"
      },
      "CountHeadshotsPerPellet": {
-      "name": "散弾1発ごとにヘッドショットを数える",
+      "name": "散弾ごとにHSを集計",
       "help": "true にすると、ショットガンの散弾1発ごとにヘッドショットを数えます。命中率やHS率など、統計の数え方だけが変わります。"
      },
      "DisableBoss": {
-      "name": "ボスWaveをスキップ",
-      "help": "true にすると、ボスWaveを行わず、最後の通常Waveを終えた時点でクリアになります。"
+      "name": "ボスウェーブをスキップ",
+      "help": "true にすると、ボスウェーブを行わず、最後の通常ウェーブを終えた時点でクリアになります。"
      },
      "DisableBossMinions": {
       "name": "ボスの取り巻きなし",
@@ -1691,19 +1691,19 @@
      },
      "DisableRobots": {
       "name": "ロボットなし",
-      "help": "true にすると、E.D.A.R.（ロボット）をHuskかStalkerに置き換えます。HuskとStalkerも特殊な個体を出さず、通常の個体だけになります。"
+      "help": "true にすると、E.D.A.R.（ロボット）がハスクかストーカーに置き換わり、ハスクとストーカーは通常種だけが出現します。"
      },
      "DisableSpawners": {
-      "name": "特殊な湧き場所なし（Stalkerの扉）",
+      "name": "特殊スポーン無効（ストーカーの扉）",
       "help": "true にすると、マップに置かれた特殊な湧き場所（KFSpawner）を止め、通常の湧き場所からだけ湧くようにします。"
      },
      "EnableReadySystem": {
       "name": "準備システム",
-      "help": "true にすると、トレーダータイムの一時停止中に全員が !cdr で準備完了すると、一時停止を解除して次のWaveへ進みます。"
+      "help": "true にすると、トレーダータイムの一時停止中に全員が !cdr で準備完了すると、一時停止を解除して次のウェーブへ進みます。"
      },
      "FleshpoundRageSpawns": {
-      "name": "Fleshpoundが怒った状態で湧く",
-      "help": "true にすると、Fleshpoundがバニラと同じ確率で最初から怒った状態で湧きます。false では怒った状態で湧きません。"
+      "name": "フレッシュパウンドの激怒出現",
+      "help": "true にすると、フレッシュパウンドが標準と同じ確率で激怒状態で出現します。false では激怒状態で出現しません。"
      },
      "StartingWeaponTier": {
       "name": "開始時の武器Tier",
@@ -1723,22 +1723,22 @@
      },
      "SpawnCycle": {
       "name": "スポーンサイクル",
-      "help": "Waveごとに湧くZedの並び（スポーンサイクル）を選びます。サイクル名、ini（iniに書いたサイクル）、unmodded（バニラ）。"
+      "help": "ウェーブごとに湧くZedの並び（スポーンサイクル）を選びます。サイクル名、ini（iniに書いたサイクル）、unmodded（バニラ）。"
      },
      "TraderTime": {
       "name": "トレーダータイム",
       "help": "トレーダータイムの長さ（秒）です。iniで設定し、チャットやこの画面からは変更できません。"
      },
      "ZedsTeleportCloser": {
-      "name": "Zedが近くへ移動",
-      "help": "true にすると、プレイヤーから遠く見えていないZedが近くへ移動します（バニラと同じ）。false では移動しません。"
+      "name": "Zedが近くにテレポート",
+      "help": "true にすると、遠くにいて視界に入らないZedがプレイヤーの近くにテレポートします（標準動作）。false で無効になります。"
      },
      "ZTSpawnMode": {
-      "name": "ZedTime中の湧き方",
-      "help": "ZedTime中の湧き方です。clockwork は ZTSpawnSlowdown の割合で湧きを遅らせ、unmodded はバニラと同じです。"
+      "name": "Zed Time中の湧き方",
+      "help": "Zed Time中の湧き方を設定します。clockwork は湧き間隔を ZTSpawnSlowdown 倍に延ばし、unmodded は標準の動作を使います。"
      },
      "ShareStats": {
-      "name": "成績の公開",
+      "name": "戦績の共有",
       "help": "true にすると、試合結果画面でほかのプレイヤーの成績も見られます。false では自分の数値だけを表示します。"
      },
      "RejoinRestore": {
@@ -1746,7 +1746,7 @@
       "help": "true：回線が切れて同じ試合に入り直したプレイヤーに、切断前の Dosh・武器（強化段階と弾）・グレネード・アーマーを戻す。体力は戻さない。保存は RejoinKeepMinutes（KFCDEvolved.ini、既定 15 分）まで。false：KF2 標準の再接続（初期装備）。"
      },
      "RejoinHoldMinutes": {
-      "name": "戻り待ちの枠（分）",
+      "name": "再接続用の枠確保時間（分）",
       "help": "試合中に回線が切れたプレイヤーの枠を、クラッシュや再起動から戻れるように空けておく時間（分）。その間に入ろうとした人は観戦者として入室キューに並び、枠が空くと順にプレイヤーになる（KFCDEvolved.ini の bJoinQueue）。観戦枠もないときは、入れない理由を表示する。RejoinRestore が有効なときだけ。0：空けておかない。!cdhold で確保中の枠とキューを表示、!cdhold clear（管理者）で解放。"
      },
      "DisabledFeatures": {
@@ -1754,8 +1754,8 @@
       "help": "この部屋でオフにするCDの機能をカンマ区切りで指定します（scoreboard, deathrecap, leaderboard, badges, profilevote）。none ですべてオン。"
      },
      "NoZedTime": {
-      "name": "ZEDタイムなし",
-      "help": "true にすると、試合中ずっとZEDタイムが起きません。"
+      "name": "Zed Timeを無効化",
+      "help": "true にすると、試合中のZed Timeを無効にします。"
      },
      "HeadshotOnly": {
       "name": "ヘッドショットのみ",
@@ -1771,27 +1771,27 @@
      },
      "BossCount": {
       "name": "ボスの数",
-      "help": "ボスWaveで湧くボスの数です（1〜5）。Boss=all のときは常に5体です。"
+      "help": "ボスウェーブで湧くボスの数です（1〜5）。Boss=all のときは常に5体です。"
      },
      "LoopWaves": {
-      "name": "Waveのループ",
-      "help": "DisableBoss=true と合わせて true にすると、最終Waveのクリア後にWave 1から繰り返します（エンドレス）。"
+      "name": "ウェーブのループ",
+      "help": "DisableBoss=true と合わせて true にすると、最終ウェーブのクリア後にウェーブ 1から繰り返します（エンドレス）。"
      },
      "ExcludedVolumes": {
-      "name": "除外するスポーン地点",
+      "name": "除外するスポーンボリューム",
       "help": "Zedが使わないスポーンボリュームの名前をカンマ区切りで指定します（ボリューム表示で確認）。none ですべて使用。"
      },
      "VolumeWeights": {
-      "name": "スポーン地点の重み",
-      "help": "スポーンボリュームの使われやすさを NAME:倍率 のカンマ区切りで変えます（KFSpawnVolume_12:2）。none で無効。"
+      "name": "スポーンボリュームの重み",
+      "help": "スポーンボリュームごとの選択されやすさを NAME:WEIGHT 形式でカンマ区切りで指定します（KFSpawnVolume_12:2）。none で無効になります。"
      },
      "ZedReplace": {
       "name": "Zedの置き換え",
-      "help": "ある種類のZedを別の種類で湧かせます。サイクル名の FROM:TO をカンマ区切りで（CY:CL, SC:FP）。ボスWaveには効きません。"
+      "help": "出現するZedを別の種類に置き換えます。サイクルで使う略号を FROM:TO 形式でカンマ区切りで指定します（CY:CL, SC:FP）。ボスウェーブには適用されません。"
      },
      "SpecialWave": {
-      "name": "スペシャルWave",
-      "help": "そのWaveのZedをすべて1種類にします。WAVE:ZED をカンマ区切りで（3:FP でWave 3 がすべてフレッシュパウンド）。"
+      "name": "スペシャルウェーブ",
+      "help": "そのウェーブのZedをすべて1種類にします。WAVE:ZED をカンマ区切りで（3:FP でウェーブ 3 がすべてフレッシュパウンド）。"
      },
      "FakesMode": {
       "name": "Fakesの数え方",
@@ -1799,38 +1799,38 @@
      },
      "DifficultyMode": {
       "name": "難易度モード",
-      "help": "classic：設定のまま。adaptive：前の Wave でのチームの余力に応じて、次の Wave の負荷を上げ下げする。progressive：Wave をクリアするたびに負荷を上げる。次の試合から有効。"
+      "help": "classic：設定のまま。adaptive：前のウェーブでのチームの余力に応じて、次のウェーブの負荷を上げ下げする。progressive：ウェーブをクリアするたびに負荷を上げる。次の試合から有効。"
      },
      "CycleSource": {
-      "name": "サイクルの供給元",
-      "help": "existing：SpawnCycle の分隊を使う。generated：Wave ごとの分隊をテンプレートから自動で作る。難しさは StartDifficulty と負荷に合わせる（DifficultySeed）。次の試合から有効。"
+      "name": "サイクルの取得元",
+      "help": "existing：SpawnCycle の分隊を使う。generated：ウェーブごとの分隊をテンプレートから自動で作る。難しさは StartDifficulty と負荷に合わせる（DifficultySeed）。次の試合から有効。"
      },
      "StartDifficulty": {
       "name": "開始難易度",
-      "help": "adaptive と progressive の開始時の負荷。custom は MaxMonsters・WaveSizeFakes・CohortSize を設定のまま使い、easy・normal・hard・extreme は決まった値（MaxMonsters 16・24・32・48）を使う。自動生成する Wave の難しさも決める。"
+      "help": "adaptive と progressive の開始時の負荷。custom は MaxMonsters・WaveSizeFakes・CohortSize を設定のまま使い、easy・normal・hard・extreme は決まった値（MaxMonsters 16・24・32・48）を使う。自動生成するウェーブの難しさも決める。"
      },
      "DifficultySeed": {
-      "name": "生成のシード",
+      "name": "生成用シード",
       "help": "自動生成サイクルのシード。0 は試合ごとに新しく選ぶ。同じ数を指定すると、同じ分隊になる。"
      },
      "ProgressiveEndless": {
-      "name": "進行型エンドレス",
-      "help": "DifficultyMode=progressive のとき、true にすると最後の Wave のあと Wave 1 に戻り（ボスなし）、全滅するまで負荷を上げ続ける。"
+      "name": "エンドレス・プログレッシブ",
+      "help": "DifficultyMode=progressive のとき、true にすると最後のウェーブのあとウェーブ 1 に戻り（ボスなし）、全滅するまで負荷を上げ続ける。"
      },
      "BossHPFakes": {
-      "name": "ボスのHP人数換算",
-      "help": "ボスのHPを、この人数で遊んでいるものとして計算します（例：6 なら6人分のHP）。1〜32。"
+      "name": "ボスHPの仮想人数",
+      "help": "ボスのHP計算に使う仮想人数です（6なら6人分のHP）。1〜32。"
      },
      "CohortSize": {
       "name": "コホートサイズ",
-      "help": "1回の湧き判定（SpawnPoll ごと）で出せるZedの最大数です。0 にするとコホートモードを切り、1回に1スクワッドずつ湧きます。"
+      "help": "1回の湧き判定（SpawnPoll ごと）で出現できるZedの最大数です。0 でコホートモードがオフになり、1回に1分隊ずつ出現します。"
      },
      "WaveSizeFakes": {
-      "name": "Wave規模の人数換算",
-      "help": "各Waveで湧くZedの総数を、この人数で遊んでいるものとして計算します。1〜160。"
+      "name": "ウェーブ規模の仮想人数",
+      "help": "各ウェーブのZed総数の計算に使う仮想人数です。1〜160。"
      },
      "MaxMonsters": {
-      "name": "Zedの最大同時数",
+      "name": "Zedの同時出現上限",
       "help": "マップ上に同時に存在できるZedの最大数です。0 にすると、人数に応じたバニラの値を使います。"
      },
      "SpawnMod": {
@@ -1842,38 +1842,38 @@
       "help": "湧き判定の間隔（秒）です。小さいほど速く湧きます。0.1〜60。"
      },
      "ScrakeHPFakes": {
-      "name": "ScrakeのHP人数換算",
-      "help": "ScrakeのHPを、この人数で遊んでいるものとして計算します。1〜32。"
+      "name": "スクレイクHPの仮想人数",
+      "help": "スクレイクのHP計算に使う仮想人数です。1〜32。"
      },
      "FleshpoundHPFakes": {
-      "name": "FleshpoundのHP人数換算",
-      "help": "FleshpoundのHPを、この人数で遊んでいるものとして計算します。1〜32。"
+      "name": "フレッシュパウンドHPの仮想人数",
+      "help": "フレッシュパウンドのHP計算に使う仮想人数です。1〜32。"
      },
      "QuarterPoundHPFakes": {
-      "name": "Quarter PoundのHP人数換算",
-      "help": "Quarter Pound（小型のFleshpound）のHPを、この人数で遊んでいるものとして計算します。1〜32。"
+      "name": "クォーターパウンドHPの仮想人数",
+      "help": "クォーターパウンド（小型のフレッシュパウンド）のHP計算に使う仮想人数です。1〜32。"
      },
      "TrashHPFakes": {
-      "name": "TrashのHP人数換算",
-      "help": "大型以外のZed（Trash・Medium）のHPを、この人数で遊んでいるものとして計算します。1〜32。"
+      "name": "小型・中型HPの仮想人数",
+      "help": "小型・中型ZedのHP計算に使う仮想人数です。1〜32。"
      },
      "ZTSpawnSlowdown": {
-      "name": "ZedTime中の湧きの減速",
-      "help": "ZTSpawnMode=clockwork のとき、ZedTime中の湧き間隔を何倍に延ばすかです。1 なら遅らせません。1〜10。"
+      "name": "Zed Time中の湧き間隔倍率",
+      "help": "ZTSpawnMode=clockwork のとき、Zed Time中の湧き間隔を何倍にするかを指定します。1 なら変化しません。1〜10。"
      }
     },
     "zh-CN": {
      "AlbinoAlphas": {
-      "name": "白化 Alpha Clot",
-      "help": "设为 false 时，Rioter（白化 Alpha Clot）会替换为普通 Alpha Clot。"
+      "name": "白化阿尔法血凝丧尸",
+      "help": "设为 false 时，暴徒（白化阿尔法血凝丧尸）会被替换为普通阿尔法血凝丧尸。"
      },
      "AlbinoCrawlers": {
-      "name": "白化 Crawler",
-      "help": "设为 false 时，Elite Crawler（白化 Crawler）会替换为普通 Crawler。"
+      "name": "白化爬行怪",
+      "help": "设为 false 时，精英爬行怪（白化爬行怪）会被替换为普通爬行怪。"
      },
      "AlbinoGorefasts": {
-      "name": "白化 Gorefast",
-      "help": "设为 false 时，Gorefiend（白化 Gorefast）会替换为普通 Gorefast。"
+      "name": "白化速冲怪",
+      "help": "设为 false 时，血魔（白化速冲怪）会被替换为普通速冲怪。"
      },
      "AutoPause": {
       "name": "自动暂停商人时间",
@@ -1881,15 +1881,15 @@
      },
      "Boss": {
       "name": "首领",
-      "help": "首领波出现的首领：volter / patriarch / kfp / abomination / matriarch / cyst（用 Cyst 代替首领）/ random（随机）/ all（全部五个）。"
+      "help": "首领波出现的首领：volter / patriarch / kfp / abomination / matriarch / cyst（用囊肿怪代替首领）/ random（随机）/ all（全部五个）。"
      },
      "BossDifficulty": {
       "name": "首领难度",
-      "help": "计算首领血量和伤害时使用的难度：0=Normal，1=Hard，2=Suicidal，3=Hell on Earth。"
+      "help": "计算首领血量和伤害时使用的难度：0=普通，1=困难，2=自杀，3=人间炼狱。"
      },
      "CountHeadshotsPerPellet": {
       "name": "按弹丸计算爆头",
-      "help": "设为 true 时，霰弹枪的每颗弹丸都计算一次爆头。只影响统计（命中率、爆头率）。"
+      "help": "设为 true 时，霰弹枪每颗击中头部的弹丸都单独计为一次爆头。只影响统计（命中率、爆头率）。"
      },
      "DisableBoss": {
       "name": "跳过首领波",
@@ -1901,87 +1901,87 @@
      },
      "DisableRobots": {
       "name": "禁用机器人",
-      "help": "设为 true 时，E.D.A.R.（机器人）替换为 Husk 或 Stalker，且 Husk 和 Stalker 只以普通版本出现。"
+      "help": "设为 true 时，E.D.A.R.（机器人）会被替换为火球怪或潜行怪，且只会刷出普通版火球怪和潜行怪。"
      },
      "DisableSpawners": {
-      "name": "禁用特殊刷怪点（Stalker 门）",
-      "help": "设为 true 时关闭地图的特殊刷怪点（KFSpawner），Zed 只从普通刷怪点出现。"
+      "name": "禁用特殊刷怪点（潜行怪门）",
+      "help": "设为 true 时关闭地图的特殊刷怪点（KFSpawner），丧尸只从普通刷怪点出现。"
      },
      "EnableReadySystem": {
       "name": "准备系统",
-      "help": "设为 true 时，在暂停的商人时间中全员输入 !cdr 后，暂停结束并进入下一波。"
+      "help": "设为 true 时，商人时间暂停期间，全员输入 !cdr 即可解除暂停并进入下一波。"
      },
      "FleshpoundRageSpawns": {
       "name": "Fleshpound 狂暴刷出",
-      "help": "设为 true 时，Fleshpound 会以原版概率在刷出时就处于狂暴状态。false 时从不狂暴刷出。"
+      "help": "设为 true 时，Fleshpound 有一定概率在刷出时就处于狂暴状态，概率与原版相同。设为 false 时，刷出时绝不会处于狂暴状态。"
      },
      "StartingWeaponTier": {
       "name": "初始武器等级",
       "help": "开局所持武器的等级。1-4。"
      },
      "StartwithFullAmmo": {
-      "name": "满弹药开局",
-      "help": "设为 true 时以满弹药开局。"
+      "name": "开局弹药全满",
+      "help": "设为 true 时，开局弹药全满。"
      },
      "StartwithFullArmor": {
-      "name": "满护甲开局",
-      "help": "设为 true 时以满护甲开局。"
+      "name": "开局护甲全满",
+      "help": "设为 true 时，开局护甲全满。"
      },
      "StartwithFullGrenade": {
-      "name": "满手雷开局",
-      "help": "设为 true 时以满手雷开局。"
+      "name": "开局手雷全满",
+      "help": "设为 true 时，开局手雷数量全满。"
      },
      "SpawnCycle": {
       "name": "刷怪序列",
-      "help": "每一波刷出 Zed 的顺序（刷怪序列）：序列名称、ini（ini 中写的序列）或 unmodded（原版）。"
+      "help": "每一波刷出丧尸的顺序（刷怪序列）：序列名称、ini（ini 中写的序列）或 unmodded（原版）。"
      },
      "TraderTime": {
       "name": "商人时间",
       "help": "商人时间的长度（秒）。在 ini 中设置，无法通过聊天或本页面更改。"
      },
      "ZedsTeleportCloser": {
-      "name": "Zed 传送靠近",
-      "help": "设为 true 时，远离玩家且不在视野内的 Zed 会移动到玩家附近（原版行为）。false 时不移动。"
+      "name": "丧尸传送至玩家附近",
+      "help": "设为 true 时，距离较远且不在视野内的丧尸可以传送到玩家附近（原版行为）。设为 false 时禁用此传送。"
      },
      "ZTSpawnMode": {
-      "name": "Zed 时间刷怪方式",
-      "help": "Zed 时间中的刷怪方式：clockwork 按 ZTSpawnSlowdown 减慢刷怪，unmodded 为原版。"
+      "name": "丧尸时间刷怪方式",
+      "help": "丧尸时间中的刷怪方式：clockwork 按 ZTSpawnSlowdown 减慢刷怪，unmodded 为原版。"
      },
      "ShareStats": {
-      "name": "公开战绩",
+      "name": "共享战绩",
       "help": "设为 true 时，可在比赛结果界面查看其他玩家的战绩。false 时只显示自己的数据。"
      },
      "RejoinRestore": {
       "name": "重连恢复",
-      "help": "true：掉线后重新加入同一场比赛的玩家，会取回断线前的 Dosh、武器（含升级与弹药）、手雷和护甲。生命值不保留。保存时间为 RejoinKeepMinutes（KFCDEvolved.ini，默认 15 分钟）。false：KF2 原版的重连（初始装备）。"
+      "help": "true：掉线后重新加入同一场比赛的玩家，会取回断线前的钱、武器（含升级与弹药）、手雷和护甲。生命值不保留。保存时间为 RejoinKeepMinutes（KFCDEvolved.ini，默认 15 分钟）。false：KF2 原版的重连（初始装备）。"
      },
      "RejoinHoldMinutes": {
-      "name": "断线保留位置（分）",
-      "help": "比赛中断线的玩家的位置保留多少分钟，让他们在崩溃或重启后能回来。期间新玩家以观战者身份进入加入队列，有位置时依次成为玩家（KFCDEvolved.ini 的 bJoinQueue）；没有观战位时会告诉他们无法加入的原因。需要开启 RejoinRestore。0：不保留。!cdhold 显示保留的位置和队列；!cdhold clear（管理员）释放。"
+      "name": "断线保留位置（分钟）",
+      "help": "对局中玩家断线后，为其保留位置的分钟数，方便游戏崩溃或重启后重新加入。期间新玩家以旁观者身份排队，有空位时即可参与游戏（KFCDEvolved.ini 中的 bJoinQueue）。旁观席已满时，系统会告知无法加入的原因。需要开启 RejoinRestore。0 表示不保留。用 !cdhold 查看保留位置和队列，管理员可用 !cdhold clear 释放保留的位置。"
      },
      "DisabledFeatures": {
       "name": "关闭的功能",
       "help": "本房间关闭的 CD 功能，用逗号分隔（scoreboard, deathrecap, leaderboard, badges, profilevote）。none 表示全部开启。"
      },
      "NoZedTime": {
-      "name": "禁用 ZED 时间",
-      "help": "设为 true 时，整场比赛都不会触发 ZED 时间。"
+      "name": "禁用丧尸时间",
+      "help": "设为 true 时，整场比赛都不会触发丧尸时间。"
      },
      "HeadshotOnly": {
-      "name": "仅限爆头",
-      "help": "设为 true 时，攻击 Zed 身体不造成伤害，只有爆头有效（爆炸和火焰仍有效）。"
+      "name": "仅爆头有效",
+      "help": "设为 true 时，攻击丧尸身体不造成伤害，只有爆头有效（爆炸和火焰仍有效）。"
      },
      "ZedSpeed": {
-      "name": "Zed 速度",
-      "help": "之后生成的 Zed 的移动速度倍率（0.5～2.0）。"
+      "name": "丧尸速度",
+      "help": "之后生成的丧尸的移动速度倍率（0.5～2.0）。"
      },
      "ZedDamage": {
-      "name": "Zed 伤害",
-      "help": "Zed 对玩家造成的伤害倍率（0.25～4.0）。"
+      "name": "丧尸伤害",
+      "help": "丧尸对玩家造成的伤害倍率（0.25～4.0）。"
      },
      "BossCount": {
-      "name": "Boss 数量",
-      "help": "Boss 波生成的 Boss 数量（1～5）。Boss=all 时固定为 5 只。"
+      "name": "首领数量",
+      "help": "首领波刷出的首领数量（1～5）。Boss=all 时固定为 5 个。"
      },
      "LoopWaves": {
       "name": "波次循环",
@@ -1989,19 +1989,19 @@
      },
      "ExcludedVolumes": {
       "name": "排除的刷怪点",
-      "help": "Zed 不使用的刷怪点名称，用逗号分隔（可在刷怪点显示中查看）。none 表示全部使用。"
+      "help": "丧尸不使用的刷怪点名称，用逗号分隔（可在刷怪点显示中查看）。none 表示全部使用。"
      },
      "VolumeWeights": {
       "name": "刷怪点权重",
-      "help": "调整刷怪点被选中的概率，以逗号分隔的 名称:权重（KFSpawnVolume_12:2）。none 表示关闭。"
+      "help": "调整刷怪点被选中的概率。按 NAME:WEIGHT 格式填写，用逗号分隔（如 KFSpawnVolume_12:2）。none 表示关闭。"
      },
      "ZedReplace": {
       "name": "丧尸替换",
-      "help": "让某种丧尸以另一种刷出，以逗号分隔的序列名称 FROM:TO（CY:CL, SC:FP）。不影响首领波。"
+      "help": "将一种丧尸替换为另一种。按 FROM:TO 格式填写刷怪序列中的代号，用逗号分隔（如 CY:CL, SC:FP）。不影响首领波。"
      },
      "SpecialWave": {
       "name": "特殊波次",
-      "help": "让某一波的丧尸全部变成同一种，以逗号分隔的 波次:ZED（3:FP = 第 3 波全是 Fleshpound）。"
+      "help": "指定某波只刷出一种丧尸。按 WAVE:ZED 格式填写，用逗号分隔（3:FP = 第 3 波只刷出 Fleshpound）。"
      },
      "FakesMode": {
       "name": "Fakes 计算方式",
@@ -2012,7 +2012,7 @@
       "help": "classic：保持设置不变。adaptive：根据上一波团队的余力，提高或降低下一波的负荷。progressive：每通过一波就提高负荷。从下一场比赛起生效。"
      },
      "CycleSource": {
-      "name": "循环来源",
+      "name": "刷怪序列来源",
       "help": "existing：使用 SpawnCycle 的小队。generated：每一波的小队由模板自动生成，难度跟随 StartDifficulty 和负荷（DifficultySeed）。从下一场比赛起生效。"
      },
      "StartDifficulty": {
@@ -2021,27 +2021,27 @@
      },
      "DifficultySeed": {
       "name": "生成种子",
-      "help": "自动生成循环的种子。0 表示每场比赛重新选择；相同的数字会生成相同的小队。"
+      "help": "自动生成刷怪序列的种子。0 表示每场对局重新选择种子，相同的种子会生成相同的小队。"
      },
      "ProgressiveEndless": {
       "name": "无尽递进",
       "help": "DifficultyMode=progressive 时，设为 true 会在最后一波后回到第 1 波（无首领），并持续提高负荷直到团灭。"
      },
      "BossHPFakes": {
-      "name": "首领血量人数",
-      "help": "按这么多玩家计算首领血量（6 表示 6 人血量）。1-32。"
+      "name": "首领血量模拟人数",
+      "help": "按指定的模拟人数计算首领血量（6 表示按 6 人计算）。范围为 1-32。"
      },
      "CohortSize": {
-      "name": "群组规模",
-      "help": "每次刷怪判定（每个 SpawnPoll）最多刷出的 Zed 数。0 关闭群组模式：每次刷出一个小队。"
+      "name": "每批刷怪上限",
+      "help": "每次刷怪判定（间隔为 SpawnPoll）能刷出的丧尸数量上限。设为 0 时关闭批量刷怪，每次只刷出一个小队。"
      },
      "WaveSizeFakes": {
-      "name": "波次规模人数",
-      "help": "按这么多玩家计算每一波的 Zed 总数。1-160。"
+      "name": "波次规模模拟人数",
+      "help": "按指定的模拟人数计算每波丧尸总数。范围为 1-160。"
      },
      "MaxMonsters": {
-      "name": "最大 Zed 数",
-      "help": "地图上同时存活的 Zed 上限。0 使用与人数对应的原版数值。"
+      "name": "最大丧尸数",
+      "help": "地图上同时存活的丧尸上限。0 使用与人数对应的原版数值。"
      },
      "SpawnMod": {
       "name": "刷怪间隔调整",
@@ -2052,24 +2052,24 @@
       "help": "刷怪判定的间隔（秒）。越小刷得越快。0.1-60。"
      },
      "ScrakeHPFakes": {
-      "name": "Scrake 血量人数",
-      "help": "按这么多玩家计算 Scrake 血量。1-32。"
+      "name": "刮痕丧尸血量模拟人数",
+      "help": "按指定的模拟人数计算刮痕丧尸（SC）的血量。范围为 1-32。"
      },
      "FleshpoundHPFakes": {
-      "name": "Fleshpound 血量人数",
-      "help": "按这么多玩家计算 Fleshpound 血量。1-32。"
+      "name": "Fleshpound 血量模拟人数",
+      "help": "按指定的模拟人数计算 Fleshpound 的血量。范围为 1-32。"
      },
      "QuarterPoundHPFakes": {
-      "name": "Quarter Pound 血量人数",
-      "help": "按这么多玩家计算 Quarter Pound（小型 Fleshpound）血量。1-32。"
+      "name": "Quarter Pound 血量模拟人数",
+      "help": "按指定的模拟人数计算 Quarter Pound（小型 Fleshpound）的血量。范围为 1-32。"
      },
      "TrashHPFakes": {
-      "name": "小怪血量人数",
-      "help": "按这么多玩家计算非大型 Zed（小怪和中型）的血量。1-32。"
+      "name": "中小型丧尸血量模拟人数",
+      "help": "按指定的模拟人数计算非大型丧尸（小怪和中型丧尸）的血量。范围为 1-32。"
      },
      "ZTSpawnSlowdown": {
-      "name": "Zed 时间刷怪减速",
-      "help": "ZTSpawnMode=clockwork 时，Zed 时间中刷怪间隔延长的倍数。1 表示不减慢。1-10。"
+      "name": "丧尸时间刷怪减速",
+      "help": "ZTSpawnMode=clockwork 时，丧尸时间中刷怪间隔延长的倍数。1 表示不减慢。1-10。"
      }
     },
     "zh-TW": {
@@ -2099,7 +2099,7 @@
      },
      "CountHeadshotsPerPellet": {
       "name": "每顆彈丸計算爆頭",
-      "help": "設為 true 時，霰彈槍的每顆彈丸都各計一次爆頭。只影響統計（命中率、爆頭率）。"
+      "help": "設為 true 時，霰彈槍每顆命中頭部的彈丸都算一次爆頭。只影響統計（命中率、爆頭率）。"
      },
      "DisableBoss": {
       "name": "跳過頭目攻擊波",
@@ -2138,8 +2138,8 @@
       "help": "設為 true 時以滿護甲開局。"
      },
      "StartwithFullGrenade": {
-      "name": "滿手榴彈開局",
-      "help": "設為 true 時以滿手榴彈開局。"
+      "name": "開局時手榴彈全滿",
+      "help": "設為 true 時，開局就會配滿手榴彈。"
      },
      "SpawnCycle": {
       "name": "產生序列",
@@ -2155,27 +2155,27 @@
      },
      "ZTSpawnMode": {
       "name": "Zed 時間產生方式",
-      "help": "Zed 時間中的產生方式：clockwork 會依 ZTSpawnSlowdown 減慢產生，unmodded 為原版。"
+      "help": "Zed 時間內的產生方式：clockwork 會依 ZTSpawnSlowdown 降低產生速度，unmodded 則沿用原版設定。"
      },
      "ShareStats": {
       "name": "公開戰績",
-      "help": "設為 true 時，可在比賽結果畫面查看其他玩家的戰績。false 則只顯示自己的數據。"
+      "help": "設為 true 時，玩家可在比賽結果畫面互相查看戰績。設為 false 時，玩家只能看到自己的戰績。"
      },
      "RejoinRestore": {
       "name": "重連恢復",
-      "help": "true：斷線後重新加入同一場比賽的玩家，會取回斷線前的 Dosh、武器（含升級與彈藥）、手榴彈和護甲。生命值不保留。保存時間為 RejoinKeepMinutes（KFCDEvolved.ini，預設 15 分鐘）。false：KF2 原版的重連（初始裝備）。"
+      "help": "true：斷線後重新加入同一場比賽時，會取回原有的金錢、武器（含升級與彈藥）、手榴彈和護甲。生命值不保留。保留時間由 KFCDEvolved.ini 的 RejoinKeepMinutes 決定，預設為 15 分鐘。false：沿用 KF2 的重連機制（取得初始武器）。"
      },
      "RejoinHoldMinutes": {
-      "name": "斷線保留位置（分）",
-      "help": "比賽中斷線的玩家的位置保留多少分鐘，讓他們在當機或重新啟動後能回來。期間新玩家以觀戰者身分進入加入佇列，有位置時依序成為玩家（KFCDEvolved.ini 的 bJoinQueue）；沒有觀戰位時會告訴他們無法加入的原因。需要開啟 RejoinRestore。0：不保留。!cdhold 顯示保留的位置和佇列；!cdhold clear（管理員）釋放。"
+      "name": "斷線保留名額（分）",
+      "help": "比賽中斷線後為玩家保留名額的分鐘數，方便玩家當機或重新啟動後回來。期間新玩家會排隊觀戰，有空位時依序加入（KFCDEvolved.ini 中的 bJoinQueue）。觀戰名額已滿時，系統會說明無法加入的原因。須開啟 RejoinRestore。0 表示不保留。輸入 !cdhold 可查看保留名額和佇列，管理員可用 !cdhold clear 釋放保留名額。"
      },
      "DisabledFeatures": {
       "name": "關閉的功能",
       "help": "本房間關閉的 CD 功能，以逗號分隔（scoreboard, deathrecap, leaderboard, badges, profilevote）。none 表示全部開啟。"
      },
      "NoZedTime": {
-      "name": "停用 ZED 時間",
-      "help": "設為 true 時，整場比賽都不會觸發 ZED 時間。"
+      "name": "停用 Zed 時間",
+      "help": "設為 true 時，整場比賽都不會觸發 Zed 時間。"
      },
      "HeadshotOnly": {
       "name": "僅限爆頭",
@@ -2183,15 +2183,15 @@
      },
      "ZedSpeed": {
       "name": "Zed 速度",
-      "help": "之後生成的 Zed 移動速度倍率（0.5～2.0）。"
+      "help": "調整之後產生的 Zed 的移動速度（0.5～2.0 倍）。"
      },
      "ZedDamage": {
       "name": "Zed 傷害",
       "help": "Zed 對玩家造成的傷害倍率（0.25～4.0）。"
      },
      "BossCount": {
-      "name": "Boss 數量",
-      "help": "Boss 波生成的 Boss 數量（1～5）。Boss=all 時固定為 5 隻。"
+      "name": "頭目數量",
+      "help": "頭目攻擊波出現的頭目數量（1～5）。Boss=all 時固定為 5 隻。"
      },
      "LoopWaves": {
       "name": "波次循環",
@@ -2203,15 +2203,15 @@
      },
      "VolumeWeights": {
       "name": "生怪點權重",
-      "help": "調整生怪點被選中的機率，以逗號分隔的 名稱:倍率（KFSpawnVolume_12:2）。none 表示關閉。"
+      "help": "調整各生怪點被選中的機率。以 NAME:WEIGHT 格式輸入名稱與權重（例如 KFSpawnVolume_12:2），多筆以逗號分隔。none 表示關閉。"
      },
      "ZedReplace": {
       "name": "Zed 替換",
-      "help": "讓某種 Zed 以另一種生成，以逗號分隔的循環名稱 FROM:TO（CY:CL, SC:FP）。不影響頭目波。"
+      "help": "用一種 Zed 取代另一種。以產生序列中的代號按 FROM:TO 格式輸入，多筆以逗號分隔（CY:CL, SC:FP）。頭目攻擊波不適用。"
      },
      "SpecialWave": {
       "name": "特殊波次",
-      "help": "讓某一波的 Zed 全部變成同一種，以逗號分隔的 波次:ZED（3:FP = 第 3 波全是 Fleshpound）。"
+      "help": "指定某一波只出現一種 Zed。以 WAVE:ZED 格式輸入，多筆以逗號分隔（3:FP 表示第 3 波全是絞碎者）。"
      },
      "FakesMode": {
       "name": "Fakes 計算方式",
@@ -2222,7 +2222,7 @@
       "help": "classic：維持設定不變。adaptive：依上一波團隊的餘力，提高或降低下一波的負荷。progressive：每通過一波就提高負荷。從下一場比賽起生效。"
      },
      "CycleSource": {
-      "name": "循環來源",
+      "name": "序列來源",
       "help": "existing：使用 SpawnCycle 的小隊。generated：每一波的小隊由範本自動產生，難度跟隨 StartDifficulty 與負荷（DifficultySeed）。從下一場比賽起生效。"
      },
      "StartDifficulty": {
@@ -2230,15 +2230,15 @@
       "help": "adaptive 與 progressive 的起始負荷。custom 維持 MaxMonsters、WaveSizeFakes、CohortSize 的設定；easy、normal、hard、extreme 使用預設值（MaxMonsters 16、24、32、48）。也決定自動產生波次的難度。"
      },
      "DifficultySeed": {
-      "name": "產生種子",
-      "help": "自動產生循環的種子。0 表示每場比賽重新選擇；相同的數字會產生相同的小隊。"
+      "name": "產生器種子值",
+      "help": "自動產生序列所用的種子。0 表示每場都選用新種子，相同的種子會產生相同的小隊。"
      },
      "ProgressiveEndless": {
       "name": "無盡遞進",
-      "help": "DifficultyMode=progressive 時，設為 true 會在最後一波後回到第 1 波（無首領），並持續提高負荷直到團滅。"
+      "help": "DifficultyMode=progressive 時，設為 true 會在最後一波後回到第 1 波（無頭目），並持續提高負荷直到團滅。"
      },
      "BossHPFakes": {
-      "name": "頭目生命值人數",
+      "name": "頭目生命值計算人數",
       "help": "以此玩家人數計算頭目生命值（6 即 6 人份的生命值）。1-32。"
      },
      "CohortSize": {
@@ -2246,7 +2246,7 @@
       "help": "每次產生判定（每個 SpawnPoll）最多可產生的 Zed 數。0 會關閉群組模式：一次只產生一個小隊。"
      },
      "WaveSizeFakes": {
-      "name": "攻擊波規模人數",
+      "name": "攻擊波規模計算人數",
       "help": "以此玩家人數計算每一波的 Zed 數量。1-160。"
      },
      "MaxMonsters": {
@@ -2262,24 +2262,24 @@
       "help": "產生判定之間的秒數。越小產生越快。0.1-60。"
      },
      "ScrakeHPFakes": {
-      "name": "電鋸生命值人數",
+      "name": "電鋸生命值計算人數",
       "help": "以此玩家人數計算電鋸生命值。1-32。"
      },
      "FleshpoundHPFakes": {
-      "name": "絞碎者生命值人數",
+      "name": "絞碎者生命值計算人數",
       "help": "以此玩家人數計算絞碎者生命值。1-32。"
      },
      "QuarterPoundHPFakes": {
-      "name": "絞碎者爪牙生命值人數",
+      "name": "絞碎者爪牙生命值計算人數",
       "help": "以此玩家人數計算絞碎者爪牙（迷你絞碎者）生命值。1-32。"
      },
      "TrashHPFakes": {
-      "name": "小型 Zed 生命值人數",
+      "name": "非大型 Zed 生命值計算人數",
       "help": "以此玩家人數計算非大型 Zed（小型與中型）的生命值。1-32。"
      },
      "ZTSpawnSlowdown": {
       "name": "Zed 時間產生減速",
-      "help": "ZTSpawnMode=clockwork 時，Zed 時間中產生間隔延長的倍數。1 表示不減慢。1-10。"
+      "help": "ZTSpawnMode=clockwork 時，Zed 時間內的產生間隔為平時的幾倍。1 表示不減速。範圍為 1-10。"
      }
     },
     "ko": {
@@ -2309,7 +2309,7 @@
      },
      "CountHeadshotsPerPellet": {
       "name": "펠릿별 헤드샷 집계",
-      "help": "true로 하면 산탄총 펠릿 하나마다 헤드샷을 셉니다. 통계(정확도, 헤드샷 비율)만 바뀝니다."
+      "help": "true로 설정하면 산탄총의 각 펠릿에 대해 헤드샷을 따로 집계합니다. 통계(정확도, 헤드샷 비율)만 달라집니다."
      },
      "DisableBoss": {
       "name": "보스 웨이브 건너뛰기",
@@ -2329,7 +2329,7 @@
      },
      "EnableReadySystem": {
       "name": "준비 시스템",
-      "help": "true로 하면 일시정지된 상점 시간을 팀이 끝낼 수 있습니다. 모두가 !cdr을 입력하면 일시정지가 풀리고 다음 웨이브가 시작됩니다."
+      "help": "true로 설정하면 팀원 전원이 !cdr을 입력해 상점 시간의 일시정지를 해제하고 다음 웨이브를 시작할 수 있습니다."
      },
      "FleshpoundRageSpawns": {
       "name": "Fleshpound 분노 상태 스폰",
@@ -2361,43 +2361,43 @@
      },
      "ZedsTeleportCloser": {
       "name": "제드 근접 텔레포트",
-      "help": "true로 하면 멀리 있고 보이지 않는 제드가 플레이어 근처로 이동합니다(바닐라). false면 이동하지 않습니다."
+      "help": "true로 설정하면 멀리 떨어져 시야에 보이지 않는 제드가 플레이어 근처로 순간이동합니다(기본 동작). false로 설정하면 이 순간이동을 막습니다."
      },
      "ZTSpawnMode": {
       "name": "제드 타임 스폰 방식",
       "help": "제드 타임 중 제드의 스폰 방식: clockwork는 ZTSpawnSlowdown만큼 스폰을 늦추고, unmodded는 바닐라와 같습니다."
      },
      "ShareStats": {
-      "name": "전적 공개",
-      "help": "true로 하면 경기 결과 화면에서 다른 플레이어의 전적도 볼 수 있습니다. false면 자기 수치만 표시합니다."
+      "name": "통계 공유",
+      "help": "true로 설정하면 경기 결과 화면에서 서로의 통계를 볼 수 있습니다. false로 설정하면 자신의 통계만 볼 수 있습니다."
      },
      "RejoinRestore": {
       "name": "재접속 복원",
-      "help": "true: 연결이 끊겨 같은 경기에 다시 들어온 플레이어에게 끊기기 전의 Dosh, 무기(강화와 탄약), 수류탄, 방어구를 돌려줌. 체력은 돌려주지 않음. 보관 기간은 RejoinKeepMinutes(KFCDEvolved.ini, 기본 15분). false: KF2 기본 재접속(초기 장비)."
+      "help": "true: 연결이 끊긴 뒤 같은 경기에 재접속하면 Dosh, 무기(업그레이드 및 탄약 포함), 수류탄, 방어구가 복원됩니다. 체력은 복원되지 않습니다. 보관 시간은 RejoinKeepMinutes(KFCDEvolved.ini, 기본 15분)로 설정합니다. false: KF2 기본 재접속 방식을 사용합니다(시작 무기 지급)."
      },
      "RejoinHoldMinutes": {
-      "name": "재접속 대기 자리(분)",
-      "help": "경기 중 연결이 끊긴 플레이어가 충돌이나 재시작 후 돌아올 수 있도록 자리를 비워 두는 시간(분). 그동안 새 플레이어는 관전자로 입장 대기열에 서고, 자리가 나면 순서대로 플레이어가 됩니다(KFCDEvolved.ini의 bJoinQueue). 관전 자리도 없으면 들어올 수 없는 이유를 알려 줍니다. RejoinRestore가 켜져 있어야 합니다. 0: 비워 두지 않음. !cdhold로 비워 둔 자리와 대기열을 보고, !cdhold clear(관리자)로 풀어 줍니다."
+      "name": "재접속 자리 확보 시간(분)",
+      "help": "경기 중 연결이 끊긴 플레이어가 게임 충돌이나 재시작 후 돌아올 수 있도록 자리를 확보해 두는 시간(분)입니다. 그동안 새 플레이어는 참관하며 대기하다가 자리가 나면 순서대로 참가합니다(KFCDEvolved.ini의 bJoinQueue). 참관 자리도 가득 차면 입장할 수 없는 이유가 표시됩니다. RejoinRestore가 필요합니다. 0이면 자리를 확보하지 않습니다. !cdhold로 확보한 자리와 대기열을 확인하고, 관리자는 !cdhold clear로 확보한 자리를 해제할 수 있습니다."
      },
      "DisabledFeatures": {
-      "name": "끄는 기능",
+      "name": "비활성화할 기능",
       "help": "이 방에서 끄는 CD 기능을 쉼표로 구분해 지정합니다 (scoreboard, deathrecap, leaderboard, badges, profilevote). none이면 모두 켭니다."
      },
      "NoZedTime": {
-      "name": "ZED 타임 없음",
-      "help": "true면 경기 내내 ZED 타임이 발생하지 않습니다."
+      "name": "제드 타임 없음",
+      "help": "true면 경기 내내 제드 타임이 발생하지 않습니다."
      },
      "HeadshotOnly": {
       "name": "헤드샷만",
-      "help": "true면 Zed 몸통 공격은 피해가 0이 되고 헤드샷만 통합니다 (폭발과 화염은 통합니다)."
+      "help": "true로 설정하면 제드의 몸통을 맞혀도 피해를 주지 못하고 헤드샷만 유효합니다. 폭발과 화염 피해는 그대로 적용됩니다."
      },
      "ZedSpeed": {
-      "name": "Zed 속도",
-      "help": "앞으로 스폰되는 Zed의 이동 속도 배율입니다 (0.5~2.0)."
+      "name": "제드 속도",
+      "help": "앞으로 스폰되는 제드의 이동 속도 배율입니다 (0.5~2.0)."
      },
      "ZedDamage": {
-      "name": "Zed 피해",
-      "help": "Zed가 플레이어에게 주는 피해 배율입니다 (0.25~4.0)."
+      "name": "제드 데미지",
+      "help": "제드가 플레이어에게 주는 피해 배율입니다 (0.25~4.0)."
      },
      "BossCount": {
       "name": "보스 수",
@@ -2408,20 +2408,20 @@
       "help": "DisableBoss=true와 함께 true로 하면 마지막 웨이브 클리어 후 웨이브 1부터 반복합니다 (엔드리스)."
      },
      "ExcludedVolumes": {
-      "name": "제외할 스폰 지점",
-      "help": "Zed가 사용하지 않는 스폰 볼륨 이름을 쉼표로 구분해 지정합니다 (볼륨 표시로 확인). none이면 모두 사용."
+      "name": "제외할 스폰 볼륨",
+      "help": "제드가 사용하지 않을 스폰 볼륨의 이름을 쉼표로 구분해 지정합니다(볼륨 오버레이 참조). none이면 모든 볼륨을 사용합니다."
      },
      "VolumeWeights": {
-      "name": "스폰 지점 가중치",
-      "help": "스폰 볼륨이 선택되는 정도를 이름:배율 을 쉼표로 구분해 바꿉니다 (KFSpawnVolume_12:2). none이면 끔."
+      "name": "스폰 볼륨 가중치",
+      "help": "스폰 볼륨이 선택될 확률을 조절합니다. NAME:WEIGHT 형식의 항목을 쉼표로 구분하세요(예: KFSpawnVolume_12:2). none이면 비활성화됩니다."
      },
      "ZedReplace": {
-      "name": "Zed 교체",
-      "help": "한 종류의 Zed를 다른 종류로 스폰합니다. 사이클 이름 FROM:TO 를 쉼표로 구분 (CY:CL, SC:FP). 보스 웨이브에는 적용되지 않습니다."
+      "name": "제드 교체",
+      "help": "특정 제드 대신 다른 제드를 스폰합니다. 사이클에 쓰는 제드 코드를 FROM:TO 형식으로 입력하고 쉼표로 구분하세요(예: CY:CL, SC:FP). 보스 웨이브에는 적용되지 않습니다."
      },
      "SpecialWave": {
       "name": "스페셜 웨이브",
-      "help": "해당 웨이브의 Zed를 모두 한 종류로 만듭니다. 웨이브:ZED 를 쉼표로 구분 (3:FP = 웨이브 3 전부 플레시파운드)."
+      "help": "지정한 웨이브에는 한 종류의 제드만 스폰됩니다. WAVE:ZED 형식의 항목을 쉼표로 구분하세요(예: 3:FP = 웨이브 3에 Fleshpound만 스폰)."
      },
      "FakesMode": {
       "name": "Fakes 계산 방식",
@@ -2433,7 +2433,7 @@
      },
      "CycleSource": {
       "name": "사이클 출처",
-      "help": "existing: SpawnCycle의 분대를 사용. generated: 웨이브마다 템플릿으로 분대를 자동 생성하며, 난이도는 StartDifficulty와 부하를 따름(DifficultySeed). 다음 경기부터 적용."
+      "help": "existing: SpawnCycle의 스쿼드를 사용. generated: 웨이브마다 템플릿으로 스쿼드를 자동 생성하며, 난이도는 StartDifficulty와 부하를 따름(DifficultySeed). 다음 경기부터 적용."
      },
      "StartDifficulty": {
       "name": "시작 난이도",
@@ -2441,7 +2441,7 @@
      },
      "DifficultySeed": {
       "name": "생성 시드",
-      "help": "자동 생성 사이클의 시드. 0은 경기마다 새로 고르고, 같은 숫자면 같은 분대가 나옴."
+      "help": "자동 생성 사이클의 시드. 0은 경기마다 새로 고르고, 같은 숫자면 같은 스쿼드가 나옴."
      },
      "ProgressiveEndless": {
       "name": "무한 프로그레시브",
@@ -2449,7 +2449,7 @@
      },
      "BossHPFakes": {
       "name": "보스 체력 기준 인원",
-      "help": "보스 체력을 이 인원수로 플레이하는 것으로 계산합니다(6이면 6인 기준 체력). 1-32."
+      "help": "지정한 인원수를 기준으로 보스 체력을 계산합니다(6이면 6인 기준 체력). 범위: 1-32."
      },
      "CohortSize": {
       "name": "코호트 크기",
@@ -2457,7 +2457,7 @@
      },
      "WaveSizeFakes": {
       "name": "웨이브 규모 기준 인원",
-      "help": "각 웨이브의 제드 수를 이 인원수로 플레이하는 것으로 계산합니다. 1-160."
+      "help": "지정한 인원수를 기준으로 각 웨이브의 제드 수를 계산합니다. 범위: 1-160."
      },
      "MaxMonsters": {
       "name": "최대 제드 수",
@@ -2473,19 +2473,19 @@
      },
      "ScrakeHPFakes": {
       "name": "Scrake 체력 기준 인원",
-      "help": "Scrake 체력을 이 인원수로 플레이하는 것으로 계산합니다. 1-32."
+      "help": "지정한 인원수를 기준으로 Scrake의 체력을 계산합니다. 범위: 1-32."
      },
      "FleshpoundHPFakes": {
       "name": "Fleshpound 체력 기준 인원",
-      "help": "Fleshpound 체력을 이 인원수로 플레이하는 것으로 계산합니다. 1-32."
+      "help": "지정한 인원수를 기준으로 Fleshpound의 체력을 계산합니다. 범위: 1-32."
      },
      "QuarterPoundHPFakes": {
       "name": "쿼터 파운드 체력 기준 인원",
-      "help": "쿼터 파운드(소형 Fleshpound) 체력을 이 인원수로 플레이하는 것으로 계산합니다. 1-32."
+      "help": "지정한 인원수를 기준으로 쿼터 파운드(소형 Fleshpound)의 체력을 계산합니다. 범위: 1-32."
      },
      "TrashHPFakes": {
       "name": "소형/중형 제드 체력 기준 인원",
-      "help": "대형이 아닌 제드(소형과 중형)의 체력을 이 인원수로 플레이하는 것으로 계산합니다. 1-32."
+      "help": "지정한 인원수를 기준으로 소형 및 중형 제드의 체력을 계산합니다. 범위: 1-32."
      },
      "ZTSpawnSlowdown": {
       "name": "제드 타임 스폰 감속",
@@ -2494,24 +2494,24 @@
     },
     "ru": {
      "AlbinoAlphas": {
-      "name": "Мятежники (альбиносы Альфа)",
-      "help": "false заменяет Мятежников (альбиносов Альфа-зомби) обычными Альфа-зомби."
+      "name": "Мятежники",
+      "help": "При false вместо Мятежников (альбиносов среди Альфа-зомби) появляются обычные Альфа-зомби."
      },
      "AlbinoCrawlers": {
       "name": "Элитные ползуны",
-      "help": "false заменяет Элитных ползунов (альбиносов Ползунов) обычными Ползунами."
+      "help": "false заменяет Элитных ползунов (ползунов-альбиносов) обычными ползунами."
      },
      "AlbinoGorefasts": {
       "name": "Берсерки с 2 мечами",
-      "help": "false заменяет Берсерков с 2 мечами (альбиносов Берсеркеров) обычными Берсеркерами."
+      "help": "false заменяет Берсерков с двумя мечами (берсеркеров-альбиносов) обычными берсеркерами."
      },
      "AutoPause": {
-      "name": "Автопауза торговца",
-      "help": "true ставит отсчёт торговца на паузу сразу, как начинается время торговца."
+      "name": "Автопауза таймера торговца",
+      "help": "true автоматически приостанавливает таймер торговца в начале торговли."
      },
      "Boss": {
       "name": "Босс",
-      "help": "Какой босс появляется в волне босса: volter / patriarch / kfp / abomination / matriarch / cyst (Киста вместо босса) / random / all (все пятеро)."
+      "help": "Кто появится в волне с боссом: volter / patriarch / kfp / abomination / matriarch / cyst (Киста вместо босса) / random / all (все пятеро)."
      },
      "BossDifficulty": {
       "name": "Сложность босса",
@@ -2519,11 +2519,11 @@
      },
      "CountHeadshotsPerPellet": {
       "name": "Попадания в голову по дробинкам",
-      "help": "true засчитывает попадание в голову за каждую дробинку. Меняется только статистика (точность, доля попаданий в голову)."
+      "help": "true — каждая дробинка, попавшая в голову, засчитывается отдельно. Меняется только статистика (точность и доля попаданий в голову)."
      },
      "DisableBoss": {
-      "name": "Пропуск волны босса",
-      "help": "true пропускает волну босса: матч выигран, когда заканчивается последняя обычная волна."
+      "name": "Пропуск волны с боссом",
+      "help": "true пропускает волну с боссом. Команда побеждает после последней обычной волны."
      },
      "DisableBossMinions": {
       "name": "Без приспешников босса",
@@ -2539,11 +2539,11 @@
      },
      "EnableReadySystem": {
       "name": "Система готовности",
-      "help": "true позволяет команде выйти из паузы времени торговца: когда все введут !cdr, пауза заканчивается и начинается следующая волна."
+      "help": "true позволяет команде возобновить отсчёт времени торговца. Когда все игроки введут !cdr, пауза закончится и начнётся следующая волна."
      },
      "FleshpoundRageSpawns": {
       "name": "Отбивальщики появляются в ярости",
-      "help": "true позволяет Отбивальщикам появляться уже в ярости, со стандартным шансом. false — никогда не появляются в ярости."
+      "help": "true — Отбивальщики могут появляться в ярости со стандартной вероятностью. При false они никогда не появляются в ярости."
      },
      "StartingWeaponTier": {
       "name": "Стартовый уровень оружия",
@@ -2566,84 +2566,84 @@
       "help": "Порядок появления мутантов в каждой волне (цикл спавна): имя цикла, ini (цикл, записанный в ini) или unmodded (стандартный)."
      },
      "TraderTime": {
-      "name": "Время торговца",
-      "help": "Длительность времени торговца в секундах. Задаётся в ini; изменить её из чата или на этой странице нельзя."
+      "name": "Время торговли",
+      "help": "Время на торговлю в секундах. Задаётся в ini. Изменить его в чате или на этой странице нельзя."
      },
      "ZedsTeleportCloser": {
-      "name": "Телепортация мутантов ближе",
-      "help": "true позволяет далёким мутантам вне поля зрения перемещаться ближе к игрокам (стандартно). false запрещает это."
+      "name": "Телепортация мутантов к игрокам",
+      "help": "true позволяет далёким мутантам за пределами видимости телепортироваться ближе к игрокам (стандартное поведение). false отключает телепортацию."
      },
      "ZTSpawnMode": {
-      "name": "Режим спавна при замедлении времени",
-      "help": "Как появляются мутанты во время замедления времени: clockwork замедляет спавн на ZTSpawnSlowdown, unmodded — стандартно."
+      "name": "Спавн в режиме «Время мутантов»",
+      "help": "Спавн в режиме «Время мутантов»: clockwork замедляет спавн в ZTSpawnSlowdown раз, unmodded сохраняет стандартный режим."
      },
      "ShareStats": {
-      "name": "Открытая статистика",
+      "name": "Общий доступ к статистике",
       "help": "true — на экране итогов видна статистика других игроков. false — каждый видит только свою."
      },
      "RejoinRestore": {
       "name": "Восстановление при переподключении",
-      "help": "true: игрок, у которого оборвалась связь, при возвращении в тот же матч получает обратно доши, оружие (с улучшениями и патронами), гранаты и броню. Здоровье не сохраняется. Хранится RejoinKeepMinutes (KFCDEvolved.ini, по умолчанию 15 минут). false: обычное переподключение KF2 (стартовое снаряжение)."
+      "help": "true — при возвращении в тот же матч после обрыва связи игрок получает обратно деньги, оружие с улучшениями и патронами, гранаты и броню. Здоровье не сохраняется. Срок хранения задаёт RejoinKeepMinutes в KFCDEvolved.ini (по умолчанию 15 минут). false — обычное переподключение KF2 со стартовым оружием."
      },
      "RejoinHoldMinutes": {
-      "name": "Место для возврата (мин)",
-      "help": "Сколько минут место игрока, у которого оборвалось соединение во время матча, остаётся за ним, чтобы он мог вернуться после вылета или перезапуска. В это время новые игроки встают в очередь как зрители и входят в игру, когда место освобождается (bJoinQueue в KFCDEvolved.ini); если мест для зрителей нет, им объясняют, почему нельзя войти. Нужен RejoinRestore. 0: не держать. !cdhold показывает занятые места и очередь; !cdhold clear (админ) освобождает их."
+      "name": "Резерв места (мин)",
+      "help": "На сколько минут резервировать место игрока при обрыве связи во время матча, чтобы он мог вернуться после сбоя или перезапуска. Новые игроки ждут в очереди в режиме наблюдателя и вступают в игру, как только освободится место (bJoinQueue в KFCDEvolved.ini). Если мест для наблюдателей нет, игрок увидит причину отказа. Требуется RejoinRestore. 0 — без резерва. !cdhold показывает резерв и очередь. !cdhold clear освобождает места (только для администратора)."
      },
      "DisabledFeatures": {
       "name": "Отключённые функции",
       "help": "Функции CD, отключённые в комнате, через запятую (scoreboard, deathrecap, leaderboard, badges, profilevote). none — всё включено."
      },
      "NoZedTime": {
-      "name": "Без ZED-time",
-      "help": "true — ZED-time не срабатывает весь матч."
+      "name": "Без «Времени мутантов»",
+      "help": "true отключает «Время мутантов» на весь матч."
      },
      "HeadshotOnly": {
       "name": "Только в голову",
-      "help": "true — попадания в тело зеда не наносят урона, считаются только хедшоты (взрывы и огонь работают)."
+      "help": "true — мутанты получают урон только от попаданий в голову. Попадания в тело не наносят урона, но взрывы и огонь по-прежнему действуют."
      },
      "ZedSpeed": {
-      "name": "Скорость зедов",
-      "help": "Множитель скорости зедов, которые появятся дальше (0.5–2.0)."
+      "name": "Скорость мутантов",
+      "help": "Множитель скорости передвижения мутантов, которые появятся после изменения настройки (0.5–2.0)."
      },
      "ZedDamage": {
-      "name": "Урон зедов",
-      "help": "Множитель урона зедов по игрокам (0.25–4.0)."
+      "name": "Урон мутантов",
+      "help": "Множитель урона, который мутанты наносят игрокам (0.25–4.0)."
      },
      "BossCount": {
       "name": "Число боссов",
-      "help": "Сколько боссов в волне босса (1–5). При Boss=all всегда пять."
+      "help": "Число боссов в волне с боссом (1–5). При Boss=all всегда пять."
      },
      "LoopWaves": {
-      "name": "Повтор волн",
+      "name": "Волны по кругу",
       "help": "true вместе с DisableBoss=true: после последней волны всё начинается с волны 1 (бесконечная игра)."
      },
      "ExcludedVolumes": {
-      "name": "Исключённые точки спавна",
-      "help": "Точки спавна, которые зеды не используют, имена через запятую (видны в показе зон). none — все."
+      "name": "Исключённые зоны спавна",
+      "help": "Зоны, в которых мутанты не появляются. Перечислите названия через запятую (см. наложение зон спавна). none — использовать все зоны."
      },
      "VolumeWeights": {
-      "name": "Веса точек спавна",
-      "help": "Сделать точки спавна более или менее вероятными: ИМЯ:ВЕС через запятую (KFSpawnVolume_12:2). none — выключено."
+      "name": "Веса зон спавна",
+      "help": "Измените вероятность выбора зон спавна. Укажите пары NAME:WEIGHT через запятую (KFSpawnVolume_12:2). none — отключить."
      },
      "ZedReplace": {
-      "name": "Замена зедов",
-      "help": "Зеды одного вида появляются как другой: FROM:TO через запятую по именам циклов (CY:CL, SC:FP). Не в волнах босса."
+      "name": "Замена мутантов",
+      "help": "Замена одних мутантов другими. Укажите пары FROM:TO через запятую, используя коды из циклов спавна (CY:CL, SC:FP). Не действует в волнах с боссом."
      },
      "SpecialWave": {
       "name": "Особые волны",
-      "help": "Все зеды волны одного вида: ВОЛНА:ЗЕД через запятую (3:FP = в 3-й волне только Fleshpound)."
+      "help": "Все мутанты в указанной волне будут одного вида. Укажите пары WAVE:ZED через запятую (3:FP = в волне 3 только Отбивальщики)."
      },
      "FakesMode": {
       "name": "Режим fakes",
-      "help": "ignore_humans: значения fakes — это число игроков. add_with_humans: к ним добавляются живые игроки."
+      "help": "ignore_humans — за число игроков принимаются значения fakes. add_with_humans — к ним прибавляется фактическое число игроков."
      },
      "DifficultyMode": {
       "name": "Режим сложности",
-      "help": "classic: настройки как есть. adaptive: нагрузка следующей волны растёт или падает по запасу сил команды в прошлой волне. progressive: нагрузка растёт после каждой пройденной волны. Действует со следующего матча."
+      "help": "classic — настройки не меняются. adaptive — нагрузка в следующей волне растёт или снижается в зависимости от запаса сил команды в предыдущей волне. progressive — нагрузка растёт после каждой пройденной волны. Вступает в силу со следующего матча."
      },
      "CycleSource": {
       "name": "Источник цикла",
-      "help": "existing: отряды из SpawnCycle. generated: отряды каждой волны собираются из шаблонов под сложность по StartDifficulty и нагрузке (DifficultySeed). Действует со следующего матча."
+      "help": "existing — отряды берутся из SpawnCycle. generated — отряды для каждой волны формируются по шаблонам с учётом StartDifficulty и нагрузки. Для генерации используется DifficultySeed. Вступает в силу со следующего матча."
      },
      "StartDifficulty": {
       "name": "Начальная сложность",
@@ -2659,15 +2659,15 @@
      },
      "BossHPFakes": {
       "name": "HP Fakes босса",
-      "help": "Здоровье босса считается так, будто играет столько игроков (6 — здоровье как для 6 игроков). 1-32."
+      "help": "Число игроков для расчёта здоровья босса (6 — как для команды из 6 игроков). Диапазон: 1–32."
      },
      "CohortSize": {
       "name": "Размер когорты",
-      "help": "Максимум мутантов, которые могут появиться за одну проверку спавна (каждые SpawnPoll). 0 отключает режим когорт: за раз появляется один отряд."
+      "help": "Сколько мутантов может появиться за одну проверку спавна (интервал SpawnPoll). При 0 режим когорт отключён и за раз появляется один отряд."
      },
      "WaveSizeFakes": {
       "name": "Fakes размера волны",
-      "help": "Число мутантов в каждой волне считается так, будто играет столько игроков. 1-160."
+      "help": "Число игроков для расчёта количества мутантов в каждой волне (1–160)."
      },
      "MaxMonsters": {
       "name": "Макс. мутантов",
@@ -2675,7 +2675,7 @@
      },
      "SpawnMod": {
       "name": "Модификатор спавна",
-      "help": "Какую долю собственной корректировки интервала спавна игры сохранить (0-1). 0 — ничего, и скорость спавна задаёт только SpawnPoll. 1 — стандартно."
+      "help": "Доля стандартной поправки к интервалу спавна (0–1). При 0 частоту спавна определяет только SpawnPoll. При 1 поправка применяется полностью."
      },
      "SpawnPoll": {
       "name": "Интервал проверки спавна",
@@ -2683,23 +2683,23 @@
      },
      "ScrakeHPFakes": {
       "name": "HP Fakes Мясника",
-      "help": "Здоровье Мясника считается так, будто играет столько игроков. 1-32."
+      "help": "Число игроков для расчёта здоровья Мясника (1–32)."
      },
      "FleshpoundHPFakes": {
       "name": "HP Fakes Отбивальщика",
-      "help": "Здоровье Отбивальщика считается так, будто играет столько игроков. 1-32."
+      "help": "Число игроков для расчёта здоровья Отбивальщика (1–32)."
      },
      "QuarterPoundHPFakes": {
       "name": "HP Fakes Мини-отбивальщика",
-      "help": "Здоровье Мини-отбивальщика считается так, будто играет столько игроков. 1-32."
+      "help": "Число игроков для расчёта здоровья Мини-отбивальщика (малой версии Отбивальщика). Диапазон: 1–32."
      },
      "TrashHPFakes": {
       "name": "HP Fakes некрупных мутантов",
-      "help": "Здоровье некрупных мутантов (мелких и средних) считается так, будто играет столько игроков. 1-32."
+      "help": "Число игроков для расчёта здоровья мелких и средних мутантов (1–32)."
      },
      "ZTSpawnSlowdown": {
-      "name": "Замедление спавна при замедлении времени",
-      "help": "При ZTSpawnMode=clockwork — во сколько раз удлиняется интервал спавна во время замедления времени. 1 — без замедления. 1-10."
+      "name": "Замедление спавна в режиме «Время мутантов»",
+      "help": "Во сколько раз увеличивается интервал спавна в режиме «Время мутантов» при ZTSpawnMode=clockwork. 1 — без изменения. Диапазон: 1–10."
      }
     }
    }

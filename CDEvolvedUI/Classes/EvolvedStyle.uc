@@ -162,13 +162,18 @@ function RenderScrollBar(KFGUI_ScrollBarBase S)
 
 function RenderColumnHeader(KFGUI_ColumnTop C, float XPos, float Width, int Index, bool bFocus, bool bSort)
 {
+	local float Pad, Sc;
+
 	FillBox(XPos, 0, Width, C.CompPos[3], bFocus ? class'CDTheme'.default.Hover : class'CDTheme'.default.Raised);
 	if (bSort)
 		FillBox(XPos, C.CompPos[3] - Px(2), Width, Px(2), class'CDTheme'.default.Accent);
 
 	Canvas.DrawColor = bSort ? class'CDTheme'.default.Accent : class'CDTheme'.default.Text;
-	Canvas.SetPos(XPos + DefaultHeight * 0.25, (C.CompPos[3] - C.ListOwner.TextHeight) * 0.5f);
-	C.ListOwner.DrawStrClipped(C.ListOwner.Columns[Index].Text);
+	// a header wider than its column (a long translation) shrinks, and is cut at the column edge
+	Pad = DefaultHeight * 0.25;
+	Sc = C.ListOwner.HeaderScale(Index, Width - Pad * 2);
+	Canvas.SetPos(XPos + Pad, (C.CompPos[3] - C.ListOwner.TextHeight * Sc) * 0.5f);
+	C.ListOwner.DrawStrFitted(C.ListOwner.Columns[Index].Text, Sc, XPos, Width - Pad * 0.5);
 }
 
 function RenderCheckbox(KFGUI_CheckBox C)
@@ -395,12 +400,30 @@ function RenderButton(KFGUI_Button B)
 	GamepadTexSize = H / 1.25;
 
 	TS = GetFontScaler() * B.FontScale;
-	while (true)
+	if (B.FitText != B.ButtonText || B.FitW != W || B.FitH != H || B.FitStart != TS || B.FitFont != Canvas.Font)
 	{
-		Canvas.TextSize(B.ButtonText, XL, YL, TS, TS);
-		if (XL < (W * 0.88) && YL < (H * 0.9))
-			break;
-		TS -= 0.001;
+		// shrink until the text fits: only when something it depends on changed, not on every frame
+		B.FitText = B.ButtonText;
+		B.FitW = W;
+		B.FitH = H;
+		B.FitStart = TS;
+		B.FitFont = Canvas.Font;
+		while (true)
+		{
+			Canvas.TextSize(B.ButtonText, XL, YL, TS, TS);
+			if (XL < (W * 0.88) && YL < (H * 0.9))
+				break;
+			TS -= 0.001;
+		}
+		B.FitTS = TS;
+		B.FitXL = XL;
+		B.FitYL = YL;
+	}
+	else
+	{
+		TS = B.FitTS;
+		XL = B.FitXL;
+		YL = B.FitYL;
 	}
 
 	Canvas.SetPos((W - XL) * 0.5, (H - YL) * 0.5);

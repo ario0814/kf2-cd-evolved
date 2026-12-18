@@ -13,7 +13,6 @@ class CD_EphemeralMatchStats extends EphemeralMatchStats;
 
 `include(CD_Log.uci)
 
-var array<PerkUseNum> PerkUseNums;
 var int TrashKills;
 var int MediumKills;
 var int RobotKills;
@@ -98,7 +97,8 @@ function InternalRecordWeaponDamage(class<KFDamageType> KFDT, class<KFWeaponDefi
 		if(HitZoneIdx == HZI_HEAD)
 		{
 			i = WeaponDamageList.Find('WeaponDef', WeaponDef);
-			WeaponDamageList[i].HeadShots--;
+			if(i != INDEX_NONE)
+				WeaponDamageList[i].HeadShots--;
 		}
 		return;
 	}

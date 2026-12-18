@@ -195,8 +195,9 @@ function bool IsFlagged(string Msg)
 	{
 		return false;
 	}
-	Low = " " $ Words(Locs(Msg)) $ " ";
-	Sq = Squash(Locs(Msg));
+	Msg = Locs(Msg);
+	Low = " " $ Words(Msg) $ " ";
+	Sq = Squash(Msg);
 	for ( i = 0; i < FlagWords.Length; i++ )
 	{
 		W = Locs(FlagWords[i]);
@@ -291,6 +292,11 @@ static function string Enc(string S)
 // A stored field as the text of a JavaScript string (ASCII, safe inside <script>).
 static function string FieldToJs(string F)
 {
+	// every replacement below needs one of these four characters
+	if ( InStr(F, "%") == INDEX_NONE && InStr(F, "\\") == INDEX_NONE && InStr(F, "\"") == INDEX_NONE && InStr(F, "<") == INDEX_NONE )
+	{
+		return F;
+	}
 	F = Repl(F, "\\", "\\\\");
 	F = Repl(F, "\"", "\\\"");   // only in a hand-edited ini
 	F = Repl(F, "%u", "\\u");

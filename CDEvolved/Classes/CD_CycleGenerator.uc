@@ -149,7 +149,7 @@ function string BuildCandidate( int WaveIdx, float Target )
 	return Out;
 }
 
-function string Pick( array<string> List )
+function string Pick( const out array<string> List )
 {
 	return List[ NextInt( List.Length ) ];
 }

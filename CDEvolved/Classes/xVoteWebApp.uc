@@ -32,10 +32,16 @@ var string LeaderboardURL;
 var string ChatURL;
 var xVotingHandler xVH;
 
-// Text of every language, "<LANG>|<Key>" -> HTML ready to send.
+// Text of every language, key -> HTML ready to send.
 var array<string> LangCodes;
-var array<string> TextKeys;
-var array<string> TextValues;
+// one table per language (same order as LangCodes): a look-up scans one language, not all of them
+struct LangTable
+{
+	var array<string> Keys;
+	var array<string> Values;
+};
+var array<LangTable> LangText;
+var string CachedStyle, CachedScript;   // the CSS and the common script of a CD page
 var int Lang;           // language of the page being served
 var int BaseLang;       // INT
 var string ChosenLang;  // the visitor's own choice, "" = automatic
@@ -116,39 +122,58 @@ function bool handleQuery(WebAdminQuery q)
 
 final function LoadText()
 {
-	local int i, L;
+	local int i, L, LastL, n;
 	local string Code, Key;
 
 	LangCodes.Length = 0;
-	TextKeys.Length = 0;
-	TextValues.Length = 0;
+	LangText.Length = 0;
+	LastL = INDEX_NONE;
 	for (i = 0; i < class'CD_WebText'.default.Entries.Length; i++)
 	{
 		Code = class'CD_WebText'.default.Entries[i].L;
 		Key = class'CD_WebText'.default.Entries[i].K;
-		if (LangCodes.Find(Code) == INDEX_NONE)
+		L = LangCodes.Find(Code);
+		if (L == INDEX_NONE)
 		{
+			L = LangCodes.Length;
 			LangCodes.AddItem(Code);
+			LangText.Length = LangCodes.Length;
 		}
 		if (Key == "")
 		{
 			// continues the text before
-			L = TextValues.Length - 1;
-			if (L >= 0)
+			if (LastL != INDEX_NONE)
 			{
-				TextValues[L] = TextValues[L] $ DecodeText(class'CD_WebText'.default.Entries[i].T);
+				n = LangText[LastL].Values.Length - 1;
+				LangText[LastL].Values[n] = LangText[LastL].Values[n] $ DecodeText(class'CD_WebText'.default.Entries[i].T);
 			}
 			continue;
 		}
-		TextKeys.AddItem(Code $ "|" $ Key);
-		TextValues.AddItem(DecodeText(class'CD_WebText'.default.Entries[i].T));
+		LangText[L].Keys.AddItem(Key);
+		LangText[L].Values.AddItem(DecodeText(class'CD_WebText'.default.Entries[i].T));
+		LastL = L;
 	}
 	BaseLang = LangCodes.Find("INT");
 	if (BaseLang == INDEX_NONE)
 	{
 		BaseLang = LangCodes.Length;
 		LangCodes.AddItem("INT");
+		LangText.Length = LangCodes.Length;
 	}
+}
+
+// Index in LangText[L] of a key, INDEX_NONE when that language has none; L becomes the language it was found in.
+final function int FindText(out int L, string Key)
+{
+	local int i;
+
+	i = LangText[L].Keys.Find(Key);
+	if (i == INDEX_NONE && L != BaseLang)
+	{
+		L = BaseLang;
+		i = LangText[L].Keys.Find(Key);
+	}
+	return i;
 }
 
 final function int FindLang(string Code)
@@ -262,14 +287,10 @@ final function string TextIn(int L, string Key)
 {
 	local int i;
 
-	i = TextKeys.Find(LangCodes[L] $ "|" $ Key);
-	if (i == INDEX_NONE && L != BaseLang)
-	{
-		i = TextKeys.Find(LangCodes[BaseLang] $ "|" $ Key);
-	}
+	i = FindText(L, Key);
 	if (i != INDEX_NONE)
 	{
-		return TextValues[i];
+		return LangText[L].Values[i];
 	}
 	return Esc(ServerText(Key));
 }
@@ -277,16 +298,13 @@ final function string TextIn(int L, string Key)
 final function string HelpText(string OptionName)
 {
 	local string S;
-	local int i;
+	local int i, L;
 
-	i = TextKeys.Find(LangCodes[Lang] $ "|H." $ OptionName);
-	if (i == INDEX_NONE)
-	{
-		i = TextKeys.Find(LangCodes[BaseLang] $ "|H." $ OptionName);
-	}
+	L = Lang;
+	i = FindText(L, "H." $ OptionName);
 	if (i != INDEX_NONE)
 	{
-		return TextValues[i];
+		return LangText[L].Values[i];
 	}
 	S = Localize("CD_SettingHelp", OptionName, "CDEvolved");
 	return (InStr(S, "?INT?") != INDEX_NONE) ? "" : Esc(S);
@@ -295,14 +313,11 @@ final function string HelpText(string OptionName)
 // Display name of a CD setting in the visitor's language (the option name when there is none).
 final function string SettingLabel(string OptionName)
 {
-	local int i;
+	local int i, L;
 
-	i = TextKeys.Find(LangCodes[Lang] $ "|N." $ OptionName);
-	if (i == INDEX_NONE)
-	{
-		i = TextKeys.Find(LangCodes[BaseLang] $ "|N." $ OptionName);
-	}
-	return (i != INDEX_NONE) ? TextValues[i] : Esc(OptionName);
+	L = Lang;
+	i = FindText(L, "N." $ OptionName);
+	return (i != INDEX_NONE) ? LangText[L].Values[i] : Esc(OptionName);
 }
 
 // "%s" etc. in a text replaced by a value (escaped).
@@ -462,7 +477,13 @@ final function SendHeader(WebAdminQuery q, string TitleKey, string DescKey, stri
 		q.response.Subst("privilege.log", webadmin.renderPrivilegeLog(q));
 	}
 	IncludeFile(q, "header.inc");
-	q.response.SendText("<div id=\"content\">" $ StyleBlock() $ CommonScript() $ "<div class=\"cde\">");
+	if (CachedStyle == "")
+	{
+		// neither depends on the page or the language: built once
+		CachedStyle = StyleBlock();
+		CachedScript = CommonScript();
+	}
+	q.response.SendText("<div id=\"content\">" $ CachedStyle $ CachedScript $ "<div class=\"cde\">");
 	q.response.SendText(TopBar(PageURL) $ NoticeBlock());
 }
 
@@ -1821,6 +1842,7 @@ function handleChat(WebAdminQuery q)
 {
 	local CD_Survival CD;
 	local CD_ChatLog ChatLog;
+	local CD_ChatTranslator TR;
 	local array<string> Lines, F, Words;
 	local string Action, ID, PName, Who, S;
 	local int i, n;
@@ -1831,6 +1853,7 @@ function handleChat(WebAdminQuery q)
 	{
 		ChatLog = new class'CD_ChatLog';
 	}
+	TR = (CD != None) ? CD.ChatTranslator : None;
 
 	Action = Arg(q, "action");
 	ID = Arg(q, "id");
@@ -1897,6 +1920,21 @@ function handleChat(WebAdminQuery q)
 			ChatLog.SetRules(Words);
 			Note(T("ChatRulesSaved"));
 			break;
+		case "translate":
+			if (TR != None)
+			{
+				SaveTranslator(q, TR);
+			}
+			break;
+		case "trclearkey":
+			if (TR != None)
+			{
+				TR.APIKey = "";
+				TR.SaveConfig();
+				TR.Apply(false);
+				Note(T("TrKeyCleared"));
+			}
+			break;
 	}
 
 	SendHeader(q, "MenuChat", "MenuChatDesc", ChatURL);
@@ -1939,6 +1977,10 @@ function handleChat(WebAdminQuery q)
 		S $= Esc(class'CD_ChatLog'.static.Dec(ChatLog.Rules[i])) $ "&#10;";
 	}
 	S $= "</textarea><button class=\"cde-btn\" type=\"submit\">" $ T("SaveText") $ "</button></form>";
+	if (TR != None)
+	{
+		S $= TranslatorForm(TR);
+	}
 	S $= "<form id=\"cdeCAct\" method=\"post\" action=\"" $ webadmin.Path $ ChatURL $ "\" style=\"display:none\"><input type=\"hidden\" name=\"action\"/><input type=\"hidden\" name=\"id\"/><input type=\"hidden\" name=\"name\"/></form>";
 	S $= "<style type=\"text/css\">.cde table.chat tr.flag td{background:rgba(217,83,79,.12)}.cde table.chat tr.ev td{color:#999}";
 	S $= ".cde mark{background:#d9534f;color:#fff;padding:0 2px}.cde .chip.on{border-color:#5aa469;color:#9fd8a8}";
@@ -2157,6 +2199,79 @@ static final function string TrimText(string S)
 		S = Left(S, Len(S) - 1);
 	}
 	return S;
+}
+
+// Chat translation (CD_ChatTranslator): on/off, the service and its key.  The key
+// is never shown: an empty key field keeps the saved one.
+final function string TranslatorForm(CD_ChatTranslator TR)
+{
+	local string S, StateText;
+
+	if (TR.IsActive())
+	{
+		StateText = Fmt(T("TrOnText"), "%s", TR.ServiceName());
+	}
+	else if (TR.bEnabled)
+	{
+		StateText = Fmt(T("TrNoKeyText"), "%s", TR.ServiceName());
+	}
+	else
+	{
+		StateText = T("TrOffText");
+	}
+	S = "<h3 class=\"cde-h\">" $ T("TrHead") $ "</h3><p class=\"cde-p\">" $ T("TrHelp") $ "</p>";
+	S $= "<p class=\"cde-p\">" $ StateText $ "</p>";
+	S $= FormStart(ChatURL) $ "<dl class=\"cde-form\">";
+	S $= "<dt></dt><dd><label class=\"cde-check\"><input type=\"checkbox\" name=\"tren\" value=\"1\"" $ (TR.bEnabled ? " checked=\"checked\"" : "") $ "/> " $ T("TrEnable") $ "</label></dd>";
+	S $= "<dt>" $ T("TrProvider") $ "</dt><dd><select class=\"cde-in\" name=\"trprov\" style=\"width:auto\">";
+	S $= TrOption("mymemory", "MyMemory", TR.IsMyMemory()) $ TrOption("google", "Google Cloud Translation", TR.IsGoogle()) $ TrOption("azure", "Azure Translator", TR.IsAzure());
+	S $= "</select></dd>";
+	S $= "<dt>" $ T("TrKeyLabel") $ "</dt><dd><input class=\"cde-in wide\" type=\"password\" name=\"trkey\" value=\"\" autocomplete=\"off\"";
+	S $= (TR.APIKey != "") ? " placeholder=\"" $ T("TrKeySet") $ "\"" : "";
+	S $= "/></dd>";
+	S $= "<dt>" $ T("TrRegionLabel") $ "</dt><dd><input class=\"cde-in\" type=\"text\" name=\"trregion\" value=\"" $ Esc(TR.Region) $ "\" placeholder=\"japaneast\"/></dd>";
+	S $= "<dt>" $ T("TrEmailLabel") $ "</dt><dd><input class=\"cde-in wide\" type=\"email\" name=\"tremail\" value=\"" $ Esc(TR.ContactEmail) $ "\"/></dd>";
+	S $= "<dt></dt><dd>" $ Button("translate", T("SaveText"));
+	if (TR.APIKey != "")
+	{
+		S $= " " $ Button("trclearkey", T("TrClearKey"), " sec");
+	}
+	S $= "</dd></dl></form>";
+	return S;
+}
+
+final function string TrOption(string Value, string Label, bool bSelected)
+{
+	return "<option value=\"" $ Value $ "\"" $ (bSelected ? " selected=\"selected\"" : "") $ ">" $ Label $ "</option>";
+}
+
+final function SaveTranslator(WebAdminQuery q, CD_ChatTranslator TR)
+{
+	local string Prov, Key;
+	local bool bWasActive;
+
+	bWasActive = TR.IsActive();
+	Prov = Locs(Arg(q, "trprov", "mymemory"));
+	TR.Provider = (Prov == "google" || Prov == "azure") ? Prov : "mymemory";
+	Key = TrimText(Arg(q, "trkey", ""));
+	if (Key != "")
+	{
+		TR.APIKey = Key;
+	}
+	TR.Region = TrimText(Arg(q, "trregion", ""));
+	TR.ContactEmail = TrimText(Arg(q, "tremail", ""));
+	TR.bEnabled = (Arg(q, "tren") == "1");
+	TR.SaveConfig();
+	// Turned on now: the players in the game are asked for their language and told
+	TR.Apply(!bWasActive);
+	if (TR.bEnabled && !TR.IsActive())
+	{
+		Note(Fmt(T("TrNoKeyText"), "%s", TR.ServiceName()), true);
+	}
+	else
+	{
+		Note(T("TrSaved"));
+	}
 }
 
 /* ==============================================================================================================================

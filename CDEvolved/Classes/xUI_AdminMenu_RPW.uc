@@ -30,6 +30,10 @@ var KFGUI_CheckBox SkillRestriction6;
 var KFGUI_CheckBox SkillRestriction7;
 var KFGUI_CheckBox SkillRestriction8;
 var KFGUI_CheckBox SkillRestriction9;
+// the names of the shown perk's skills: looked up when the perk changes, not on every frame
+var transient string SkillNames[10];
+var transient class<KFPerk> SkillNamePerk;
+var transient bool bSkillNamesValid;
 
 var class<KFWeaponDefinition> SelectedWeap;
 var array< class<KFWeaponDefinition> > CurWeapDef;
@@ -162,55 +166,56 @@ public function DrawMenu()
 	AntiOvercapBox.ToolTip=AntiOvercapToolTip;
 	DrawBoxDescription(AntiOvercapString, AntiOvercapBox, 0.3, bVisible);
 
+	RefreshSkillNames();
 	SkillRestriction0 = KFGUI_CheckBox(FindComponentID('SR0'));
 	SkillRestriction0.bChecked = GetCDPC().IsRestrictedSkill(GetCDPC().WeapUIInfo.Perk, 0);
 	SkillRestriction0.ToolTip=SkillRestrictionToolTip;
-	DrawBoxDescriptionReverse(GetCDPC().GetLocalizedSkillName(GetCDPC().WeapUIInfo.Perk, 0), SkillRestriction0, 0.05, bVisible);
+	DrawBoxDescriptionReverse(SkillNames[0], SkillRestriction0, 0.05, bVisible);
 
 	SkillRestriction1 = KFGUI_CheckBox(FindComponentID('SR1'));
 	SkillRestriction1.bChecked = GetCDPC().IsRestrictedSkill(GetCDPC().WeapUIInfo.Perk, 1);
 	SkillRestriction1.ToolTip=SkillRestrictionToolTip;
-	DrawBoxDescription(GetCDPC().GetLocalizedSkillName(GetCDPC().WeapUIInfo.Perk, 1), SkillRestriction1, 0.425, bVisible);
+	DrawBoxDescription(SkillNames[1], SkillRestriction1, 0.425, bVisible);
 
 	SkillRestriction2 = KFGUI_CheckBox(FindComponentID('SR2'));
 	SkillRestriction2.bChecked = GetCDPC().IsRestrictedSkill(GetCDPC().WeapUIInfo.Perk, 2);
 	SkillRestriction2.ToolTip=SkillRestrictionToolTip;
-	DrawBoxDescriptionReverse(GetCDPC().GetLocalizedSkillName(GetCDPC().WeapUIInfo.Perk, 2), SkillRestriction2, 0.05, bVisible);
+	DrawBoxDescriptionReverse(SkillNames[2], SkillRestriction2, 0.05, bVisible);
 
 	SkillRestriction3 = KFGUI_CheckBox(FindComponentID('SR3'));
 	SkillRestriction3.bChecked = GetCDPC().IsRestrictedSkill(GetCDPC().WeapUIInfo.Perk, 3);
 	SkillRestriction3.ToolTip=SkillRestrictionToolTip;
-	DrawBoxDescription(GetCDPC().GetLocalizedSkillName(GetCDPC().WeapUIInfo.Perk, 3), SkillRestriction3, 0.425, bVisible);
+	DrawBoxDescription(SkillNames[3], SkillRestriction3, 0.425, bVisible);
 
 	SkillRestriction4 = KFGUI_CheckBox(FindComponentID('SR4'));
 	SkillRestriction4.bChecked = GetCDPC().IsRestrictedSkill(GetCDPC().WeapUIInfo.Perk, 4);
 	SkillRestriction4.ToolTip=SkillRestrictionToolTip;
-	DrawBoxDescriptionReverse(GetCDPC().GetLocalizedSkillName(GetCDPC().WeapUIInfo.Perk, 4), SkillRestriction4, 0.05, bVisible);
+	DrawBoxDescriptionReverse(SkillNames[4], SkillRestriction4, 0.05, bVisible);
 
 	SkillRestriction5 = KFGUI_CheckBox(FindComponentID('SR5'));
 	SkillRestriction5.bChecked = GetCDPC().IsRestrictedSkill(GetCDPC().WeapUIInfo.Perk, 5);
 	SkillRestriction5.ToolTip=SkillRestrictionToolTip;
-	DrawBoxDescription(GetCDPC().GetLocalizedSkillName(GetCDPC().WeapUIInfo.Perk, 5), SkillRestriction5, 0.425, bVisible);
+	DrawBoxDescription(SkillNames[5], SkillRestriction5, 0.425, bVisible);
 
 	SkillRestriction6 = KFGUI_CheckBox(FindComponentID('SR6'));
 	SkillRestriction6.bChecked = GetCDPC().IsRestrictedSkill(GetCDPC().WeapUIInfo.Perk, 6);
 	SkillRestriction6.ToolTip=SkillRestrictionToolTip;
-	DrawBoxDescriptionReverse(GetCDPC().GetLocalizedSkillName(GetCDPC().WeapUIInfo.Perk, 6), SkillRestriction6, 0.05, bVisible);
+	DrawBoxDescriptionReverse(SkillNames[6], SkillRestriction6, 0.05, bVisible);
 
 	SkillRestriction7 = KFGUI_CheckBox(FindComponentID('SR7'));
 	SkillRestriction7.bChecked = GetCDPC().IsRestrictedSkill(GetCDPC().WeapUIInfo.Perk, 7);
 	SkillRestriction7.ToolTip=SkillRestrictionToolTip;
-	DrawBoxDescription(GetCDPC().GetLocalizedSkillName(GetCDPC().WeapUIInfo.Perk, 7), SkillRestriction7, 0.425, bVisible);
+	DrawBoxDescription(SkillNames[7], SkillRestriction7, 0.425, bVisible);
 
 	SkillRestriction8 = KFGUI_CheckBox(FindComponentID('SR8'));
 	SkillRestriction8.bChecked = GetCDPC().IsRestrictedSkill(GetCDPC().WeapUIInfo.Perk, 8);
 	SkillRestriction8.ToolTip=SkillRestrictionToolTip;
-	DrawBoxDescriptionReverse(GetCDPC().GetLocalizedSkillName(GetCDPC().WeapUIInfo.Perk, 8), SkillRestriction8, 0.05, bVisible);
+	DrawBoxDescriptionReverse(SkillNames[8], SkillRestriction8, 0.05, bVisible);
 
 	SkillRestriction9 = KFGUI_CheckBox(FindComponentID('SR9'));
 	SkillRestriction9.bChecked = GetCDPC().IsRestrictedSkill(GetCDPC().WeapUIInfo.Perk, 9);
 	SkillRestriction9.ToolTip=SkillRestrictionToolTip;
-	DrawBoxDescription(GetCDPC().GetLocalizedSkillName(GetCDPC().WeapUIInfo.Perk, 9), SkillRestriction9, 0.425, bVisible);
+	DrawBoxDescription(SkillNames[9], SkillRestriction9, 0.425, bVisible);
 }
 
 public function UpdateWeaponRestrictionsList()
@@ -247,6 +252,21 @@ public function UpdateWeaponRestrictionsList()
 
 		WeaponRestrictionsList.AddLine(S);
 	}
+}
+
+final function RefreshSkillNames()
+{
+	local class<KFPerk> Perk;
+	local int i;
+
+	Perk = GetCDPC().WeapUIInfo.Perk;
+	if(bSkillNamesValid && SkillNamePerk == Perk)
+		return;
+
+	SkillNamePerk = Perk;
+	bSkillNamesValid = true;
+	for(i=0; i<10; i++)
+		SkillNames[i] = GetCDPC().GetLocalizedSkillName(Perk, i);
 }
 
 private function ButtonClicked(KFGUI_Button Sender)

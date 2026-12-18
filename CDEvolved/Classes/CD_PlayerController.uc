@@ -82,6 +82,9 @@ var string DeathRecapText;
 var string RecommendedCycles;  // from the server (CD_CycleStats.Recommend, #25)
 // Welcome screen (xUI_Welcome, sent by CD_Welcome)
 var config string WelcomeLang;              // its language: en ja zh-CN zh-TW ko ru ("" = en)
+var config bool bHideChatTranslation;       // CD_ChatTranslator: do not show me translations
+var string ChatLang;                        // server: the player's game language (GetLanguage)
+var bool bChatTranslate;                    // server: the player wants translations
 var config array<string> WelcomeHiddenOn;   // servers where "don't show again" is ticked
 var config int WelcomeImageNext;            // the picture of the list shown the next time this player joins
 // Command bar (xUI_CommandBar)
@@ -636,9 +639,6 @@ function string GetColorbyType(name Type)
 // If hide message
 function bool HideMessage(string S, PlayerReplicationinfo PRI)
 {
-	local array<String> splitbuf;
-	ParseStringIntoArray(S,splitbuf," ",true);
-
 	switch(S)
 	{
 		case "!ot":
@@ -1855,6 +1855,43 @@ function string LocalizeSentence(string sentence)
 	return sentence;
 }
 
+/* CD_ChatTranslator: the server asks for the game language when a player joins
+   (or when chat translation is turned on), and the player is told that chat
+   lines are sent to Service, and how to turn it off */
+reliable client function ClientReportChatLang(string Service)
+{
+	ServerSetChatLang(GetLanguage(), !bHideChatTranslation);
+	ClientMessage(Repl(Localize("CD_ChatTranslator", bHideChatTranslation ? "NoticeOff" : "Notice", "CDEvolved"), "%s", Service), 'CDEcho');
+}
+
+reliable server function ServerSetChatLang(string Lang, bool bWant)
+{
+	ChatLang = Left(Lang, 8);
+	bChatTranslate = bWant;
+}
+
+/* A translation of another player's line, shown as their chat line with a mark */
+reliable client function ClientChatTranslation(PlayerReplicationInfo FromPRI, string Text)
+{
+	if (bHideChatTranslation || FromPRI == None)
+		return;
+	TeamMessage(FromPRI, Localize("CD_ChatTranslator", "Prefix", "CDEvolved") @ Text, 'Say');
+}
+
+/* Console: ChatTranslation on|off (no word: switch) */
+exec function ChatTranslation(optional string OnOff)
+{
+	if (OnOff ~= "on")
+		bHideChatTranslation = false;
+	else if (OnOff ~= "off")
+		bHideChatTranslation = true;
+	else
+		bHideChatTranslation = !bHideChatTranslation;
+	SaveConfig();
+	ServerSetChatLang(GetLanguage(), !bHideChatTranslation);
+	ClientMessage(Localize("CD_ChatTranslator", bHideChatTranslation ? "OffMsg" : "OnMsg", "CDEvolved"), 'CDEcho');
+}
+
 reliable client simulated function UpdateSpectateURL(bool bSpectator)
 {
 	UpdateURL("SpectatorOnly", ((bSpectator) ? "1" : "0"), false);
@@ -1907,6 +1944,12 @@ reliable client function ShowLevelUpNotify(string Title, string Main, string Sec
 reliable client function ShowLocalizedPopup(string title, string Msg, optional EProgressMessageType ProgressType=PMT_AdminMessage)
 {
 	ShowConnectionProgressPopup(ProgressType, LocalizeSentence(title), LocalizeSentence(Msg));
+}
+
+/* Not enough Dosh for something that costs Cost: the amount goes in the player's own wording */
+reliable client function ShowDoshShortage(int Cost)
+{
+	ShowConnectionProgressPopup(PMT_AdminMessage, Localize("CD_Survival", "DoshShortageTitle", "CDEvolved"), Repl(Localize("CD_Survival", "RequiredMsg", "CDEvolved"), "%d", Cost));
 }
 
 function SendPickupInfo()

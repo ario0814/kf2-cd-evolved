@@ -155,64 +155,6 @@ static function int HexToInt(string HexStr)
 	return value;
 }
 
-static function string HexToBinary(string HexStr)
-{
-	HexStr = Locs(HexStr);
-	
-	switch(Left(HexStr,1))
-	{
-		case "0": return "0000";
-		case "1": return "0001";
-		case "2": return "0010";
-		case "3": return "0011";
-		case "4": return "0100";
-		case "5": return "0101";
-		case "6": return "0110";
-		case "7": return "0111";
-		case "8": return "1000";
-		case "9": return "1001";
-		case "a": return "1010";
-		case "b": return "1011";
-		case "c": return "1100";
-		case "d": return "1101";
-		case "e": return "1110";
-		case "f": return "1111";
-		default: return "";
-	}
-}
-
-static function string ByteToBinary(byte b, optional int L=8)
-{
-	local int i, p, q;
-	local string s;
-
-	s = "";
-	p = int(b);
-
-	for(i=0; i<L; i++)
-	{
-		q = p % 2;
-		p /= 2;
-		s = string(q) $ s;
-	}
-
-	return s;
-}
-
-static function int BinaryToInt(string Binary)
-{
-	local int i, r;
-
-	r = 0;
-
-	for(i=0; i<Len(Binary); i++)
-	{
-		r += int(Mid(Binary, i, 1)) * (2**(Len(Binary)-1-i));
-	}
-
-	return r;
-}
-
 static function JsonObject GetJsonFromMatchInfo(MatchInfo MI){
 	local JsonObject Json;
 

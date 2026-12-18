@@ -898,7 +898,6 @@ function string LastContribSummary(optional Controller Only)
 	return Parts.Length == 0 ? "" : "<local>CD_DetailStats.ContribMVPString</local>" $ s;
 }
 
-/* A zed killed by a player (CD_Survival.Killed): kills per zed class and per weapon, then the large zeds */
 /* ------------------------------------------------- rage and timelines (#23) */
 
 function int SeriesBucket()
@@ -1134,6 +1133,7 @@ function TeamSample(int Alive, int LargeAlive, int MM, int Waiting, bool bAllSpa
 {
 	local float Now, Elapsed;
 	local KFPlayerController KFPC;
+	local KFPerk Perk;
 	local int i, k;
 
 	if ( !bTeamWaveActive )
@@ -1143,6 +1143,7 @@ function TeamSample(int Alive, int LargeAlive, int MM, int Waiting, bool bAllSpa
 	Now = WorldInfo.RealTimeSeconds;
 	Elapsed = Now - TeamWaveStartTime;
 	// contribution: time alive and the perk played
+	k = SeriesBucket();   // the same for every player
 	foreach WorldInfo.AllControllers(class'KFPlayerController', KFPC)
 	{
 		if ( KFPC.Pawn == None || !KFPC.Pawn.IsAliveAndWell() || KFPC.PlayerReplicationInfo == None || KFPC.PlayerReplicationInfo.bOnlySpectator )
@@ -1155,15 +1156,15 @@ function TeamSample(int Alive, int LargeAlive, int MM, int Waiting, bool bAllSpa
 			continue;
 		}
 		Players[i].Cur.Alive += Now - LastTeamSampleTime;
-		k = SeriesBucket();
 		if ( Players[i].CurSeries.HP.Length <= k )
 		{
 			Players[i].CurSeries.HP.Length = k + 1;
 		}
 		Players[i].CurSeries.HP[k] = KFPC.Pawn.Health;
-		if ( KFPC.GetPerk() != None )
+		Perk = KFPC.GetPerk();
+		if ( Perk != None )
 		{
-			Players[i].Cur.Perk = KFPC.GetPerk().Class.Name;
+			Players[i].Cur.Perk = Perk.Class.Name;
 		}
 	}
 	CheckRages();
