@@ -368,7 +368,7 @@
           if (!confirm(t('ed.confirmShort'))) return;
           state.waves = [0, 3, 6, 9].map((i) => state.waves[i]);
         } else {
-          const long = M.blankWaves(10).map(() => '');
+          const long = M.blankWaves(10);
           [0, 3, 6, 9].forEach((w, i) => { long[w] = state.waves[i]; });
           state.waves = long;
           msg(t('ed.toLongMsg'), 'ok');

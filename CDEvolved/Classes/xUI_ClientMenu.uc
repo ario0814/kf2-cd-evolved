@@ -32,6 +32,7 @@ var localized string DisplayCDTipsString;
 var localized string ShowPickupInfoString;
 var localized string PracticeHUDString;
 var localized string DeathRecapString;
+var localized string ChatTranslationString;
 var localized string UseVanillaScoreboardString;
 
 var localized string DisablePickupOthersToolTip;
@@ -50,6 +51,7 @@ var localized string DisplayCDTipsToolTip;
 var localized string ShowPickupInfoToolTip;
 var localized string PracticeHUDToolTip;
 var localized string DeathRecapToolTip;
+var localized string ChatTranslationToolTip;
 var localized string UseVanillaScoreboardToolTip;
 
 var localized string SparesButtonText;

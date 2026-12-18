@@ -9,10 +9,12 @@ var array<string> Columns, SortColumns;
 var int Index, Value;
 
 var transient string Temp; // Cache sorting key.
+var transient array<float> FitW, FitS; // KFGUI_ColumnList.CellScale: the width each cell was fitted to, and its scale
 
 function SetValue(string S, int i, string SortStr)
 {
 	ParseStringIntoArray(S, Columns, "\n", false);
+	FitW.Length = 0;
 	if (SortStr == "")
 		SortColumns.Length = 0;
 	else ParseStringIntoArray(Caps(SortStr), SortColumns, "\n", false);
@@ -44,4 +46,5 @@ function string GetSortStr(int Column)
 function Clear()
 {
 	Columns.Length = 0;
+	FitW.Length = 0;
 }

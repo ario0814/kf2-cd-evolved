@@ -119,7 +119,7 @@ function Parse-LocFile([string]$Path, [string]$Lang, [string]$Package) {
         if ($key -match '^(.+)\[(\d+)\]$') { $key = $Matches[1]; $arrayIndexed = $true; $arrayIndex = [int]$Matches[2] }
         $id = ($section + '|' + $key).ToLowerInvariant()
         if (-not $entries.Contains($id)) {
-            $entries[$id] = [pscustomobject]@{ Section = $section; Key = $key; Values = New-Object System.Collections.Generic.List[string]; Indexed = $arrayIndexed; Indices = New-Object System.Collections.Generic.List[int] }
+            $entries[$id] = [pscustomobject]@{ Section = $section; Key = $key; Values = [System.Collections.Generic.List[string]]::new(); Indexed = $arrayIndexed; Indices = [System.Collections.Generic.List[int]]::new() }
         }
         $entries[$id].Values.Add($value)
         $entries[$id].Indices.Add($arrayIndex)
@@ -175,10 +175,20 @@ foreach ($pkgDir in Get-ChildItem $Root -Directory) {
 # Effective localized variables: every repo class sees the variables of its repo ancestors,
 # and the localization section is the concrete class name.
 $localizedVars = @{}
+# the declared variables of each class, in the order of $declaredVars (looked up per class and ancestor below)
+$declaredByClass = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[string]]]::new([StringComparer]::Ordinal)
+foreach ($id in $declaredVars.Keys) {
+    $owner = $id.Substring(0, $id.IndexOf('|'))
+    if (-not $declaredByClass.ContainsKey($owner)) { $declaredByClass[$owner] = [System.Collections.Generic.List[string]]::new() }
+    $declaredByClass[$owner].Add($id)
+}
+$noVars = [System.Collections.Generic.List[string]]::new()
 foreach ($cls in $classPackage.Keys) {
     $c = $cls; $guard = 0
     while ($c -and $guard -lt 50) {
-        foreach ($id in @($declaredVars.Keys | Where-Object { $_.StartsWith($c + '|') })) {
+        $ownIds = $noVars
+        if ($declaredByClass.ContainsKey($c)) { $ownIds = $declaredByClass[$c] }
+        foreach ($id in $ownIds) {
             $v = $declaredVars[$id]
             $eid = $cls + '|' + $v.Key.ToLowerInvariant()
             if (-not $localizedVars.ContainsKey($eid)) {
@@ -215,6 +225,7 @@ function Test-UntranslatedOk([string]$lang, [string]$section, [string]$key) {
 }
 
 function Get-Placeholders([string]$s) {
+    if ($s.IndexOf('%') -lt 0) { return '' }
     (@([regex]::Matches($s, '%[0-9]*[a-zA-Z]') | ForEach-Object { $_.Value }) | Sort-Object) -join ' '
 }
 
@@ -259,7 +270,8 @@ function Add-ReviewSummary([string]$Lang, [string]$Package, $Int, $Loc) {
         foreach ($id in $Int.Entries.Keys) {
             if (-not $Loc.Entries.Contains($id)) { continue }
             $e = $Int.Entries[$id]; $l = $Loc.Entries[$id]
-            $indexed = @($e.Indices | Where-Object { $_ -ge 0 }).Count -gt 0
+            $indexed = $false
+            foreach ($ix in $e.Indices) { if ($ix -ge 0) { $indexed = $true; break } }
             $isArray = $indexed -or $e.Values.Count -gt 1
             for ($i = 0; $i -lt $e.Values.Count; $i++) {
                 $n = $i; $j = $i

@@ -124,7 +124,6 @@
     { key: 'DL', names: ['BA', 'BLASTER', 'DL'], range: 'DARLASER', min: 4, cat: 'Medium' },
     { key: 'AS', names: ['AS', 'POO'], range: 'ABOMINATIONSPAWN', min: 2, cat: 'Trash' },
   ];
-  const EDAR_KEYS = new Set(['DE', 'DR', 'DL', 'EDAR']);
 
   const codeCache = new Map();
   function resolveZedCode(code) {

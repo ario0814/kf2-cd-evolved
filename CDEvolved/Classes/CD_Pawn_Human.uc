@@ -24,13 +24,17 @@ event bool HealDamage(int Amount, Controller Healer, class<DamageType> DamageTyp
 {
 	local int Before;
 	local bool bResult;
+	local CD_Survival CD;
 
 	Before = Health + HealthToRegen;
 	bResult = super.HealDamage(Amount, Healer, DamageType, bCanRepairArmor, bMessageHealer);
-	if ( Role == ROLE_Authority && Healer != None && Controller != None && Healer != Controller
-		&& CD_Survival(WorldInfo.Game) != None && CD_Survival(WorldInfo.Game).DetailStats != None )
+	if ( Role == ROLE_Authority && Healer != None && Controller != None && Healer != Controller )
 	{
-		CD_Survival(WorldInfo.Game).DetailStats.RecordHeal( Healer, Controller, Max(Health + HealthToRegen - Before, 0) );
+		CD = CD_Survival(WorldInfo.Game);
+		if ( CD != None && CD.DetailStats != None )
+		{
+			CD.DetailStats.RecordHeal( Healer, Controller, Max(Health + HealthToRegen - Before, 0) );
+		}
 	}
 	return bResult;
 }
@@ -43,6 +47,7 @@ event TakeDamage(int Damage, Controller InstigatedBy, vector HitLocation, vector
 	local CD_PlayerController CDPC;
 	local RecapHit Hit;
 	local string Body, ChatLine;
+	local CD_Survival CD;
 
 	OldHealth = Health;
 	OldArmor = Armor;
@@ -61,22 +66,23 @@ event TakeDamage(int Damage, Controller InstigatedBy, vector HitLocation, vector
 	Hit.Source = class'CD_DeathRecap'.static.SourceOf( InstigatedBy, CDPC, DamageCauser );
 	Hit.Kind = class'CD_DeathRecap'.static.KindOf( DamageType );
 	RecapHits.AddItem(Hit);
-	if ( CD_Survival(WorldInfo.Game) != None && CD_Survival(WorldInfo.Game).DetailStats != None )
+	CD = CD_Survival(WorldInfo.Game);
+	if ( CD != None && CD.DetailStats != None )
 	{
-		CD_Survival(WorldInfo.Game).DetailStats.RecordHit( CDPC, Hit );
+		CD.DetailStats.RecordHit( CDPC, Hit );
 	}
 	class'CD_DeathRecap'.static.Prune( RecapHits, WorldInfo.TimeSeconds );
 
 	if ( Health <= 0 )
 	{
 		Body = class'CD_DeathRecap'.static.Build( RecapHits, WorldInfo.TimeSeconds, ChatLine );
-		if ( CD_Survival(WorldInfo.Game) == None || CD_Survival(WorldInfo.Game).FeatureOn("deathrecap") )
+		if ( CD == None || CD.FeatureOn("deathrecap") )
 		{
 			CDPC.ClientShowDeathRecap( Body, ChatLine );
 		}
-		if ( CD_Survival(WorldInfo.Game) != None && CD_Survival(WorldInfo.Game).DetailStats != None )
+		if ( CD != None && CD.DetailStats != None )
 		{
-			CD_Survival(WorldInfo.Game).DetailStats.RecordDeath( CDPC, class'CD_DeathRecap'.static.Label( Hit.Source, Hit.Kind ) );
+			CD.DetailStats.RecordDeath( CDPC, class'CD_DeathRecap'.static.Label( Hit.Source, Hit.Kind ) );
 		}
 		RecapHits.Length = 0;
 	}
@@ -85,10 +91,16 @@ event TakeDamage(int Damage, Controller InstigatedBy, vector HitLocation, vector
 /* Contribution (#23): count each time a zed grabs this player */
 simulated event DoSpecialMove(ESpecialMove NewMove, optional bool bForceMove, optional Pawn InInteractionPawn, optional INT InSpecialMoveFlags, optional bool bSkipReplication)
 {
+	local CD_Survival CD;
+
 	if ( Role == ROLE_Authority && ( NewMove == SM_GrappleVictim || NewMove == SM_HansGrappleVictim || NewMove == SM_DisabledGrappleVictim )
-		&& SpecialMove != NewMove && CD_Survival(WorldInfo.Game) != None && CD_Survival(WorldInfo.Game).DetailStats != None )
+		&& SpecialMove != NewMove )
 	{
-		CD_Survival(WorldInfo.Game).DetailStats.RecordGrab( Controller );
+		CD = CD_Survival(WorldInfo.Game);
+		if ( CD != None && CD.DetailStats != None )
+		{
+			CD.DetailStats.RecordGrab( Controller );
+		}
 	}
 	super.DoSpecialMove(NewMove, bForceMove, InInteractionPawn, InSpecialMoveFlags, bSkipReplication);
 }
@@ -163,11 +175,6 @@ function bool IsGonnaBeDual(KFWeapon Weap)
 unreliable client simulated function SwitchMaterialGlow(bool PickupQuery, CD_DroppedPickup CDDP)
 {
     CDDP.SwitchMaterialGlow(PickupQuery);
-}
-
-public function vector GetFootLocation()
-{
-    return Location - CylinderComponent.CollisionHeight * vect(0, 0, 1);
 }
 
 defaultproperties

@@ -35,8 +35,6 @@ struct StructCDPlayerStats
 	
 var array<StructCDPlayerStats> CDPlayerStats;
 
-var int StatsCount;
-
 // Called when !cdstats <stat> chat command is used
 function string CDStatsCommand(array<string> params)
 {
@@ -46,9 +44,6 @@ function string CDStatsCommand(array<string> params)
 	
 	Stat = Locs(params[0]);
 	
-	// refresh CDPlayerStats array
-	GetCDPlayerStats();	
-	
 	// This is a messy but functional implementation
 	// I wouldn't rule out future optimization
 	
@@ -56,6 +51,9 @@ function string CDStatsCommand(array<string> params)
 	{
 		return ("<local>CD_StatsSystem.BeforeStartError</local>");
 	}
+
+	// refresh CDPlayerStats array
+	GetCDPlayerStats();
 	
 	if (Left( Stat, 3 ) == "acc")
 	{
@@ -234,7 +232,6 @@ function string GetIndividualPlayerStats(KFPlayerController KFPC)
 	
 	if (!KFPC.PlayerReplicationInfo.bOnlySpectator && !KFPC.PlayerReplicationInfo.bDemoOwner)
 	{
-//		DoshEarned = KFPC.MatchStats.TotalDoshEarned + KFPC.MatchStats.GetDoshEarnedInWave();	
 		LargeKills = KFPC.MatchStats.TotalLargeZedKills;
 		HealsGiven = KFPC.MatchStats.TotalAmountHealGiven + KFPC.MatchStats.GetHealGivenInWave();
 		HealsRecv  = KFPC.MatchStats.TotalAmountHealReceived + KFPC.MatchStats.GetHealReceivedInWave();
@@ -625,38 +622,3 @@ function GetCDPlayerStats()
 	}
 }
 
-// DumpToChatlog is called once in the WaveEnded event extended from TWI in CD_Survival.uc
-// this feature was added by request so that MajickedAdmin and other such tools can parse stats collected here and persistently store them.
-function string DumpToChatlog()
-{
-	local string Output;
-	local int i;
-	
-	// All of these newlines are just to ensure we don't flood the chat-box as CD
-	// will attempt to dump chat output to the chat-box if it's less than 7 lines.
-	Output="\n\n\n\n\n\n------[ Match Stats BEGIN ]------";
-	
-	// refresh stats array
-	GetCDPlayerStats();
-		
-	// take a dump for each player. Hurr, poop jokes.
-	for (i = 0; i < CDPlayerStats.Length; i++)
-	{
-		Output = Output $ "\n"
-						$ "PlayerName:"  $ CDPlayerStats[i].PlayerName 			$ "|"
-						$ "DoshEarned:"  $ CDPlayerStats[i].DoshEarned 			$ "|"
-						$ "DamageDealt:" $ CDPlayerStats[i].DamageDealt 		$ "|"
-						$ "DamageTaken:" $ CDPlayerStats[i].DamageTaken 		$ "|"
-						$ "HealsGiven:"  $ CDPlayerStats[i].HealsGiven 			$ "|"
-						$ "HealsRecv:"   $ CDPlayerStats[i].HealsRecv 			$ "|"
-						$ "LargeKills:"  $ CDPlayerStats[i].LargeKills 			$ "|"
-						$ "ShotsFired:"  $ CDPlayerStats[i].ShotsFired 			$ "|"
-						$ "ShotsHit:"    $ CDPlayerStats[i].ShotsHit			$ "|"
-						$ "Accuracy:"    $ round(CDPlayerStats[i].Accuracy)		$ "|"
-						$ "HeadShots:"   $ CDPlayerStats[i].HeadShots			$ "|"
-						$ "HSAccuracy:"  $ round(CDPlayerStats[i].HSAccuracy);
-	}
-
-	Output = Output $ "\n------[ Match Stats END ]------";
-	return Output;
-}

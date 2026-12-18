@@ -6,13 +6,6 @@
  * @return {object[]} [ { zedName: count, ... }, ..., {} ]
  */
 function analyzeCycle(spawnCycle, gameLength, difficulty, wsf){
-  console.log({
-    spawnCycle,
-    gameLength,
-    difficulty,
-    wsf
-  });
-
   let cycleAnalysis = [];
   let totalAnalysis = {
     'category': {},

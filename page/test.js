@@ -102,7 +102,7 @@ function expect(expection){
   // for array and object
   const toEqual = (destination) => {
     if(Array.isArray(destination)){
-
+      processBasedOnResult(deepEqual(expection, destination), destination);
     }
     else if(typeof destination === 'object'){
       processBasedOnResult(deepEqual(expection, destination), destination);

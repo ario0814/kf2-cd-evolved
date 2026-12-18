@@ -35,31 +35,6 @@ enum ECDZedNameResolv
 	ZNR_INVALID_RAGE
 };
 
-enum ECDZedGroup
-{
-	ZG_Clots,
-	ZG_Gorefasts,
-	ZG_CR_ST,
-	ZG_SC,
-	ZG_Pounds,
-	ZG_Robots,
-	ZG_Others
-};
-/*
-enum ECDClassSet
-{
-	RegularClass,
-	SpecialClass,
-	RagedClass
-};
-
-enum ECDNameLenSet
-{
-	FullName,
-	ShortName,
-	TinyName
-};
-*/
 struct RangeStr
 {
 	var byte min;
@@ -80,23 +55,24 @@ struct ZedInfo
 	var EBossAIType	BossType;
 	var CycleName		ZedName_Cycle;
 	var array<string>	ZedName_Wave;
-	var ECDZedGroup	ZedGroup;
-	var bool				bAlbino;
 };
 
 var array<ZedInfo> ZedInfoArray;
 
-static function bool MatchCycleName(CycleName Target, string ZedName) // ZedName must be Caps() maybe
+// Whether ZedName (already in Caps) names ZedInfoArray[i]. Takes the index so that the struct is read in place, not copied per try.
+static function bool MatchCycleNameAt(int i, string ZedName)
 {
 	local int NameLen;
 
-	if(Target.Names.Find(ZedName) != INDEX_NONE)
+	if(default.ZedInfoArray[i].ZedName_Cycle.Names.Find(ZedName) != INDEX_NONE)
 	{
 		return true;
 	}
 
 	NameLen = Len(ZedName);
-	return Target.RangeName.min <= NameLen && NameLen <= Len(Target.RangeName.val) && ZedName ~= Left(Target.RangeName.val, NameLen);
+	return default.ZedInfoArray[i].ZedName_Cycle.RangeName.min <= NameLen
+		&& NameLen <= Len(default.ZedInfoArray[i].ZedName_Cycle.RangeName.val)
+		&& ZedName ~= Left(default.ZedInfoArray[i].ZedName_Cycle.RangeName.val, NameLen);
 }
 
 static function ECDZedNameResolv GetZedType(
@@ -116,7 +92,7 @@ static function ECDZedNameResolv GetZedType(
 
 	for(i=0; i<default.ZedInfoArray.length; i++)
 	{
-		if( MatchCycleName(default.ZedInfoArray[i].ZedName_Cycle, CapZedName) )
+		if( MatchCycleNameAt(i, CapZedName) )
 		{
 			ZedType = default.ZedInfoArray[i].ZedType;
 			if(default.ZedInfoArray[i].CD_ZedClasses.length == 0)
@@ -169,17 +145,6 @@ static function GetZedName( const string Verbosity, const AISquadElement SquadEl
 
 	i = default.ZedInfoArray.Find('ZedType', SquadElement.Type);
 
-	//	I suppose this condition for boss zeds doesn't work because SquadElement.Type is always EAIType, not EBossAIType
-	if(i == INDEX_NONE)
-	{
-		for(i=0; i<default.ZedInfoArray.length; i++)
-		{
-			if(int(SquadElement.Type) == int(default.ZedInfoArray[i].BossType))
-				break;
-		}
-		i = INDEX_NONE;
-	}
-
 	if(Verbosity == "full")
 	{
 		j = `FullName;
@@ -206,7 +171,7 @@ static function class<KFPawn> GetZedClassFromName( string ZedName, bool albino, 
 
 	for(i=0; i<default.ZedInfoArray.length; i++)
 	{
-		if( MatchCycleName(default.ZedInfoArray[i].ZedName_Cycle, ZedName))
+		if( MatchCycleNameAt(i, ZedName) )
 		{
 			if(vs)
 			{
@@ -249,7 +214,7 @@ static function int FindZedInfoByName( string ZedName )
 	ZedName = Caps(ZedName);
 	for ( i = 0; i < default.ZedInfoArray.length; i++ )
 	{
-		if ( MatchCycleName(default.ZedInfoArray[i].ZedName_Cycle, ZedName) )
+		if ( MatchCycleNameAt(i, ZedName) )
 		{
 			return i;
 		}
@@ -390,20 +355,6 @@ static function AppendModifierChars( const class CustomClass, out string ZedName
 			ZedName = ZedName $ "!";
 		}
 	}
-}
-
-static function class CheckClassRemap( const class OrigClass, const string InstigatorName, const bool EnableLogging )
-{
-	local class<KFPawn_Monster> MonsterClass;
-
-	if ( ClassIsChildOf( OrigClass, class'KFPawn_Monster' ) )
-	{
-		MonsterClass = class<KFPawn_Monster>( OrigClass );
-		return CheckMonsterClassRemap( MonsterClass, InstigatorName, EnableLogging );
-	}
-
-	`cdlog("Letting non-monster class "$OrigClass$" stand via "$InstigatorName, EnableLogging );
-	return OrigClass;
 }
 
 static function class<Pawn> CheckPawnClassRemap( const class<Pawn> OrigClass, const string InstigatorName, const bool EnableLogging )

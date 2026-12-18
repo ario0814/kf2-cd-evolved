@@ -8,9 +8,6 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const PERKS = ['KFPerk_Berserker', 'KFPerk_Commando', 'KFPerk_Support', 'KFPerk_FieldMedic',
-    'KFPerk_Demolitionist', 'KFPerk_Firebug', 'KFPerk_Gunslinger', 'KFPerk_Sharpshooter',
-    'KFPerk_SWAT', 'KFPerk_Survivalist'];
   const AXES = ['clear', 'large', 'support', 'survival'];
   const WAVES_BY_LENGTH = [4, 7, 10];
 
@@ -376,7 +373,7 @@
   }
 
   return {
-    PERKS, AXES, parseTime, parseSettings, normalize, addMatches, aggregatePlayers,
+    AXES, parseTime, parseSettings, normalize, addMatches, aggregatePlayers,
     seriesWaves, seriesFor, positions, binPositions, takenBySource, weaponName, mapName, mean,
     normalizeBoards, boardsFromMatches, hardest, fastestGroups, weeklyRuns, weekDates, parseRecordTime
   };

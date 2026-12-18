@@ -16,13 +16,6 @@ class CD_Survival extends KFGameInfo_Survival
  *	Original Variables
  * ============================================================================================================================== */
 
-enum ECDWaveInfoStatus
-{
-	WIS_OK,
-	WIS_PARSE_ERROR,
-	WIS_SPAWNCYCLE_NOT_MODDED
-};
-
 enum ECDZTSpawnMode
 {
 	ZTSM_UNMODDED,
@@ -125,9 +118,6 @@ var config const array<string> TrashHPFakesDefs;
 var int TrashHPFakesInt;
 
 var config array<StructAuthorizedUsers> AuthorizedUsers;
-var array<StructAuthorizedUsers> Moderator;
-
-var ECDAuthLevel DefaultAuthLevel;
 
 var config string AutoPause;
 var bool bAutoPause;
@@ -252,10 +242,6 @@ var int PausedRemainingMinute;
 var int DebugExtraProgramPlayers;
 var string DynamicSettingsBulletin;
 
-var const float SpawnModEpsilon;
-var const float SpawnPollEpsilon;
-var const float ZTSpawnSlowdownEpsilon;
-
 /* ==============================================================================================================================
  *	Additional Settings
  * ============================================================================================================================== */
@@ -308,7 +294,6 @@ struct CDSettings
 	}
 };
 
-var string ReleaseVersion, DebugVersion;
 var config string StartwithFullAmmo;
 var bool bStartwithFullAmmo;
 var config string StartwithFullGrenade;
@@ -368,6 +353,7 @@ var CD_SpawnCycleAnalyzer SpawnCycleAnalyzer;
 var CD_TraderItemsHelper TraderHelper;
 var CD_Recorder Recorder;
 var CD_Leaderboard Leaderboard;
+var CD_ChatTranslator ChatTranslator;
 var CD_HealthLog HealthLog;
 var CD_ChatLog ChatLog;
 var CD_Badges Badges;
@@ -389,10 +375,6 @@ var string HelpURL, ServerIP;
 /* ==============================================================================================================================
  *	Initialize
  * ============================================================================================================================== */
-
-delegate int ClampIntCDOption( const out int raw );
-delegate float ClampFloatCDOption( const out float raw );
-delegate bool StringReferencePredicate( const out string value );
 
 /* Running vote, for the HUD panel and the Actions page (CD_GameReplicationInfo.VoteInfo) */
 function UpdateVoteInfo()
@@ -470,7 +452,10 @@ function UpdatePracticeInfo()
 		Info.WaveTotal = CDSM.WaveTotalAI;
 		Info.NextSquads = CDSM.GetUpcomingSquadsText( 3, Info.Leftover );
 	}
-	CDGRI.PracticeInfo = Info;
+	if ( Info != CDGRI.PracticeInfo )
+	{
+		CDGRI.PracticeInfo = Info;
+	}
 }
 
 /* A few cycles per tick: the engine stops one script call after 1,000,000 loop iterations. */
@@ -598,6 +583,7 @@ event InitGame( string Options, out string ErrorMessage )
 		RejoinRestorer = Spawn(class'CD_RejoinRestore', self);
 		Recorder = Spawn(class'CD_Recorder', self);
 		Leaderboard = Spawn(class'CD_Leaderboard', self);
+		ChatTranslator = Spawn(class'CD_ChatTranslator', self);
 		HealthLog = Spawn(class'CD_HealthLog', self);
 		ChatLog = new(self) class'CD_ChatLog';
 		ChatLog.MapName = string(WorldInfo.GetPackageName());
@@ -1111,11 +1097,12 @@ function bool IsStrangeSetting()
 // Perk, skill, weapon, auth level
 function SynchSettings(CD_PlayerController CDPC)
 {
-	local int i;
+	local int i, AuthLevel;
 
 	CDPC.ResetSettings();
-	CDPC.ReceiveAuthority(AuthorityHandler.GetAuthorityLevel(CDPC));
-	CDPC.GetCDPRI().AuthorityLevel = AuthorityHandler.GetAuthorityLevel(CDPC);
+	AuthLevel = AuthorityHandler.GetAuthorityLevel(CDPC);
+	CDPC.ReceiveAuthority(AuthLevel);
+	CDPC.GetCDPRI().AuthorityLevel = AuthLevel;
 	CDPC.ReceiveLevelRestriction(AuthorityHandler.bRequireLv25);
 	CDPC.ReceiveAntiOvercap(AuthorityHandler.bAntiOvercap);
 
@@ -1268,6 +1255,10 @@ event PostLogin( PlayerController NewPlayer )
 			RejoinRestorer.QueuedLoggedIn( CD_PlayerController(NewPlayer) );
 		}
 	}
+	if ( ChatTranslator != None && ChatTranslator.IsActive() && CD_PlayerController(NewPlayer) != None )
+	{
+		CD_PlayerController(NewPlayer).ClientReportChatLang(ChatTranslator.ServiceName());
+	}
 }
 
 function Logout( Controller Exiting )
@@ -1311,7 +1302,7 @@ function BroadcastDeathMessage(Controller Killer, Controller Other, class<Damage
 		{
 			if ( Killer.Pawn != none )
 			{
-				killerPawnClass = class'CD_ZedNameUtils'.static.CheckClassRemap( Killer.Pawn.Class, "CD_Survival.BroadcastDeathMessage", bLogControlledDifficulty );
+				killerPawnClass = class'CD_ZedNameUtils'.static.CheckPawnClassRemap( Killer.Pawn.Class, "CD_Survival.BroadcastDeathMessage", bLogControlledDifficulty );
 			}
 			else
 			{
@@ -1636,8 +1627,6 @@ function BossDied(Controller Killer, optional bool bCheckWaveEnded = true)
 		}
 	}
 
-	KFPC = KFPlayerController(Killer);
-
 	KFGRI = KFGameReplicationInfo(WorldInfo.GRI);
 	if( KFGRI != none && !KFGRI.IsBossWave() )
 	{
@@ -1678,7 +1667,10 @@ function bool PickupQuery(Pawn Other, class<Inventory> ItemClass, Actor Pickup)
 	if(Pickup == none) return false;
 
 	CDDP = CD_DroppedPickup(Pickup);
-	Weap = KFWeapon(CDDP.Inventory);
+	if ( CDDP != none )
+	{
+		Weap = KFWeapon(CDDP.Inventory);
+	}
 	CDPC = CD_PlayerController(Other.Controller);
 
 	// only for dropped weapon
@@ -1742,7 +1734,8 @@ function bool IsUnobtainableOthers(CD_DroppedPickup CDDP, PlayerReplicationinfo 
 	index = PickupSettings.Find('PRI', PRI);
 	bDisableOthers = (index != INDEX_NONE && PickupSettings[index].DisableOthers);
 	
-	bAuthorized = CD_PlayerController(PC).IsAllowedWeapon(WeapDefClass, true, false);
+	// a pawn that is dying has no controller: it cannot pick up others' weapons, as before
+	bAuthorized = CD_PlayerController(PC) != none && CD_PlayerController(PC).IsAllowedWeapon(WeapDefClass, true, false);
 
 	return (bLocked || bDisableOthers || !bAuthorized);
 }
@@ -1752,11 +1745,14 @@ function bool IsUnobtainableOthers(CD_DroppedPickup CDDP, PlayerReplicationinfo 
 /* Contribution (#23): the zed's special move before a hit, to see whether the hit stunned it */
 function ReduceDamage(out int Damage, Pawn Injured, Controller InstigatedBy, vector HitLocation, out vector Momentum, class<DamageType> DamageType, Actor DamageCauser, TraceHitInfo HitInfo)
 {
+	local KFPawn_Monster Zed;
+
 	super.ReduceDamage(Damage, Injured, InstigatedBy, HitLocation, Momentum, DamageType, DamageCauser, HitInfo);
+	Zed = KFPawn_Monster(Injured);
 
 	// HeadshotOnly (#4): a player's hit on a zed's body does nothing; hits without a bone (explosions, fire) still count
-	if ( bHeadshotOnly && Damage > 0 && KFPawn_Monster(Injured) != None && InstigatedBy != None && InstigatedBy.bIsPlayer
-		&& HitInfo.BoneName != '' && KFPawn_Monster(Injured).GetHitZoneIndex(HitInfo.BoneName) != HZI_HEAD )
+	if ( bHeadshotOnly && Damage > 0 && Zed != None && InstigatedBy != None && InstigatedBy.bIsPlayer
+		&& HitInfo.BoneName != '' && Zed.GetHitZoneIndex(HitInfo.BoneName) != HZI_HEAD )
 	{
 		Damage = 0;
 	}
@@ -1766,10 +1762,10 @@ function ReduceDamage(out int Damage, Pawn Injured, Controller InstigatedBy, vec
 	{
 		Damage = Max( 1, Round(Damage * ZedDamageMult) );
 	}
-	if ( KFPawn_Monster(Injured) != None )
+	if ( Zed != None )
 	{
 		ContribHitPawn = Injured;
-		ContribHitMove = KFPawn_Monster(Injured).SpecialMove;
+		ContribHitMove = Zed.SpecialMove;
 	}
 }
 
@@ -1888,7 +1884,6 @@ State TraderOpen
 	function BeginState( Name PreviousStateName )
 	{
 		super.BeginState( PreviousStateName );
-		CD_SpawnManager( SpawnManager ).WaveEnded();
 		SetTimer(0.25, true, 'DecideDash');
 		SetTimer(1.f, false, 'RefreshUnglowPickup');
 		SetTimer(2.f, false, 'DisplayBriefWaveStatsInChat');
@@ -1967,6 +1962,8 @@ function RecordCycleStats(bool bVictory)
 
 function EndOfMatch(bool bVictory)
 {
+	local string BadgeLine;
+
 	super.EndOfMatch(bVictory);
 
 	if ( HealthLog != None )
@@ -1979,9 +1976,10 @@ function EndOfMatch(bool bVictory)
 	if ( Badges != None && FeatureOn("badges") )
 	{
 		Badges.Evaluate( bVictory );
-		if ( Badges.AnnounceText() != "" )
+		BadgeLine = Badges.AnnounceText();
+		if ( BadgeLine != "" )
 		{
-			BroadcastLocalizedEcho( Badges.AnnounceText() );
+			BroadcastLocalizedEcho( BadgeLine );
 		}
 	}
 
@@ -1994,7 +1992,6 @@ function EndOfMatch(bool bVictory)
 
 	if ( !bVictory && WaveNum < WaveMax )
 	{
-		CD_SpawnManager( SpawnManager ).WaveEnded();
 		SetTimer(2.f, false, 'DisplayBriefWaveStatsInChat');
 	}
 }
@@ -2483,13 +2480,17 @@ private function DisplayBriefWaveStatsInChat()
 {
 	local string s;
 	local CD_PlayerController CDPC;
-	local string ContribLine;
+	local string ContribLine, TeamLine;
 
 	s = CD_SpawnManager( SpawnManager ).GetWaveAverageSpawnrate();
 	// how soon the zeds reached MaxMonsters (#11), in chat: the summary box holds two lines
-	if ( DetailStats != None && DetailStats.LastTeamWaveSummary() != "" )
+	if ( DetailStats != None )
 	{
-		BroadcastLocalizedEcho( DetailStats.LastTeamWaveSummary() );
+		TeamLine = DetailStats.LastTeamWaveSummary();
+	}
+	if ( TeamLine != "" )
+	{
+		BroadcastLocalizedEcho( TeamLine );
 	}
 	// contribution (#23): the best of each axis, or alone, your own indices;
 	// when the room does not share stats, each player gets only their own
@@ -2527,9 +2528,9 @@ function DisplayCycleAnalisisInHUD(string title, string body)
 {
 	local CD_PlayerController CDPC;
 
+	SpawnCycleCatalog.ConvertShorterName(title);
 	foreach WorldInfo.AllControllers(class'CD_PlayerController', CDPC)
 	{
-		SpawnCycleCatalog.ConvertShorterName(title);
 		CDPC.RenderObjectiveContainer(title, body);
 	}
 }
@@ -2738,29 +2739,28 @@ function string SpecialWaveZed( int Wave )
 final function int GetEffectivePlayerCountForZedType( KFPawn_Monster P, int HumanPlayers )
 {
 	local int FakeValue;
-	local string Zed;
-	Zed = string(P.LocalizationKey);
+
 	if ( P != none )
 	{
-		switch (Zed)
+		switch (P.LocalizationKey)
 		{	
-			case "KFPawn_ZedFleshpoundKing":
-			case "KFPawn_ZedBloatKing":
-			case "KFPawn_ZedPatriarch":
-			case "KFPawn_ZedHans":				
-			case "KFPawn_ZedMatriarch":
+			case 'KFPawn_ZedFleshpoundKing':
+			case 'KFPawn_ZedBloatKing':
+			case 'KFPawn_ZedPatriarch':
+			case 'KFPawn_ZedHans':				
+			case 'KFPawn_ZedMatriarch':
 				FakeValue = BossHPFakesInt;
 				break;
 
-			case "KFPawn_ZedFleshpound":
+			case 'KFPawn_ZedFleshpound':
 				FakeValue = FleshpoundHPFakesInt;
 				break;
 
-			case "KFPawn_ZedScrake":
+			case 'KFPawn_ZedScrake':
 				FakeValue = ScrakeHPFakesInt;
 				break;
 
-			case "KFPawn_ZedFleshpoundMini":
+			case 'KFPawn_ZedFleshpoundMini':
 				FakeValue = QuarterPoundHPFakesInt;
 				break;
 
@@ -2824,108 +2824,6 @@ private function ProgramSettingsForNextWave()
 			DynamicSettingsBulletinStarted = true;
 		}
 	}
-}
-
-function bool EpsilonClose( const float a, const float b, const float epsilon )
-{
-	return a == b || (a < b && b < (a + epsilon)) || (b < a && a < (b + epsilon));
-}
-
-function ECDAuthLevel GetAuthorizationLevelForUser( Actor Sender )
-{
-	local KFPlayerController SubjectPC;
-
-	if ( WorldInfo.NetMode == NM_StandAlone )
-	{
-		return CDAUTH_WRITE;
-	}
-
-	SubjectPC = KFPlayerController( Sender );
-
-	if ( None == SubjectPC )
-	{
-		`cdlog("Actor "$ Sender $" does not appear to be a KFPlayerController.", bLogControlledDifficulty);
-		return DefaultAuthLevel;
-	}
-
-	return GetAuthLevelForKFPC(SubjectPC);
-}
-
-function ECDAuthLevel GetAuthLevelForKFPC( KFPlayerController SubjectPC )
-{
-	local KFPlayerReplicationInfo KFPRI;
-	local string SteamIdHexString;
-	local int SteamIdAccountNumber;
-	local string SteamIdSuffix;
-	local int i;
-	local int SteamIdSuffixLength;
-
-	// NM_StandAlone bypasses authorization.  Multiuser authorization would not be meaningful in solo.
-	if ( WorldInfo.NetMode == NM_StandAlone || IsAdmin(SubjectPC))
-	{
-		return CDAUTH_WRITE;
-	}
-
-	KFPRI = KFPlayerReplicationInfo( SubjectPC.PlayerReplicationInfo );
-
-	if ( None == KFPRI )
-	{
-		`cdlog("Subject player controller "$ SubjectPC $" does not have replication info.", bLogControlledDifficulty);
-		return DefaultAuthLevel;
-	}
-
-	SteamIdHexString = OnlineSub.UniqueNetIdToString(KFPRI.UniqueId);
-
-	`cdlog("Beginning authorization check for UniqueId=" $ SteamIdHexString $ " (current nickname: "$ KFPRI.PlayerName $")", bLogControlledDifficulty);
-
-	class'CD_StringUtils'.static.HexStringToInt( Right( SteamIdHexString, 8 ), SteamIdAccountNumber );
-
-	if ( -1 == SteamIdAccountNumber )
-	{
-		`cdlog("Parsing UniqueId=" $ SteamIdHexString $ " as hex failed; not a STEAMID? (current nickname: "$ KFPRI.PlayerName $")", bLogControlledDifficulty);
-		return DefaultAuthLevel;
-	}
-
-	`cdlog("Unpacked int32 steam account number: " $ SteamIdAccountNumber $ " (current nickname: "$ KFPRI.PlayerName $")", bLogControlledDifficulty); 
-
-	SteamIdSuffix = ":" $ string(SteamIdAccountNumber % 2) $ ":" $ string(SteamIdAccountNumber / 2);
-	SteamIdSuffixLength = Len( SteamIdSuffix );
-
-	`cdlog("Formatted account number as STEAMID2-style string: "$ SteamIdSuffix $ " (current nickname: "$ KFPRI.PlayerName $")", bLogControlledDifficulty); 
-
-	for ( i = 0; i < AuthorizedUsers.Length; i++ )
-	{
-		if ( Len( AuthorizedUsers[i].SteamID ) < SteamIdSuffixLength )
-		{
-			continue;
-		}
-
-		if ( Right( AuthorizedUsers[i].SteamID, SteamIdSuffixLength ) == SteamIdSuffix )
-		{
-			`cdlog("Found STEAMID2 auth match for " $
-			AuthorizedUsers[i].SteamID $ "; granting CDAUTH_WRITE (current nickname: " $ KFPRI.PlayerName $
-			", auth comment: " $ AuthorizedUsers[i].Comment $ ")", bLogControlledDifficulty);
-
-			return CDAUTH_WRITE;
-		}
-	}
-
-	for ( i = 0; i < Moderator.Length; i++ )
-	{
-		if ( Len( Moderator[i].SteamID ) < SteamIdSuffixLength )
-		{
-			continue;
-		}
-
-		if ( Right( Moderator[i].SteamID, SteamIdSuffixLength ) == SteamIdSuffix )
-		{
-			return CDAUTH_WRITE;
-		}
-	}
-	
-	`cdlog("No STEAMID2 auth match found for current user (current nickname: " $ KFPRI.PlayerName $ ")", bLogControlledDifficulty);
-
-	return DefaultAuthLevel;
 }
 
 private function MaybeLoadIniWaveInfos()
@@ -3011,6 +2909,10 @@ event Broadcast(Actor Sender, coerce string Msg, optional name Type)
 
 	super.Broadcast(Sender, Msg, Type);
 
+	if ( Route == 0 && ChatTranslator != None && PRI != None )
+	{
+		ChatTranslator.OnChat(PRI, Msg);
+	}
 	if ( Route == 1 )
 	{
 		ChatCommander.RunCDChatCommandIfAuthorized( Sender, Cmd );
@@ -3041,31 +2943,13 @@ function BroadcastEcho( coerce string MsgStr, name Type)
 
 function BroadcastCDEcho( coerce string MsgStr ){ BroadcastEcho(MsgStr, 'CDEcho'); }
 function BroadcastRPWEcho( coerce string MsgStr ){ BroadcastEcho(MsgStr, 'RPWEcho'); }
-function BroadcastUMEcho( coerce string MsgStr ){ BroadcastEcho(MsgStr, 'UMEcho'); }
 function BroadcastSystem( coerce string MsgStr ){ BroadcastEcho(MsgStr, 'System'); }
-function LogToConsole(string MsgStr){ BroadcastEcho(MsgStr, 'Console'); }
 
 function BroadcastPersonalEcho( coerce string MsgStr, name Type , KFPlayerController KFPC)
 {
 	local CD_PlayerController CDPC;
 	CDPC = CD_PlayerController(KFPC);
 	CDPC.TeamMessage(None , MsgStr, Type);
-}
-
-function BroadcastDifferentEcho( coerce string Lower, coerce string Higher, int RequiredLevel, optional name Type='CDEcho')
-{
-	local CD_PlayerController CDPC;
-	local string MsgStr;
-
-	foreach WorldInfo.AllControllers(class'CD_PlayerController', CDPC)
-	{
-		if(CDPC.GetCDPRI().AuthorityLevel < RequiredLevel)
-			MsgStr = Lower;
-		else
-			MsgStr = Higher;
-
-		BroadcastPersonalEcho(MsgStr, Type, CDPC);
-	}
 }
 
 function BriefCycleAnalisis()
@@ -3211,64 +3095,6 @@ exec function SolePerksSystem(bool bEnable)
 
 /* --------------------------------------------------------------------------------------------------------------------------------- */
 
-function ECDWaveInfoStatus GetWaveInfosForConsoleCommand( string CycleName, out array<CD_AIWaveInfo> WaveInfos )
-{
-	WaveInfos.length = 0;
-
-	if ( CycleName == "" )
-	{
-		CycleName = SpawnCycle;
-	}
-
-	PrintScheduleSlug( CycleName );
-
-	if ( CycleName == "unmodded" )
-	{
-		return WIS_SPAWNCYCLE_NOT_MODDED;
-	}
-
-	if ( CycleName == "ini" )
-	{
-		MaybeLoadIniWaveInfos();
-
-		WaveInfos = IniWaveInfos;
-	}
-	else if ( !SpawnCycleCatalog.ParseSquadCyclePreset( CycleName, GameLength, WaveInfos ) )
-	{
-		WaveInfos.length = 0;
-	}
-
-	return WaveInfos.length == 0 ? WIS_PARSE_ERROR : WIS_OK;
-}
-
-function CDPrintSpawnDetailsHelp()
-{
-	GameInfo_CDCP.Print("", false);
-	GameInfo_CDCP.Print("Usage: CDSpawnDetails(Verbose) <optional SpawnCycle name>", false);
-	GameInfo_CDCP.Print("", false);
-	GameInfo_CDCP.Print("This command displays precise zed squad composition for a SpawnCycle.", false);
-	GameInfo_CDCP.Print("It uses the optional SpawnCycle name param when provided, but otherwise", false);
-	GameInfo_CDCP.Print("defaults to whatever SpawnCycle was used to open CD.", false);
-	GameInfo_CDCP.Print("", false);
-	GameInfo_CDCP.Print("Because the current effective SpawnCycle setting is \"unmodded\",", false);
-	GameInfo_CDCP.Print("this command has no effect.  Either open CD with a different SpawnCycle", false);
-	GameInfo_CDCP.Print("or invoke this command with the name of a SpawnCycle.", false);
-	GameInfo_CDCP.Print("", false);
-	GameInfo_CDCP.Print("To see a list of available SpawnCycles, invoke CDSpawnPresets.", false);
-}
-
-private function PrintScheduleSlug( string CycleName )
-{
-	if ( CycleName == "ini" )
-	{
-		GameInfo_CDCP.Print("Considering SpawnCycle="$CycleName$" (zeds spawn according to the config file)", false);
-	}
-	else if ( CycleName != "unmodded" )
-	{
-		GameInfo_CDCP.Print("Considering SpawnCycle="$CycleName$" (if a preset with that name exists)", false);
-	}
-}
-
 /* ==============================================================================================================================
  *	Additional Contents
  * ============================================================================================================================== */
@@ -3288,16 +3114,6 @@ function ModTraderDash(bool bDash)
 			if ( bDash && KFWeap_Edged_Knife(Player.Weapon)!=None ) Player.GroundSpeed = 364364.0f;
 			else Player.UpdateGroundSpeed();
 		}
-	}
-}
-
-function CC_BeRich(KFPlayerController KFPC)
-{
-	local KFPlayerReplicationInfo KFPRI;
-	KFPRI = KFPlayerReplicationInfo(KFPC.PlayerReplicationInfo);
-	if ( KFPRI != None )
-	{
-		KFPRI.AddDosh( 1000000 );
 	}
 }
 
@@ -3840,7 +3656,7 @@ function SpawnDoshDrone(CD_PlayerController CDPC)
     SpawnCost = class'KFGameContent.KFWeap_AssaultRifle_Doshinegun'.default.DoshCost * (class'CustomWeap_DoshDrone'.default.MagazineCapacity[0] + class'CD_Pawn_DoshDrone'.default.DetonateNumberOfProjectiles);
     if(SpawnCost > CDPC.GetCDPRI().Score)
     {
-    	CDPC.ShowLocalizedPopup("<local>CD_Survival.DoshShortageTitle</local>", "<local>CD_Survival.RequiredMsg</local>"@string(SpawnCost)@"Dosh");
+    	CDPC.ShowDoshShortage(SpawnCost);
     	return;
     }
 
@@ -4016,7 +3832,7 @@ function RefreshUnglowPickup()
 {
 	local CD_DroppedPickup CDDP;
 
-	foreach WorldInfo.AllActors(class'CD_DroppedPickup', CDDP)
+	foreach DynamicActors(class'CD_DroppedPickup', CDDP)
 	{
 		CheckUnglowPickup(CDDP);
 	}
@@ -4027,16 +3843,6 @@ function CheckUnglowPickup(CD_DroppedPickup CDDP)
 	local CD_Pawn_Human Player;
 
 	foreach WorldInfo.AllPawns(class'CD_Pawn_Human', Player)
-	{
-		Player.SwitchMaterialGlow(PickupSettingsAllowed(Player, CDDP), CDDP);
-	}
-}
-
-function CheckUnglowPickupForPlayer(CD_Pawn_Human Player)
-{
-	local CD_DroppedPickup CDDP;
-
-	foreach WorldInfo.AllActors(class'CD_DroppedPickup', CDDP)
 	{
 		Player.SwitchMaterialGlow(PickupSettingsAllowed(Player, CDDP), CDDP);
 	}
@@ -4145,8 +3951,6 @@ function TickZedTime( float DeltaTime )
 defaultproperties
 {
 	FeatureNames=("scoreboard","deathrecap","leaderboard","badges","profilevote")	
-	ReleaseVersion = "23"
-	DebugVersion = "07.13"
 
 // 3 times amount of LateArrivalDosh
 	// Short Wave
@@ -4208,12 +4012,7 @@ defaultproperties
 	End Object
 
 	GameInfo_CDCP=Default_CDCP
-	DefaultAuthLevel=CDAUTH_WRITE
 
-	SpawnModEpsilon=0.0001
-	SpawnPollEpsilon=0.0001
-	ZTSpawnSlowdownEpsilon=0.0001
-	
 	CDGameModes.Add((FriendlyName="CD_Survival",ClassNameAndPath="CDEvolved.CD_Survival",bSoloPlaySupported=True,DifficultyLevels=4,Lengths=4,LocalizeID=0))
 
     	GameInfoClassAliases.Add((ShortName="CD_Survival", GameClassName="CDEvolved.CD_Survival"))

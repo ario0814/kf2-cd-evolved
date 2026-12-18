@@ -16,7 +16,14 @@
   const app = document.getElementById('app');
 
   /* ---------- formatting ---------- */
-  const nf = d => new Intl.NumberFormat(I.locale(), { maximumFractionDigits: d, minimumFractionDigits: d });
+  // one formatter per locale and precision: every table cell goes through these
+  const nfCache = new Map();
+  const nf = d => {
+    const k = I.locale() + '|' + d;
+    let f = nfCache.get(k);
+    if (!f) { f = new Intl.NumberFormat(I.locale(), { maximumFractionDigits: d, minimumFractionDigits: d }); nfCache.set(k, f); }
+    return f;
+  };
   const n0 = v => (v === null || v === undefined || isNaN(v) ? t('noValue') : nf(0).format(v));
   const n1 = v => (v === null || v === undefined || isNaN(v) ? t('noValue') : nf(1).format(v));
   const n2 = v => (v === null || v === undefined || isNaN(v) ? t('noValue') : nf(2).format(v));
@@ -28,7 +35,14 @@
     if (m >= 60) return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0') + ':' + String(r).padStart(2, '0');
     return m + ':' + String(r).padStart(2, '0');
   }
-  const when = d => (d ? d.toLocaleString(I.locale(), { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : t('noValue'));
+  const dfCache = new Map();
+  const dateFmt = () => {
+    const k = I.locale();
+    let f = dfCache.get(k);
+    if (!f) { f = new Intl.DateTimeFormat(k, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }); dfCache.set(k, f); }
+    return f;
+  };
+  const when = d => (d ? dateFmt().format(d) : t('noValue'));
   const colorOf = (m, p) => { const i = m.players.indexOf(p); return i >= 0 && i < COLORS.length ? COLORS[i] : OTHER; };
 
   function el(tag, cls, kids) {
@@ -458,7 +472,6 @@
 
   /* Dynamic difficulty (#39): each wave's team margin and the load it gave the next wave */
   function dynamicPanel(d) {
-    const n2 = v => (v === null || v === undefined || isNaN(v) ? t('noValue') : nf(2).format(v));
     const PARTS = ['zeds', 'survival', 'large', 'spawn', 'supply', 'support'];
     const summary = t('dynSummary', {
       mode: t('dm_' + (d.mode || 'classic')),

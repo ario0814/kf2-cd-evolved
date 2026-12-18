@@ -16,6 +16,7 @@ var transient float RankXPos, LevelXPos, PerkXPos, PlayerXPos, HealthXPos, TimeX
 var transient float SCXPos, MMXPos, WSFXPos, CSXPos, SPXPos, SMXPos, SCWBox, MMWBox, WSFWBox, CSWBox, SPWBox, SMWBox;
 var transient float StatusWBox, PlayerWBox, LevelWBox, PerkWBox, CashWBox, KillsWBox, AssistWBox, HealthWBox, PingWBox, AccWBox, HuWBox;
 var transient float NextScoreboardRefresh;
+var transient string MapDisplayName;
 
 var int PlayerIndex;
 
@@ -156,8 +157,12 @@ function DrawMenu()
 	Owner.CurrentStyle.DrawRectBox(BoxX, YPos, BoxW, BoxH, Settings.Style.EdgeSize, Settings.Style.ShapeGameInfoBox);
 	
 	SetDrawColor(Canvas, Settings.Style.GameInfoTextColor);
-	S = class'KFCommon_LocalizedStrings'.static.GetFriendlyMapName(PC.WorldInfo.GetMapName(true));
-	S = class'CD_Object'.static.GetCustomMapName(S);
+	if (MapDisplayName == "")
+	{
+		// the map does not change while this scoreboard lives: looked up once, not per frame
+		MapDisplayName = class'CD_Object'.static.GetCustomMapName(class'KFCommon_LocalizedStrings'.static.GetFriendlyMapName(PC.WorldInfo.GetMapName(true)));
+	}
+	S = MapDisplayName;
 	DrawTextShadowHLeftVCenter(S, BoxX + Settings.Style.EdgeSize, YPos, FontScalar);
 	
 	S = KFGRI.GameClass.default.GameName $ " - " $ class'KFCommon_LocalizedStrings'.Static.GetDifficultyString(KFGRI.GameDifficulty);
@@ -735,7 +740,6 @@ function DrawPlayerEntry(Canvas C, int Index, float YOffset, float Height, float
 		S = string(PingInt);
 	}
 
-	C.TextSize(S, XL, YL, FontScalar, FontScalar);
 	DrawTextShadowHVCenter(S, PingXPos, TextYOffset, Settings.Ping.ShowPingBars ? PingWBox/2 : PingWBox, FontScalar);
 	C.SetDrawColor(250, 250, 250, 255);
 	if (Settings.Ping.ShowPingBars)

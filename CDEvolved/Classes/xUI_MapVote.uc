@@ -79,6 +79,7 @@ var localized string PlayerChoiceToolTip;
 var localized string TrendsButtonText, TrendsDamageString, TrendsHealthString, TrendsMaxString, TrendsBossString, TrendsLoopString, TrendsAttemptString, TrendsRunningString, TrendsNoneString;
 var localized string ContribButtonText, ContribPlayerString, ContribPerkString, ContribItemString, ContribValueString, ContribShareString, ContribNoteString, ContribSoloNoteString;
 var localized string PerkItemString, PerkNowString, PerkPastString;
+var transient string MapDisplayName, LargeKillsLabel;
 
 function InitMenu()
 {
@@ -98,9 +99,9 @@ function InitMenu()
 	WeapDmgList 	 = KFGUI_ColumnList(FindComponentID('WeapDmg'));
 	ZedKillList      = KFGUI_ColumnList(FindComponentID('ZedKill'));
 
-	StatsList.Columns.AddItem(newFColumnItem(StatsString, 0.4));
-	StatsList.Columns.AddItem(newFColumnItem("", 0.28));
-	StatsList.Columns.AddItem(newFColumnItem(PastAvgString, 0.32));
+	StatsList.Columns.AddItem(newFColumnItem(StatsString, 0.44));
+	StatsList.Columns.AddItem(newFColumnItem("", 0.22));
+	StatsList.Columns.AddItem(newFColumnItem(PastAvgString, 0.34));
 	CategoryKillList.Columns.AddItem(newFColumnItem(CategoryString, 0.4));
 	CategoryKillList.Columns.AddItem(newFColumnItem(KillsString, 0.25));
 	CategoryKillList.Columns.AddItem(newFColumnItem("%", 0.25));
@@ -152,9 +153,9 @@ function InitMenu()
 	ContribItemList.Columns.AddItem(newFColumnItem(ContribValueString, 0.26));
 	ContribItemList.Columns.AddItem(newFColumnItem(ContribShareString, 0.22));
 	PerkList = KFGUI_ColumnList(FindComponentID('ContribPerk'));
-	PerkList.Columns.AddItem(newFColumnItem(PerkItemString, 0.48));
-	PerkList.Columns.AddItem(newFColumnItem(PerkNowString, 0.22));
-	PerkList.Columns.AddItem(newFColumnItem(PerkPastString, 0.30));
+	PerkList.Columns.AddItem(newFColumnItem(PerkItemString, 0.56));
+	PerkList.Columns.AddItem(newFColumnItem(PerkNowString, 0.18));
+	PerkList.Columns.AddItem(newFColumnItem(PerkPastString, 0.26));
 
 	//	MapVote
 	CurrentVotes = KFGUI_ColumnList(FindComponentID('Votes'));
@@ -214,6 +215,7 @@ function InitMapvote(xVotingReplication R)
 function DrawMenu()
 {
 	local float X, Y, W, H, XL, YL, FontScalar, BorderSize, gap, sc;
+	local KFGUI_ListItem PreviewItem;
 	local string S;
 	local CDInfoForFrontend CDI;
 
@@ -235,8 +237,13 @@ function DrawMenu()
 	H = 0.097 * Canvas.ClipY;
 	FontScalar = (H / (4.5*YL))*FontScalar;
 	Owner.CurrentStyle.DrawHeaderBar(X, Y, W, H+BorderSize);
-	S = class'KFCommon_LocalizedStrings'.static.GetFriendlyMapName(GetCDPC().WorldInfo.GetMapName(true));
-	S = class'CD_Object'.static.GetCustomMapName(S);
+	if(MapDisplayName == "")
+	{
+		// neither changes while this menu lives: looked up once, not per frame
+		MapDisplayName = class'CD_Object'.static.GetCustomMapName(class'KFCommon_LocalizedStrings'.static.GetFriendlyMapName(GetCDPC().WorldInfo.GetMapName(true)));
+		LargeKillsLabel = ParseLocalizedPropertyPath("CDEvolved.CD_StatsSystem.LargeKillsString");
+	}
+	S = MapDisplayName;
 	Canvas.SetDrawColor(250, 250, 250, 255);
 	DrawTextShadowHLeftVCenter(S, X+YL, Y+(BorderSize/2), FontScalar);
 	CDI = GetCDGRI().bMatchIsOver ? GetCDGRI().CDFinalParams : GetCDGRI().CDInfoParams;
@@ -248,11 +255,11 @@ function DrawMenu()
 		S $= "  (Tier " $ GetCDGRI().CycleTier $ " " $ GetCDGRI().CycleScore $ ")";
 	if (GetCDGRI().WeeklyInfo != "")
 		S $= "    " $ WeeklyRecommendString $ GetCDGRI().WeeklyInfo;
-	DrawTextShadowHLeftVCenter(S, X+YL, Y+(BorderSize/2)+(H*0.25), FontScalar);
+	DrawTextShadowHLeftVCenter(S, X+YL, Y+(BorderSize/2)+(H*0.25), FitFont(S, W-YL*2, FontScalar));
 	S = "MaxMonsters -" @ CDI.MM;
 	if (GetCDPC().RecommendedCycles != "")
 		S $= "    " $ RecommendedCyclesString $ GetCDPC().RecommendedCycles;
-	DrawTextShadowHLeftVCenter( S, X+YL, Y+(BorderSize/2)+(H*0.5), FontScalar );
+	DrawTextShadowHLeftVCenter( S, X+YL, Y+(BorderSize/2)+(H*0.5), FitFont(S, W-YL*2, FontScalar) );
 	DrawTextShadowHLeftVCenter( "CohortSize -"    @ CDI.CS @ "|" @
 								"SpawnPoll -"     @ CDI.SP @ "|" @
 								"WaveSizeFakes -" @ CDI.WSF, X+YL, Y+(BorderSize/2)+(H*0.75), FontScalar);
@@ -368,7 +375,7 @@ function DrawMenu()
 		DrawTextShadowHLeftVCenter(GetCDGRI().HeadPopper.PlayerName, X, Y+sc*8, FontScalar);
 		DrawTextShadowHLeftVCenter(HSAccuracyString$":"@string(GetCDGRI().HeadPopper.Value)$"%", X, Y+sc*9, FontScalar);
 		DrawTextShadowHLeftVCenter(GetCDGRI().LargeKiller.PlayerName, X, Y+sc*14, FontScalar);
-		DrawTextShadowHLeftVCenter(string(GetCDGRI().LargeKiller.Value)@ParseLocalizedPropertyPath("CDEvolved.CD_StatsSystem.LargeKillsString"), X, Y+sc*15, FontScalar);
+		DrawTextShadowHLeftVCenter(LargeKillsLabel $ string(GetCDGRI().LargeKiller.Value), X, Y+sc*15, FontScalar);
 		DrawTextShadowHLeftVCenter(GetCDGRI().Guardian.PlayerName, X, Y+sc*20, FontScalar);
 		DrawTextShadowHLeftVCenter(string(GetCDGRI().Guardian.Value)@DamageTakenString, X, Y+sc*21, FontScalar);
 		Canvas.DrawColor = class'CDTheme'.default.Accent;
@@ -465,8 +472,10 @@ function DrawMenu()
 		Owner.CurrentStyle.DrawRectBox(X+YL*14, Y+3*YL, XL/3, 4*YL, 8.f, 130);
 
 		Canvas.SetDrawColor(250, 250, 250, 255);
-		if(MapList.SelectedRowIndex != INDEX_NONE)
-			DrawMapPreview(GetMapPreviewPath(RepInfo.Maps[MapList.SelectedRowIndex].MapName), X, Y, YL);
+		// the row keeps its map's index: rows are filtered by game mode and can be sorted
+		PreviewItem = MapList.GetFromIndex(MapList.SelectedRowIndex);
+		if(PreviewItem != None && PreviewItem.Value >= 0 && PreviewItem.Value < RepInfo.Maps.Length)
+			DrawMapPreview(GetMapPreviewPath(RepInfo.Maps[PreviewItem.Value].MapName), X, Y, YL);
 
 		else
 			DrawMapPreview("UI_MapPreview_TEX.UI_MapPreview_Placeholder", X, Y, YL);
@@ -494,6 +503,15 @@ function DrawMenu()
  * Trends (#28): one small chart per wave attempt, damage dealt every SeriesStep seconds
  * as bars and health as a line, in the area the detail lists use.
  */
+/* FontScalar, made smaller when S would be wider than MaxW (a long translation, or many cycle names) */
+final function float FitFont(string S, float MaxW, float FontScalar)
+{
+	local float XL, YL;
+
+	Canvas.TextSize(S, XL, YL, FontScalar, FontScalar);
+	return (XL > MaxW && XL > 0.f) ? FontScalar * MaxW / XL : FontScalar;
+}
+
 final function DrawTrends(float FontScalar, float YL)
 {
 	local CD_PlayerController PC;

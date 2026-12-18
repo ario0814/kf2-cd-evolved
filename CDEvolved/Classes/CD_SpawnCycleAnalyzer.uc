@@ -123,9 +123,9 @@ protected function SpawnCycleAnalysis GenerateAnalysis(string Cycle, int Wave, i
 		"Trash=" $ string(Trash) $ "(" $ string(Trash*100/Total) $ "%)\n" $
 		"------------------------------------" $ "\n" $ 
 		"Fleshpound=" $ string(Count[M+3] + Count[M+4]) $ "(" $ string((Count[M+3] + Count[M+4])*100/Total) $ "%)\n" $
-		"--RagedSpawn(" $ string( (Count[M+4]*100)/(Count[M+3] + Count[M+4]) ) $ "%)\n" $
+		"--RagedSpawn(" $ string( RagedShare(Count[M+4], Count[M+3] + Count[M+4]) ) $ "%)\n" $
 		"Quarterpound=" $ string(Count[M+1] + Count[M+2]) $ "(" $ string((Count[M+1] + Count[M+2])*100/Total) $ "%)\n" $
-		"--RagedSpawn(" $ string( (Count[M+2]*100)/(Count[M+1] + Count[M+2]) ) $ "%)\n" $
+		"--RagedSpawn(" $ string( RagedShare(Count[M+2], Count[M+1] + Count[M+2]) ) $ "%)\n" $
 		"Scrake=" $ string(Count[M]) $ "(" $ string(Count[M]*100/Total) $ "%)\n" $
 		"------------------------------------" $ "\n" $ 
 		"Bloat=" $ string(Count[T]) $ "(" $ string(Count[T]*100/Total) $ "%)\n" $
@@ -266,6 +266,12 @@ protected function SpawnCycleAnalysis GenerateAnalysisForList(string Cycle, int 
 	return Analysis;
 }
 
+/* Raged share of one large zed type, in percent; 0 when the wave has none of that type */
+private function int RagedShare(int Raged, int All)
+{
+	return (All > 0) ? (Raged * 100 / All) : 0;
+}
+
 private function string CalcPercent(int TargetCount, int Total)
 {
 	local float Percent, FixedPercent;
@@ -282,46 +288,49 @@ private function string CalcPercent(int TargetCount, int Total)
  */
 protected function AnalyzeDef(string Def, int WaveSize)
 {
-	local int i, j, k, ElemCount, TotalCount;
+	local int i, j, ElemCount, TotalCount;
 	local array<string> SquadDefs, Group;
+	local array<int> Nums, Slots;
 	local string ZedName;
 	local bool bSpecial, bRage;
 	local EAIType ZedType;
 	local class<KFPawn_Monster> ZedClass;
 
+	//	The list repeats until the wave is full, so each group is parsed once: its amount and its slot in Count
 	ParseStringIntoArray(Def, SquadDefs, ",", true);
-	TotalCount = 0;
+	for(i=0; i<SquadDefs.length; i++)
+	{
+		ParseStringIntoArray(SquadDefs[i], Group, "_", true);
+		for(j=0; j<Group.length; j++)
+		{
+			//	Amount of zeds in this group
+			Nums.AddItem(GetNumber(Group[j], ZedName));
 
+			//	Handle specialty
+			bSpecial = HandleZedMod(ZedName, "*");
+			bRage = (!bSpecial && HandleZedMod(ZedName, "!"));
+
+			class'CD_ZedNameUtils'.static.GetZedType(ZedName, bSpecial, bRage, ZedType, ZedClass);
+			Slots.AddItem(CDZedClass.Find(ZedClass));
+		}
+	}
+
+	TotalCount = 0;
 	do
 	{
-		for(i=0; i<SquadDefs.length; i++)
+		for(i=0; i<Nums.length; i++)
 		{
-			ParseStringIntoArray(SquadDefs[i], Group, "_", true);
-			for(j=0; j<Group.length; j++)
-			{
-				//	Amount of zeds in this group
-				ElemCount = GetNumber(Group[j], ZedName);
+			//	Check if zeds count is fewer than wave size
+			ElemCount = Nums[i];
+			if(TotalCount + ElemCount > WaveSize)
+				ElemCount = WaveSize - TotalCount;
+			TotalCount += ElemCount;
 
-				//	Check if zeds count is fewer than wave size
-				if(TotalCount + ElemCount > WaveSize)
-					ElemCount = WaveSize - TotalCount;
-				TotalCount += ElemCount;
+			if(Slots[i] != INDEX_NONE)
+				Count[Slots[i]] += ElemCount;
 
-				//	Handle specialty
-				bSpecial = HandleZedMod(ZedName, "*");
-				bRage = (!bSpecial && HandleZedMod(ZedName, "!"));
-				
-				class'CD_ZedNameUtils'.static.GetZedType(ZedName, bSpecial, bRage, ZedType, ZedClass);
-
-				for(k=0; k<CDZedClass.length; k++)
-				{
-					if(CDZedClass[k] == ZedClass)
-						Count[k] += ElemCount;
-				}
-
-				if(TotalCount >= WaveSize)
-					return;
-			}
+			if(TotalCount >= WaveSize)
+				return;
 		}
 	}until(TotalCount >= WaveSize);
 }
@@ -361,13 +370,11 @@ protected function SpawnCycleAnalysis AnalyzeWave(CD_SpawnCycle_Preset SCP, int 
 public function SpawnCycleAnalysis VanillaAnalyze(int WaveIdx, int PlayerCount, int GameLength, int GameDifficulty, optional int TryNum=1)
 {
 	local int i, j;
-	local float TimeSeconds;
 
 	TryNum = Max(1, TryNum);
 
 	Count.length=0;
 	Count.length=default.CDZedClass.Length;
-	TimeSeconds = Outer.WorldInfo.TimeSeconds;
 
 	for(i=0; i<TryNum; i++)
 	{
@@ -382,10 +389,7 @@ public function SpawnCycleAnalysis VanillaAnalyze(int WaveIdx, int PlayerCount, 
 				VanillaAnalyzePerWave(j, PlayerCount, GameLength, GameDifficulty);
 			}
 		}
-		`cdlog("Analyzing..." @ string(100*(float(i)/float(TryNum))) $ "%");
 	}
-	TimeSeconds = Outer.WorldInfo.TimeSeconds - TimeSeconds;
-	`cdlog("Analysis took" @ string(TimeSeconds) $ "s.");
 
 	return GenerateAnalysis("vanilla (" $ string(TryNum) $ ")", WaveIdx, PlayerCount, false);
 }
@@ -490,7 +494,6 @@ function string GetVanillaCycleSized(int WaveIdx, int GameLength, int GameDiffic
 	}until(TotalCount >= WaveSize);
 
 	JoinArray(Squads, Cycle, ",");
-	//`cdlog("Cycle=" $ Cycle);
 	return Cycle;
 }
 
@@ -498,10 +501,11 @@ function GetListFromSquad(byte SquadIdx, out array<KFAISpawnSquad> SquadsList, o
 {
 	local KFAISpawnSquad Squad;
 	local int i, j;
-	local array< class<KFPawn_Monster> > TempList;
+	local array< class<KFPawn_Monster> > TempList, AIClasses;
 
 	// Read squad as Pawn Class
 	Squad = SquadsList[SquadIdx];
+	AIClasses = SpawnCycleCatalog.GetAIClassList(); // returned by value: fetched once, not per zed
 
 	for(i=0; i<Squad.MonsterList.length; i++)
 	{
@@ -513,7 +517,7 @@ function GetListFromSquad(byte SquadIdx, out array<KFAISpawnSquad> SquadsList, o
 			}
 			else
 			{
-				TempList.AddItem(SpawnCycleCatalog.GetAIClassList()[Squad.MonsterList[i].Type]);
+				TempList.AddItem(AIClasses[Squad.MonsterList[i].Type]);
 			}
 		}
 	}
@@ -571,41 +575,7 @@ function string GetSquadDefFromPawn(out array< class<KFPawn_Monster> > Squad, in
 	}
 
 	JoinArray(Elements, Def, "_");
-	//`cdlog("Squad=" $ Def);
 	return Def;
-}
-
-function GetVanillaCycleDefs(byte GL, byte Dif, byte Wave, out array<string> result)
-{
-	local KFAIWaveInfo WaveInfo;
-
-	WaveInfo = class'KFGameInfo_Survival'.default.SpawnManagerClasses[GL].default.DifficultyWaveSettings[Dif].Waves[Wave-1];
-	result.length = 2;
-	result[0] = GetCycleDef(WaveInfo.Squads);
-	result[1] = GetCycleDef(WaveInfo.SpecialSquads);
-}
-
-function string GetCycleDef(array<KFAISpawnSquad> SpawnSquads)
-{
-	local int i, j;
-	local AISquadElement Elem;
-	local class<KFPawn_Monster> ZedClass;
-	local array<string> Elems, Squads;
-	local string TempString;
-
-	for(i=0; i<SpawnSquads.length; i++)
-	{
-		for(j=0; j<SpawnSquads[i].MonsterList.length; j++)
-		{
-			Elem = SpawnSquads[i].MonsterList[j];
-			ZedClass = (Elem.CustomClass == None) ? SpawnCycleCatalog.GetAIClassList()[Elem.Type] : Elem.CustomClass;
-			Elems.AddItem(string(Elem.Num) $ "-" $ class'CD_ZedNameUtils'.static.GetCycleNameFromOGClass(ZedClass));
-		}
-		JoinArray(Elems, TempString, "_");
-		Squads.AddItem(TempString);
-	}
-	JoinArray(Squads, TempString, ",");
-	return TempString;
 }
 
 function string SpawnOrderOverview(string CycleName, int GameLength, int GameDifficulty)

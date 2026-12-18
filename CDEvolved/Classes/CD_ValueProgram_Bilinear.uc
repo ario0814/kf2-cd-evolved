@@ -208,7 +208,6 @@ function float GetValue( const int WaveNum, const int MaxWaveNum, const int Huma
 	MaxWaveIndex = 0 > MaxWaveIndex ? 0 : MaxWaveIndex; // this can be negative in pregame warmup
 	ClampedWaveIndex = Clamp( WaveNum - 1, 0, MaxWaveIndex );
 
-	`cdlog( "Bilinear: WaveNum="$ WaveNum $" MaxWaveNum="$ MaxWaveNum $" ClampedWaveindex="$ ClampedWaveIndex $" MaxWaveIndex="$ MaxWaveIndex );
 
 	if ( 0 == MaxHumanIndex )
 	{
@@ -238,17 +237,13 @@ function float GetValue( const int WaveNum, const int MaxWaveNum, const int Huma
 	HumanFactor = Lerp( PlayerCoefficientMin, PlayerCoefficientMax, PlayerAlpha );
 	WaveFactor = Lerp( WaveCoefficientMin, WaveCoefficientMax, WaveAlpha );
 
-	`cdlog( "Bilinear: HumanFactor="$ HumanFactor $" WaveFactor="$ WaveFactor );
 	Result = HumanFactor * WaveFactor;
-	`cdlog( "Bilinear: uncapped unrounded result="$ Result );
 
 	if ( OverallMax >= 0 )
 	{
 		Result = FMin( Result, OverallMax );
-		`cdlog( "Bilinear: applied max "$ OverallMax $": capped result="$ Result );
 	}
 
-	`cdlog( "Bilinear: final result="$ Result );
 
 	return Result;
 }

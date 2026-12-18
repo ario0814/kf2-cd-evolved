@@ -22,11 +22,9 @@ var int CohortVolumeIndex;
 
 var int SpawnEventsThisWave;
 
-var float WaveSetupTimestamp;
 var float FirstSpawnTimestamp;
 var float FinalSpawnTimestamp;
 var float LatestSpawnTimestamp;
-var float WaveEndTimestamp;
 
 var localized string ZedSpawnedString;
 var localized string SingleCohortString;
@@ -251,11 +249,9 @@ static function string FormatFloatToTwoDecimalPlaces( const float f )
 function SetupNextWave(byte NextWaveIndex, int TimeToNextWaveBuffer = 0)
 {
 	super.SetupNextWave(NextWaveIndex, TimeToNextWaveBuffer);
-	WaveSetupTimestamp = Outer.WorldInfo.RealTimeSeconds;
 	FirstSpawnTimestamp = -1.f;
 	FinalSpawnTimestamp = -1.f;
 	LatestSpawnTimestamp = -1.f;
-	WaveEndTimestamp = -1.f;
 	SpawnEventsThisWave = 0;
 
 	if (MyKFGRI.IsBossWave() && BossEnum == CDBOSS_ALL){
@@ -685,11 +681,6 @@ function RegisterSpawnVolumes()
 	`log( "ExcludedVolumes: removed " $ Removed $ " of " $ All.Length $ " spawn volumes", true, 'CD' );
 }
 
-function WaveEnded()
-{
-	WaveEndTimestamp = Outer.WorldInfo.RealTimeSeconds;
-}
-
 // This function is invoked by the spawning system in the base game.
 // Its return value is the maximum number of simultaneously live zeds
 // allowed on the map at one time.
@@ -880,7 +871,7 @@ function int SpawnSquad( out array< class<KFPawn_Monster> > AIToSpawn, optional 
 	if( AIToSpawn.Length > 0 )
 	{
 		//`warn(self@GetFuncName()$" Didn't spawn the whole list of AI!!!");
-		`log("Partial squad spawn: unable to spawn " $ string(AIToSpawn.Length) $ "/" $ string(FinalAmount));
+		`log("Partial squad spawn: unable to spawn " $ string(AIToSpawn.Length) $ "/" $ string(FinalAmount), bLogControlledDifficulty);
 
 `if(`notdefined(ShippingPC))
 		// Let the GRI know that a spawn volume failed to spawn some AI
@@ -1241,7 +1232,7 @@ function GetSpawnListFromSquad(byte SquadIdx, out array< KFAISpawnSquad > Squads
 				}
 				else if( bLargeLess && IsLarge(AIType) )
 				{
-					`cdlog("Skip a large zed.");
+					`cdlog("Skip a large zed.", bLogControlledDifficulty);
 				}
 				else
 				{

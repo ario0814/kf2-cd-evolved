@@ -41,7 +41,9 @@
     if (!cache.has(key)) cache.set(key, T.evaluateAll(DATA.cycles, cond, DATA.overrides));
     return cache.get(key);
   }
-  const baselineByName = () => Object.fromEntries(results(C.baseline).map((r) => [r.name, r]));
+  // built once: the baseline never changes, and the delta column asks for this per row
+  let baselineMap = null;
+  const baselineByName = () => baselineMap || (baselineMap = Object.fromEntries(results(C.baseline).map((r) => [r.name, r])));
   const isBaseline = () => condKey(T.normalizeCond(state.cond)) === condKey(T.normalizeCond(C.baseline));
 
   // ---- table columns (ranking view) -----------------------------------
@@ -69,7 +71,6 @@
   function tierBadge(r) {
     return `<span class="tier" data-t="${r.tier}">${r.tier}</span>${r.overridden ? `<span class="ovr" title="${esc(t('tl.autoTier', { t: r.autoTier }))}">${esc(t('tl.manual'))}</span>` : ''}`;
   }
-  const tierDef = (id) => C.tiers.find((t) => t.id === id);
 
   // ---- KF2's own difficulties as reference marks (data/vanilla.json, vanilla.js) ----
   // KF2 has no fixed cycle: it picks squads at random each wave, so each mark is the

@@ -3,8 +3,6 @@ class CD_AutoPurchaseHelper extends KFAutoPurchaseHelper
 
 `include(CD_Log.uci)
 
-var int PurchaseCount;
-var int RetryNum;
 var array<LoadoutInfo> LoadoutList;
 
 function bool CanUpgrade(STraderItem SelectedItem, out int CanCarryIndex, out int bCanAffordIndex, optional bool bPlayDialog)
@@ -201,18 +199,3 @@ function SwitchLoadoutList(int i, int j, class<KFPerk> Perk)
 	LoadoutList[idx].WeapDef[j] = TempWeapDef;
 }
 
-function bool LoadedNoneWeap()
-{
-	local int i, j;
-
-	for(i=0; i<LoadoutList.length; i++)
-	{
-		for(j=0; j<LoadoutList[i].WeapDef.length; j++)
-		{
-			if(LoadoutList[i].WeapDef[j] == none)
-				return true;
-		}
-	}
-
-	return false;
-}

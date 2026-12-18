@@ -105,6 +105,7 @@ var localized string SpawnSCButtonText, SpawnFPButtonText, SpawnBothButtonText, 
 var localized string GameSettingString;
 var localized string DisableZTString, RageSpawnString, AutoSpawnString, BrainDeadString, HSOnlyString, ZTButtonText, StopSpawnButtonText, SpawnRateString;
 var localized string LargeChallengeMsg;
+var transient int LastSentSig;   // the settings last sent to the server, packed
 
 function SetWindowDrag(bool bDrag)
 {
@@ -189,8 +190,25 @@ function DrawMenu()
 	WeapSkinButton = KFGUI_Button(FindComponentID('WeapSkin'));
 	WeapSkinButton.ButtonText=WeaponSkinButtonText;
 
-	GetSTMPC().SaveSTMSettings();
+	SyncSTMSettings();
 	WindowTitle=Title;
+}
+
+// Sends the settings to the server and saves them when one of them changed (not on every frame the board is open)
+final function SyncSTMSettings()
+{
+	local UTM_PlayerController PC;
+	local int Sig;
+
+	PC = GetSTMPC();
+	Sig = int(PC.bShowDamageMsg) | (int(PC.bShowDamagePopup) << 1) | (int(PC.bImDemiGod) << 2) | (int(PC.bImGod) << 3)
+		| (int(PC.bAutoSpawn) << 4) | (int(PC.bAutoFillMag) << 5) | (int(PC.bAutoFillNade) << 6)
+		| ((PC.SCNum & 15) << 7) | ((PC.FPNum & 15) << 11) | ((PC.SpawnDistance & 255) << 15);
+	if(Sig != LastSentSig)
+	{
+		LastSentSig = Sig;
+		PC.SaveSTMSettings();
+	}
 }
 
 function DrawDisplaySettings(float XPos, float YPos, float BoxW, float YL, float FontScalar, float BorderSize)
@@ -707,6 +725,7 @@ function SelectedListRow(KFGUI_ListItem Item, int Row, bool bRight, bool bDblCli
 
 defaultproperties
 {
+	LastSentSig=-1
 	XPosition=0.18
 	YPosition=0.05
 	XSize=0.64

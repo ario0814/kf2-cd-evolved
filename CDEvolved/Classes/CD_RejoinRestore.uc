@@ -59,8 +59,6 @@ var config bool bJoinQueue;
 var config int IniVersion;
 
 var private array<RejoinEntry> Entries;
-var int SavedCount;                    // this match, for the health log
-var int RestoredCount;
 var private int LastHeld;              // held slots the server browser was last told about
 var private array<QueueEntry> Queue;
 
@@ -181,7 +179,6 @@ function SavePlayer(Controller Exiting)
 		E.CP.Dosh = PRI.Score;
 	}
 	Entries.AddItem(E);
-	SavedCount++;
 	CheckHeldSlots();
 
 	if (CD.HealthLog != None)
@@ -256,7 +253,6 @@ function RestoreIfPending(Controller C)
 	}
 	E = Entries[i];
 	Entries.Remove(i, 1);
-	RestoredCount++;
 
 	if (E.bHadPawn)
 	{
@@ -619,12 +615,6 @@ function int ClearHolds()
 	}
 	CheckHeldSlots();
 	return n;
-}
-
-/* For !cdhealth and the tests: how many players are saved now. */
-function int SavedNow()
-{
-	return Entries.Length;
 }
 
 defaultproperties

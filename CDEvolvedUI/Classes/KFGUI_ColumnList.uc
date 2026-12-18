@@ -13,6 +13,8 @@ struct FColumnItem
 
 	var transient bool bHidden;
 	var transient int X, XSize;
+	var transient string FitText; // HeaderScale: the text and width the header was fitted to, and its scale
+	var transient float FitW, FitS;
 };
 var() array<FColumnItem> Columns;
 var() class<KFGUI_ListItem> ListItemClass;
@@ -27,6 +29,8 @@ var int SelectedRowIndex;
 var int LastSortedColumn;
 
 var transient float TextHeight, ScalerSize, TextScaler;
+var transient float FitTextScaler; // the TextScaler the cached fits were measured with
+var() float MinFitScale; // a cell or header too wide for its column shrinks, but not below this; past it, it is cut at the column edge
 var transient int OldItemsPerFrame;
 
 var KFGUI_ListItem FirstItem, UnusedItem;
@@ -275,10 +279,68 @@ final function DrawStrClipped(string S, optional bool bOnlyTextures)
 	Canvas.PopMaskRegion();
 }
 
+/* S at the pen, at Scale of the list's text size, cut at ClipLeft + ClipW (from the canvas origin) */
+final function DrawStrFitted(string S, float Scale, float ClipLeft, float ClipW, optional bool bOnlyTextures)
+{
+	Canvas.PushMaskRegion(Canvas.OrgX + ClipLeft, Canvas.OrgY, FMax(ClipW, 0.f), Canvas.ClipY);
+	Owner.CurrentStyle.DrawTexturedString(S, Canvas.CurX, Canvas.CurY, TextScaler * Scale, LineFontInfo, false, bOnlyTextures);
+	Canvas.PopMaskRegion();
+}
+
+/* How much S must shrink to be MaxW wide: 1 when it fits, never under MinFitScale */
+final function float TextFitScale(string S, float MaxW)
+{
+	local float XL, YL;
+
+	if (S == "" || MaxW <= 0.f)
+		return 1.f;
+	Canvas.TextSize(Owner.CurrentStyle.StripTextureFromString(S), XL, YL, TextScaler, TextScaler);
+	return (XL > MaxW) ? FMax(MaxW / XL, MinFitScale) : 1.f;
+}
+
+/* TextFitScale of a cell, measured again only when its text or the column width changes */
+final function float CellScale(KFGUI_ListItem C, int j, float MaxW)
+{
+	if (j < C.FitW.Length && C.FitW[j] == MaxW)
+		return C.FitS[j];
+	if (C.FitW.Length <= j)
+	{
+		C.FitW.Length = j + 1;
+		C.FitS.Length = j + 1;
+	}
+	C.FitW[j] = MaxW;
+	C.FitS[j] = TextFitScale(C.GetDisplayStr(j), MaxW);
+	return C.FitS[j];
+}
+
+/* TextFitScale of a column header, the same way */
+final function float HeaderScale(int i, float MaxW)
+{
+	if (Columns[i].FitW != MaxW || Columns[i].FitText != Columns[i].Text)
+	{
+		Columns[i].FitW = MaxW;
+		Columns[i].FitText = Columns[i].Text;
+		Columns[i].FitS = TextFitScale(Columns[i].Text, MaxW);
+	}
+	return Columns[i].FitS;
+}
+
+/* The cached fits were measured at another text size: measure again */
+final function ForgetFits()
+{
+	local KFGUI_ListItem C;
+	local int i;
+
+	for (C = FirstItem; C != None; C = C.Next)
+		C.FitW.Length = 0;
+	for (i = 0; i < Columns.Length; ++i)
+		Columns[i].FitW = 0.f;
+}
+
 function DrawMenu()
 {
 	local int i, n,j;
-	local float Y, TextY, XOffset;
+	local float Y, TextY, XOffset, Sc, MaxW;
 	local KFGUI_ListItem C;
 	local bool bCheckMouse;
 
@@ -328,9 +390,11 @@ function DrawMenu()
 		for (j=0; j < Columns.Length; ++j)
 			if (!Columns[j].bHidden)
 			{
-				//Canvas.SetClip(Columns[j].X+Columns[j].XSize+EdgeSize, YClip);
-				Canvas.SetPos(Columns[j].X+XOffset+EdgeSize, TextY);
-				DrawStrClipped(C.GetDisplayStr(j), Columns[j].bOnlyTextures);
+				// too wide for the column (a long translation): shrink it, and cut it at the column edge
+				MaxW = Columns[j].XSize - XOffset*2 - EdgeSize;
+				Sc = Columns[j].bOnlyTextures ? 1.f : CellScale(C, j, MaxW);
+				Canvas.SetPos(Columns[j].X+XOffset+EdgeSize, TextY + TextHeight*(1.f-Sc)*0.5f);
+				DrawStrFitted(C.GetDisplayStr(j), Sc, Columns[j].X+EdgeSize, FMin(Columns[j].XSize - XOffset*0.5, CompPos[2]-Columns[j].X-EdgeSize), Columns[j].bOnlyTextures);
 			}
 		Y+=ItemHeight;
 		TextY+=ItemHeight;
@@ -353,6 +417,11 @@ function PreDraw()
 	Canvas.Font = Owner.CurrentStyle.PickFont(TextScaler);
 	TextScaler *= FontSize;
 	Canvas.TextSize("ABC", XS, TextHeight, TextScaler, TextScaler);
+	if (TextScaler != FitTextScaler)
+	{
+		FitTextScaler = TextScaler;
+		ForgetFits();
+	}
 
 	for (j=0; j < 4; ++j)
 	{
@@ -427,6 +496,7 @@ defaultproperties
 	OnDblClickedItem=InternalDblClickedItem
 	SelectedRowIndex=-1
 	FontSize=1.f
+	MinFitScale=0.6
 	EdgeSize=5.f
 	bClickable=true
 	FocusedLineColor=(R=64, G=3, B=48, A=255)

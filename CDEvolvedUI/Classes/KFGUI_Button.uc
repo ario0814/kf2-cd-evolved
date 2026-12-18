@@ -6,6 +6,10 @@ Class KFGUI_Button extends KFGUI_Clickable;
 
 var() Canvas.CanvasIcon OverlayTexture;
 var() string ButtonText, GamepadButtonName;
+// the text scale that fits the button, kept until the text, the size, the start scale or the font changes (EvolvedStyle.RenderButton)
+var transient string FitText;
+var transient float FitW, FitH, FitStart, FitTS, FitXL, FitYL;
+var transient Font FitFont;
 var() color TextColor;
 var() Canvas.FontRenderInfo TextFontInfo;
 var() byte FontScale, ExtravDir;

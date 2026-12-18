@@ -1,11 +1,10 @@
 [h1]CD Evolved {{VERSION}}[/h1]
-A Controlled Difficulty server mod for Killing Floor 2, derived from [url=https://steamcommunity.com/sharedfiles/filedetails/?id=2862691598]Controlled Difficulty - Combined Edition[/url] by asapi, which is based on the [url=https://steamcommunity.com/sharedfiles/filedetails/?id=2050370803]Blackout Edition[/url].
-It keeps what Combined Edition does and adds menus for everything that used to need a chat command, practice tools, detailed stats and translations.
+A Controlled Difficulty server mod for Killing Floor 2. It carries on the features of the original [url=https://steamcommunity.com/sharedfiles/filedetails/?id=2050370803]Controlled Difficulty[/url] by Blackout and of [url=https://steamcommunity.com/sharedfiles/filedetails/?id=2862691598]Controlled Difficulty - Combined Edition[/url] by asapi, and adds menus for what used to need a chat command, practice tools, a Tier list of spawn cycles, detailed stats, optional dynamic difficulty and translations.
 
 [h1]Launch[/h1]
 [list]
 [*] Game mode: [code]?Game=CDEvolved.CD_Survival[/code]
-[*] Settings: [b]KFCDEvolved.ini[/b] (server) and [b]KFCDEvolved_LocalData.ini[/b] (client). Settings of Combined Edition are not carried over.
+[*] Settings: [b]KFCDEvolved.ini[/b] (server) and [b]KFCDEvolved_LocalData.ini[/b] (each player). Settings of Combined Edition are not carried over.
 [*] Use it instead of Combined Edition, not together with it.
 [/list]
 
@@ -20,34 +19,83 @@ ServerSubscribedWorkshopItems=<this item's ID>
 [/code]
 Players download it from the Workshop when they join.
 
-[h1]What is new[/h1]
+[h1]Getting started in game[/h1]
 [list]
-[*] [b]Game settings page[/b] ([b]!cdset[/b]): every setting with what it does, settings codes to share ([b]!cdcode[/b] / [b]!cdload[/b]) and room profiles with a vote.
-[*] [b]Actions page[/b] ([b]!cdact[/b]): buttons for votes, the trader, ready, spectating, ammo and more. Votes show on the HUD and the vote key (F1) agrees.
-[*] [b]Wave retry[/b]: after a wipe, a vote takes everyone back to the start of the wave with what they had.
-[*] [b]Practice HUD[/b] (console [b]PracticeHUD[/b]): zeds alive against MaxMonsters, large zeds, zeds left and the next squads. [b]Death recap[/b]: what hit you in your last 5 seconds.
-[*] [b]Spawn cycle Tier list[/b]: every cycle scored and ranked S to D ([b]!cdscore[/b], [b]!cdsc tier:A[/b] for a random A cycle, Tier filter in the cycle menu).
-[*] [b]Stats[/b]: damage taken by source, large zed kills, per-wave numbers, and a contribution rating on four axes adjusted for each perk. Other players' stats can be hidden with [b]ShareStats[/b].
-[*] [b]Leaderboard[/b] ([b]!cdlb[/b]), [b]Weekly CD[/b] ([b]!cdweekly[/b]) and [b]badges[/b] ([b]!cdbadges[/b]).
-[*] [b]Dynamic difficulty[/b] (room setting, off by default): [b]adaptive[/b] raises or lowers the next wave's spawns from how the team did, [b]progressive[/b] raises them after every cleared wave (optionally endless), and [b]generated[/b] cycles build each wave's squads from a seed. [b]!cddiff[/b] shows why. These runs have their own records, apart from the normal leaderboard.
-[*] [b]Room options[/b]: headshot only, no ZED time, zed speed and damage, several bosses, looping waves, excluded spawn volumes, and turning off single features.
-[*] [b]WebAdmin pages[/b]: status, all settings, cycles, records, leaderboard and map vote, in the visitor's language.
-[*] Match stats are written as JSON on the server. Nothing is sent to any outside server.
-[*] [b]Fixed: crash on map change[/b]. In Combined Edition, players' games (and solo games reloaded with the console open command) crash a few seconds into the first wave on any map after the first one, when one of its own zed classes spawns. Zeds now spawn as the game's own classes, with albino, fleshpound rage on spawn, no Abomination minions and no alpha glitter kept as before. The Cyst boss (Boss=cyst) is fixed the same way.
+[*] A [b]welcome screen[/b] opens when you join: the server's settings, how hard its cycle is, and buttons for the guide and the CD menu ([b]!cdwelcome[/b] opens it again).
+[*] [b]!cdm[/b] opens the CD menu. Press [b]/[/b] for the command bar, or type [b]!cdh[/b] for help.
+[/list]
+
+[h1]What is new[/h1]
+[h2]Menus instead of chat commands[/h2]
+[list]
+[*] [b]Game settings page[/b] ([b]!cdset[/b]): every setting with what it does, check boxes and sliders, settings codes to share ([b]!cdcode[/b] / [b]!cdload[/b]) and room profiles chosen by vote.
+[*] [b]Actions page[/b] ([b]!cdact[/b]): buttons for votes, the trader, ready, spectating and more. Votes show on the HUD and the vote key (F1) agrees.
+[*] [b]Command bar[/b] ([b]/[/b] key): suggestions as you type, even with a typo, the arguments shown as you fill them in, and the values each one takes. A [b]Commands page[/b] lists every command with buttons to run it.
+[*] Commands that only show information answer only you. Add [b]all[/b] to show everyone. Full-width characters are read as normal ones.
+[/list]
+
+[h2]Practice[/h2]
+[list]
+[*] [b]Wave retry[/b] ([b]!cdretry[/b]): after a wipe, a vote takes everyone back to the start of the wave with what they had.
+[*] [b]Practice mode[/b] ([b]!cdpractice[/b]): repeat one wave. With no number it picks the wave this server wipes on most.
+[*] [b]Practice HUD[/b]: zeds alive against MaxMonsters, large zeds, zeds left and the next squads. [b]Death recap[/b]: what hit you in your last 5 seconds.
+[/list]
+
+[h2]Spawn cycle Tier list[/h2]
+[list]
+[*] Every cycle is scored the same way and ranked S to D, with how it compares to KF2's own Hell on Earth ([b]!cdscore[/b], [b]!cdsc tier:A[/b] for a random A cycle, a Tier filter in the cycle menu).
+[*] The server counts wins, deaths and player ratings ([b]!cdrate[/b]) per cycle and recommends cycles.
+[/list]
+
+[h2]Stats[/h2]
+[list]
+[*] Result screen tabs: damage taken by source, large zed handling, per-wave numbers, a graph of each wave, and a contribution rating on four axes adjusted for each perk.
+[*] Perk details: ZED time extensions for Commando, healing and buffs for Field Medic, large zeds for Sharpshooter, Gunslinger and Demolitionist, and more. Your averages over your last 20 matches.
+[*] [b]Leaderboard[/b] ([b]!cdlb[/b]), [b]Weekly CD[/b] ([b]!cdweekly[/b]) and [b]badges[/b] ([b]!cdbadges[/b]). Other players' stats can be hidden with [b]ShareStats[/b].
+[/list]
+
+[h2]Dynamic difficulty (off by default)[/h2]
+[b]adaptive[/b] raises or lowers the next wave's spawns from how the team did, [b]progressive[/b] raises them after every cleared wave (optionally endless), and [b]generated[/b] cycles build each wave's squads from a seed. [b]!cddiff[/b] shows why. These runs have their own records, apart from the normal leaderboard.
+
+[h2]Running a room[/h2]
+[list]
+[*] [b]Rejoin restore[/b]: a player who drops and comes back to the same match gets their dosh, weapons, grenades and armor back. Their slot is held for a few minutes, and players who arrive meanwhile wait in a queue as spectators.
+[*] [b]Chat log[/b] with Steam IDs, a WebAdmin page to search it, word filters with auto mute, and mute, kick and ban. Players can report ([b]!cdreport[/b]), read the rules ([b]!cdrules[/b]) and go AFK ([b]!cdafk[/b]).
+[*] [b]Room options[/b]: headshot only, no ZED time, zed speed and damage, several bosses, zed replacement, single-zed waves, looping waves, spawn volume weights, and turning off single features.
+[/list]
+
+[h2]Web[/h2]
+[list]
+[*] [b]WebAdmin pages[/b]: live status, all settings, cycles, records, chat log, leaderboard and map vote.
+[*] Pages anyone can open on the server's web port: a beginner's guide ([b]/cdguide/[/b]), the chat command list, and a stats page ([b]/cdstats/[/b], only when the admin turns it on).
+[*] The welcome screen's pictures are web files: copy them from the source repository (config/web) to the server's KFGame/Web folder.
+[/list]
+
+[h2]Fixes[/h2]
+[list]
+[*] [b]Crash on map change[/b]: players' games could crash a few seconds into the first wave on any map after the first one, when one of the mod's own zed classes spawned. Zeds now spawn as the game's own classes, with albino, fleshpound rage on spawn, no Abomination minions and no alpha glitter kept as before. The Cyst boss is fixed the same way.
+[*] Nothing is sent to any outside server. Match stats are written as JSON on the server.
 [/list]
 
 [h1]Languages[/h1]
-English and Japanese. Korean, Traditional Chinese and Russian are machine-assisted drafts; Simplified Chinese, Brazilian Portuguese and Thai are partly translated. Corrections are welcome.
+English and Japanese. Simplified and Traditional Chinese, Korean, Russian, Brazilian Portuguese and Thai are machine-assisted drafts (KF2 has no Thai setting: Thai shows in the web pages, and in game only if you set the game language to THA). Corrections are welcome.
 
 [h1]日本語[/h1]
-Controlled Difficulty - Combined Edition をもとにした CD サーバー mod です。チャットコマンドを使わずに操作できるメニュー、練習用の機能、詳しい戦績、多言語対応を加えています。
-起動は [b]?Game=CDEvolved.CD_Survival[/b]、設定ファイルは KFCDEvolved.ini です。Combined Edition の設定は引き継がれません。チャットで [b]!cdset[/b]（ゲーム設定）、[b]!cdact[/b]（操作）、[b]!cdh[/b]（ヘルプ）が使えます。
-部屋の設定で、チームの出来に合わせて次の Wave の湧き方を変える動的難易度（adaptive・progressive）と、シードから分隊を作る自動生成サイクルも選べます（既定はオフ）。
-Combined Edition で起きていた、マップが変わったあと最初の Wave で参加者のゲームが落ちる問題を直しています（Boss=cyst のボスも含めて）。
-
-[h1]Credits and license[/h1]
+元祖 Controlled Difficulty（Blackout 氏）と Combined Edition（asapi 氏）の機能を引き継いで作った CD サーバー mod です。チャットコマンドを使わずに操作できるメニュー、練習用の機能、スポーンサイクルの Tier 表、詳しい戦績、多言語対応を加えています。
 [list]
-[*] Controlled Difficulty by Blackout, Combined Edition by asapi. Combined Edition also refers to RPW Mod (Iramok), Server Extension and Yet Another Scoreboard (GenZmeY) and Unofficial Mod (ZeUsernameGoesHere).
+[*] 起動は [b]?Game=CDEvolved.CD_Survival[/b]、設定ファイルは KFCDEvolved.ini です。Combined Edition の設定は引き継がれません。
+[*] 入室するとウェルカム画面が開きます。[b]!cdm[/b] で CD メニュー、[b]/[/b] キーでコマンドバー（入力の候補が出ます）、[b]!cdh[/b] でヘルプです。
+[*] 部屋の設定で、チームの出来に合わせて次の Wave の湧き方を変える動的難易度（adaptive・progressive）と、シードから分隊を作る自動生成サイクルも選べます（既定はオフ）。
+[*] マップが変わったあと最初の Wave で参加者のゲームが落ちることがある問題を直しています（Cyst のボスも含めて）。
+[*] 外部のサーバーには何も送りません。
+[/list]
+元祖を作った Blackout 氏、Combined Edition を育ててきた asapi 氏と協力者の皆さん、スポーンサイクルを作った CD コミュニティの皆さんに、心から感謝します。
+
+[h1]Thanks[/h1]
+CD Evolved stands on the work of others. Thank you to [b]Blackout[/b] for creating Controlled Difficulty, to [b]asapi[/b] and the contributors of Combined Edition for carrying it on, and to the players of the CD community who wrote the spawn cycles. Thanks also to the authors whose code Combined Edition uses: RPW Mod (Iramok), Server Extension and Yet Another Scoreboard (GenZmeY) and Unofficial Mod (ZeUsernameGoesHere).
+
+[h1]License[/h1]
+[list]
 [*] Licensed under the GNU General Public License v3.0, like the original.
 [*] Source code: {{SOURCE_URL}}
 [/list]

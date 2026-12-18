@@ -38,49 +38,78 @@ public function DrawMenu()
 
 	CDPC = GetCDPC();
 
-	ClientMenuButton = KFGUI_Button(FindComponentID('ClientMenuButton'));
-	ClientMenuButton.ButtonText = CDPC.default.ClientMenuClass.default.Title;
+	// the buttons and their titles do not change: looked up once, only the state below is per frame
+
+	if (ClientMenuButton == None)
+	{
+		ClientMenuButton = KFGUI_Button(FindComponentID('ClientMenuButton'));
+		ClientMenuButton.ButtonText = CDPC.default.ClientMenuClass.default.Title;
+	}
 	ClientMenuButton.bDisabled = isThisMenu(CDPC.default.ClientMenuClass);
 	ClientMenuButton.bSelected = ClientMenuButton.bDisabled;
 
-	AutoTraderMenuButton = KFGUI_Button(FindComponentID('AutoTraderMenuButton'));
-	AutoTraderMenuButton.ButtonText = CDPC.default.AutoTraderMenuClass.default.Title;
+	if (AutoTraderMenuButton == None)
+	{
+		AutoTraderMenuButton = KFGUI_Button(FindComponentID('AutoTraderMenuButton'));
+		AutoTraderMenuButton.ButtonText = CDPC.default.AutoTraderMenuClass.default.Title;
+	}
 	AutoTraderMenuButton.bDisabled = isThisMenu(CDPC.default.AutoTraderMenuClass);
 	AutoTraderMenuButton.bSelected = AutoTraderMenuButton.bDisabled;
 
-	CycleMenuButton = KFGUI_Button(FindComponentID('CycleMenuButton'));
-	CycleMenuButton.ButtonText = CDPC.default.CycleMenuClass.default.Title;
+	if (CycleMenuButton == None)
+	{
+		CycleMenuButton = KFGUI_Button(FindComponentID('CycleMenuButton'));
+		CycleMenuButton.ButtonText = CDPC.default.CycleMenuClass.default.Title;
+	}
 	CycleMenuButton.bDisabled = isThisMenu(CDPC.default.CycleMenuClass);
 	CycleMenuButton.bSelected = CycleMenuButton.bDisabled;
 
-	MatchSettingsMenuButton = KFGUI_Button(FindComponentID('MatchSettingsMenuButton'));
-	MatchSettingsMenuButton.ButtonText = CDPC.default.MatchSettingsMenuClass.default.Title;
+	if (MatchSettingsMenuButton == None)
+	{
+		MatchSettingsMenuButton = KFGUI_Button(FindComponentID('MatchSettingsMenuButton'));
+		MatchSettingsMenuButton.ButtonText = CDPC.default.MatchSettingsMenuClass.default.Title;
+	}
 	MatchSettingsMenuButton.bDisabled = isThisMenu(CDPC.default.MatchSettingsMenuClass);
 	MatchSettingsMenuButton.bSelected = MatchSettingsMenuButton.bDisabled;
 
-	ActionsMenuButton = KFGUI_Button(FindComponentID('ActionsMenuButton'));
-	ActionsMenuButton.ButtonText = CDPC.default.ActionsMenuClass.default.Title;
+	if (ActionsMenuButton == None)
+	{
+		ActionsMenuButton = KFGUI_Button(FindComponentID('ActionsMenuButton'));
+		ActionsMenuButton.ButtonText = CDPC.default.ActionsMenuClass.default.Title;
+	}
 	ActionsMenuButton.bDisabled = isThisMenu(CDPC.default.ActionsMenuClass);
 	ActionsMenuButton.bSelected = ActionsMenuButton.bDisabled;
 
-	CommandsMenuButton = KFGUI_Button(FindComponentID('CommandsMenuButton'));
-	CommandsMenuButton.ButtonText = CDPC.default.CommandsMenuClass.default.Title;
+	if (CommandsMenuButton == None)
+	{
+		CommandsMenuButton = KFGUI_Button(FindComponentID('CommandsMenuButton'));
+		CommandsMenuButton.ButtonText = CDPC.default.CommandsMenuClass.default.Title;
+	}
 	CommandsMenuButton.bDisabled = isThisMenu(CDPC.default.CommandsMenuClass);
 	CommandsMenuButton.bSelected = CommandsMenuButton.bDisabled;
 
-	PlayersMenuButton = KFGUI_Button(FindComponentID('PlayersMenuButton'));
-	PlayersMenuButton.ButtonText = CDPC.default.PlayersMenuClass.default.Title;
+	if (PlayersMenuButton == None)
+	{
+		PlayersMenuButton = KFGUI_Button(FindComponentID('PlayersMenuButton'));
+		PlayersMenuButton.ButtonText = CDPC.default.PlayersMenuClass.default.Title;
+	}
 	PlayersMenuButton.bDisabled = isThisMenu(CDPC.default.PlayersMenuClass);
 	PlayersMenuButton.bSelected = PlayersMenuButton.bDisabled;
 
-	AdminMenuButton = KFGUI_Button(FindComponentID('AdminMenuButton'));
-	AdminMenuButton.ButtonText = CDPC.default.AdminMenuClass.default.Title;
+	if (AdminMenuButton == None)
+	{
+		AdminMenuButton = KFGUI_Button(FindComponentID('AdminMenuButton'));
+		AdminMenuButton.ButtonText = CDPC.default.AdminMenuClass.default.Title;
+	}
 	AdminMenuButton.bVisible = CDPC.hasAdminLevel();
 	AdminMenuButton.bDisabled = isThisMenu(CDPC.default.AdminMenuClass);
 	AdminMenuButton.bSelected = AdminMenuButton.bDisabled;
 
-	CloseButton = KFGUI_Button(FindComponentID('CloseButton'));
-	CloseButton.ButtonText = Outer.default.CloseButtonText;
+	if (CloseButton == None)
+	{
+		CloseButton = KFGUI_Button(FindComponentID('CloseButton'));
+		CloseButton.ButtonText = Outer.default.CloseButtonText;
+	}
 }
 
 // The navigation rail sits flush against the left edge of the window:

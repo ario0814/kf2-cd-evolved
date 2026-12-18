@@ -19,7 +19,7 @@ var byte DownloadStage;
 var int DownloadIndex,ClientCurrentGame;
 var int CurrentVote[2];
 var transient float RebunchTimer,NextVoteTimer;
-var bool bClientConnected,bAllReceived,bClientRanked;
+var bool bClientConnected,bAllReceived;
 var transient bool bListDirty;
 
 //var localized string MaplistRecvMsg;
@@ -233,10 +233,16 @@ simulated function OpenPostGameMenu(name OpenState)
 	local xUI_MapVote U;
 
 	CDPC = CD_PlayerController(GetPlayer());
+	if (CDPC == None)
+		return;
 	GUIController = CDPC.GetGUIController();
+	if (GUIController == None)
+		return;
 	Page = GUIController.OpenMenu(CDPC.default.MapVoteMenuClass);
 
 	U = xUI_MapVote(Page);
+	if (U == None)
+		return;
 	U.InitMapvote(Self);
 	U.CurState = OpenState;
 }
@@ -271,11 +277,6 @@ reliable client simulated function ClientTestFunction()
 
 	if(KFPC.MyGFxHUD != none && KFPC.MyGFxHUD.HudChatBox != none)
 		KFPC.MyGFxHUD.HudChatBox.AddChatMessage("[HudChatBox]\n* Test Chat Print *", "00DCCE");
-}
-
-final function LogToConsole()
-{
-
 }
 
 function Destroyed()

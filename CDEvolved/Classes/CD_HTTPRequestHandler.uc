@@ -37,7 +37,6 @@ private function Get(string uri, delegate<HttpRequestInterface.OnProcessRequestC
 		`cdlog("Record server is not set (RecordServerURL); nothing was sent");
 		return;
 	}
-	`cdlog("get status");
 
 	if (class'HttpFactory'.static.CreateRequest()
 		.SetURL(RecordServerURL $ uri)

@@ -11,17 +11,10 @@ class CD_SpawnCycleCatalog extends Object
 
 `include(CD_Log.uci)
 
-struct SpawnCycleOverview
-{
-	var string CycleName, Author, PubDate, FinalLargeRatio, bQP, bAlbino;
-};
-
 var private array< class< KFPawn_Monster > > AIClassList;
 var array<CD_SpawnCycle_Preset> SpawnCyclePresetList;
-var array<SpawnCycleOverview> CycleOverviews;
 var private CD_ConsolePrinter CDCP;
 var private bool EnableLogging;
-var bool bNoShooter;
 
 // Difficulty scores (#25) of the presets at the baseline, same order as
 // SpawnCyclePresetList.  Computed on first use (CD_CycleScorer).
@@ -128,51 +121,6 @@ function bool ParseIniSquadCycle( const array<string> CycleDefs, const int GameL
 	}
 	
 	return true;
-}
-
-/*
- * Print recognized SpawnCycle presets -- that is, everything
- * but unmodded or ini -- to the console.
- */
-function PrintPresets()
-{
-	local int i;
-	local CD_SpawnCycle_Preset SCPreset;
-
-	CDCP.Print( "Total available SpawnCycle presets: "$ SpawnCyclePresetList.length, false );
-
-	if ( 0 < SpawnCyclePresetList.length )
-	{
-		CDCP.Print( "Listing format:", false);
-		CDCP.Print( "    <SpawnCycle name> by <author> (<accession date>) [SML]", false );
-		CDCP.Print( "The SML letters denote supported game lengths (Short/Medium/Long)", false);
-		CDCP.Print( "-------------------------------------------------------------------", false );
-	}
-
-	for ( i = 0; i < SpawnCyclePresetList.length; i++ )
-	{
-		SCPreset = SpawnCyclePresetList[i];
-		CDCP.Print( "    "$ SCPreset.GetName()$" by "$ SCPreset.GetAuthor() $
-		            " ("$ SCPreset.GetDate() $") "$ GetLengthBadgeForPreset( SCPreset ) , false );
-	}
-}
-
-function string PrintPresetsOnline()
-{
-	local int i;
-	local CD_SpawnCycle_Preset SCPreset;
-	local string Result;
-
-	Result = "Total available SpawnCycle presets: "$ SpawnCyclePresetList.length $"\n";
-
-	for ( i = 0; i < SpawnCyclePresetList.length; i++ )
-	{
-		SCPreset = SpawnCyclePresetList[i];
-		Result $= "    "$ SCPreset.GetName()$" by "$ SCPreset.GetAuthor() $
-		            " ("$ SCPreset.GetDate() $") "$ GetLengthBadgeForPreset( SCPreset ) $"\n";
-	}
-
-	return Result;
 }
 
 /*
@@ -433,31 +381,6 @@ private static function string GetSupportedGameLengthString( CD_SpawnCycle_Prese
 	}
 
 	return Left( result, Len( result ) - 2 );
-}
-
-/*
- * Return a string in the form [SML] denoting game lengths
- * supported by the supplied preset.
- */
-private static function string GetLengthBadgeForPreset( CD_SpawnCycle_Preset SCPreset )
-{
-	local string result;
-	local array<string> defs;
-
-	result = "[";
-
-	SCPreset.GetShortSpawnCycleDefs( defs );
-	result $= ( 0 < defs.length ? "S" : "_" );
-
-	SCPreset.GetNormalSpawnCycleDefs( defs );
-	result $= ( 0 < defs.length ? "M" : "_" );
-
-	SCPreset.GetLongSpawnCycleDefs( defs );
-	result $= ( 0 < defs.length ? "L" : "_" );
-
-	result $= "]";
-
-	return result;
 }
 
 function bool ExistThisCycle(string CycleName, out CD_SpawnCycle_Preset SCP)

@@ -429,7 +429,7 @@ function string ChatText()
 {
 	local CD_Survival G;
 	local array<LBEntry> All, L;
-	local string S;
+	local string S, Board;
 	local int i, Diff;
 
 	G = Game();
@@ -460,9 +460,13 @@ function string ChatText()
 		S $= "\n <local>CD_Leaderboard.NoneText</local>";
 	}
 	S $= "\n\n<local>CD_Leaderboard.RetryNote</local>";
-	if ( G.DifficultyController != None && G.DifficultyController.ProgressiveBoardText() != "" )
+	if ( G.DifficultyController != None )
 	{
-		S $= "\n\n" $ G.DifficultyController.ProgressiveBoardText();
+		Board = G.DifficultyController.ProgressiveBoardText();
+		if ( Board != "" )
+		{
+			S $= "\n\n" $ Board;
+		}
 	}
 	return S;
 }

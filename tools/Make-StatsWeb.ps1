@@ -51,18 +51,11 @@ function Read-Text([string]$Rel) {
 }
 
 # Non-ASCII characters as escapes of the file's own language
+$nonAscii = [regex]'[^\u0000-\u007F]'
 function ConvertTo-Ascii([string]$Text, [string]$Kind) {
-    $sb = [Text.StringBuilder]::new($Text.Length)
-    foreach ($c in $Text.ToCharArray()) {
-        $n = [int]$c
-        if ($n -lt 128) { [void]$sb.Append($c); continue }
-        switch ($Kind) {
-            'js'   { [void]$sb.Append(('\u{0:x4}' -f $n)) }
-            'css'  { [void]$sb.Append(('\{0:x} ' -f $n)) }
-            default { [void]$sb.Append(('&#{0};' -f $n)) }
-        }
-    }
-    return $sb.ToString()
+    # one regex pass instead of a script loop over every character
+    $fmt = switch ($Kind) { 'js' { '\u{0:x4}' } 'css' { '\{0:x} ' } default { '&#{0};' } }
+    return $nonAscii.Replace($Text, [Text.RegularExpressions.MatchEvaluator]{ param($m) $fmt -f [int]$m.Value[0] })
 }
 
 $texts = [ordered]@{}
@@ -87,25 +80,26 @@ if ($html -match 'shell/') { throw 'stats.html still refers to shell/ files.' }
 $html = [regex]::Replace($html, '(src|href)="((?:stats|tierlist)/[^"?]+)"', { param($m) $m.Groups[1].Value + '="' + $m.Groups[2].Value + '?v=' + $Version + '"' })
 $texts['index.html'] = $html
 
-$safe = [regex]'[A-Za-z0-9 .:!?''_\-+*#@,;=()<>&|^~\[\]]'
+# Every character outside the safe set becomes %uXXXX (one regex pass), then the text is cut into
+# parts of at most $MaxChunk characters without splitting a %uXXXX token.
+$unsafe = [regex]'[^A-Za-z0-9 .:!?''_\-+*#@,;=()<>&|^~\[\]]'
+$enc = [Text.RegularExpressions.MatchEvaluator]{ param($m) '%u{0:X4}' -f [int]$m.Value[0] }
 $lines = [Collections.Generic.List[string]]::new()
 $n = 0
 foreach ($kv in $texts.GetEnumerator()) {
-    $chunk = [Text.StringBuilder]::new()
-    foreach ($c in $kv.Value.ToCharArray()) {
-        $tok = if ($safe.IsMatch([string]$c)) { [string]$c } else { '%u{0:X4}' -f [int]$c }
-        if ($chunk.Length + $tok.Length -gt $MaxChunk) {
-            $lines.Add("`tPartFile($n)=""$($kv.Key)""")
-            $lines.Add("`tPartText($n)=""$($chunk.ToString())""")
-            $n++
-            [void]$chunk.Clear()
+    $s = $unsafe.Replace($kv.Value, $enc)
+    $i = 0
+    while ($i -lt $s.Length) {
+        $len = [Math]::Min($MaxChunk, $s.Length - $i)
+        if ($i + $len -lt $s.Length) {
+            # '%' only ever starts a token, and a token cut here starts within the last 5 characters
+            $p = $s.LastIndexOf('%', $i + $len - 1, [Math]::Min(5, $len))
+            if ($p -ge $i) { $len = $p - $i }
         }
-        [void]$chunk.Append($tok)
-    }
-    if ($chunk.Length -gt 0) {
         $lines.Add("`tPartFile($n)=""$($kv.Key)""")
-        $lines.Add("`tPartText($n)=""$($chunk.ToString())""")
+        $lines.Add("`tPartText($n)=""$($s.Substring($i, $len))""")
         $n++
+        $i += $len
     }
 }
 

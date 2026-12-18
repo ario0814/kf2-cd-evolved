@@ -20,6 +20,7 @@ var KFGUI_CheckBox ShowPickupInfoBox;
 var KFGUI_CheckBox UseVanillaScoreboardBox;
 var KFGUI_CheckBox PracticeHUDBox;
 var KFGUI_CheckBox DeathRecapBox;
+var KFGUI_CheckBox ChatTranslationBox;
 
 var KFGUI_Button PlayPlayerDeathSoundButton;
 var KFGUI_Button PlayLargeKillSoundButton;
@@ -190,6 +191,11 @@ function DrawMenu()
 	DeathRecapBox.bChecked = CDPC.ShowDeathRecap;
 	DeathRecapBox.ToolTip=DeathRecapToolTip;
 	DrawBoxDescription(DeathRecapString, DeathRecapBox, 0.4);
+
+	ChatTranslationBox = KFGUI_CheckBox(FindComponentID('ChatTranslation'));
+	ChatTranslationBox.bChecked = !CDPC.bHideChatTranslation;
+	ChatTranslationBox.ToolTip=ChatTranslationToolTip;
+	DrawBoxDescription(ChatTranslationString, ChatTranslationBox, 0.4);
 }
 
 function ToggleCheckBox(KFGUI_CheckBox Sender)
@@ -242,6 +248,10 @@ function ToggleCheckBox(KFGUI_CheckBox Sender)
 			break;
 		case 'UseVanillaScoreboard':
 			CDPC.UseVanillaScoreboard = Sender.bChecked;
+			break;
+		case 'ChatTranslation':
+			CDPC.bHideChatTranslation = !Sender.bChecked;
+			CDPC.ServerSetChatLang(CDPC.GetLanguage(), Sender.bChecked);
 			break;
 		default:
 			`cdlog("xUI_ClientMenu_Others: ToggleCheckBox: Unknown Sender ID: " @ Sender.ID);
@@ -513,6 +523,14 @@ defaultproperties
 		OnCheckChange=ToggleCheckBox
 	End Object
 	Components.Add(DeathRecap)
+
+	Begin Object Class=KFGUI_CheckBox Name=ChatTranslation
+		XPosition=0.05
+		YPosition=0.50
+		ID="ChatTranslation"
+		OnCheckChange=ToggleCheckBox
+	End Object
+	Components.Add(ChatTranslation)
 
 	Begin Object Class=KFGUI_ComboBox Name=ScoreboardSort
 		XPosition=0.55
