@@ -81,6 +81,10 @@
   function generate(count) {
     let seed = 20261216;
     const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+    // a second stream for the numbers added later (#44-#51), so the first stream's matches stay the same
+    let seed2 = 4451;
+    const rnd2 = () => ((seed2 = (seed2 * 1103515245 + 12345) % 2147483648) / 2147483648);
+    const int2 = (a, b) => a + Math.floor(rnd2() * (b - a + 1));
     const pick = a => a[Math.floor(rnd() * a.length)];
     const int = (a, b) => Math.floor(a + rnd() * (b - a + 1));
     const r2 = v => Math.round(v * 100) / 100;
@@ -137,6 +141,18 @@
         if (w === retryWave) plan.push({ w, attempt: 1, wiped: true });
         plan.push({ w, attempt: w === retryWave ? 2 : 1, wiped: !victory && w === reached });
       }
+      // why a wiped wave was lost (#36), made up like the rest
+      const sampleWipe = (tw, ps) => {
+        const end = tw.duration, sides = ['@DirFront', '@DirRight', '@DirBack', '@DirLeft'];
+        const side = sides[int(0, 3)], events = [], factors = [];
+        events.push({ t: Math.max(0, end - int(55, 70)), key: 'LargeBacklog', args: ['SC ' + int(1, 2) + ' / FP ' + int(1, 2)] });
+        factors.push({ key: 'FactorLarge', args: [] });
+        if (rnd() > 0.4) { events.push({ t: end - int(35, 50), key: 'DirPressure', args: [side, String(int(7, 14)), String(int(52, 78))] }); factors.push({ key: 'FactorDir', args: [side] }); }
+        if (rnd() > 0.5) { events.push({ t: end - int(25, 34), key: 'KillRateDrop', args: [String(int(25, 45))] }); factors.push({ key: 'FactorKillRate', args: [] }); }
+        ps.forEach((x, i) => events.push({ t: end - (ps.length - i) * int(3, 6), key: i === 0 && x.perk === 'KFPerk_FieldMedic' ? 'MedicDied' : 'PlayerDied', args: [x.p.name], killer: ['Scrake', 'Fleshpound', 'Husk', 'Gorefast'][int(0, 3)] }));
+        events.sort((a, b) => a.t - b.t);
+        return { window: 75, events, factors: factors.slice(0, 3) };
+      };
       const teamWaves = plan.map(pw => {
         const boss = pw.w === total + 1;
         const duration = boss ? int(80, 170) : pw.wiped ? int(60, 200) : int(120, 260);
@@ -197,7 +213,8 @@
           contribWaves.push({ teamWave: ti, wave: tw.wave, loop: 1, attempt: tw.attempt, perk: x.perk,
             alive: tw.duration - (died ? int(5, 60) : 0), zedPoints: r2(wd / 900), largePoints: r2(wl * 1.8),
             stuns: int(0, 12), largeStuns: int(0, 3), heal: wh, ztExtensions: x.perk === 'KFPerk_Commando' ? int(2, 9) : x.perk === 'KFPerk_Gunslinger' ? int(0, 4) : 0,
-            supplies: x.perk === 'KFPerk_Support' ? int(1, 5) : 0, taken: wt, grabs: int(0, 3), deaths: died });
+            supplies: x.perk === 'KFPerk_Support' ? int(1, 5) : 0, taken: wt, grabs: int(0, 3), deaths: died,
+            index: { total: r2(0.5 + rnd2() * x.skill), clear: r2(0.4 + rnd2() * x.skill), large: r2(0.3 + rnd2() * 1.2), support: r2(0.3 + rnd2()), survival: r2(died ? 0.4 : 0.9 + rnd2() * 0.4) } });
         });
         const accBase = { KFPerk_Sharpshooter: 0.72, KFPerk_Gunslinger: 0.65, KFPerk_Firebug: 0.85, KFPerk_Berserker: 0.8 }[x.perk] || 0.55;
         const shotsFired = Math.round(kills * (2 + rnd() * 2));
@@ -226,7 +243,17 @@
         return {
           name: x.p.name, steamId: x.p.steamId,
           totals: { kills, deaths, damageDealt: dealt, damageTaken: taken, healsGiven: heals, largeKills: large, shotsFired, shotsHit, headshots },
-          weapons: weapons.map((w, i) => ({ weapon: w, damage: Math.round(dealt * [0.6, 0.3, 0.1][i]), headshots: Math.round(headshots * [0.6, 0.3, 0.1][i]), kills: Math.round(kills * [0.6, 0.3, 0.1][i]), largeKills: Math.round(large * [0.5, 0.4, 0.1][i]) })),
+          weapons: weapons.map((w, i) => {
+            const damage = Math.round(dealt * [0.6, 0.3, 0.1][i]), held = int2(60, 900) / (i + 1), ammo = Math.round(damage / int2(60, 400));
+            return { weapon: w, damage, headshots: Math.round(headshots * [0.6, 0.3, 0.1][i]), kills: Math.round(kills * [0.6, 0.3, 0.1][i]), largeKills: Math.round(large * [0.5, 0.4, 0.1][i]),
+              heldSeconds: Math.round(held), ammoUsed: ammo, hits: Math.round(ammo * (0.5 + rnd2() * 0.6)), dps: Math.round(damage / held),
+              damagePerAmmo: ammo ? r2(damage / ammo) : null, largeKillSeconds: large ? r2(1.5 + rnd2() * 6) : null };
+          }),
+          dosh: (() => {
+            const periods = teamWaves.map(tw => ({ wave: tw.wave, earned: int2(600, 2400), spent: int2(300, 2200), tossed: int2(0, 300), pickedUp: int2(0, 300), sold: int2(0, 600), lostOnDeath: 0, carried: int2(0, 1500) }));
+            const sum = k => periods.reduce((s, q) => s + q[k], 0);
+            return { earned: sum('earned'), spent: sum('spent'), tossed: sum('tossed'), pickedUp: sum('pickedUp'), sold: sum('sold'), lostOnDeath: sum('lostOnDeath'), periods };
+          })(),
           damageTaken: takenList,
           largeZeds: [{ zed: 'Scrake', kills: Math.round(large * 0.5), killedUnraged: Math.round(large * 0.3), raged: int(0, 3), avgTimeToKill: r2(2 + rnd() * 5) },
             { zed: 'Fleshpound', kills: Math.round(large * 0.4), killedUnraged: Math.round(large * 0.2), raged: int(0, 2), avgTimeToKill: r2(1.5 + rnd() * 4) },
@@ -244,6 +271,9 @@
         });
         tw.killsPerMinute = r1(tw.zedKills / (tw.duration / 60));
         tw.damagePerSecond = r1(tw.damageDealt / tw.duration);
+        if (tw.result === 'wiped') tw.wipe = sampleWipe(tw, players);
+        const shares = [int2(20, 45), int2(10, 30), int2(10, 35), int2(5, 25)], all = shares.reduce((a, b) => a + b, 0);
+        tw.lanes = ['front', 'right', 'back', 'left'].map((side, k) => ({ side, nearPct: Math.round(100 * shares[k] / all), peak: int2(2, 14), kills: int2(5, 80), pressureSeconds: int2(0, 40) }));
       });
       return {
         version: 2, mod: 'CD Evolved 0.1.0 (sample)', time, map: m.map, cycle,

@@ -48,6 +48,7 @@
       deathsHead: 'Deaths', killedBy: 'Killed by {k} (wave {w})', noDeaths: 'No deaths.',
       largeHead: 'Large zeds', colZed: 'Zed', colUnraged: 'Before rage', colRaged: 'Enraged', colTTK: 'Avg time to kill',
       weaponsHead: 'Weapons', colWeapon: 'Weapon', colDamage: 'Damage',
+      colWDps: 'DPS', colPerAmmo: 'Dmg/round', colLargeTime: 'Large kill', doshHead: 'Dosh', colEarned: 'Earned', colSpent: 'Spent', colTossed: 'Tossed', colPicked: 'Picked up', colSold: 'Sold', colCarried: 'Left at wave start', lanesHead: 'Sides of the team', lanesNote: 'For each side of the team (from where the players faced): the share of the zeds that came near, kills on that side, and the seconds that side held half or more of the near zeds.', contribByWave: 'Contribution by wave', contribByWaveNote: '100 is what the perk is expected to do in that wave.',
       heatAll: 'Everyone', heatHits: 'Hits taken (density)', heatDeaths: 'Deaths', heatFew: 'fewer', heatMany: 'more',
       heatNote: 'Seen from above. There is no map picture yet, so the direction is only a guide.',
       heatNoteShape: 'Seen from above. The grey area is the floor of the map (where zeds and players can walk); the diamonds are the traders.', heatFloor: 'Floor', heatTrader: 'Trader',
@@ -103,6 +104,7 @@
       deathsHead: '死亡', killedBy: '{k} に倒された（Wave {w}）', noDeaths: '死亡なし。',
       largeHead: '大型Zed', colZed: 'Zed', colUnraged: '怒る前', colRaged: '怒らせた', colTTK: '平均処理時間',
       weaponsHead: '武器', colWeapon: '武器', colDamage: 'ダメージ',
+      colWDps: 'DPS', colPerAmmo: 'ダメージ/弾', colLargeTime: '大型処理', doshHead: 'Dosh', colEarned: '稼いだ', colSpent: '使った', colTossed: '渡した', colPicked: '拾った', colSold: '売った', colCarried: 'Wave 開始時の残金', lanesHead: '方向別の分析', lanesNote: 'チームの向きから見た方向ごとに、近づいた Zed の割合、その方向でのキル数、近くの Zed の半分以上がその方向にいた秒数を示します。', contribByWave: 'Wave ごとの貢献度', contribByWaveNote: '100 がその Wave でパークに期待される働きです。',
       heatAll: '全員', heatHits: '被弾（密度）', heatDeaths: '死亡', heatFew: '少', heatMany: '多',
       heatNote: '上から見た図です。マップの画像はまだないので、向きは目安です。',
       heatNoteShape: '上から見た図です。灰色の部分がマップの床（Zed とプレイヤーが歩ける場所）、ひし形がトレーダーです。', heatFloor: '床', heatTrader: 'トレーダー',
@@ -158,6 +160,7 @@
       deathsHead: '死亡', killedBy: '被 {k} 击倒（第 {w} 波）', noDeaths: '没有死亡。',
       largeHead: '大型 Zed', colZed: 'Zed', colUnraged: '暴怒前', colRaged: '激怒', colTTK: '平均击杀用时',
       weaponsHead: '武器', colWeapon: '武器', colDamage: '伤害',
+      colWDps: 'DPS', colPerAmmo: '伤害/发', colLargeTime: '大怪击杀', doshHead: '钱', colEarned: '赚到', colSpent: '花费', colTossed: '扔出', colPicked: '捡到', colSold: '卖出', colCarried: '每波开始时余钱', lanesHead: '各方向分析', lanesNote: '按队伍朝向划分的各个方向：靠近的丧尸占比、该方向的击杀数，以及附近丧尸有一半以上来自该方向的秒数。', contribByWave: '每波贡献度', contribByWaveNote: '100 表示该波中职业应有的表现。',
       heatAll: '全员', heatHits: '受击（密度）', heatDeaths: '死亡', heatFew: '少', heatMany: '多',
       heatNote: '俯视图。目前还没有地图图片，方向仅供参考。',
       heatNoteShape: '俯视图。灰色区域是地图的地面（僵尸和玩家可行走的地方），菱形是商人。', heatFloor: '地面', heatTrader: '商人',
@@ -213,6 +216,7 @@
       deathsHead: '死亡', killedBy: '被 {k} 擊倒（第 {w} 波）', noDeaths: '沒有死亡。',
       largeHead: '大型 Zed', colZed: 'Zed', colUnraged: '暴怒前', colRaged: '激怒', colTTK: '平均擊殺用時',
       weaponsHead: '武器', colWeapon: '武器', colDamage: '傷害',
+      colWDps: 'DPS', colPerAmmo: '傷害/發', colLargeTime: '大型擊殺', doshHead: '錢', colEarned: '賺到', colSpent: '花費', colTossed: '丟出', colPicked: '撿到', colSold: '賣出', colCarried: '每波開始時餘錢', lanesHead: '各方向分析', lanesNote: '依隊伍朝向劃分的各個方向：靠近的 Zed 占比、該方向的擊殺數，以及附近 Zed 有一半以上來自該方向的秒數。', contribByWave: '每波貢獻度', contribByWaveNote: '100 表示該波中職業應有的表現。',
       heatAll: '全員', heatHits: '受擊（密度）', heatDeaths: '死亡', heatFew: '少', heatMany: '多',
       heatNote: '俯視圖。目前還沒有地圖圖片，方向僅供參考。',
       heatNoteShape: '俯視圖。灰色區域是地圖的地面（殭屍和玩家可行走的地方），菱形是商人。', heatFloor: '地面', heatTrader: '商人',
@@ -268,6 +272,7 @@
       deathsHead: '사망', killedBy: '{k}에게 쓰러짐 (웨이브 {w})', noDeaths: '사망 없음.',
       largeHead: '대형 Zed', colZed: 'Zed', colUnraged: '분노 전', colRaged: '분노시킴', colTTK: '평균 처치 시간',
       weaponsHead: '무기', colWeapon: '무기', colDamage: '피해',
+      colWDps: 'DPS', colPerAmmo: '피해/탄', colLargeTime: '대형 처치', doshHead: 'Dosh', colEarned: '번 돈', colSpent: '쓴 돈', colTossed: '던진 돈', colPicked: '주운 돈', colSold: '판매', colCarried: '웨이브 시작 시 잔액', lanesHead: '방향별 분석', lanesNote: '팀이 바라본 방향 기준으로 방향마다 가까이 온 제드의 비율, 그 방향의 킬 수, 근처 제드의 절반 이상이 그 방향에 있던 시간(초)을 보여 줍니다.', contribByWave: '웨이브별 기여도', contribByWaveNote: '100은 그 웨이브에서 퍽에 기대되는 활약입니다.',
       heatAll: '전원', heatHits: '피격 (밀도)', heatDeaths: '사망', heatFew: '적음', heatMany: '많음',
       heatNote: '위에서 본 그림입니다. 아직 맵 이미지가 없어 방향은 참고용입니다.',
       heatNoteShape: '위에서 본 그림입니다. 회색 부분은 맵의 바닥(좀비와 플레이어가 다닐 수 있는 곳), 마름모는 상인입니다.', heatFloor: '바닥', heatTrader: '상인',
@@ -323,6 +328,7 @@
       deathsHead: 'Смерти', killedBy: 'Убит: {k} (волна {w})', noDeaths: 'Смертей нет.',
       largeHead: 'Крупные зеды', colZed: 'Зед', colUnraged: 'До ярости', colRaged: 'Разозлил', colTTK: 'Сред. время убийства',
       weaponsHead: 'Оружие', colWeapon: 'Оружие', colDamage: 'Урон',
+      colWDps: 'DPS', colPerAmmo: 'Урон/патрон', colLargeTime: 'Крупные', doshHead: 'Деньги', colEarned: 'Заработано', colSpent: 'Потрачено', colTossed: 'Отдано', colPicked: 'Подобрано', colSold: 'Продано', colCarried: 'Остаток к волне', lanesHead: 'Стороны команды', lanesNote: 'Для каждой стороны (относительно того, куда смотрели игроки): доля подошедших зедов, убийства с этой стороны и секунды, когда с неё было не меньше половины ближних зедов.', contribByWave: 'Вклад по волнам', contribByWaveNote: '100 — то, что ожидается от профессии в этой волне.',
       heatAll: 'Все', heatHits: 'Попадания (плотность)', heatDeaths: 'Смерти', heatFew: 'меньше', heatMany: 'больше',
       heatNote: 'Вид сверху. Изображения карты пока нет, поэтому направление приблизительное.',
       heatNoteShape: 'Вид сверху. Серая область — пол карты (где ходят зеды и игроки), ромбы — торговцы.', heatFloor: 'Пол', heatTrader: 'Торговец',
@@ -357,6 +363,16 @@
       survivor: 'Выживший', largehunter: 'Охотник на крупных', ztmaster: 'Мастер ZED-time', medic: 'Полевой медик', mvp: 'MVP', sharpshooter: 'Снайпер', ironwall: 'Стена', hoe: 'Прошедший ад', stier: 'Покоритель тира S' }
   };
 
+  // Why a wave was lost (#36): the same text as the game's [CD_WipeAnalysis], %1 %2 %3 filled in
+  const WIPE = {
+    en: {"Title": "Wave %1: why the team wiped", "TitleAttempt": "Wave %1 (attempt %2): why the team wiped", "LargeBacklog": "Large zeds were left alive (%1)", "DirPressure": "Zeds pressed in from the %1 (%2 near the team, %3% of them)", "KillRateDrop": "Kills slowed to %1% of the wave's pace while the zeds stayed at MaxMonsters", "DamageSpike": "Damage taken jumped (%1 times the wave's usual)", "DamageSpikeNew": "The team took heavy damage in seconds (%1 in 5 s)", "LineCollapse": "The team spread out (%1 m from its centre)", "NoZedTime": "No ZED time while large zeds were around (%1 s)", "PlayerDied": "%1 died", "MedicDied": "Medic %1 died", "IsolatedDeath": "%1 died away from the team (%2 m from the nearest teammate)", "Factors": "Likely causes: ", "FactorLarge": "large zeds not dealt with", "FactorDir": "pressure from the %1", "FactorKillRate": "kills could not keep up", "FactorDamage": "zeds got too close", "FactorMedic": "the healer was lost", "FactorIsolated": "a player was cut off", "FactorLine": "the formation broke", "FactorNone": "nothing stood out", "DirFront": "front", "DirRight": "right", "DirBack": "back", "DirLeft": "left", "ChatLine": "Wave %1 wipe, likely causes: ", "ChatMore": " (details: Trends tab of the results screen)"},
+    ja: {"Title": "Wave %1：全滅の分析", "TitleAttempt": "Wave %1（%2回目）：全滅の分析", "LargeBacklog": "倒されていない大型 Zed が増えた（%1）", "DirPressure": "チームの%1から Zed が押し寄せた（近くの %2 体、全体の %3%）", "KillRateDrop": "キルの速さが Wave 平均の %1% に落ち、Zed が MaxMonsters に張り付いた", "DamageSpike": "チームの被ダメージが急増した（Wave 平均の %1 倍）", "DamageSpikeNew": "チームが短い間に大きな被ダメージを受けた（5秒で %1）", "LineCollapse": "陣形が崩れた（チームの中心から %1 m まで広がった）", "NoZedTime": "大型 Zed がいる間に ZED タイムが起きなかった（%1 秒）", "PlayerDied": "%1 が死亡", "MedicDied": "メディックの %1 が死亡", "IsolatedDeath": "%1 が孤立して死亡（いちばん近い味方から %2 m）", "Factors": "推定要因：", "FactorLarge": "大型 Zed の処理遅れ", "FactorDir": "%1からの負荷集中", "FactorKillRate": "処理が追いつかない", "FactorDamage": "前線への接近を許した", "FactorMedic": "回復役の喪失", "FactorIsolated": "孤立", "FactorLine": "陣形の崩壊", "FactorNone": "目立った原因は見つからなかった", "DirFront": "前", "DirRight": "右側", "DirBack": "後ろ", "DirLeft": "左側", "ChatLine": "Wave %1 全滅の推定要因：", "ChatMore": "（詳しくは試合結果画面の「推移」）"},
+    "zh-CN": {"Title": "第 %1 波：团灭分析", "TitleAttempt": "第 %1 波（第 %2 次）：团灭分析", "LargeBacklog": "未击杀的大怪越来越多（%1）", "DirPressure": "丧尸从队伍%1涌来（附近 %2 只，占 %3%）", "KillRateDrop": "击杀速度降到本波平均的 %1%，丧尸数一直顶在 MaxMonsters", "DamageSpike": "队伍受到的伤害激增（本波平均的 %1 倍）", "DamageSpikeNew": "队伍在短时间内受到大量伤害（5 秒内 %1）", "LineCollapse": "阵形散开了（离队伍中心最远 %1 米）", "NoZedTime": "有大怪时没有触发丧尸时间（%1 秒）", "PlayerDied": "%1 阵亡", "MedicDied": "医疗兵 %1 阵亡", "IsolatedDeath": "%1 脱离队伍后阵亡（离最近的队友 %2 米）", "Factors": "可能原因：", "FactorLarge": "大怪处理不及时", "FactorDir": "%1的压力过大", "FactorKillRate": "击杀速度跟不上", "FactorDamage": "让丧尸贴得太近", "FactorMedic": "失去了治疗者", "FactorIsolated": "有人被孤立", "FactorLine": "阵形崩溃", "FactorNone": "没有发现明显原因", "DirFront": "前方", "DirRight": "右侧", "DirBack": "后方", "DirLeft": "左侧", "ChatLine": "第 %1 波团灭，可能原因：", "ChatMore": "（详情见结算界面的“趋势”）"},
+    "zh-TW": {"Title": "第 %1 波：團滅分析", "TitleAttempt": "第 %1 波（第 %2 次）：團滅分析", "LargeBacklog": "未擊殺的大型 Zed 越來越多（%1）", "DirPressure": "Zed 從隊伍%1湧來（附近 %2 隻，佔 %3%）", "KillRateDrop": "擊殺速度降到本波平均的 %1%，Zed 數一直頂在 MaxMonsters", "DamageSpike": "隊伍受到的傷害激增（本波平均的 %1 倍）", "DamageSpikeNew": "隊伍在短時間內受到大量傷害（5 秒內 %1）", "LineCollapse": "陣形散開了（離隊伍中心最遠 %1 公尺）", "NoZedTime": "有大型 Zed 時沒有觸發 Zed 時間（%1 秒）", "PlayerDied": "%1 陣亡", "MedicDied": "醫療兵 %1 陣亡", "IsolatedDeath": "%1 脫離隊伍後陣亡（離最近的隊友 %2 公尺）", "Factors": "可能原因：", "FactorLarge": "大型 Zed 處理不及時", "FactorDir": "%1的壓力過大", "FactorKillRate": "擊殺速度跟不上", "FactorDamage": "讓 Zed 貼得太近", "FactorMedic": "失去了治療者", "FactorIsolated": "有人被孤立", "FactorLine": "陣形崩潰", "FactorNone": "沒有發現明顯原因", "DirFront": "前方", "DirRight": "右側", "DirBack": "後方", "DirLeft": "左側", "ChatLine": "第 %1 波團滅，可能原因：", "ChatMore": "（詳情見結算畫面的「趨勢」）"},
+    ko: {"Title": "웨이브 %1: 전멸 분석", "TitleAttempt": "웨이브 %1 (%2번째 시도): 전멸 분석", "LargeBacklog": "처리하지 못한 대형 제드가 늘어났습니다 (%1)", "DirPressure": "팀의 %1에서 제드가 몰려왔습니다 (근처 %2마리, 전체의 %3%)", "KillRateDrop": "킬 속도가 웨이브 평균의 %1%로 떨어지고 제드 수가 MaxMonsters에 머물렀습니다", "DamageSpike": "팀이 받는 피해가 급증했습니다 (웨이브 평균의 %1배)", "DamageSpikeNew": "팀이 짧은 시간에 큰 피해를 받았습니다 (5초에 %1)", "LineCollapse": "진형이 무너졌습니다 (팀 중심에서 %1 m까지 흩어짐)", "NoZedTime": "대형 제드가 있는 동안 제드 타임이 없었습니다 (%1초)", "PlayerDied": "%1 사망", "MedicDied": "메딕 %1 사망", "IsolatedDeath": "%1이(가) 고립되어 사망 (가장 가까운 아군과 %2 m)", "Factors": "추정 원인: ", "FactorLarge": "대형 제드 처리 지연", "FactorDir": "%1 방향의 압박", "FactorKillRate": "처리 속도 부족", "FactorDamage": "제드의 접근을 허용함", "FactorMedic": "회복 담당 상실", "FactorIsolated": "고립", "FactorLine": "진형 붕괴", "FactorNone": "뚜렷한 원인을 찾지 못했습니다", "DirFront": "앞", "DirRight": "오른쪽", "DirBack": "뒤", "DirLeft": "왼쪽", "ChatLine": "웨이브 %1 전멸, 추정 원인: ", "ChatMore": " (자세한 내용은 결과 화면의 '추이' 탭)"},
+    ru: {"Title": "Волна %1: почему команда погибла", "TitleAttempt": "Волна %1 (попытка %2): почему команда погибла", "LargeBacklog": "Крупные мутанты оставались в живых (%1)", "DirPressure": "Мутанты наседали: %1 (%2 рядом с командой, %3% от всех)", "KillRateDrop": "Темп убийств упал до %1% от среднего за волну, мутантов держалось MaxMonsters", "DamageSpike": "Получаемый урон резко вырос (в %1 раза выше среднего за волну)", "DamageSpikeNew": "Команда получила большой урон за несколько секунд (%1 за 5 с)", "LineCollapse": "Команда рассыпалась (до %1 м от центра)", "NoZedTime": "Пока были крупные мутанты, «Время мутантов» не наступало (%1 с)", "PlayerDied": "%1 погиб(ла)", "MedicDied": "Медик %1 погиб(ла)", "IsolatedDeath": "%1 погиб(ла) в отрыве от команды (%2 м до ближайшего союзника)", "Factors": "Вероятные причины: ", "FactorLarge": "не справились с крупными", "FactorDir": "давление: %1", "FactorKillRate": "не успевали убивать", "FactorDamage": "мутанты подошли слишком близко", "FactorMedic": "потеряли медика", "FactorIsolated": "игрок оказался отрезан", "FactorLine": "строй развалился", "FactorNone": "явных причин нет", "DirFront": "спереди", "DirRight": "справа", "DirBack": "сзади", "DirLeft": "слева", "ChatLine": "Волна %1 проиграна, вероятные причины: ", "ChatMore": " (подробнее: вкладка «Динамика» на экране результатов)"}
+  };
+
   let lang = 'en';
 
   // The language of every CD Evolved page (shell/i18n.js keeps the same key):
@@ -387,9 +403,17 @@
   const diff = d => t('diff' + d);
   const length = g => t(['lengthShort', 'lengthMedium', 'lengthLong'][g] || 'noValue');
   const locale = () => lang;
+  /* a wipe analysis line: key and args from the match file; an arg starting with @ is another key */
+  function wipe(key, args) {
+    const tbl = WIPE[lang] || WIPE.en;
+    const get = k => (tbl[k] !== undefined ? tbl[k] : (WIPE.en[k] !== undefined ? WIPE.en[k] : k));
+    let s = get(key);
+    (args || []).forEach((a, i) => { s = s.split('%' + (i + 1)).join(String(a).charAt(0) === '@' ? get(String(a).slice(1)) : String(a)); });
+    return s;
+  }
 
   root.CDStatsI18n = {
-    LANGS, T, pickLang, setLang, t, perk, badge, kind, diff, length, locale,
+    LANGS, T, pickLang, setLang, t, perk, badge, kind, diff, length, locale, wipe,
     get lang() { return lang; }
   };
 })(typeof self !== 'undefined' ? self : this);

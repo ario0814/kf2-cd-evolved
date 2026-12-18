@@ -20,7 +20,10 @@
     3. Turns on the WebAdmin (KFWeb.ini), sets the server name, and an admin password: a new
        random one written to <ServerDir>\CDEvolved-<n>-admin.txt unless -AdminPasswordFile
        names a file that holds one (the password never goes on the command line).
-    4. Writes <ServerDir>\Start-CDEvolved-<n>.cmd that starts the server with CD Evolved.
+    4. Writes <ServerDir>\Start-CDEvolved-<n>.cmd that starts the server with CD Evolved, and
+       <ServerDir>\Watch-CDEvolved-<n>.cmd that starts it under the watchdog (#50): restarted when
+       it crashes or hangs, with a crash report and an optional Discord notice. The watchdog
+       (Watch-CDServer.ps1) and Collect-CrashReport.ps1 are copied to <ServerDir>\CDEvolved-tools.
 
   More than one server on the same machine: run it again with -Instance 2, 3, ... Each
   instance gets its own config folder (KFGame\Config\CDEvolved-<n>, -ConfigSubDir) and
@@ -240,6 +243,31 @@ if (-not (Test-Path $cmdPath) -or ([IO.File]::ReadAllText($cmdPath) -ne "$cmd`r`
     $changed += $cmdPath
 }
 
+# the watchdog (#50): the same server, restarted when it crashes or hangs
+$toolDir = Join-Path $ServerDir 'CDEvolved-tools'
+New-Item -ItemType Directory -Force -Path $toolDir | Out-Null
+foreach ($tool in 'Watch-CDServer.ps1', 'Collect-CrashReport.ps1') {
+    $src = Join-Path $PSScriptRoot $tool
+    $dst = Join-Path $toolDir $tool
+    if (-not (Test-Path $dst) -or (Get-FileHash $src).Hash -ne (Get-FileHash $dst).Hash) {
+        Copy-Item -LiteralPath $src -Destination $dst -Force
+        $changed += $dst
+    }
+}
+$serverArgs = "`"$url`" -Port=$GamePort -QueryPort=$QueryPort -WebAdminPort=$WebPort$SubArg"
+$watchPath = Join-Path $ServerDir "Watch-CDEvolved-$Instance.cmd"
+$watch = @(
+    '@echo off',
+    "rem CD Evolved server $Instance under the watchdog (written by New-CDServer.ps1): restarted when it crashes or hangs.",
+    "rem Stop it for good: create CDEvolved-$Instance.stop in this folder. Discord notices: put a webhook URL in CDEvolved-$Instance-webhook.txt.",
+    'cd /d "%~dp0"',
+    "powershell -NoProfile -ExecutionPolicy Bypass -File `"%~dp0CDEvolved-tools\Watch-CDServer.ps1`" -ServerDir `"%~dp0.`" -Instance $Instance -WebPort $WebPort$(if ($SubDir) { " -ConfigSubDir $SubDir" }) -Arguments `"$($serverArgs -replace '"', '\"')`""
+) -join "`r`n"
+if (-not (Test-Path $watchPath) -or ([IO.File]::ReadAllText($watchPath) -ne "$watch`r`n")) {
+    [IO.File]::WriteAllText($watchPath, "$watch`r`n", [Text.Encoding]::ASCII)
+    $changed += $watchPath
+}
+
 # ---------------------------------------------------------------------------
 Write-Host ''
 Write-Host "CD Evolved server $Instance is set up in $ServerDir"
@@ -248,4 +276,5 @@ Write-Host "  Config:       $ConfigDir"
 Write-Host "  Ports:        game $GamePort (UDP), query $QueryPort (UDP), WebAdmin $WebPort (TCP)"
 Write-Host "  WebAdmin:     http://localhost:$WebPort/ServerAdmin/  user Admin, $pwNote"
 Write-Host "  Start:        $cmdPath"
+Write-Host "  Watchdog:     $watchPath (restarts it after a crash or a hang)"
 Write-Host "  Changed:      $(if ($changed) { $changed -join "`n                " } else { 'nothing (already set up)' })"

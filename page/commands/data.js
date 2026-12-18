@@ -200,6 +200,43 @@
      "view": 1
     },
     {
+     "id": "cdcheck",
+     "names": [
+      "!cdcheck"
+     ],
+     "cat": "info",
+     "params": [],
+     "desc": "Check the settings for conflicts and values that will not work as set",
+     "auth": 0,
+     "view": 1
+    },
+    {
+     "id": "cdhistory",
+     "names": [
+      "!cdhistory"
+     ],
+     "cat": "info",
+     "params": [
+      "int"
+     ],
+     "desc": "Show the latest setting changes, who made them and the values before and after",
+     "auth": 4,
+     "view": 1
+    },
+    {
+     "id": "cdrestore",
+     "names": [
+      "!cdrestore"
+     ],
+     "cat": "info",
+     "params": [
+      "int"
+     ],
+     "desc": "Put back the value a setting had before change n of !cdhistory",
+     "auth": 4,
+     "view": 0
+    },
+    {
      "id": "cdhold",
      "names": [
       "!cdhold"

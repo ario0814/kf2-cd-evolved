@@ -31,6 +31,9 @@ var localized string WeeklyRecommendString; // the Weekly CD cycle (#12, #25)
 var localized string RecommendedCyclesString; // measured or similar cycles (#25)
 var localized string CloseButtonToolTip;
 var localized string ColumnMapName;
+// the map vote's map info (#43)
+var localized string ColumnPlays, MapInfoTitle, MapInfoNone, MapInfoMatches, MapInfoWaves, MapInfoWavesNoWipe, MapInfoPlays, MapInfoLast;
+var localized string MapLevelFew, MapLevelEasy, MapLevelNormal, MapLevelHard;
 var localized string ColumnGame;
 var localized string ColumnNumVotes;
 var localized string ColumnGameMode;
@@ -76,10 +79,19 @@ var localized string DeathsString;
 var localized string RagedString, PastAvgString;
 var localized string DetailsButtonText, TakenSourceString, HitsString, ArmorString, UnragedString, AvgTTKString, WaveColumnString, DeathCauseString, DetailWaitingString;
 var localized string PlayerChoiceToolTip;
-var localized string TrendsButtonText, TrendsDamageString, TrendsHealthString, TrendsMaxString, TrendsBossString, TrendsLoopString, TrendsAttemptString, TrendsRunningString, TrendsNoneString;
+var localized string TrendsButtonText, TrendsDamageString, TrendsHealthString, TrendsMaxString, TrendsBossString, TrendsLoopString, TrendsAttemptString, TrendsRunningString, TrendsNoneString, TrendsScoreString;
+var localized string WeapDPSString, WeapPerAmmoString, WeapLargeTimeString;
+var localized string DoshSpentString, DoshTossedString, DoshPickedString, DoshCarriedString;
 var localized string ContribButtonText, ContribPlayerString, ContribPerkString, ContribItemString, ContribValueString, ContribShareString, ContribNoteString, ContribSoloNoteString;
 var localized string PerkItemString, PerkNowString, PerkPastString;
 var transient string MapDisplayName, LargeKillsLabel;
+// wipe analysis (#36) under the trend charts, parsed when the rows change
+var transient string WipeRowsSeen;
+// the map info lines (#43), made again when the map or the server's reply changes
+var transient int MapInfoFor;
+var transient string MapInfoSeen;
+var transient array<string> MapInfoLines;
+var transient array<string> WipeKinds, WipeTimes, WipeTexts;
 
 function InitMenu()
 {
@@ -105,11 +117,15 @@ function InitMenu()
 	CategoryKillList.Columns.AddItem(newFColumnItem(CategoryString, 0.4));
 	CategoryKillList.Columns.AddItem(newFColumnItem(KillsString, 0.25));
 	CategoryKillList.Columns.AddItem(newFColumnItem("%", 0.25));
-	WeapDmgList.Columns.AddItem(newFColumnItem(class'xUI_AdminMenu'.default.WeaponHeader, 0.4));
-	WeapDmgList.Columns.AddItem(newFColumnItem(ParseLocalizedPropertyPath("CDEvolved.CD_StatsSystem.DamageString"), 0.15));
-	WeapDmgList.Columns.AddItem(newFColumnItem(ParseLocalizedPropertyPath("KFGame.EphemeralMatchStats.EPB_HeadShotsValue"), 0.15));
-	WeapDmgList.Columns.AddItem(newFColumnItem(LargeKillsString, 0.15));
-	WeapDmgList.Columns.AddItem(newFColumnItem(KillsString, 0.15));
+	WeapDmgList.Columns.AddItem(newFColumnItem(class'xUI_AdminMenu'.default.WeaponHeader, 0.28));
+	WeapDmgList.Columns.AddItem(newFColumnItem(ParseLocalizedPropertyPath("CDEvolved.CD_StatsSystem.DamageString"), 0.12));
+	WeapDmgList.Columns.AddItem(newFColumnItem(ParseLocalizedPropertyPath("KFGame.EphemeralMatchStats.EPB_HeadShotsValue"), 0.09));
+	WeapDmgList.Columns.AddItem(newFColumnItem(LargeKillsString, 0.09));
+	WeapDmgList.Columns.AddItem(newFColumnItem(KillsString, 0.09));
+	// #46: damage per second in hand, damage per round, seconds from a large zed's first hit to the kill
+	WeapDmgList.Columns.AddItem(newFColumnItem(WeapDPSString, 0.1));
+	WeapDmgList.Columns.AddItem(newFColumnItem(WeapPerAmmoString, 0.12));
+	WeapDmgList.Columns.AddItem(newFColumnItem(WeapLargeTimeString, 0.11));
 	ZedKillList.Columns.AddItem(newFColumnItem("ZED", 0.5));
 	ZedKillList.Columns.AddItem(newFColumnItem(KillsString, 0.25));
 	ZedKillList.Columns.AddItem(newFColumnItem("%", 0.25));
@@ -164,7 +180,8 @@ function InitMenu()
 	
 	MapRClicker = KFGUI_RightClickMenu(FindComponentID('RClick'));
 	
-	MapList.Columns.AddItem(newFColumnItem(ColumnMapName,1.f));
+	MapList.Columns.AddItem(newFColumnItem(ColumnMapName,0.74));
+	MapList.Columns.AddItem(newFColumnItem(ColumnPlays,0.26));
 	// the game mode list is not created (see the commented-out FindComponentID above)
 	if(GameModeList != None)
 		GameModeList.Columns.AddItem(newFColumnItem(ColumnGameMode,1.f));
@@ -401,9 +418,11 @@ function DrawMenu()
 				DrawTextShadowHLeftVCenter(DetailWaitingString, X, Y + 2*YL, FontScalar);
 			}
 		}
-		else if(!bListUpdate)
+		// refilled when the server's weapon numbers (#46) arrive
+		else if(!bListUpdate || GetCDPC().bDetailDirty)
 		{
 			bListUpdate = true;
+			GetCDPC().bDetailDirty = false;
 			FillOwnPlayerStats(CDI.CHSPP);
 		}
 	}
@@ -475,8 +494,10 @@ function DrawMenu()
 		// the row keeps its map's index: rows are filtered by game mode and can be sorted
 		PreviewItem = MapList.GetFromIndex(MapList.SelectedRowIndex);
 		if(PreviewItem != None && PreviewItem.Value >= 0 && PreviewItem.Value < RepInfo.Maps.Length)
+		{
 			DrawMapPreview(GetMapPreviewPath(RepInfo.Maps[PreviewItem.Value].MapName), X, Y, YL);
-
+			DrawMapInfo(PreviewItem.Value, X - XL/3, Y + 7.4*YL, 0.28*Canvas.ClipX - XL/3, FontScalar, YL);
+		}
 		else
 			DrawMapPreview("UI_MapPreview_TEX.UI_MapPreview_Placeholder", X, Y, YL);
 	}
@@ -524,6 +545,20 @@ final function DrawTrends(float FontScalar, float YL)
 	AY = 0.240 * Canvas.ClipY;
 	AW = 0.560 * Canvas.ClipX;
 	AH = 0.620 * Canvas.ClipY;
+
+	// the team wiped: why (#36) in the lower part, the charts above it
+	if ( PC.DetailRows.Length > 11 && PC.DetailRows[11] != "" )
+	{
+		DrawWipePanel(PC.DetailRows[11] $ ((PC.DetailRows.Length > 12 && PC.DetailRows[12] != "") ? "|" $ PC.DetailRows[12] : ""),
+			AX, AY + AH * 0.46, AW, AH * 0.54, FontScalar, YL);
+		AH = AH * 0.46 - YL * 0.5;
+	}
+	// no wipe: only the sides of the team in the latest wave (#44)
+	else if ( PC.DetailRows.Length > 12 && PC.DetailRows[12] != "" )
+	{
+		DrawWipePanel(PC.DetailRows[12], AX, AY + AH - YL * 2.4, AW, YL * 2.4, FontScalar, YL);
+		AH = AH - YL * 2.9;
+	}
 
 	// legend, to the right of the tab title
 	LX = AX + AW * 0.22;
@@ -580,6 +615,10 @@ final function DrawTrendPanel(CD_PlayerController.SeriesView V, int Step, float 
 	{
 		S $= "  " $ TrendsRunningString;
 	}
+	else if ( V.Score >= 0 )
+	{
+		S $= "  " $ Repl(TrendsScoreString, "%n", V.Score);
+	}
 	Canvas.DrawColor = class'CDTheme'.default.Text;
 	DrawTextShadowHLeftVCenter(S, X + YL * 0.4, Y + YL * 0.1, FS);
 
@@ -631,6 +670,104 @@ final function DrawTrendPanel(CD_PlayerController.SeriesView V, int Step, float 
 		Y1 = PY + PH * (1.f - FClamp(V.HP[0] / 100.f, 0.f, 1.f));
 		Owner.CurrentStyle.FillBox(PX, Y1, BW, 2, C);
 	}
+}
+
+/* The wipe analysis (CD_WipeAnalysis.Build): "kind\ntime\ntext" rows, H the title, E a timed line, F the causes */
+final function DrawWipePanel(string Rows, float X, float Y, float W, float H, float FontScalar, float YL)
+{
+	local array<string> R, Cols;
+	local float LH, TX, TW, FS, CY;
+	local int k, Shown;
+
+	if ( Rows != WipeRowsSeen )
+	{
+		WipeRowsSeen = Rows;
+		WipeKinds.Length = 0;
+		WipeTimes.Length = 0;
+		WipeTexts.Length = 0;
+		ParseStringIntoArray(Rows, R, "|", true);
+		for ( k = 0; k < R.Length; k++ )
+		{
+			ParseStringIntoArray(R[k], Cols, "\n", false);
+			if ( Cols.Length >= 3 )
+			{
+				WipeKinds.AddItem(Cols[0]);
+				WipeTimes.AddItem(Cols[1]);
+				WipeTexts.AddItem(Cols[2]);
+			}
+		}
+	}
+	Owner.CurrentStyle.DrawPanel(X, Y, W, H, class'CDTheme'.default.Surface, class'CDTheme'.default.Border);
+	if ( WipeTexts.Length == 0 )
+	{
+		return;
+	}
+	// the title, the latest timed lines that fit, and the causes
+	LH = FMin(YL * 1.05, FMax(H / 11.f, YL * 0.9));
+	FS = FontScalar * FMin(1.f, LH / YL);
+	Shown = Max(1, int((H - LH * (WipeKinds.Find("N") != INDEX_NONE ? 4.4 : 3.2)) / LH));
+	TX = X + YL * 0.5;
+	TW = W - YL;
+	CY = Y + LH * 0.6;
+	for ( k = 0; k < WipeKinds.Length; k++ )
+	{
+		if ( WipeKinds[k] == "H" )
+		{
+			Canvas.DrawColor = class'CDTheme'.default.Accent;
+			DrawTextShadowHLeftVCenter(WipeTexts[k], TX, CY - LH * 0.5, FitFont(WipeTexts[k], TW, FS));
+			CY += LH * 1.2;
+		}
+	}
+	// the sides of the team (#44), under the title
+	for ( k = 0; k < WipeKinds.Length; k++ )
+	{
+		if ( WipeKinds[k] == "N" )
+		{
+			Canvas.DrawColor = class'CDTheme'.default.Text;
+			DrawTextShadowHLeftVCenter(WipeTexts[k], TX, CY - LH * 0.5, FitFont(WipeTexts[k], TW, FS));
+			CY += LH * 1.2;
+		}
+	}
+	// when there are too many timed lines, the earliest are left out
+	for ( k = 0; k < WipeKinds.Length; k++ )
+	{
+		if ( WipeKinds[k] != "E" )
+		{
+			continue;
+		}
+		if ( CountKindFrom(k, "E") > Shown )
+		{
+			continue;
+		}
+		Canvas.DrawColor = class'CDTheme'.default.TextMuted;
+		DrawTextShadowHLeftVCenter(WipeTimes[k], TX, CY - LH * 0.5, FS);
+		Canvas.DrawColor = class'CDTheme'.default.Text;
+		DrawTextShadowHLeftVCenter(WipeTexts[k], TX + YL * 2.6, CY - LH * 0.5, FitFont(WipeTexts[k], TW - YL * 2.6, FS));
+		CY += LH;
+	}
+	for ( k = 0; k < WipeKinds.Length; k++ )
+	{
+		if ( WipeKinds[k] == "F" )
+		{
+			Canvas.DrawColor = class'CDTheme'.default.Accent;
+			DrawTextShadowHLeftVCenter(WipeTexts[k], TX, Y + H - LH * 1.1 - LH * 0.5, FitFont(WipeTexts[k], TW, FS));
+		}
+	}
+}
+
+/* rows of kind Kind from k to the end */
+final function int CountKindFrom(int From, string Kind)
+{
+	local int n, k;
+
+	for ( k = From; k < WipeKinds.Length; k++ )
+	{
+		if ( WipeKinds[k] == Kind )
+		{
+			n++;
+		}
+	}
+	return n;
 }
 
 static final function string MinSec(int Secs)
@@ -937,6 +1074,7 @@ final function FillPlayerStatsLists(int TotalKills, int Fired, int Hit, int Head
 {
 	local int i;
 	local string WeapName;
+	local array<string> Use, DoshN;
 
 	StatsList.EmptyList();
 	CategoryKillList.EmptyList();
@@ -959,6 +1097,17 @@ final function FillPlayerStatsLists(int TotalKills, int Fired, int Hit, int Head
 	StatsList.AddLine(HealsGivenString $ "\n" $ class'CD_Object'.static.AddCommaToInt(HealGiven) $ "\n" $ PastCompare(4, HealGiven));
 	StatsList.AddLine(HealsReceivedString $ "\n" $ class'CD_Object'.static.AddCommaToInt(HealReceived));
 	StatsList.AddLine(ParseLocalizedPropertyPath("KFGame.EphemeralMatchStats.EPB_Dosh") $ "\n" $ class'CD_Object'.static.AddCommaToInt(Dosh));
+	// the server's Dosh numbers (#51, CD_DetailStats.DoshRow): spent, tossed, picked up, left when a wave began
+	if(GetCDPC().DetailRows.Length > 14)
+		ParseStringIntoArray(GetCDPC().DetailRows[14], DoshN, "\n", false);
+	if(DoshN.Length >= 7)
+	{
+		StatsList.AddLine(DoshSpentString $ "\n" $ class'CD_Object'.static.AddCommaToInt(int(DoshN[1])));
+		StatsList.AddLine(DoshTossedString $ "\n" $ class'CD_Object'.static.AddCommaToInt(int(DoshN[2])));
+		StatsList.AddLine(DoshPickedString $ "\n" $ class'CD_Object'.static.AddCommaToInt(int(DoshN[3])));
+		if(int(DoshN[6]) >= 0)
+			StatsList.AddLine(DoshCarriedString $ "\n" $ class'CD_Object'.static.AddCommaToInt(int(DoshN[6])));
+	}
 	StatsList.AddLine(DeathsString $ "\n" $ string(Deaths) $ "\n" $ PastCompare(5, Deaths));
 
 	if(TotalKills > 0)
@@ -983,15 +1132,44 @@ final function FillPlayerStatsLists(int TotalKills, int Fired, int Hit, int Head
 		}
 	}
 
-	//	Weapon Damage
+	//	Weapon Damage, with the server's numbers of each weapon (#46, CD_DetailStats.WeaponUseRows)
+	if(GetCDPC().DetailRows.Length > 13)
+		ParseStringIntoArray(GetCDPC().DetailRows[13], Use, "|", true);
 	for(i=0; i<WDL.length; i++)
 	{
 		WeapName = class'CD_Object'.static.GetWeapName(WDL[i].WeaponDef);
 		if(WeapName == "")
 			continue;
 		WeapDmgList.AddLine(WeapName $ "\n" $ class'CD_Object'.static.AddCommaToInt(WDL[i].DamageAmount) $ "\n" $
-							string(WDL[i].Headshots) $ "\n" $ string(WDL[i].LargeZedKills) $ "\n" $ string(WDL[i].Kills));
+							string(WDL[i].Headshots) $ "\n" $ string(WDL[i].LargeZedKills) $ "\n" $ string(WDL[i].Kills) $ "\n" $
+							WeaponUseCells(Use, WDL[i].WeaponDef, WDL[i].DamageAmount));
 	}
+}
+
+/* DPS, damage per round and large-kill seconds of one weapon, "-" where there is nothing to divide by */
+static final function string WeaponUseCells(const out array<string> Use, class<KFWeaponDefinition> Def, int Damage)
+{
+	local array<string> Cols;
+	local string Path;
+	local int i;
+
+	if(Def != None)
+	{
+		Path = Locs(Def.default.WeaponClassPath);
+		for(i=0; i<Use.Length; i++)
+		{
+			if(Left(Use[i], Len(Path) + 1) == (Path $ "\n"))
+			{
+				ParseStringIntoArray(Use[i], Cols, "\n", false);
+				break;
+			}
+		}
+	}
+	if(Cols.Length < 6)
+		return "-\n-\n-";
+	return (int(Cols[1]) > 0 ? class'CD_Object'.static.AddCommaToInt(Round(Damage / float(Cols[1]))) : "-") $ "\n" $
+		(int(Cols[2]) > 0 ? class'CD_SpawnManager'.static.FormatFloatToOneDecimalPlace(Damage / float(Cols[2])) : "-") $ "\n" $
+		(int(Cols[5]) > 0 ? class'CD_SpawnManager'.static.FormatFloatToOneDecimalPlace(float(Cols[4]) / 10.f / float(Cols[5])) $ "s" : "-");
 }
 
 static final function string KillShare(int Part, int Whole)
@@ -1067,7 +1245,8 @@ function PlayerChosen(KFGUI_ComboBox Sender)
 final function RequestStats()
 {
 	bListUpdate = false;
-	if(CurState == 'Details' || CurState == 'Contrib' || CurState == 'Trends' || (CurState == 'PlayerStats' && ViewingOther()))
+	// Player Stats asks too for the player's own numbers: the weapon (#46) and Dosh (#51) numbers come from the server
+	if(CurState == 'Details' || CurState == 'Contrib' || CurState == 'Trends' || CurState == 'PlayerStats')
 	{
 		StatsList.EmptyList();
 		CategoryKillList.EmptyList();
@@ -1154,6 +1333,67 @@ function DrawAwardFrame(float X, float Y, float YL)
 	Style.OutlineBox(X, Y, 4*YL, 4*YL, class'CDTheme'.default.Border);
 }
 
+/* How the map went on this server (#43): asked for once per map, under the preview */
+final function DrawMapInfo(int M, float X, float Y, float W, float FontScalar, float YL)
+{
+	local array<string> P;
+	local string Raw, S;
+	local int k, Matches;
+
+	if ( RepInfo.MapInfoAsked.Find(M) == INDEX_NONE )
+	{
+		RepInfo.MapInfoAsked.AddItem(M);
+		RepInfo.ServerRequestMapInfo(M);
+	}
+	Raw = M < RepInfo.MapInfos.Length ? RepInfo.MapInfos[M] : "";
+	if ( M != MapInfoFor || Raw != MapInfoSeen || MapInfoLines.Length == 0 )
+	{
+		MapInfoFor = M;
+		MapInfoSeen = Raw;
+		MapInfoLines.Length = 0;
+		if ( Raw == "" )
+		{
+			MapInfoLines.AddItem(DetailWaitingString);
+		}
+		else
+		{
+			ParseStringIntoArray(Raw, P, "|", false);
+			MapInfoLines.AddItem(Repl(MapInfoTitle, "%1", class'KFCommon_LocalizedStrings'.static.GetLengthString(int(P[1]))));
+			if ( P.Length < 10 || int(P[2]) <= 0 )
+			{
+				MapInfoLines.AddItem(MapInfoNone);
+			}
+			else
+			{
+				Matches = int(P[2]);
+				switch ( int(P[9]) )
+				{
+					case 1:  S = MapLevelEasy;   break;
+					case 2:  S = MapLevelNormal; break;
+					case 3:  S = MapLevelHard;   break;
+					default: S = MapLevelFew;
+				}
+				MapInfoLines.AddItem(Repl(Repl(Repl(MapInfoMatches, "%1", string(Matches)), "%2", string(Round(100.f * int(P[3]) / Matches))), "%3", S));
+				S = class'CD_SpawnManager'.static.FormatFloatToOneDecimalPlace(int(P[4]) / 10.f);
+				if ( int(P[7]) > 0 )
+					S = Repl(Repl(Repl(MapInfoWaves, "%1", S), "%2", P[7]), "%3", P[8]);
+				else
+					S = Repl(MapInfoWavesNoWipe, "%1", S);
+				MapInfoLines.AddItem(Repl(S, "%4", class'CD_SpawnManager'.static.FormatFloatToOneDecimalPlace(int(P[5]) / 10.f)));
+			}
+			S = Repl(MapInfoPlays, "%1", string(RepInfo.Maps[M].NumPlays));
+			if ( P.Length >= 10 && P[6] != "" )
+				S $= Repl(MapInfoLast, "%1", P[6]);
+			MapInfoLines.AddItem(S);
+		}
+	}
+	for ( k = 0; k < MapInfoLines.Length; k++ )
+	{
+		Canvas.DrawColor = (k == 0 && MapInfoLines.Length > 1) ? class'CDTheme'.default.Accent : class'CDTheme'.default.Text;
+		DrawTextShadowHLeftVCenter(MapInfoLines[k], X, Y + k * YL * 1.1, FitFont(MapInfoLines[k], W, FontScalar));
+	}
+}
+
 final function DrawMapPreview(string IconPath, float X, float Y, float YL)
 {
 	Canvas.SetPos(X, Y);
@@ -1234,16 +1474,16 @@ function ChangeToMaplist(int Index)
 			if (!BelongsToPrefix(RepInfo.Maps[i].MapName,RepInfo.GameModes[g].Prefix))
 				continue;
 			if (RepInfo.Maps[i].NumPlays==0)
-				MapList.AddLine(RepInfo.Maps[i].MapTitle$"\n"$RepInfo.Maps[i].Sequence$"\n"$RepInfo.Maps[i].NumPlays$"\n** NEW **",i,
-								RepInfo.Maps[i].MapTitle$"\n"$MakeSortStr(RepInfo.Maps[i].Sequence)$"\n"$MakeSortStr(RepInfo.Maps[i].NumPlays)$"\n"$MakeSortStr(0));
+				MapList.AddLine(RepInfo.Maps[i].MapTitle$"\n"$RepInfo.Maps[i].NumPlays$"\n"$RepInfo.Maps[i].Sequence$"\n** NEW **",i,
+								RepInfo.Maps[i].MapTitle$"\n"$MakeSortStr(RepInfo.Maps[i].NumPlays)$"\n"$MakeSortStr(RepInfo.Maps[i].Sequence)$"\n"$MakeSortStr(0));
 			else
 			{
 				V = RepInfo.Maps[i].UpVotes+RepInfo.Maps[i].DownVotes;
 				if (V==0)
 					V = 100.f;
 				else V = (float(RepInfo.Maps[i].UpVotes) / V) * 100.f;
-				MapList.AddLine(RepInfo.Maps[i].MapTitle$"\n"$RepInfo.Maps[i].Sequence$"\n"$RepInfo.Maps[i].NumPlays$"\n"$int(V)$"% ("$RepInfo.Maps[i].UpVotes$"/"$(RepInfo.Maps[i].UpVotes+RepInfo.Maps[i].DownVotes)$")",i,
-								RepInfo.Maps[i].MapTitle$"\n"$MakeSortStr(RepInfo.Maps[i].Sequence)$"\n"$MakeSortStr(RepInfo.Maps[i].NumPlays)$"\n"$MakeSortStr(int(V*100.f)));
+				MapList.AddLine(RepInfo.Maps[i].MapTitle$"\n"$RepInfo.Maps[i].NumPlays$"\n"$RepInfo.Maps[i].Sequence$"\n"$int(V)$"% ("$RepInfo.Maps[i].UpVotes$"/"$(RepInfo.Maps[i].UpVotes+RepInfo.Maps[i].DownVotes)$")",i,
+								RepInfo.Maps[i].MapTitle$"\n"$MakeSortStr(RepInfo.Maps[i].NumPlays)$"\n"$MakeSortStr(RepInfo.Maps[i].Sequence)$"\n"$MakeSortStr(int(V*100.f)));
 			}
 		}
 	}
@@ -1482,9 +1722,9 @@ defaultproperties
 //	MapVote
 	Begin Object Class=KFGUI_ColumnList Name=CurrentVotesList
 		XPosition=0.340 //0.015
-		YPosition=0.495 //0.075
+		YPosition=0.620 //0.495, below the map info (#43)
 		XSize=0.280 //0.98
-		YSize=0.365 //0.25
+		YSize=0.240 //0.365
 		ID="Votes"
 		OnSelectedRow=SelectedVoteRow
 		bShouldSortList=true

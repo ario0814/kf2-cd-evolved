@@ -20,6 +20,9 @@ var int DownloadIndex,ClientCurrentGame;
 var int CurrentVote[2];
 var transient float RebunchTimer,NextVoteTimer;
 var bool bClientConnected,bAllReceived;
+// the map vote (#43): "ok|length|" and CD_MapStats.Info, per map index, once the server replied
+var array<string> MapInfos;
+var array<int> MapInfoAsked;
 var transient bool bListDirty;
 
 //var localized string MaplistRecvMsg;
@@ -253,6 +256,37 @@ reliable server simulated function ServerCastVote(int GameIndex, int MapIndex, b
 	{
 		NextVoteTimer = WorldInfo.TimeSeconds+1.f;
 		VoteHandler.ClientCastVote(Self,GameIndex,MapIndex,bAdminForce);
+	}
+}
+
+/* The map vote (#43): how a map went on this server, asked for when a player picks it in the list */
+reliable server function ServerRequestMapInfo(int MapIndex)
+{
+	local CD_Survival CD;
+	local string Info;
+
+	if ( VoteHandler == None || MapIndex < 0 || MapIndex >= VoteHandler.Maps.Length )
+	{
+		return;
+	}
+	CD = CD_Survival(WorldInfo.Game);
+	if ( CD != None && CD.MapStats != None )
+	{
+		Info = CD.MapStats.Info(VoteHandler.Maps[MapIndex].MapName, CD.GameLength);
+	}
+	ClientReceiveMapInfo(MapIndex, Info, CD != None ? byte(CD.GameLength) : byte(255));
+}
+
+/* Info as CD_MapStats.Info makes it ("" when the map was never played here); Len the server's game length */
+reliable client simulated function ClientReceiveMapInfo(int MapIndex, string Info, byte Len)
+{
+	if ( MapIndex >= 0 && MapIndex < Maps.Length )
+	{
+		if ( MapInfos.Length < Maps.Length )
+		{
+			MapInfos.Length = Maps.Length;
+		}
+		MapInfos[MapIndex] = "ok|" $ Len $ "|" $ Info;
 	}
 }
 

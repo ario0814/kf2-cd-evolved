@@ -113,6 +113,7 @@ struct SeriesView
 	var int Wave, Loop, Attempt;
 	var bool bBoss, bRunning;
 	var array<int> Dmg, HP;
+	var int Score;        // contribution in this attempt (#45), 100 = expected; -1 none
 };
 var array<SeriesView> SeriesViews;
 var int SeriesStep;
@@ -1836,8 +1837,8 @@ unreliable client simulated function LocalizedClientMessage(string Msg, optional
 
 function string LocalizeSentence(string sentence)
 {
-	local array<string> splitbuf, p1, p2;
-	local int i;
+	local array<string> splitbuf, p1, p2, args;
+	local int i, k;
 
 	ParseStringIntoArray(sentence, splitbuf, "<local>", false);
 
@@ -1846,9 +1847,17 @@ function string LocalizeSentence(string sentence)
 		if(InStr(splitbuf[i], "</local>") > 0)
 		{
 			ParseStringIntoArray(splitbuf[i], p1, "</local>", false);
-			ParseStringIntoArray(p1[0], p2, ".", false);
+			// "Section.Key|arg1|arg2": the args fill %1, %2...; an arg starting with @ is a key of the same section
+			ParseStringIntoArray(p1[0], args, "|", false);
+			ParseStringIntoArray(args[0], p2, ".", false);
 			splitbuf[i] = Localize(p2[0], p2[1], "CDEvolved");
-			splitbuf.InsertItem(i+1, p1[1]);
+			for(k=1; k<args.Length; k++)
+			{
+				if(Left(args[k], 1) == "@")
+					args[k] = Localize(p2[0], Mid(args[k], 1), "CDEvolved");
+				splitbuf[i] = Repl(splitbuf[i], "%" $ k, args[k]);
+			}
+			splitbuf.InsertItem(i+1, p1.Length > 1 ? p1[1] : "");
 		}
 	}
 	JoinArray(splitbuf, sentence, "");
@@ -2078,7 +2087,7 @@ reliable client function ClientBeginSeries(int Count, int Step)
 	SeriesStep = Max(Step, 1);
 }
 
-reliable client function ClientReceiveSeries(byte Index, int Wave, int Loop, int Attempt, bool bBoss, bool bRunning, string Dmg, string HP)
+reliable client function ClientReceiveSeries(byte Index, int Wave, int Loop, int Attempt, bool bBoss, bool bRunning, string Dmg, string HP, int Score)
 {
 	local array<string> Parts;
 	local int k;
@@ -2092,6 +2101,7 @@ reliable client function ClientReceiveSeries(byte Index, int Wave, int Loop, int
 	SeriesViews[Index].Attempt = Attempt;
 	SeriesViews[Index].bBoss = bBoss;
 	SeriesViews[Index].bRunning = bRunning;
+	SeriesViews[Index].Score = Score;
 	SeriesViews[Index].Dmg.Length = 0;
 	SeriesViews[Index].HP.Length = 0;
 	ParseStringIntoArray(Dmg, Parts, ",", false);
@@ -2108,9 +2118,9 @@ reliable client function ClientReceiveSeries(byte Index, int Wave, int Loop, int
 
 reliable client function ClientReceiveDetailStats(byte Section, string Rows)
 {
-	if ( DetailRows.Length < 11 )
+	if ( DetailRows.Length < 16 )
 	{
-		DetailRows.Length = 11;
+		DetailRows.Length = 16;
 	}
 	DetailRows[Section] = LocalizeSentence(Rows);
 	bDetailDirty = true;

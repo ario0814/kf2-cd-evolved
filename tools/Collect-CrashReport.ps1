@@ -97,7 +97,9 @@ param(
 $ErrorActionPreference = 'Stop'
 $Inv = [Globalization.CultureInfo]::InvariantCulture
 $Stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-$Latin1 = [Text.Encoding]::Latin1
+# $IsWindows exists only from PowerShell 6; Windows PowerShell 5.1 runs only on Windows
+$OnWindows = if ($PSVersionTable.PSVersion.Major -lt 6) { $true } else { [bool]$IsWindows }
+$Latin1 = [Text.Encoding]::GetEncoding(28591)   # ::Latin1 needs .NET 5 (PowerShell 7); Windows PowerShell 5.1 runs this too
 $PackageNames = @('CDEvolved.u', 'CDEvolvedUI.u', 'CDEvolvedCycles.u', 'CDEvolvedContent.u')
 $TailLines = 400
 $MaxMarkerLines = 3000
@@ -194,7 +196,7 @@ $LogDir = Join-Path $KFGameDir 'Logs'
 # Steam library folders (registry SteamPath + steamapps\libraryfolders.vdf)
 function Get-SteamLibraries {
     $roots = [Collections.Generic.List[string]]::new()
-    if ($IsWindows) {
+    if ($OnWindows) {
         foreach ($key in 'HKCU:\Software\Valve\Steam', 'HKLM:\SOFTWARE\WOW6432Node\Valve\Steam') {
             try {
                 $p = Get-ItemProperty -LiteralPath $key -ErrorAction Stop
@@ -435,7 +437,7 @@ try {
     # system
     # -----------------------------------------------------------------------
     $Sys = [ordered]@{}
-    if ($IsWindows) {
+    if ($OnWindows) {
         try {
             $os = Get-CimInstance Win32_OperatingSystem
             $Sys['OS'] = "$($os.Caption) $($os.OSArchitecture), version $($os.Version) (build $($os.BuildNumber))"
@@ -580,47 +582,56 @@ try {
     $MachineForms = Get-NameForms ([Environment]::MachineName)
     $SecretKey = '(?:password|passwd|secret|token|apikey|api_key|webhook)'
 
+    # -replace with a script block needs PowerShell 6 or later; Windows PowerShell 5.1 (the watchdog,
+    # most players) turns the block into text. This does the same in both: the block sees the match as $_,
+    # and the match ignores case unless -CaseSensitive (as -replace and -creplace).
+    function Edit-Matches([string]$Text, [string]$Pattern, [scriptblock]$Block, [switch]$CaseSensitive) {
+        $opts = if ($CaseSensitive) { [Text.RegularExpressions.RegexOptions]::None } else { [Text.RegularExpressions.RegexOptions]::IgnoreCase }
+        $evaluator = [Text.RegularExpressions.MatchEvaluator] { param($m) [string]($m | ForEach-Object -Process $Block) }
+        return [regex]::new($Pattern, $opts).Replace($Text, $evaluator)
+    }
+
     function Protect-Text([string]$Text) {
         # Discord webhooks anywhere
-        $Text = $Text -replace '(?i)(https?://(?:ptb\.|canary\.)?discord(?:app)?\.com/api/webhooks/)[^\s"''<>]+', {
+        $Text = Edit-Matches $Text '(?i)(https?://(?:ptb\.|canary\.)?discord(?:app)?\.com/api/webhooks/)[^\s"''<>]+' {
             $Counts['Discord webhook URLs']++; $_.Groups[1].Value + '<redacted>' }
         # ini lines: Key=value where the key has password / secret / token / ...
-        $Text = $Text -replace "(?im)^([ \t]*[^=\r\n;]*?$SecretKey[^=\r\n]*=)([^\r\n]*)$", {
+        $Text = Edit-Matches $Text "(?im)^([ \t]*[^=\r\n;]*?$SecretKey[^=\r\n]*=)([^\r\n]*)$" {
             $v = $_.Groups[2].Value.Trim()
             if ($v -eq '' -or $v -match '^(?i:true|false|<redacted>)$') { $_.Value }
             else { $Counts['password / secret values']++; $_.Groups[1].Value + '<redacted>' } }
         # inside URLs and command lines: ?AdminPassword=xyz
-        $Text = $Text -replace "(?i)(\b\w*$SecretKey\w*=)(?!<redacted>)([^?&\s""',;]+)", {
+        $Text = Edit-Matches $Text "(?i)(\b\w*$SecretKey\w*=)(?!<redacted>)([^?&\s""',;]+)" {
             if ($_.Groups[2].Value -match '^(?i:true|false)$') { $_.Value }
             else { $Counts['password / secret values']++; $_.Groups[1].Value + '<redacted>' } }
         # user name in paths, and the log's "Init: User:"
-        $Text = $Text -replace '(?i)\b([a-z]:(?:\\{1,2}|/)Users(?:\\{1,2}|/))(?!<user>|Public\b|Default\b|All Users\b)([^\\/\r\n"''<>|:*?]+)', {
+        $Text = Edit-Matches $Text '(?i)\b([a-z]:(?:\\{1,2}|/)Users(?:\\{1,2}|/))(?!<user>|Public\b|Default\b|All Users\b)([^\\/\r\n"''<>|:*?]+)' {
             $Counts['Windows user name']++; $_.Groups[1].Value + '<user>' }
-        $Text = $Text -creplace '(/home/)(?!<user>)([^/\s"'']+)', { $Counts['Windows user name']++; $_.Groups[1].Value + '<user>' }
-        $Text = $Text -creplace '(?m)(Init: User: )(?!<user>)(\S.*?)(\r?)$', { $Counts['Windows user name']++; $_.Groups[1].Value + '<user>' + $_.Groups[3].Value }
+        $Text = Edit-Matches $Text '(/home/)(?!<user>)([^/\s"'']+)' { $Counts['Windows user name']++; $_.Groups[1].Value + '<user>' } -CaseSensitive
+        $Text = Edit-Matches $Text '(?m)(Init: User: )(?!<user>)(\S.*?)(\r?)$' { $Counts['Windows user name']++; $_.Groups[1].Value + '<user>' + $_.Groups[3].Value } -CaseSensitive
         foreach ($f in $UserForms) {
-            $Text = $Text -replace "(?i)(?<![a-z0-9_])$([regex]::Escape($f))(?![a-z0-9_])", { $Counts['Windows user name']++; '<user>' }
+            $Text = Edit-Matches $Text "(?i)(?<![a-z0-9_])$([regex]::Escape($f))(?![a-z0-9_])" { $Counts['Windows user name']++; '<user>' }
         }
         # machine name
-        $Text = $Text -creplace '(?m)(Init: Computer: )(?!<pc>)(\S.*?)(\r?)$', { $Counts['machine name']++; $_.Groups[1].Value + '<pc>' + $_.Groups[3].Value }
-        $Text = $Text -creplace '(WinSock: I am )(?!<pc>)(\S+)', { $Counts['machine name']++; $_.Groups[1].Value + '<pc>' }
+        $Text = Edit-Matches $Text '(?m)(Init: Computer: )(?!<pc>)(\S.*?)(\r?)$' { $Counts['machine name']++; $_.Groups[1].Value + '<pc>' + $_.Groups[3].Value } -CaseSensitive
+        $Text = Edit-Matches $Text '(WinSock: I am )(?!<pc>)(\S+)' { $Counts['machine name']++; $_.Groups[1].Value + '<pc>' } -CaseSensitive
         foreach ($f in $MachineForms) {
-            $Text = $Text -replace "(?i)(?<![a-z0-9_])$([regex]::Escape($f))(?![a-z0-9_])", { $Counts['machine name']++; '<pc>' }
+            $Text = Edit-Matches $Text "(?i)(?<![a-z0-9_])$([regex]::Escape($f))(?![a-z0-9_])" { $Counts['machine name']++; '<pc>' }
         }
         # Steam IDs
         if (-not $KeepSteamIds) {
             # (also right after a URL-encoded character such as %22, as in KFCDEvolvedStats.ini)
-            $Text = $Text -replace '(?:(?<!\d)|(?<=%[0-9a-fA-F]{2}))7656119\d{10}(?!\d)', { Get-SteamPlaceholder ([uint64]$_.Value) }
-            $Text = $Text -replace '(?i)(?:(?<![0-9a-z])|(?<=%[0-9a-f]{2}))0x(0?110000[0-9a-f]{9})(?![0-9a-f])', { Get-SteamPlaceholder ([Convert]::ToUInt64($_.Groups[1].Value, 16)) }
-            $Text = $Text -replace '(?i)\bSTEAM_[0-5]:([01]):(\d+)\b', { Get-SteamPlaceholder ($SteamBase + [uint64]$_.Groups[2].Value * [uint64]2 + [uint64]$_.Groups[1].Value) }
-            $Text = $Text -replace '\[U:1:(\d+)\]', { Get-SteamPlaceholder ($SteamBase + [uint64]$_.Groups[1].Value) }
+            $Text = Edit-Matches $Text '(?:(?<!\d)|(?<=%[0-9a-fA-F]{2}))7656119\d{10}(?!\d)' { Get-SteamPlaceholder ([uint64]$_.Value) }
+            $Text = Edit-Matches $Text '(?i)(?:(?<![0-9a-z])|(?<=%[0-9a-f]{2}))0x(0?110000[0-9a-f]{9})(?![0-9a-f])' { Get-SteamPlaceholder ([Convert]::ToUInt64($_.Groups[1].Value, 16)) }
+            $Text = Edit-Matches $Text '(?i)\bSTEAM_[0-5]:([01]):(\d+)\b' { Get-SteamPlaceholder ($SteamBase + [uint64]$_.Groups[2].Value * [uint64]2 + [uint64]$_.Groups[1].Value) }
+            $Text = Edit-Matches $Text '\[U:1:(\d+)\]' { Get-SteamPlaceholder ($SteamBase + [uint64]$_.Groups[1].Value) }
             # player names next to them in the match records ("name": "...", URL-encoded in the ini)
-            $Text = $Text -replace '(?i)((?:%22|")name(?:%22|")\s*(?:%3A|:)\s*(?:%22|"))(?!<player>)(.*?)(%22|")', {
+            $Text = Edit-Matches $Text '(?i)((?:%22|")name(?:%22|")\s*(?:%3A|:)\s*(?:%22|"))(?!<player>)(.*?)(%22|")' {
                 $Counts['player names']++; $_.Groups[1].Value + '<player>' + $_.Groups[3].Value }
         }
         # public IPv4 addresses (version numbers and private / local addresses are kept)
         $src = $Text
-        $Text = $Text -replace '(?<![\d.])(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?![\d.])', {
+        $Text = Edit-Matches $Text '(?<![\d.])(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?![\d.])' {
             $o = @([int]$_.Groups[1].Value, [int]$_.Groups[2].Value, [int]$_.Groups[3].Value, [int]$_.Groups[4].Value)
             $before = $src.Substring([Math]::Max(0, $_.Index - 24), [Math]::Min(24, $_.Index))
             $keep = ($o | Where-Object { $_ -gt 255 }) -or $before -match '(?i)version|build|\bv$' -or
@@ -629,7 +640,7 @@ try {
                 ($o[0] -eq 100 -and $o[1] -ge 64 -and $o[1] -le 127)
             if ($keep) { $_.Value } else { $Counts['public IP addresses']++; '<ip>' } }
         # the player's name in map URLs (?Name=...)
-        $Text = $Text -replace '(?i)([?&]Name=)(?!Player\b|<name>)([^?&\s"]+)', { $Counts['player names in map URLs']++; $_.Groups[1].Value + '<name>' }
+        $Text = Edit-Matches $Text '(?i)([?&]Name=)(?!Player\b|<name>)([^?&\s"]+)' { $Counts['player names in map URLs']++; $_.Groups[1].Value + '<name>' }
         return $Text
     }
 
@@ -665,7 +676,8 @@ try {
         if (-not $desk -or -not (Test-Path -LiteralPath $desk)) { $desk = (Get-Location).Path }
         $OutFile = Join-Path $desk "CDEvolved-crash-$Stamp.zip"
     }
-    $OutFile = [IO.Path]::GetFullPath($OutFile, (Get-Location).Path)
+    # (GetFullPath with a base folder needs .NET Core: combine first, as Windows PowerShell 5.1 has only the one-argument form)
+    $OutFile = [IO.Path]::GetFullPath([IO.Path]::Combine((Get-Location).Path, $OutFile))
     $outDir = Split-Path $OutFile -Parent
     if (-not (Test-Path -LiteralPath $outDir)) { New-Item -ItemType Directory -Path $outDir -Force | Out-Null }
     Compress-Archive -Path (Join-Path $Stage '*') -DestinationPath $OutFile -CompressionLevel Optimal -Force

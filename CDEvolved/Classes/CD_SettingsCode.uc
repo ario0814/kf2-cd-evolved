@@ -151,6 +151,22 @@ static function int Parse(string Code, out array<string> Keys, out array<string>
 
 // The registered chat write command for a key ("mm" -> "!cdmm"), or "" when
 // no setting uses that key.
+/* the chat command that writes the setting named OptionName (#52, restoring from the history) */
+static function string WriteCommandForOption(const out array<CD_Setting> Settings, string OptionName)
+{
+	local StructChatCommand scc;
+	local int i;
+
+	for (i = 0; i < Settings.Length; i++)
+	{
+		if (Settings[i].GetOptionName() ~= OptionName && Settings[i].GetChatWriteCommand(scc) && scc.Names.Length > 0)
+		{
+			return scc.Names[0];
+		}
+	}
+	return "";
+}
+
 static function string FindWriteCommand(const out array<CD_Setting> Settings, string Key)
 {
 	local StructChatCommand scc;

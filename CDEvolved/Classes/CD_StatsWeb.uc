@@ -16,6 +16,10 @@ class CD_StatsWeb extends Object
 
 var config bool bPublicStats;   // serve /cdstats to anyone
 var config int MaxMatches;      // matches kept for the pages (0 or missing: 20, below 0: none)
+// Status API (#48): /cdstats/api/status?token=<StatusToken> sends the match, players,
+// settings, settings check and the performance samples as JSON. Empty: off. Inside the
+// WebAdmin (<WebAdmin>/cde/stats/api/status) it needs no token.
+var config string StatusToken;
 
 const PUBLIC_PATH = "/cdstats";
 
@@ -103,6 +107,12 @@ static function Serve(WebResponse R, string Sub, string Root, bool bAnonymous, o
 	if ( Sub ~= "/api/boards" )
 	{
 		SendBoards(R, CD, bAnonymous);
+		return;
+	}
+	// the public app checks the token before it gets here (CD_StatsWebApp)
+	if ( Sub ~= "/api/status" )
+	{
+		SendStatus(R, CD);
 		return;
 	}
 	if ( !SendFile(R, Mid(Sub, 1), true) )
@@ -233,6 +243,74 @@ static function SendMatches(WebResponse R, bool bAnonymous)
  *    "wipes": [CD_CycleStats.WaveWipes]}
  * Without ShareStats the team of a run is left out.
  */
+static function string JS(string s)
+{
+	return "\"" $ Repl(Repl(Repl(s, "\\", "\\\\"), "\"", "\\\""), "\n", " ") $ "\"";
+}
+
+/* #48: the server's state now, for tools and dashboards */
+static function SendStatus(WebResponse R, CD_Survival CD)
+{
+	local array<string> Items;
+	local string S, T;
+	local PlayerReplicationInfo PRI;
+	local KFPlayerReplicationInfo KFPRI;
+	local Controller C;
+	local int i, Specs;
+
+	R.SendStandardHeaders("application/json; charset=utf-8", false);
+	if ( CD == None || CD.MyKFGRI == None )
+	{
+		R.SendText("{\"running\": false}");
+		return;
+	}
+	S = "{\"running\": true, \"map\": " $ JS(CD.WorldInfo.GetMapName(true)) $ ", \"state\": " $ JS(string(CD.GetStateName()))
+		$ ", \"wave\": " $ CD.MyKFGRI.WaveNum $ ", \"waveMax\": " $ CD.MyKFGRI.WaveMax
+		$ ", \"trader\": " $ (CD.MyKFGRI.bTraderIsOpen ? "true" : "false") $ ", \"zedsRemaining\": " $ CD.MyKFGRI.AIRemaining
+		$ ", \"difficulty\": " $ Round(CD.GameDifficulty) $ ", \"length\": " $ CD.GameLength;
+	foreach CD.WorldInfo.AllControllers(class'Controller', C)
+	{
+		PRI = C.PlayerReplicationInfo;
+		KFPRI = KFPlayerReplicationInfo(PRI);
+		if ( PlayerController(C) == None || KFPRI == None )
+		{
+			continue;
+		}
+		if ( PRI.bOnlySpectator )
+		{
+			Specs++;
+			continue;
+		}
+		Items.AddItem("{\"name\": " $ JS(PRI.PlayerName) $ ", \"perk\": " $ JS(KFPRI.CurrentPerkClass != None ? string(KFPRI.CurrentPerkClass.Name) : "")
+			$ ", \"level\": " $ KFPRI.GetActivePerkLevel() $ ", \"health\": " $ ((C.Pawn != None && C.Pawn.Health > 0) ? C.Pawn.Health : 0)
+			$ ", \"dosh\": " $ int(PRI.Score) $ ", \"kills\": " $ PRI.Kills $ ", \"deaths\": " $ PRI.Deaths
+			$ ", \"pingMs\": " $ (PRI.Ping * 4) $ "}");
+	}
+	JoinArray(Items, T, ", ");
+	S $= ", \"players\": [" $ T $ "], \"spectators\": " $ Specs;
+	Items.Length = 0;
+	for ( i = 0; i < CD.AllSettings.Length; i++ )
+	{
+		Items.AddItem(JS(CD.AllSettings[i].GetOptionName()) $ ": " $ JS(CD.AllSettings[i].GetCurrentIndicator()));
+	}
+	JoinArray(Items, T, ", ");
+	S $= ", \"settings\": {" $ T $ "}";
+	Items.Length = 0;
+	if ( CD.ConfigCheck != None )
+	{
+		CD.ConfigCheck.Run();
+		for ( i = 0; i < CD.ConfigCheck.Lines.Length; i++ )
+		{
+			Items.AddItem("{\"level\": " $ JS(CD.ConfigCheck.Lines[i].Level > 0 ? "error" : "warning") $ ", \"key\": " $ JS(CD.ConfigCheck.Lines[i].Key)
+				$ ", \"args\": " $ JS(CD.ConfigCheck.Lines[i].Args) $ "}");
+		}
+	}
+	JoinArray(Items, T, ", ");
+	S $= ", \"checks\": [" $ T $ "]";
+	S $= ", \"perf\": " $ (CD.HealthLog != None ? CD.HealthLog.PerfJSON() : "[]") $ "}";
+	R.SendText(S);
+}
+
 static function SendBoards(WebResponse R, CD_Survival CD, bool bAnonymous)
 {
 	local array<CD_Leaderboard.LBEntry> All;

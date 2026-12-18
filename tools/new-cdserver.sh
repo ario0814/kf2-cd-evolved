@@ -35,8 +35,12 @@ Usage: new-cdserver.sh --dir DIR [options]
                             one, saved in DIR/<Name>-<N>-admin.txt, readable only by you)
   --web-dir DIR             the welcome screen pictures to serve (default: Web next to this
                             script, or config/web of the repository)
-  --systemd                 install the systemd unit (needs root; without it the unit file
-                            is only written to DIR and the commands to install it are shown)
+  --systemd                 install the systemd units (needs root; without it the unit files
+                            are only written to DIR and the commands to install them are shown):
+                            the server, restarted when it stops, and a health check every
+                            minute that restarts it when its WebAdmin stops answering (#50).
+                            Put a Discord webhook URL in DIR/<Name>-<N>-webhook.txt to get a
+                            notice when the server crashes or hangs.
   --ufw                     open the ports with ufw (needs root)
   --init-timeout SECONDS    how long to wait for the first start to write the config (180)
 EOF
@@ -328,6 +332,72 @@ chmod +x "$START"
 
 UNIT_NAME="kf2-$LOWER-$INSTANCE.service"
 UNIT="$DIR/$UNIT_NAME"
+
+# health check (#50): restarts the server when the WebAdmin has not answered three minutes in a
+# row (after four minutes of start-up), and sends a Discord notice when it crashed or hung
+HEALTH="$DIR/health-$LOWER-$INSTANCE.sh"
+HOOK="$DIR/$PREFIX-$INSTANCE-webhook.txt"
+HEALTH_TEXT="#!/usr/bin/env bash
+# health check of $NAME, instance $INSTANCE (written by new-cdserver.sh, ROADMAP #50).
+#   health-$LOWER-$INSTANCE.sh check     every minute from kf2-$LOWER-$INSTANCE-health.timer (root)
+#   health-$LOWER-$INSTANCE.sh stopped   after each stop of the server (ExecStopPost)
+UNIT='$UNIT_NAME'
+STATE='$DIR/.health-$LOWER-$INSTANCE'
+HOOK='$HOOK'
+notify() {
+    [ -s \"\$HOOK\" ] || return 0
+    URL=\"\$(head -n 1 \"\$HOOK\" | tr -d '[:space:]')\"
+    case \"\$URL\" in https://discord.com/api/webhooks/*|https://discordapp.com/api/webhooks/*) ;; *) return 0 ;; esac
+    curl -s -m 15 -H 'Content-Type: application/json' -d \"{\\\"content\\\": \\\"\$1\\\"}\" \"\$URL\" >/dev/null || true
+}
+case \"\${1:-check}\" in
+stopped)
+    [ \"\${SERVICE_RESULT:-success}\" = success ] || notify \"$NAME (instance $INSTANCE) stopped: \$SERVICE_RESULT \${EXIT_STATUS:-}. systemd restarts it.\"
+    ;;
+check)
+    systemctl is-active --quiet \"\$UNIT\" || exit 0
+    SINCE=\$(systemctl show -p ActiveEnterTimestamp --value \"\$UNIT\")
+    [ -n \"\$SINCE\" ] && [ \$(( \$(date +%s) - \$(date -d \"\$SINCE\" +%s) )) -lt 240 ] && exit 0
+    if curl -s -o /dev/null -m 10 http://127.0.0.1:$WEB_PORT/; then echo 0 > \"\$STATE\"; exit 0; fi
+    N=\$(( \$(cat \"\$STATE\" 2>/dev/null || echo 0) + 1 ))
+    echo \"\$N\" > \"\$STATE\"
+    if [ \"\$N\" -ge 3 ]; then
+        echo 0 > \"\$STATE\"
+        notify \"$NAME (instance $INSTANCE) did not answer for 3 minutes: restarting it.\"
+        systemctl restart \"\$UNIT\"
+    fi
+    ;;
+esac
+"
+if [ ! -f "$HEALTH" ] || [ "$(cat "$HEALTH")"$'\n' != "$HEALTH_TEXT" ]; then
+    printf '%s' "$HEALTH_TEXT" > "$HEALTH"; note_changed "$HEALTH"
+fi
+chmod +x "$HEALTH"
+HEALTH_UNIT_NAME="kf2-$LOWER-$INSTANCE-health.service"
+HEALTH_TIMER_NAME="kf2-$LOWER-$INSTANCE-health.timer"
+HEALTH_UNIT_TEXT="[Unit]
+Description=Health check of $NAME (KF2 server, instance $INSTANCE)
+
+[Service]
+Type=oneshot
+ExecStart=$HEALTH check
+"
+HEALTH_TIMER_TEXT="[Unit]
+Description=Health check of $NAME every minute
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=1min
+
+[Install]
+WantedBy=timers.target
+"
+for pair in "$HEALTH_UNIT_NAME|HEALTH_UNIT_TEXT" "$HEALTH_TIMER_NAME|HEALTH_TIMER_TEXT"; do
+    F="$DIR/${pair%%|*}"; T="${!pair##*|}"
+    if [ ! -f "$F" ] || [ "$(cat "$F")"$'\n' != "$T" ]; then
+        printf '%s' "$T" > "$F"; note_changed "$F"
+    fi
+done
 RUN_USER="$(stat -c %U "$DIR" 2>/dev/null || id -un)"
 UNIT_TEXT="[Unit]
 Description=$NAME (KF2 server, instance $INSTANCE)
@@ -339,6 +409,7 @@ Type=simple
 User=$RUN_USER
 WorkingDirectory=$DIR
 ExecStart=$START
+ExecStopPost=$HEALTH stopped
 Restart=on-failure
 RestartSec=15
 
@@ -348,14 +419,16 @@ WantedBy=multi-user.target
 if [ ! -f "$UNIT" ] || [ "$(cat "$UNIT")"$'\n' != "$UNIT_TEXT" ]; then
     printf '%s' "$UNIT_TEXT" > "$UNIT"; note_changed "$UNIT"
 fi
-SYSTEMD_NOTE="not installed; to start it with the machine and restart it when it stops:
-                  sudo cp '$UNIT' /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now $UNIT_NAME"
+SYSTEMD_NOTE="not installed; to start it with the machine, restart it when it stops or hangs:
+                  sudo cp '$UNIT' '$DIR/$HEALTH_UNIT_NAME' '$DIR/$HEALTH_TIMER_NAME' /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now $UNIT_NAME $HEALTH_TIMER_NAME"
 if [ "$SYSTEMD" -eq 1 ]; then
     if [ "$(id -u)" -eq 0 ]; then
         cp -f "$UNIT" "/etc/systemd/system/$UNIT_NAME"
+        cp -f "$DIR/$HEALTH_UNIT_NAME" "$DIR/$HEALTH_TIMER_NAME" /etc/systemd/system/
         systemctl daemon-reload
         systemctl enable "$UNIT_NAME" >/dev/null
-        SYSTEMD_NOTE="installed and enabled (start it now: sudo systemctl start $UNIT_NAME)"
+        systemctl enable --now "$HEALTH_TIMER_NAME" >/dev/null
+        SYSTEMD_NOTE="installed and enabled, with the health check (start it now: sudo systemctl start $UNIT_NAME)"
     else
         echo "warning: --systemd needs root (run the script with sudo, or use the commands below)" >&2
     fi
