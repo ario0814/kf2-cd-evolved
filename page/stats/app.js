@@ -429,13 +429,19 @@
     const weapons = [];
     m.players.forEach(p => p.weapons.forEach(w => weapons.push({ p, w })));
     const maxW = Math.max(...weapons.map(x => x.w.damage || 0), 0);
-    grid.appendChild(panel(t('weaponsHead'), sortTable([
+    // the weapon table is wide (#46): it takes the whole row
+    const weapPanel = grid.appendChild(panel(t('weaponsHead'), sortTable([
       { label: t('colPlayer'), sort: x => x.p.name, cell: x => swatchName(m, x.p) },
       { label: t('colWeapon'), sort: x => M.weaponName(x.w.weapon), cell: x => M.weaponName(x.w.weapon) },
       { label: t('colDamage'), num: true, sort: x => x.w.damage || 0, cell: (x, td) => barCell(maxW, n0)(x.w.damage || 0, td) },
       { label: t('colKills'), num: true, sort: x => x.w.kills || 0, cell: x => n0(x.w.kills || 0) },
-      { label: t('colLarge'), num: true, sort: x => x.w.largeKills || 0, cell: x => n0(x.w.largeKills || 0) }
+      { label: t('colLarge'), num: true, sort: x => x.w.largeKills || 0, cell: x => n0(x.w.largeKills || 0) },
+      // #46: damage per second in hand, damage per round, seconds from a large zed's first hit to the kill
+      { label: t('colWDps'), num: true, sort: x => x.w.dps || 0, cell: x => n0(x.w.dps) },
+      { label: t('colPerAmmo'), num: true, sort: x => x.w.damagePerAmmo || 0, cell: x => n1(x.w.damagePerAmmo) },
+      { label: t('colLargeTime'), num: true, sort: x => x.w.largeKillSeconds || 0, cell: x => secs(x.w.largeKillSeconds) }
     ], weapons, { sortIdx: 2 })));
+    weapPanel.style.gridColumn = '1 / -1';
     const large = [];
     m.players.forEach(p => p.largeZeds.forEach(z => large.push({ p, z })));
     grid.appendChild(panel(t('largeHead'), sortTable([
@@ -446,6 +452,24 @@
       { label: t('colRaged'), num: true, sort: x => x.z.raged || 0, cell: x => n0(x.z.raged || 0) },
       { label: t('colTTK'), num: true, sort: x => x.z.avgTimeToKill || 0, cell: x => secs(x.z.avgTimeToKill) }
     ], large, { sortIdx: 2 })));
+    // #51: where each player's Dosh went
+    if (m.players.some(p => p.dosh)) {
+      const ds = m.players.filter(p => p.dosh);
+      const carried = p => {
+        const c = (p.dosh.periods || []).filter(q => q.carried !== null && q.carried !== undefined && q.wave > 0);
+        return c.length ? c.reduce((s, q) => s + q.carried, 0) / c.length : null;
+      };
+      const doshPanel = grid.appendChild(panel(t('doshHead'), sortTable([
+        { label: t('colPlayer'), sort: p => p.name, cell: p => swatchName(m, p) },
+        { label: t('colEarned'), num: true, sort: p => p.dosh.earned, cell: p => n0(p.dosh.earned) },
+        { label: t('colSpent'), num: true, sort: p => p.dosh.spent, cell: p => n0(p.dosh.spent) },
+        { label: t('colTossed'), num: true, sort: p => p.dosh.tossed, cell: p => n0(p.dosh.tossed) },
+        { label: t('colPicked'), num: true, sort: p => p.dosh.pickedUp, cell: p => n0(p.dosh.pickedUp) },
+        { label: t('colSold'), num: true, sort: p => p.dosh.sold, cell: p => n0(p.dosh.sold) },
+        { label: t('colCarried'), num: true, sort: p => carried(p) || 0, cell: p => n0(carried(p)) }
+      ], ds, { sortIdx: 1 })));
+      doshPanel.style.gridColumn = '1 / -1';
+    }
     body.appendChild(grid);
   }
 
@@ -467,7 +491,41 @@
       { label: t('colDPS'), num: true, sort: w => w.damagePerSecond, cell: (w, td) => barCell(maxDps, n0)(w.damagePerSecond || 0, td) },
       { label: t('colTrader'), num: true, sort: w => w.traderBefore, cell: w => (w.traderBefore ? dur(w.traderBefore) : t('noValue')) }
     ], tw, { sortIdx: 0, asc: true }));
+    if (tw.some(w => w.lanes && w.lanes.length)) body.appendChild(lanesPanel(tw));
+    tw.filter(w => w.wipe).forEach(w => body.appendChild(wipePanel(w)));
     if (m.dynamic) body.appendChild(dynamicPanel(m.dynamic));
+  }
+
+  /* Lanes (#44): each side of the team per wave: share of the zeds that came near, kills there, seconds under pressure */
+  function lanesPanel(tw) {
+    const SIDES = ['front', 'right', 'back', 'left'];
+    const side = (w, s) => (w.lanes || []).find(x => x.side === s);
+    const cell = s => w => {
+      const x = side(w, s);
+      return x ? n0(x.nearPct) + '% · ' + n0(x.kills) + (x.pressureSeconds >= 5 ? ' · ' + x.pressureSeconds + 's' : '') : t('noValue');
+    };
+    const rows = tw.filter(w => w.lanes && w.lanes.length);
+    const table = sortTable([{ label: t('colWave'), sort: w => w.index, cell: w => waveName(w) }].concat(SIDES.map(s => ({
+      label: I.wipe('Dir' + s[0].toUpperCase() + s.slice(1)), num: true, sort: w => (side(w, s) || {}).nearPct || 0, cell: cell(s)
+    }))), rows, { sortIdx: 0, asc: true });
+    return panel(t('lanesHead'), [h('p', 'muted', t('lanesNote')), table]);
+  }
+
+  /* Why a wave was lost (#36): the timed lines and the likely causes the server worked out */
+  function wipePanel(w) {
+    const mmss = s => { const v = Math.max(0, Math.round(s || 0)); return Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0'); };
+    const head = (w.attempt || 1) > 1 ? I.wipe('TitleAttempt', [w.wave, w.attempt]) : I.wipe('Title', [w.wave]);
+    const list = h('ul', 'wipe-lines');
+    (w.wipe.events || []).forEach(e => {
+      const li = h('li');
+      li.appendChild(h('span', 'wipe-time', mmss(e.t)));
+      const killer = e.killer && !/^Source/.test(e.killer) ? ' (' + e.killer + ')' : '';
+      li.appendChild(document.createTextNode(I.wipe(e.key, e.args) + killer));
+      list.appendChild(li);
+    });
+    const f = (w.wipe.factors || []).map(x => I.wipe(x.key, x.args));
+    const causes = h('p', 'wipe-causes', I.wipe('Factors') + (f.length ? f.join(' / ') : I.wipe('FactorNone')));
+    return panel(head, [list, causes]);
   }
 
   /* Dynamic difficulty (#39): each wave's team margin and the load it gave the next wave */
@@ -540,6 +598,23 @@
     }, () => C.simpleTable([t('colPlayer'), t('colPerk')].concat(axes.map(a => t(a[1]))),
       m.players.map(p => [p.name, I.perk(p.perk)].concat(axes.map(([k]) => n2(p.contribution ? p.contribution[k] : null)))), 2),
     switchLabels()));
+
+    // #45: each player's contribution wave by wave (100 = what the perk is expected to do)
+    if (m.players.some(p => p.contribWaves.some(w => w.index && typeof w.index.total === 'number'))) {
+      const n = m.teamWaves.length;
+      const series = m.players.map(p => {
+        const values = new Array(n).fill(0);
+        p.contribWaves.forEach(w => { if (w.index && typeof w.index.total === 'number' && w.teamWave < n) values[w.teamWave] = Math.round(w.index.total * 100); });
+        return { name: p.name, color: colorOf(m, p), values };
+      });
+      const xTick = i => (m.teamWaves[i] ? waveName(m.teamWaves[i]) : '');
+      body.appendChild(h('div')).style.height = '12px';
+      body.appendChild(C.framed(t('contribByWave'), box => {
+        C.lineChart(box, { series, step: 1, xLabel: t('colWave'), xTick, refY: 100, markers: true, yFmt: n0 });
+        box.appendChild(h('p', 'note', t('contribByWaveNote')));
+      }, () => C.simpleTable([t('colWave')].concat(series.map(s => s.name)),
+        m.teamWaves.map((w, i) => [waveName(w)].concat(series.map(s => n0(s.values[i])))), 1), switchLabels()));
+    }
 
     const sumW = (p, k) => p.contribWaves.reduce((s, w) => s + (Number(w[k]) || 0), 0);
     if (m.players.some(p => p.contribWaves.length)) {

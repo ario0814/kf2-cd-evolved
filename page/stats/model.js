@@ -77,7 +77,8 @@
         contribution: c,
         total: c && typeof c.total === 'number' ? c.total : null,
         badges: p.badges || [],
-        contribWaves: p.contribWaves || []
+        contribWaves: p.contribWaves || [],
+        dosh: p.dosh || null
       };
     });
     const duration = teamWaves.reduce((s, w) => s + num(w.duration), 0);

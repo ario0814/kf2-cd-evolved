@@ -735,7 +735,9 @@ function handleCDInfo(WebAdminQuery q)
 	q.response.SendText(S);
 	q.response.SendText("<div id=\"cdeLive\">" $ MatchCards(CD) $ ActionPanel(CD));
 	q.response.SendText(SettingsSummary(CD));
-	q.response.SendText(PlayerTable(CD) $ "</div>");
+	q.response.SendText(PlayerTable(CD));
+	// settings check (#47), the server's numbers (#49) and the setting changes (#52)
+	q.response.SendText(CheckPanel(CD) $ PerfPanel(CD) $ HistoryPanel(CD) $ "</div>");
 
 	// Live update: fetches the page and swaps the live part, every 5 s while
 	// the box is ticked, but not while a menu or input in it has the focus.
@@ -808,6 +810,11 @@ final function RunStatusAction(WebAdminQuery q, CD_Survival CD, string Action)
 				CD.ChatCommander.RunAsWebAdmin("!cdsc tier:" $ Tier);
 				ReportChange(CD.AllSettings[Setting], Before, "tier:" $ Caps(Tier));
 			}
+			break;
+
+		case "restore":
+			Before = CD.RestoreSetting(int(Arg(q, "n", "0")), "WebAdmin");
+			Note(TagText(Before), InStr(Before, "HistoryRestored") == INDEX_NONE);
 			break;
 
 		case "publicstats":
@@ -926,6 +933,85 @@ final function string VoteText(CD_Survival CD)
 }
 
 // Trader controls while the trader is open, a random cycle of a Tier, a room profile.
+/* "<local>xVoteWebApp.Key|a|b</local>" in the visitor's language */
+final function string TagText(string Tag)
+{
+	local int p;
+	local string Key, Args;
+
+	Tag = Repl(Repl(Tag, "<local>", ""), "</local>", "");
+	p = InStr(Tag, "|");
+	Key = (p == INDEX_NONE) ? Tag : Left(Tag, p);
+	Args = (p == INDEX_NONE) ? "" : Mid(Tag, p + 1);
+	Key = Mid(Key, InStr(Key, ".") + 1);
+	return class'CD_ConfigCheck'.static.Fill(T(Key), Esc(Args));
+}
+
+/* settings that conflict or will not work as set (#47) */
+final function string CheckPanel(CD_Survival CD)
+{
+	local string S;
+	local int k;
+
+	if (CD.ConfigCheck == None)
+	{
+		return "";
+	}
+	CD.ConfigCheck.Run();
+	S = "<h3 class=\"cde-h\">" $ T("CheckTitle") $ "</h3>";
+	if (CD.ConfigCheck.Lines.Length == 0)
+	{
+		return S $ "<p class=\"cde-p\">" $ T("CheckAllGood") $ "</p>";
+	}
+	S $= "<ul class=\"cde-p\">";
+	for (k = 0; k < CD.ConfigCheck.Lines.Length; k++)
+	{
+		S $= "<li>" $ (CD.ConfigCheck.Lines[k].Level > 0 ? "<b>" $ T("CheckError") $ "</b>" : T("CheckWarn"))
+			$ class'CD_ConfigCheck'.static.Fill(T("Check" $ CD.ConfigCheck.Lines[k].Key), Esc(CD.ConfigCheck.Lines[k].Args)) $ "</li>";
+	}
+	return S $ "</ul>";
+}
+
+/* the latest setting changes with a restore button each (#52) */
+final function string HistoryPanel(CD_Survival CD)
+{
+	local string S, When, Who, Setting, Before, After;
+	local int n;
+
+	if (CD.SettingsHistory == None)
+	{
+		return "";
+	}
+	S = "<h3 class=\"cde-h\">" $ T("HistoryTitle") $ "</h3>";
+	if (CD.SettingsHistory.Entries.Length == 0)
+	{
+		return S $ "<p class=\"cde-p\">" $ T("HistoryNone") $ "</p>";
+	}
+	S $= "<table class=\"cde-t\"><thead><tr><th class=\"num\">#</th><th>" $ T("HistoryColWhen") $ "</th><th>" $ T("HistoryColWho")
+		$ "</th><th>" $ T("ColSetting") $ "</th><th>" $ T("HistoryColBefore") $ "</th><th>" $ T("HistoryColAfter") $ "</th><th></th></tr></thead><tbody>";
+	for (n = 1; n <= Min(20, CD.SettingsHistory.Entries.Length); n++)
+	{
+		if (!CD.SettingsHistory.Get(n, When, Who, Setting, Before, After))
+		{
+			continue;
+		}
+		S $= "<tr><td class=\"num\">" $ n $ "</td><td>" $ Esc(When) $ "</td><td>" $ Esc(Who) $ "</td><td>" $ Esc(Setting) $ "</td><td>" $ Esc(Before)
+			$ "</td><td>" $ Esc(After) $ "</td><td>" $ FormStart(CDInfoURL, T("HistoryRestoreConfirm")) $ "<input type=\"hidden\" name=\"n\" value=\"" $ n $ "\"/>"
+			$ Button("restore", T("HistoryRestoreText"), " small sec") $ "</form></td></tr>";
+	}
+	return S $ "</tbody></table>";
+}
+
+/* the server's frame time, actors and zeds over the last minutes (#49, CD_HealthLog) */
+final function string PerfPanel(CD_Survival CD)
+{
+	if (CD.HealthLog == None)
+	{
+		return "";
+	}
+	return "<h3 class=\"cde-h\">" $ T("PerfTitle") $ "</h3><p class=\"cde-p\">" $ T("PerfHelp") $ "</p>" $ CD.HealthLog.PerfTableHtml(T("PerfColTime"), T("PerfColFrame"), T("PerfColFrameMax"), T("PerfColZeds"), T("PerfColActors"), T("PerfColPlayers"), T("PerfColPing"));
+}
+
 final function string ActionPanel(CD_Survival CD)
 {
 	local string S;
@@ -2740,7 +2826,7 @@ function bool unhandledQuery(WebAdminQuery q)
 	// real names (ShareStats only hides them on the public /cdstats pages)
 	if (Left(q.request.URI, 11) == "/cde/stats/")
 	{
-		class'CD_StatsWeb'.static.Serve(q.response, Mid(q.request.URI, 10), webadmin.Path $ "/cde/stats", false);
+		class'CD_StatsWeb'.static.Serve(q.response, Mid(q.request.URI, 10), webadmin.Path $ "/cde/stats", false, GetCD());
 		return true;
 	}
 	return false;

@@ -136,7 +136,7 @@ function RunCDChatCommandIfAuthorized( Actor Sender, string CommandString, optio
 	local name GameStateName;
 	local StructChatCommand Cmd;
 	local CD_Setting CDSetting;
-	local string TempString;
+	local string TempString, HistBefore;
 	local name EchoType;
 	local ChatCall Call;
 
@@ -186,15 +186,30 @@ function RunCDChatCommandIfAuthorized( Actor Sender, string CommandString, optio
 
 		if ( Cmd.ModifiesConfig )
 		{
+			// who changed it, for the settings history (#52); a change staged in a wave is committed later
+			if ( CDPC != None && CDPC.PlayerReplicationInfo != None )
+			{
+				Outer.LastSettingBy = CDPC.PlayerReplicationInfo.PlayerName;
+			}
+			else if ( Outer.SettingByOverride != "" )
+			{
+				Outer.LastSettingBy = Outer.SettingByOverride;
+			}
+			else
+			{
+				Outer.LastSettingBy = "WebAdmin";
+			}
 			GameStateName = Outer.GetStateName();
 			if ( GameStateName == 'PendingMatch' || GameStateName == 'MatchEnded' || GameStateName == 'TraderOpen' )
 			{
 				CDSetting = CD_Setting( Cmd.CDSetting );
 				if ( None != CDSetting )
 				{
+					HistBefore = CDSetting.GetCurrentIndicator();
 					TempString = CDSetting.CommitStagedChanges( WaveNum + 1 );
 					if ( TempString != "" )
 					{
+						Outer.NoteSettingChange( CDSetting.GetOptionName(), HistBefore, CDSetting.GetCurrentIndicator() );
 						ResponseMessage = TempString;
 						Outer.SaveConfig();
 						RefleshWebInfo();
@@ -572,6 +587,9 @@ function SetupChatCommands()
 	SetupSenderCommand("!cdbadges", "!cdbadge", "Show your achievement badges", ShowBadges);
 	SetupSenderCommand("!cdrate", "", "Rate the cycle of the match that just ended, 1 (bad) to 5 (great)", RateCycle, "1-5");
 	SetupSenderCommand("!cdhealth", "", "Show the server health line and write the recent events to the log", ShowHealth, , AdminLevel);
+	SetupSenderCommand("!cdcheck", "", "Check the settings for conflicts and values that will not work as set", ConfigCheckCommand);
+	SetupSenderCommand("!cdhistory", "", "Show the latest setting changes, who made them and the values before and after", HistoryCommand, "int", AdminLevel);
+	SetupSenderCommand("!cdrestore", "", "Put back the value a setting had before change n of !cdhistory", RestoreCommand, "int", AdminLevel);
 	SetupSenderCommand("!cdhold", "", "Show the slots held for players who dropped and the join queue; 'clear' (admin) lets the held slots go", RejoinHoldCommand, "clear");
 
 	// Server Interact
@@ -621,7 +639,7 @@ function SetupChatCommands()
 	SetupSenderCommand("!cddosh", "", "Get Doshinegun or spawn Dosh Drone for fun", DoshPlayCommand, "drone");
 
 	// Who sees the line and the reply (the rest: everyone)
-	SetViewCommands("!cdversion !cdlb !cddiff !cdpi !cdinfo !cdsca !cds !rpwinfo !cdh !cdal !cdbadges !cdhealth !cdcode !cdprofile !cdscore", VIEW_LOOKUP);
+	SetViewCommands("!cdversion !cdlb !cddiff !cdpi !cdinfo !cdsca !cds !rpwinfo !cdh !cdal !cdbadges !cdhealth !cdcheck !cdhistory !cdcode !cdprofile !cdscore", VIEW_LOOKUP);
 	SetViewCommands("!cdweekly !cdhold !cdmuc !cdaoc !cdrules", VIEW_LOOKUP_BARE);
 	SetViewCommands("!cdreport !cdrate !cdfs !tdd !cdat !cdms !ot !cdm !mv !mr !cdam !cdwho !cdscp !cdset !cdwelcome !cdact !cdbar", VIEW_SELF);
 
@@ -1224,6 +1242,35 @@ private function SetupSenderCommand( const string CmdName, const string SecondNa
 	private function string ShowHealth(const array<string> Params, CD_PlayerController CDPC)
 	{
 		return (HealthLog != None) ? HealthLog.GetSummary() : "";
+	}
+
+/***** Settings check (#47) and history (#52) *****/
+	private function string ConfigCheckCommand(const array<string> Params, CD_PlayerController CDPC)
+	{
+		if ( ConfigCheck == None )
+		{
+			return "";
+		}
+		ConfigCheck.Run();
+		return ConfigCheck.ChatText();
+	}
+
+	private function string HistoryCommand(const array<string> Params, CD_PlayerController CDPC)
+	{
+		if ( SettingsHistory == None )
+		{
+			return "";
+		}
+		return SettingsHistory.ChatText( Params.Length > 0 ? Clamp(int(Params[0]), 1, 20) : 5 );
+	}
+
+	private function string RestoreCommand(const array<string> Params, CD_PlayerController CDPC)
+	{
+		if ( Params.Length == 0 )
+		{
+			return "<local>xVoteWebApp.HistoryRestoreUsage</local>";
+		}
+		return RestoreSetting( int(Params[0]), (CDPC != None && CDPC.PlayerReplicationInfo != None) ? CDPC.PlayerReplicationInfo.PlayerName : "WebAdmin" );
 	}
 
 /***** Room profiles and voting (#8) *****/

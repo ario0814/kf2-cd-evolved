@@ -358,6 +358,12 @@ var CD_HealthLog HealthLog;
 var CD_ChatLog ChatLog;
 var CD_Badges Badges;
 var CD_CycleStats CycleStats;   // measured cycle scores and recommendations (#25)
+var CD_MapStats MapStats;       // how each map went on this server, for the map vote (#43)
+var CD_ConfigCheck ConfigCheck;           // settings that conflict or will not work (#47)
+var CD_SettingsHistory SettingsHistory;   // every setting change, with restore (#52)
+var string LastSettingBy;       // who staged the latest setting change (#52)
+var string SettingByOverride;   // set while a restore or another server action runs a setting command
+var bool bWipeCounted;          // this wave's wipe is in CycleStats and MapStats: a wipe can end the wave twice in one tick
 var CD_DifficultyController DifficultyController;  // dynamic difficulty (#39)
 var xVotingHandler xMut;
 
@@ -589,6 +595,11 @@ event InitGame( string Options, out string ErrorMessage )
 		ChatLog.MapName = string(WorldInfo.GetPackageName());
 		Badges = Spawn(class'CD_Badges', self);
 		CycleStats = Spawn(class'CD_CycleStats', self);
+		MapStats = Spawn(class'CD_MapStats', self);
+		SettingsHistory = Spawn(class'CD_SettingsHistory', self);
+		ConfigCheck = new(self) class'CD_ConfigCheck';
+		// the settings are read by now; problems go to the log (#47)
+		ConfigCheck.Report(false);
 		if ( SpawnCycleCatalog != None )
 		{
 			CycleStats.StartScoring( SpawnCycleCatalog );
@@ -1783,7 +1794,7 @@ function ScoreDamage( int DamageAmount, int HealthBeforeDamage, Controller Insti
 	}
 	bNewStun = ( Zed.SpecialMove == SM_Stunned || Zed.SpecialMove == SM_Knockdown )
 		&& !( ContribHitPawn == Zed && ContribHitMove == Zed.SpecialMove );
-	DetailStats.RecordZedDamage( InstigatedBy, Zed, Min(DamageAmount, HealthBeforeDamage), bNewStun );
+	DetailStats.RecordZedDamage( InstigatedBy, Zed, Min(DamageAmount, HealthBeforeDamage), bNewStun, DamageType );
 	ContribHitPawn = None;
 }
 
@@ -1818,7 +1829,7 @@ function Killed( Controller Killer, Controller KilledPlayer, Pawn KilledPawn, cl
 	}
 	if ( DetailStats != None && KFPawn_Human(KilledPawn) != None && PlayerController(KilledPlayer) != None )
 	{
-		DetailStats.TeamPlayerDied( KilledPlayer );
+		DetailStats.TeamPlayerDied( KilledPlayer, KilledPawn, Killer );
 	}
 
 //	Large Kill Sound & Ticker
@@ -1949,6 +1960,10 @@ function RecordCycleStats(bool bVictory)
 		}
 	}
 	CycleStats.RecordMatch( SpawnCycle, GameLength, bVictory, Players, Deaths );
+	if ( MapStats != None && Players > 0 )
+	{
+		MapStats.RecordMatch( WorldInfo.GetMapName(true), GameLength, bVictory, WaveNum, Deaths );
+	}
 	if ( Players > 0 )
 	{
 		BroadcastLocalizedEcho( "<local>CD_CycleStats.RateHint</local>" );
@@ -2026,9 +2041,14 @@ function WaveEnded( EWaveEndCondition WinCondition )
 	}
 
 	// Wipes per cycle and wave, for practice mode's weak wave (#29); practice wipes are left out
-	if ( WinCondition == WEC_TeamWipedOut && CycleStats != None && PracticeWave == 0 && !(WaveRetry != None && WaveRetry.IsOffering()) )
+	if ( WinCondition == WEC_TeamWipedOut && CycleStats != None && PracticeWave == 0 && !bWipeCounted && !(WaveRetry != None && WaveRetry.IsOffering()) )
 	{
+		bWipeCounted = true;
 		CycleStats.RecordWipe( SpawnCycle, GameLength, WaveNum );
+		if ( MapStats != None )
+		{
+			MapStats.RecordWipe( WorldInfo.GetMapName(true), GameLength, WaveNum );
+		}
 	}
 
 	// A wipe the players may retry (#1) does not end the match yet; practice mode always retries.
@@ -2132,6 +2152,7 @@ function StartWave()
 {
 	local string CDSettingChangeMessage;
 
+	bWipeCounted = false;
 	RefleshWebInfo();
 
 	// away players (!cdafk) watch this wave
@@ -2623,21 +2644,64 @@ private function DisplayDynamicSettingSummaryInChat()
 	}
 }
 
+/* a setting changed: into the history (#52), and the settings are checked again a moment later (#47) */
+function NoteSettingChange( string Setting, string Before, string After )
+{
+	if ( SettingsHistory != None )
+	{
+		SettingsHistory.Add( LastSettingBy != "" ? LastSettingBy : "WebAdmin", Setting, Before, After );
+	}
+	if ( ConfigCheck != None )
+	{
+		SetTimer( 0.5, false, nameof(CheckSettingsAfterChange) );
+	}
+}
+
+function CheckSettingsAfterChange()
+{
+	if ( ConfigCheck != None )
+	{
+		ConfigCheck.Report(true);
+	}
+}
+
+/* !cdrestore n, and the WebAdmin restore button: the value from before change n goes back (#52) */
+function string RestoreSetting( int n, string Who )
+{
+	local string When, By, Setting, Before, After, Command;
+
+	if ( SettingsHistory == None || !SettingsHistory.Get( n, When, By, Setting, Before, After ) )
+	{
+		return "<local>xVoteWebApp.HistoryNoEntry|" $ n $ "</local>";
+	}
+	Command = class'CD_SettingsCode'.static.WriteCommandForOption( AllSettings, Setting );
+	if ( Command == "" )
+	{
+		return "<local>xVoteWebApp.HistoryNoEntry|" $ n $ "</local>";
+	}
+	SettingByOverride = Who $ " (#" $ n $ ")";
+	ChatCommander.RunAsWebAdmin( Command @ Before );
+	SettingByOverride = "";
+	return "<local>xVoteWebApp.HistoryRestored|" $ Setting $ "|" $ Before $ "</local>";
+}
+
 protected function bool ApplyStagedConfig( out string MessageToClients, const string BannerLine )
 {
 	local array<string> SettingChangeNotifications;
-	local string TempString;
+	local string TempString, HistBefore;
 	local int i, PendingWaveNum;
 
 	PendingWaveNum = WaveNum + 1;
 
 	for ( i = 0; i < AllSettings.Length; i++ )
 	{
+		HistBefore = AllSettings[i].GetCurrentIndicator();
 		TempString = AllSettings[i].CommitStagedChanges( PendingWaveNum );
 
 		if ( TempString != "" )
 		{
 			SettingChangeNotifications.AddItem( TempString );
+			NoteSettingChange( AllSettings[i].GetOptionName(), HistBefore, AllSettings[i].GetCurrentIndicator() );
 			if ( HealthLog != None )
 			{
 				HealthLog.Note( "Setting: " $ AllSettings[i].GetOptionName() $ "=" $ AllSettings[i].GetCurrentIndicator() );

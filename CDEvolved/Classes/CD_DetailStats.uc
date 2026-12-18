@@ -124,6 +124,35 @@ struct ContribResult
 	var ContribWave Sum;
 };
 
+struct WeapUseRec     // one weapon of one player (#46), keyed by the weapon's class path in lower case
+{
+	var string Path;
+	var float Held;       // seconds it was the weapon in hand during waves
+	var int AmmoUsed;     // primary rounds gone (magazine + spare going down)
+	var int LastAmmo;     // -1: not seen in hand yet
+	var int Hits;         // hits on zeds that took health off
+	var float LargeTime;  // seconds from a large zed's first hit to the kill, summed over its large kills
+	var int LargeN;
+};
+
+struct LargeHitRec    // when a large zed took its first hit (#46)
+{
+	var Pawn Zed;
+	var float T;
+};
+
+struct DoshRec        // Dosh of one player (#51): 0 earned, 1 spent, 2 tossed, 3 picked up, 4 sold, 5 lost on death
+{
+	var int Wave;         // the wave this period began with (it runs to the next wave's start, trader time included)
+	var int N[6];
+	var int Carried;      // Dosh left when the next wave began, -1 while it runs
+};
+
+struct WaveContribSet // everyone's indices in one wave attempt (#45)
+{
+	var array<ContribResult> R;
+};
+
 struct ZedKillRec     // kills of one zed class, kept on the server: the game counts them only on the player's own machine
 {
 	var class<KFPawn_Monster> Cls;
@@ -175,6 +204,9 @@ struct PlayerDetail
 	var ContribWave Cur;  // the wave attempt running now
 	var array<ZedKillRec> ZedKills;
 	var array<WeapKillRec> WeapKills;
+	var array<WeapUseRec> WeapUse;   // #46
+	var array<DoshRec> Dosh;         // #51, one per wave period
+	var int DoshTotal[6];
 	var array<SeriesRec> Series;
 	var SeriesRec CurSeries;
 	var array<vector> HitPos;    // where the player took damage, at most one every HIT_POS_GAP seconds
@@ -234,6 +266,8 @@ struct TeamWaveRec
 	var float ZTLongest;
 	var int ZTExt;            // extensions
 	var int ZTDmg;            // damage to zeds during ZED time
+	var string WipeJSON;      // why the team wiped (#36, CD_WipeAnalysis), a JSON object
+	var string LaneJSON;      // each side of the team (#44, CD_WipeAnalysis.Lanes), a JSON array
 };
 
 var array<TeamWaveRec> TeamWaves;
@@ -245,6 +279,11 @@ var bool bLastSampleAtMM;
 var bool bZTOn;
 var float ZTStartReal;
 var int ZTChain, ZTTeamDmgAtStart;
+// wipe analysis (#36): the record of the running wave, and the latest analysis for the results screen
+var CD_WipeAnalysis Wipe;
+var string LastWipeRows;
+var string LastLaneRow;     // lanes of the latest wave (#44)
+var array<LargeHitRec> LargeHits;   // large zeds alive that were hit (#46)
 
 // Row separator in the strings sent to clients; columns are separated by "\n" (KFGUI_ColumnList.AddLine)
 const ROWSEP = "|";
@@ -322,6 +361,10 @@ function RecordHit(Controller C, const out RecapHit Hit)
 	if ( bTeamWaveActive )
 	{
 		Players[i].Cur.Taken += Hit.HealthLost + Hit.ArmorLost;
+		if ( Wipe != None )
+		{
+			Wipe.NoteTaken(Hit.HealthLost + Hit.ArmorLost);
+		}
 	}
 	// the hit that wiped the team ended the wave before it got here: it belongs to that wave
 	else if ( TeamWaves.Length > 0 && WorldInfo.RealTimeSeconds - LastTeamWaveEndTime < 0.5f
@@ -354,7 +397,7 @@ function RecordDeath(Controller C, string Killer)
 /* ---------------------------------------------------------- contribution */
 
 /* Health a player took off a zed (CD_Survival.ScoreDamage), past-health overkill left out */
-function RecordZedDamage(Controller C, KFPawn_Monster Zed, int Amount, bool bNewStun)
+function RecordZedDamage(Controller C, KFPawn_Monster Zed, int Amount, bool bNewStun, optional class<DamageType> DT)
 {
 	local int i, k;
 	local float Pts;
@@ -370,6 +413,15 @@ function RecordZedDamage(Controller C, KFPawn_Monster Zed, int Amount, bool bNew
 		return;
 	}
 	bLarge = Zed.bLargeZed || Zed.IsABoss();
+	// weapons (#46): a hit for the weapon, and the first hit on a large zed
+	if ( Amount > 0 )
+	{
+		NoteWeaponHit(i, DT);
+		if ( Zed.bLargeZed && LargeHits.Find('Zed', Zed) == INDEX_NONE )
+		{
+			NoteLargeHit(Zed);
+		}
+	}
 	if ( Zed.bLargeZed && !Zed.IsABoss() )
 	{
 		WatchRage(Zed, C);
@@ -447,6 +499,10 @@ function ZTStart()
 	if ( !bTeamWaveActive )
 	{
 		return;
+	}
+	if ( Wipe != None )
+	{
+		Wipe.NoteZedTime();
 	}
 	foreach WorldInfo.AllControllers(class'KFPlayerController', KFPC)
 	{
@@ -564,6 +620,250 @@ function RecordHeal(Controller Healer, Controller Target, int Gained)
 }
 
 /* Every half second in a wave (TeamSample): who still needs a heal, and the medic buffs kept on teammates */
+/* ---------------------------------------------------------- weapons (#46) */
+
+static function string WeaponPathOfDT(class<DamageType> DT)
+{
+	local class<KFDamageType> KFDT;
+
+	KFDT = class<KFDamageType>(DT);
+	if ( KFDT == None || KFDT.default.WeaponDef == None )
+	{
+		return "";
+	}
+	return Locs(KFDT.default.WeaponDef.default.WeaponClassPath);
+}
+
+function int WeapUseIndex(int i, string Path)
+{
+	local int k;
+	local WeapUseRec U;
+
+	if ( Path == "" )
+	{
+		return INDEX_NONE;
+	}
+	k = Players[i].WeapUse.Find('Path', Path);
+	if ( k == INDEX_NONE )
+	{
+		U.Path = Path;
+		U.LastAmmo = -1;
+		k = Players[i].WeapUse.Length;
+		Players[i].WeapUse.AddItem(U);
+	}
+	return k;
+}
+
+/* every half second: the weapon in hand, and its primary rounds going down */
+function SampleWeapon(int i, Pawn P, float DT)
+{
+	local KFWeapon W;
+	local int k, Ammo;
+
+	W = KFWeapon(P.Weapon);
+	if ( W == None )
+	{
+		return;
+	}
+	k = WeapUseIndex(i, Locs(PathName(W.Class)));
+	if ( k == INDEX_NONE )
+	{
+		return;
+	}
+	Players[i].WeapUse[k].Held += DT;
+	if ( W.MagazineCapacity[0] > 0 )
+	{
+		Ammo = W.AmmoCount[0] + W.SpareAmmoCount[0];
+		if ( Players[i].WeapUse[k].LastAmmo > Ammo )
+		{
+			Players[i].WeapUse[k].AmmoUsed += Players[i].WeapUse[k].LastAmmo - Ammo;
+		}
+		Players[i].WeapUse[k].LastAmmo = Ammo;
+	}
+}
+
+function NoteWeaponHit(int i, class<DamageType> DT)
+{
+	local int k;
+
+	k = WeapUseIndex(i, WeaponPathOfDT(DT));
+	if ( k != INDEX_NONE )
+	{
+		Players[i].WeapUse[k].Hits += 1;
+	}
+}
+
+function NoteLargeHit(Pawn Zed)
+{
+	local LargeHitRec R;
+	local int k;
+
+	// zeds already gone are dropped here, so the list stays short
+	for ( k = LargeHits.Length - 1; k >= 0; k-- )
+	{
+		if ( LargeHits[k].Zed == None || LargeHits[k].Zed.Health <= 0 )
+		{
+			LargeHits.Remove(k, 1);
+		}
+	}
+	R.Zed = Zed;
+	R.T = WorldInfo.RealTimeSeconds;
+	LargeHits.AddItem(R);
+}
+
+function NoteWeaponKill(int i, KFPawn_Monster Zed, class<DamageType> DT)
+{
+	local int k, h;
+
+	if ( Zed == None || !Zed.bLargeZed )
+	{
+		return;
+	}
+	h = LargeHits.Find('Zed', Zed);
+	if ( h == INDEX_NONE )
+	{
+		return;
+	}
+	k = WeapUseIndex(i, WeaponPathOfDT(DT));
+	if ( k != INDEX_NONE )
+	{
+		Players[i].WeapUse[k].LargeTime += WorldInfo.RealTimeSeconds - LargeHits[h].T;
+		Players[i].WeapUse[k].LargeN += 1;
+	}
+	LargeHits.Remove(h, 1);
+}
+
+/* 13: the weapons of the viewed player: class path, seconds in hand, rounds used, hits, large-kill seconds, large kills */
+function string WeaponUseRows(int i)
+{
+	local array<string> Rows;
+	local string s;
+	local int k;
+	local WeapUseRec U;
+
+	for ( k = 0; k < Players[i].WeapUse.Length; k++ )
+	{
+		U = Players[i].WeapUse[k];
+		Rows.AddItem(U.Path $ "\n" $ Round(U.Held) $ "\n" $ U.AmmoUsed $ "\n" $ U.Hits $ "\n" $ Round(U.LargeTime * 10.f) $ "\n" $ U.LargeN);
+	}
+	JoinArray(Rows, s, ROWSEP);
+	return s;
+}
+
+/* the extra numbers of one weapon in the match file (#46) */
+function string WeaponUseJSON(int i, class<KFWeaponDefinition> Def, int Damage)
+{
+	local int k;
+	local WeapUseRec U;
+
+	if ( Def == None )
+	{
+		return "";
+	}
+	k = Players[i].WeapUse.Find('Path', Locs(Def.default.WeaponClassPath));
+	if ( k == INDEX_NONE )
+	{
+		return "";
+	}
+	U = Players[i].WeapUse[k];
+	return ", \"heldSeconds\": " $ Round(U.Held) $ ", \"ammoUsed\": " $ U.AmmoUsed $ ", \"hits\": " $ U.Hits
+		$ ", \"dps\": " $ (U.Held >= 1.f ? string(Round(Damage / U.Held)) : "null")
+		$ ", \"damagePerAmmo\": " $ (U.AmmoUsed > 0 ? class'CD_SpawnManager'.static.FormatFloatToOneDecimalPlace(float(Damage) / U.AmmoUsed) : "null")
+		$ ", \"largeKillSeconds\": " $ (U.LargeN > 0 ? class'CD_SpawnManager'.static.FormatFloatToOneDecimalPlace(U.LargeTime / U.LargeN) : "null");
+}
+
+/* ------------------------------------------------------------- Dosh (#51) */
+
+function NoteDosh(Controller C, byte Kind, int Amount)
+{
+	local int i, k;
+	local DoshRec R;
+
+	i = FindPlayer(C);
+	if ( i == INDEX_NONE || Kind > 5 )
+	{
+		return;
+	}
+	k = Players[i].Dosh.Length - 1;
+	if ( k < 0 || Players[i].Dosh[k].Carried >= 0 )
+	{
+		R.Wave = (MyKFGRI != None) ? int(MyKFGRI.WaveNum) : 0;
+		R.Carried = -1;
+		Players[i].Dosh.AddItem(R);
+		k = Players[i].Dosh.Length - 1;
+	}
+	Players[i].Dosh[k].N[Kind] += Abs(Amount);
+	Players[i].DoshTotal[Kind] += Abs(Amount);
+}
+
+/* a wave begins: everyone's last period ends with the Dosh they did not spend */
+function DoshWaveStart()
+{
+	local int i, k;
+	local DoshRec R;
+
+	for ( i = 0; i < Players.Length; i++ )
+	{
+		k = Players[i].Dosh.Length - 1;
+		if ( k >= 0 && Players[i].Dosh[k].Carried < 0 )
+		{
+			Players[i].Dosh[k].Carried = (Players[i].C != None && Players[i].C.PlayerReplicationInfo != None)
+				? int(Players[i].C.PlayerReplicationInfo.Score) : 0;
+		}
+		R.Wave = MyKFGRI.WaveNum;
+		R.Carried = -1;
+		Players[i].Dosh.AddItem(R);
+	}
+}
+
+/* 14: earned, spent, tossed, picked up, sold, lost, then the average Dosh left when a wave began (-1: none yet) */
+function string DoshRow(int i)
+{
+	local int k, n, Sum;
+	local string s;
+
+	for ( k = 0; k < 6; k++ )
+	{
+		s $= Players[i].DoshTotal[k] $ "\n";
+	}
+	for ( k = 0; k < Players[i].Dosh.Length; k++ )
+	{
+		if ( Players[i].Dosh[k].Carried >= 0 && Players[i].Dosh[k].Wave > 0 )
+		{
+			Sum += Players[i].Dosh[k].Carried;
+			n++;
+		}
+	}
+	return s $ (n > 0 ? Round(float(Sum) / n) : -1);
+}
+
+function string DoshJSON(int i)
+{
+	local array<string> Items;
+	local string s, w;
+	local int k, q;
+	local DoshRec R;
+	local array<string> Keys;
+
+	Keys[0] = "earned"; Keys[1] = "spent"; Keys[2] = "tossed"; Keys[3] = "pickedUp"; Keys[4] = "sold"; Keys[5] = "lostOnDeath";
+	for ( q = 0; q < 6; q++ )
+	{
+		s $= (q == 0 ? "" : ", ") $ "\"" $ Keys[q] $ "\": " $ Players[i].DoshTotal[q];
+	}
+	for ( k = 0; k < Players[i].Dosh.Length; k++ )
+	{
+		R = Players[i].Dosh[k];
+		w = "{\"wave\": " $ R.Wave;
+		for ( q = 0; q < 6; q++ )
+		{
+			w $= ", \"" $ Keys[q] $ "\": " $ R.N[q];
+		}
+		Items.AddItem(w $ ", \"carried\": " $ (R.Carried >= 0 ? string(R.Carried) : "null") $ "}");
+	}
+	JoinArray(Items, w, ", ");
+	return "{" $ s $ ", \"periods\": [" $ w $ "]}";
+}
+
 function SamplePerks()
 {
 	local KFPlayerController M, T;
@@ -1009,6 +1309,7 @@ function RecordKill(Controller Killer, KFPawn_Monster Zed, optional class<Damage
 		Players[i].ZedKills.AddItem(ZK);
 	}
 	Players[i].ZedKills[k].Kills += 1;
+	NoteWeaponKill(i, Zed, DT);
 
 	KFDT = class<KFDamageType>(DT);
 	if ( KFDT != None && KFDT.default.WeaponDef != None )
@@ -1095,6 +1396,8 @@ function TeamWaveStart(int LivingPlayers, int MM, int WaveTotal)
 	{
 		TeamWaveEnd(WEC_TeamWipedOut, 0, 0, "unfinished");
 	}
+	LargeHits.Length = 0;
+	DoshWaveStart();
 	R.Wave = MyKFGRI.WaveNum;
 	R.Loop = 1 + LoopCount;
 	R.Attempt = 1;
@@ -1126,6 +1429,11 @@ function TeamWaveStart(int LivingPlayers, int MM, int WaveTotal)
 	LastTeamSampleTime = TeamWaveStartTime;
 	bLastSampleAtMM = false;
 	bTeamWaveActive = true;
+	if ( Wipe == None )
+	{
+		Wipe = new(Outer) class'CD_WipeAnalysis';
+	}
+	Wipe.Begin(LivingPlayers);
 }
 
 /* Every half second during a wave (CD_Survival.UpdatePracticeInfo) */
@@ -1156,6 +1464,7 @@ function TeamSample(int Alive, int LargeAlive, int MM, int Waiting, bool bAllSpa
 			continue;
 		}
 		Players[i].Cur.Alive += Now - LastTeamSampleTime;
+		SampleWeapon(i, KFPC.Pawn, Now - LastTeamSampleTime);
 		if ( Players[i].CurSeries.HP.Length <= k )
 		{
 			Players[i].CurSeries.HP.Length = k + 1;
@@ -1169,6 +1478,10 @@ function TeamSample(int Alive, int LargeAlive, int MM, int Waiting, bool bAllSpa
 	}
 	CheckRages();
 	SamplePerks();
+	if ( Wipe != None )
+	{
+		Wipe.Sample(Alive, MM);
+	}
 	if ( bLastSampleAtMM )
 	{
 		CurTeam.TimeAtMM += Now - LastTeamSampleTime;
@@ -1192,13 +1505,17 @@ function TeamSample(int Alive, int LargeAlive, int MM, int Waiting, bool bAllSpa
 }
 
 /* A player died (CD_Survival.Killed, before the game checks for the wave end) */
-function TeamPlayerDied(Controller C)
+function TeamPlayerDied(Controller C, optional Pawn Victim, optional Controller Killer)
 {
 	local int i;
 
 	if ( bTeamWaveActive )
 	{
 		CurTeam.Deaths += 1;
+		if ( Wipe != None )
+		{
+			Wipe.NoteDeath(C, Victim, Killer);
+		}
 		i = FindPlayer(C);
 		if ( i != INDEX_NONE )
 		{
@@ -1215,6 +1532,10 @@ function TeamZedKilled(KFPawn_Monster Zed)
 		return;
 	}
 	CurTeam.ZedKills += 1;
+	if ( Wipe != None )
+	{
+		Wipe.NoteKill(Zed);
+	}
 	if ( Zed.bLargeZed )
 	{
 		CurTeam.LargeKills += 1;
@@ -1257,6 +1578,35 @@ function TeamWaveEnd(EWaveEndCondition WinCondition, int LivingPlayers, int Spaw
 		}
 	}
 	CurTeam.Result = Result;
+	// why the team wiped (#36): in chat now, on the results screen and in the match JSON
+	if ( Wipe != None )
+	{
+		if ( Result == "wiped" )
+		{
+			Wipe.Analyze(CurTeam.Wave, CurTeam.Attempt);
+			CurTeam.WipeJSON = Wipe.LastJSON;
+			LastWipeRows = Wipe.LastRows;
+			if ( Wipe.LastChat != "" )
+			{
+				BroadcastLocalizedEcho(Wipe.LastChat);
+			}
+		}
+		else
+		{
+			Wipe.Stop();
+		}
+		// lanes (#44): every wave
+		Wipe.Lanes();
+		CurTeam.LaneJSON = Wipe.LastLaneJSON;
+		if ( Wipe.LastLaneRow != "" )
+		{
+			LastLaneRow = Wipe.LastLaneRow;
+		}
+		if ( Result != "wiped" )
+		{
+			LastWipeRows = "";
+		}
+	}
 	foreach WorldInfo.AllControllers(class'KFPlayerController', KFPC)
 	{
 		if ( KFPC.MatchStats != None )
@@ -1338,7 +1688,9 @@ function string TeamWaveJSON(TeamWaveRec R)
 		$ ", \"killsPerMinute\": " $ (R.Duration > 0.f ? Sec(60.f * R.ZedKills / R.Duration) : "0")
 		$ ", \"damagePerSecond\": " $ (R.Duration > 0.f ? Sec(R.DamageDealt / R.Duration) : "0")
 		$ ", \"zedTimes\": " $ R.ZTCount $ ", \"zedTimeSeconds\": " $ Sec(R.ZTTime) $ ", \"zedTimeLongest\": " $ Sec(R.ZTLongest)
-		$ ", \"zedTimeExtensions\": " $ R.ZTExt $ ", \"zedTimeDamage\": " $ R.ZTDmg $ "}";
+		$ ", \"zedTimeExtensions\": " $ R.ZTExt $ ", \"zedTimeDamage\": " $ R.ZTDmg
+		$ (R.WipeJSON != "" ? ", \"wipe\": " $ R.WipeJSON : "")
+		$ (R.LaneJSON != "" ? ", \"lanes\": " $ R.LaneJSON : "") $ "}";
 }
 
 /* ------------------------------------------------------- sending to client */
@@ -1364,6 +1716,10 @@ function SendTo(CD_PlayerController CDPC, optional Controller Target)
 		{
 			CDPC.ClientReceiveDetailStats(b, "");
 		}
+		CDPC.ClientReceiveDetailStats(11, LastWipeRows);
+		CDPC.ClientReceiveDetailStats(12, LastLaneRow);
+		CDPC.ClientReceiveDetailStats(13, "");
+		CDPC.ClientReceiveDetailStats(14, "");
 		return;
 	}
 
@@ -1418,6 +1774,14 @@ function SendTo(CD_PlayerController CDPC, optional Controller Target)
 	SendContribTo(CDPC, i);
 	SendPlayerStatsTo(CDPC, i, Target);
 	SendSeriesTo(CDPC, i);
+	// 11: the latest wipe analysis (#36), the same for everyone
+	CDPC.ClientReceiveDetailStats(11, LastWipeRows);
+	// 12: the sides of the team in the latest wave (#44)
+	CDPC.ClientReceiveDetailStats(12, LastLaneRow);
+	// 13: the weapons of the viewed player (#46)
+	CDPC.ClientReceiveDetailStats(13, WeaponUseRows(i));
+	// 14: the Dosh of the viewed player (#51)
+	CDPC.ClientReceiveDetailStats(14, DoshRow(i));
 }
 
 /*
@@ -1429,8 +1793,9 @@ const MAX_SENT_SERIES = 16;
 function SendSeriesTo(CD_PlayerController CDPC, int i)
 {
 	local array<SeriesRec> All;
-	local int k, First, TW;
+	local int k, First, TW, Score;
 	local TeamWaveRec R;
+	local array<ContribResult> Res;
 
 	All = Players[i].Series;
 	if ( bTeamWaveActive && (Players[i].CurSeries.Dmg.Length > 0 || Players[i].CurSeries.HP.Length > 0) )
@@ -1451,8 +1816,18 @@ function SendSeriesTo(CD_PlayerController CDPC, int i)
 		{
 			R = CurTeam;
 		}
+		// the player's contribution in that attempt (#45), 100 = what the perk is expected to do
+		Score = -1;
+		if ( TW < TeamWaves.Length )
+		{
+			ComputeContribution(TW, Res);
+			if ( i < Res.Length && Res[i].Total >= 0.f )
+			{
+				Score = Round(Res[i].Total * 100.f);
+			}
+		}
 		CDPC.ClientReceiveSeries(k - First, R.Wave, R.Loop, R.Attempt, R.bBoss, TW >= TeamWaves.Length,
-			IntsCSV(All[k].Dmg), IntsCSV(All[k].HP));
+			IntsCSV(All[k].Dmg), IntsCSV(All[k].HP), Score);
 	}
 }
 
@@ -1849,9 +2224,10 @@ function WriteJSON(bool bVictory)
 	local array<string> Out, Items;
 	local KFPlayerController KFPC;
 	local array<WeaponDamage> WDL;
-	local int i, k;
+	local int i, k, a;
 	local string Stamp;
 	local array<ContribResult> Contribs;
+	local array<WaveContribSet> PerWave;
 
 	if ( bTeamWaveActive )
 	{
@@ -1888,6 +2264,12 @@ function WriteJSON(bool bVictory)
 	Out.AddItem("  \"players\": [");
 
 	ComputeContribution(-1, Contribs);
+	// everyone's indices in each wave attempt (#45)
+	PerWave.Length = TeamWaves.Length;
+	for ( a = 0; a < TeamWaves.Length; a++ )
+	{
+		ComputeContribution(a, PerWave[a].R);
+	}
 	for ( i = 0; i < Players.Length; i++ )
 	{
 		Out.AddItem("    {");
@@ -1915,7 +2297,8 @@ function WriteJSON(bool bVictory)
 					continue;
 				}
 				Items.AddItem("{\"weapon\": \"" $ WDL[k].WeaponDef.Name $ "\", \"damage\": " $ WDL[k].DamageAmount
-					$ ", \"headshots\": " $ WDL[k].HeadShots $ ", \"kills\": " $ WDL[k].Kills $ ", \"largeKills\": " $ WDL[k].LargeZedKills $ "}");
+					$ ", \"headshots\": " $ WDL[k].HeadShots $ ", \"kills\": " $ WDL[k].Kills $ ", \"largeKills\": " $ WDL[k].LargeZedKills
+					$ WeaponUseJSON(i, WDL[k].WeaponDef, WDL[k].DamageAmount) $ "}");
 			}
 			AddJSONArray(Out, "weapons", Items, ",");
 		}
@@ -1977,11 +2360,14 @@ function WriteJSON(bool bVictory)
 
 		Out.AddItem("      \"contribution\": " $ ContribJSON(i, Contribs) $ ",");
 		Out.AddItem("      \"perkDetail\": " $ PerkJSON(i) $ ",");
+		Out.AddItem("      \"dosh\": " $ DoshJSON(i) $ ",");
 		Out.AddItem("      \"badges\": " $ ((Badges != None) ? Badges.JSONFor(Players[i].SteamID) : "[]") $ ",");
 		Items.Length = 0;
 		for ( k = 0; k < Players[i].Contrib.Length; k++ )
 		{
-			Items.AddItem( ContribWaveJSON(Players[i].Contrib[k], WaveRefJSON(Players[i].Contrib[k].Attempt)) );
+			a = Players[i].Contrib[k].Attempt;
+			Items.AddItem( ContribWaveJSON(Players[i].Contrib[k], WaveRefJSON(a),
+				(a >= 0 && a < PerWave.Length && i < PerWave[a].R.Length) ? WaveIndexJSON(PerWave[a].R[i]) : "") );
 		}
 		AddJSONArray(Out, "contribWaves", Items, "");
 		Out.AddItem( i < Players.Length - 1 ? "    }," : "    }" );
@@ -2001,12 +2387,56 @@ function WriteJSON(bool bVictory)
 	{
 		for ( i = 0; i < Out.Length; i++ )
 		{
-			F.Logf(Out[i]);
+			WriteJSONLine(F, Out[i]);
 		}
 		F.CloseFile();
 		LogInternal("Match stats written to " $ F.Filename, 'CD');
 	}
 	F.Destroy();
+}
+
+/* FileWriter cuts a line at about 1,000 characters: a longer line is written in parts,
+   each ending after a comma outside a string, so the file stays valid JSON */
+static function WriteJSONLine(FileWriter F, string S)
+{
+	local int i, Cut, Lim;
+	local bool bInString, bEscape;
+	local string C;
+
+	while ( Len(S) > 800 )
+	{
+		Cut = -1;
+		bInString = false;
+		bEscape = false;
+		Lim = Min(Len(S), 900);
+		for ( i = 0; i < Lim; i++ )
+		{
+			C = Mid(S, i, 1);
+			if ( bEscape )
+			{
+				bEscape = false;
+			}
+			else if ( C == "\\" )
+			{
+				bEscape = bInString;
+			}
+			else if ( C == "\"" )
+			{
+				bInString = !bInString;
+			}
+			else if ( C == "," && !bInString )
+			{
+				Cut = i;
+			}
+		}
+		if ( Cut < 0 )
+		{
+			break;
+		}
+		F.Logf(Left(S, Cut + 1));
+		S = Mid(S, Cut + 1);
+	}
+	F.Logf(S);
 }
 
 /* [1, 2, 3]: a timeline is at most a few dozen numbers, well under the line limit */
@@ -2133,7 +2563,18 @@ function string WaveRefJSON(int TeamWave)
 		$ ", \"attempt\": " $ TeamWaves[TeamWave].Attempt;
 }
 
-static function string ContribWaveJSON(ContribWave W, string WaveRef)
+/* the indices of one player in one wave attempt (#45) */
+static function string WaveIndexJSON(ContribResult R)
+{
+	// the same keys as the match-wide "contribution" object
+	return "{\"total\": " $ class'CD_Contribution'.static.IndexJSON(R.Total)
+		$ ", \"clear\": " $ class'CD_Contribution'.static.IndexJSON(R.Idx[0])
+		$ ", \"large\": " $ class'CD_Contribution'.static.IndexJSON(R.Idx[1])
+		$ ", \"support\": " $ class'CD_Contribution'.static.IndexJSON(R.Idx[2])
+		$ ", \"survival\": " $ class'CD_Contribution'.static.IndexJSON(R.Idx[3]) $ "}";
+}
+
+static function string ContribWaveJSON(ContribWave W, string WaveRef, optional string Index)
 {
 	return "{" $ WaveRef $ ", \"perk\": \"" $ W.Perk $ "\", \"alive\": " $ Sec(W.Alive)
 		$ ", \"zedPoints\": " $ class'CD_SpawnManager'.static.FormatFloatToTwoDecimalPlaces(W.ZedPts)
@@ -2145,7 +2586,8 @@ static function string ContribWaveJSON(ContribWave W, string WaveRef)
 		$ ", \"zedTimesShort\": " $ W.ZTShort $ ", \"zedTimeSeconds\": " $ Sec(W.ZTTime) $ ", \"zedTimeDamage\": " $ W.ZTDmg
 		$ ", \"zedTimeTeamDamage\": " $ W.ZTTeamDmg $ ", \"heals\": " $ W.HealEvents $ ", \"healsOnFull\": " $ W.HealWasted
 		$ ", \"healResponses\": " $ W.RespCount $ ", \"healResponseSeconds\": " $ Sec(W.RespSum)
-		$ ", \"buffSamples\": " $ W.BuffSamples $ ", \"buffOn\": " $ W.BuffOn $ ", \"waveTime\": " $ Sec(W.WaveTime) $ "}";
+		$ ", \"buffSamples\": " $ W.BuffSamples $ ", \"buffOn\": " $ W.BuffOn $ ", \"waveTime\": " $ Sec(W.WaveTime)
+		$ (Index != "" ? ", \"index\": " $ Index : "") $ "}";
 }
 
 /* JSON string escaping */
