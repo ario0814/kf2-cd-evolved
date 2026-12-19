@@ -237,6 +237,21 @@
      "view": 0
     },
     {
+     "id": "cdfeature",
+     "names": [
+      "!cdfeature",
+      "!cdft"
+     ],
+     "cat": "info",
+     "params": [
+      "scoreboard|deathrecap|leaderboard|badges|profilevote|replay|chattranslate|autoupdate",
+      "on|off"
+     ],
+     "desc": "List the CD features and whether each is on; an admin turns one on or off (name on|off)",
+     "auth": 0,
+     "view": 1
+    },
+    {
      "id": "cdhold",
      "names": [
       "!cdhold"
@@ -1095,7 +1110,7 @@
      "group": "other",
      "option": "DisabledFeatures",
      "dynamic": false,
-     "values": "none|scoreboard|deathrecap|leaderboard|badges|profilevote",
+     "values": "none|scoreboard|deathrecap|leaderboard|badges|profilevote|replay",
      "read": true,
      "write": true
     },
@@ -1578,7 +1593,7 @@
      },
      "DisabledFeatures": {
       "name": "Disabled Features",
-      "help": "CD features turned off in this room, comma-separated: scoreboard, deathrecap, leaderboard, badges, profilevote. none keeps all on."
+      "help": "CD features turned off in this room, comma-separated: scoreboard, deathrecap, leaderboard, badges, profilevote, replay. none keeps all on."
      },
      "NoZedTime": {
       "name": "No ZED Time",
@@ -1788,7 +1803,7 @@
      },
      "DisabledFeatures": {
       "name": "無効にする機能",
-      "help": "この部屋でオフにするCDの機能をカンマ区切りで指定します（scoreboard, deathrecap, leaderboard, badges, profilevote）。none ですべてオン。"
+      "help": "この部屋でオフにするCDの機能をカンマ区切りで指定します（scoreboard, deathrecap, leaderboard, badges, profilevote, replay）。none ですべてオン。"
      },
      "NoZedTime": {
       "name": "Zed Timeを無効化",
@@ -1998,7 +2013,7 @@
      },
      "DisabledFeatures": {
       "name": "关闭的功能",
-      "help": "本房间关闭的 CD 功能，用逗号分隔（scoreboard, deathrecap, leaderboard, badges, profilevote）。none 表示全部开启。"
+      "help": "本房间关闭的 CD 功能，用逗号分隔（scoreboard, deathrecap, leaderboard, badges, profilevote, replay）。none 表示全部开启。"
      },
      "NoZedTime": {
       "name": "禁用丧尸时间",
@@ -2208,7 +2223,7 @@
      },
      "DisabledFeatures": {
       "name": "關閉的功能",
-      "help": "本房間關閉的 CD 功能，以逗號分隔（scoreboard, deathrecap, leaderboard, badges, profilevote）。none 表示全部開啟。"
+      "help": "本房間關閉的 CD 功能，以逗號分隔（scoreboard, deathrecap, leaderboard, badges, profilevote, replay）。none 表示全部開啟。"
      },
      "NoZedTime": {
       "name": "停用 Zed 時間",
@@ -2418,7 +2433,7 @@
      },
      "DisabledFeatures": {
       "name": "비활성화할 기능",
-      "help": "이 방에서 끄는 CD 기능을 쉼표로 구분해 지정합니다 (scoreboard, deathrecap, leaderboard, badges, profilevote). none이면 모두 켭니다."
+      "help": "이 방에서 끄는 CD 기능을 쉼표로 구분해 지정합니다 (scoreboard, deathrecap, leaderboard, badges, profilevote, replay). none이면 모두 켭니다."
      },
      "NoZedTime": {
       "name": "제드 타임 없음",
@@ -2628,7 +2643,7 @@
      },
      "DisabledFeatures": {
       "name": "Отключённые функции",
-      "help": "Функции CD, отключённые в комнате, через запятую (scoreboard, deathrecap, leaderboard, badges, profilevote). none — всё включено."
+      "help": "Функции CD, отключённые в комнате, через запятую (scoreboard, deathrecap, leaderboard, badges, profilevote, replay). none — всё включено."
      },
      "NoZedTime": {
       "name": "Без «Времени мутантов»",

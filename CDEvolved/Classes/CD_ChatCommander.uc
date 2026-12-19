@@ -590,6 +590,7 @@ function SetupChatCommands()
 	SetupSenderCommand("!cdcheck", "", "Check the settings for conflicts and values that will not work as set", ConfigCheckCommand);
 	SetupSenderCommand("!cdhistory", "", "Show the latest setting changes, who made them and the values before and after", HistoryCommand, "int", AdminLevel);
 	SetupSenderCommand("!cdrestore", "", "Put back the value a setting had before change n of !cdhistory", RestoreCommand, "int", AdminLevel);
+	SetupSenderCommand("!cdfeature", "!cdft", "List the CD features and whether each is on; an admin turns one on or off (name on|off)", FeatureCommand, "scoreboard|deathrecap|leaderboard|badges|profilevote|replay|chattranslate|autoupdate\non|off");
 	SetupSenderCommand("!cdhold", "", "Show the slots held for players who dropped and the join queue; 'clear' (admin) lets the held slots go", RejoinHoldCommand, "clear");
 
 	// Server Interact
@@ -639,7 +640,7 @@ function SetupChatCommands()
 	SetupSenderCommand("!cddosh", "", "Get Doshinegun or spawn Dosh Drone for fun", DoshPlayCommand, "drone");
 
 	// Who sees the line and the reply (the rest: everyone)
-	SetViewCommands("!cdversion !cdlb !cddiff !cdpi !cdinfo !cdsca !cds !rpwinfo !cdh !cdal !cdbadges !cdhealth !cdcheck !cdhistory !cdcode !cdprofile !cdscore", VIEW_LOOKUP);
+	SetViewCommands("!cdversion !cdlb !cddiff !cdpi !cdinfo !cdsca !cds !rpwinfo !cdh !cdal !cdbadges !cdhealth !cdcheck !cdhistory !cdfeature !cdcode !cdprofile !cdscore", VIEW_LOOKUP);
 	SetViewCommands("!cdweekly !cdhold !cdmuc !cdaoc !cdrules", VIEW_LOOKUP_BARE);
 	SetViewCommands("!cdreport !cdrate !cdfs !tdd !cdat !cdms !ot !cdm !mv !mr !cdam !cdwho !cdscp !cdset !cdwelcome !cdact !cdbar", VIEW_SELF);
 
@@ -1271,6 +1272,31 @@ private function SetupSenderCommand( const string CmdName, const string SecondNa
 			return "<local>xVoteWebApp.HistoryRestoreUsage</local>";
 		}
 		return RestoreSetting( int(Params[0]), (CDPC != None && CDPC.PlayerReplicationInfo != None) ? CDPC.PlayerReplicationInfo.PlayerName : "WebAdmin" );
+	}
+
+	/* !cdfeature: the list; !cdfeature <name> on|off (admin): the same switch as the admin menu and WebAdmin (CD_Features) */
+	private function string FeatureCommand(const array<string> Params, CD_PlayerController CDPC)
+	{
+		local bool bOn;
+
+		if ( Features == None )
+		{
+			return "";
+		}
+		if ( Params.Length < 2 )
+		{
+			return Features.ChatText();
+		}
+		if ( CDPC != None && !CDPC.hasAdminLevel() )
+		{
+			return "<local>CD_Features.AdminOnlyMsg</local>";
+		}
+		bOn = Params[1] ~= "on" || Params[1] ~= "true" || Params[1] == "1";
+		if ( !bOn && !(Params[1] ~= "off" || Params[1] ~= "false" || Params[1] == "0") )
+		{
+			return "<local>CD_Features.ListUsage</local>";
+		}
+		return Features.Set( Params[0], bOn, (CDPC != None && CDPC.PlayerReplicationInfo != None) ? CDPC.PlayerReplicationInfo.PlayerName : "WebAdmin" );
 	}
 
 /***** Room profiles and voting (#8) *****/

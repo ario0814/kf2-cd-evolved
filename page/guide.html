@@ -19,6 +19,7 @@
     <header class="topbar">
       <div class="brand">CD EVOLVED</div>
       <nav class="tabs">
+        <a class="tab" href="#solo" data-i18n="g.nav.solo">Play solo</a>
         <a class="tab" href="#start" data-i18n="g.nav.start">First match</a>
         <a class="tab" href="#keys" data-i18n="g.nav.keys">Keys and menus</a>
         <a class="tab" href="#settings" data-i18n="g.nav.settings">Settings</a>
@@ -56,6 +57,21 @@
         <h2 data-i18n="g.what.h">What is Controlled Difficulty?</h2>
         <p data-i18n-html="g.what.p1"></p>
         <p class="muted" data-i18n="g.what.p2"></p>
+      </section>
+
+      <section class="g-sec" id="solo">
+        <h2 data-i18n="g.solo.h">Play solo</h2>
+        <p data-i18n-html="g.solo.p"></p>
+        <div class="solo-form">
+          <label><span data-i18n="g.solo.map">Map</span><select id="solo-map"></select></label>
+          <label><span data-i18n="g.solo.diff">Difficulty</span><select id="solo-diff"></select></label>
+          <label><span data-i18n="g.solo.len">Length</span><select id="solo-len"></select></label>
+          <a class="cta primary" id="solo-go" href="#solo" data-i18n="g.solo.go">Start in Steam</a>
+        </div>
+        <p class="muted" data-i18n="g.solo.note"></p>
+        <div class="solo-line"><span class="solo-label" data-i18n="g.solo.link">Steam link</span><code class="plain" id="solo-url"></code><button type="button" class="solo-copy" data-copy="solo-url" data-i18n="g.solo.copy">Copy</button></div>
+        <div class="solo-line"><span class="solo-label" data-i18n="g.solo.console">Console</span><code class="plain" id="solo-cmd"></code><button type="button" class="solo-copy" data-copy="solo-cmd" data-i18n="g.solo.copy">Copy</button></div>
+        <p class="muted" data-i18n-html="g.solo.alt"></p>
       </section>
 
       <section class="g-sec" id="start">

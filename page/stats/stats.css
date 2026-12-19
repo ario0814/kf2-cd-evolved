@@ -176,3 +176,38 @@ footer.page-foot { color: var(--disabled); font-size: 12px; padding: 16px; text-
 .wipe-lines li { padding: 3px 0; }
 .wipe-time { display: inline-block; min-width: 3.5em; color: var(--muted, #888); font-variant-numeric: tabular-nums; }
 .wipe-causes { margin: 0; font-weight: 600; }
+
+/* 2D replay (#38) */
+.rp-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.rp-play { min-width: 84px; }
+.rp-clock { font-variant-numeric: tabular-nums; color: var(--text); min-width: 92px; }
+.rp-field { display: inline-flex; align-items: center; gap: 6px; }
+.rp-field select { color: var(--text); }
+.rp-stage { width: 100%; }
+.rp-canvas { display: block; max-width: 100%; border-radius: 6px; border: 1px solid var(--border); }
+.rp-line { margin-top: 10px; }
+.rp-track { position: relative; height: 18px; border-radius: 4px; background: var(--raised); }
+.rp-zt { position: absolute; top: 0; bottom: 0; background: rgba(90, 150, 255, 0.35); border-radius: 2px; }
+.rp-mark { position: absolute; top: 2px; width: 12px; height: 14px; margin-left: -6px; padding: 0; border: 2px solid var(--surface, #11161c); border-radius: 3px; cursor: pointer; }
+.rp-mark.death { background: var(--death); }
+.rp-mark.large { background: #f0c050; }
+.rp-mark.wipe { background: #b06ee0; }
+.rp-mark:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.rp-seek { width: 100%; margin: 6px 0 0; }
+.rp-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; color: var(--muted); font-size: 12px; }
+.rp-key { display: inline-flex; align-items: center; gap: 6px; }
+.rp-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
+.rp-dot.player { background: var(--s1); box-shadow: 0 0 0 2px #3ecf6e; }
+.rp-dot.trash { background: #8d97a6; width: 6px; height: 6px; }
+.rp-dot.medium { background: #d9a03a; width: 8px; height: 8px; }
+.rp-dot.robot { background: #2fb6a0; width: 8px; height: 8px; }
+.rp-dot.large { background: #e5484d; width: 12px; height: 12px; box-shadow: 0 0 0 3px rgba(229, 72, 77, 0.3); }
+.rp-dot.boss { background: #b06ee0; width: 14px; height: 14px; }
+.rp-dot.death { background: none; border-radius: 0; position: relative; }
+.rp-dot.death::before, .rp-dot.death::after { content: ''; position: absolute; left: 4px; top: -1px; width: 2.5px; height: 12px; background: var(--death); transform: rotate(45deg); }
+.rp-dot.death::after { transform: rotate(-45deg); }
+.rp-dot.trader { background: var(--trader); border-radius: 1px; transform: rotate(45deg); width: 9px; height: 9px; }
+.rp-events-head { margin: 14px 0 6px; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+.rp-events { max-height: 260px; overflow-y: auto; }
+.rp-events tr { cursor: pointer; }
+.rp-events tr:hover td, .rp-events tr:focus td { background: var(--raised); }

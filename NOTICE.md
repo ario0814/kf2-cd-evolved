@@ -8,6 +8,10 @@ CD Evolved, a Controlled Difficulty server mod for Killing Floor 2.
 - Copyright (C) Blackout (notblackout): Controlled Difficulty - Blackout Edition,
   https://github.com/notblackout/kf2-controlled-difficulty
 
+The Blackout Edition repository states no license (its Workshop page calls the mod open source).
+Combined Edition, which is based on it, is licensed under GPL-3.0 since its first commit
+(2022-09-15), and CD Evolved is a modified version of Combined Edition under the same license.
+
 This program is free software: you can redistribute it and/or modify it under the terms of the
 GNU General Public License as published by the Free Software Foundation, version 3 of the
 License (see [LICENSE](LICENSE)).
@@ -38,7 +42,11 @@ their names, except for the package folders above.
 ## Content by others
 
 - **Spawn cycles** (`CDEvolvedCycles/Classes`, `cycles/`): written by players of the CD
-  community and collected in Combined Edition; the prefix of each name is its author's tag.
+  community; the prefix of most names is the author's tag. The mod carries those collected in
+  Combined Edition. `cycles/` keeps every cycle we know of as data, and `cycles/catalog.json`
+  says for each one its author and date (as the cycle states them) and where it was found
+  (Combined Edition, the Blackout Edition, SpawnCycler, the Graphite Edition, with the commit).
+  A cycle is removed if its author asks.
 - **`CDEvolved/CombinedSound.upk`**: the sound package of Combined Edition, unchanged.
 - **Code adapted by Combined Edition** from other KF2 mods, listed in its README:
   [RPW Mod](https://github.com/Iramok/KF2mods/tree/master/RPWmod/Classes),

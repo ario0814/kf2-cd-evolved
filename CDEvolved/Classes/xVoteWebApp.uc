@@ -6,6 +6,8 @@
 //   /current/xStatsBoard  CD records: cleared runs, filter, CSV
 //   /settings/xMapVoter   CD map vote: vote settings and the game modes offered
 //   /current/xCDChat      CD chat: chat log with Steam IDs, flag words, mute, kick, ban
+//   /settings/xCDWelcome  CD welcome screen: texts for each language, sections, links, blocks, pictures
+//   /cde/v2/              WebAdmin v2: a single-page app and its JSON API (CD_AdminV2)
 //
 // Language: a dedicated server only reads INT, so the pages carry the text of
 // every language (CD_WebText, generated from the [xVoteWebApp] and
@@ -30,7 +32,9 @@ var string CDSettingsURL;
 var string CyclesURL;
 var string LeaderboardURL;
 var string ChatURL;
+var string WelcomeURL;
 var xVotingHandler xVH;
+var CD_AdminV2 V2;      // the WebAdmin v2 (/cde/v2/)
 
 // Text of every language, key -> HTML ready to send.
 var array<string> LangCodes;
@@ -58,6 +62,21 @@ function cleanup()
 {
 	webadmin = None;
 	xVH = None;
+	if (V2 != None)
+	{
+		V2.App = None;
+		V2 = None;
+	}
+}
+
+final function CD_AdminV2 GetV2()
+{
+	if (V2 == None)
+	{
+		V2 = new class'CD_AdminV2';
+		V2.App = self;
+	}
+	return V2;
 }
 
 function init(WebAdmin webapp)
@@ -69,6 +88,7 @@ function init(WebAdmin webapp)
 // language; the page script puts the visitor's language on the CD entries.
 function registerMenuItems(WebAdminMenu menu)
 {
+	menu.addMenu("/cde/v2/", ServerText("MenuV2"), self, ServerText("MenuV2Desc"), -99);
 	menu.addMenu(CDInfoURL, ServerText("MenuInfo"), self, ServerText("MenuInfoDesc"), -98);
 	menu.addMenu(StatsBoardURL, ServerText("MenuRecords"), self, ServerText("MenuRecordsDesc"), -97);
 	menu.addMenu(LeaderboardURL, ServerText("MenuLeaderboard"), self, ServerText("MenuLeaderboardDesc"), -96);
@@ -76,6 +96,7 @@ function registerMenuItems(WebAdminMenu menu)
 	menu.addMenu(CDSettingsURL, ServerText("MenuSettings"), self, ServerText("MenuSettingsDesc"), -90);
 	menu.addMenu(CyclesURL, ServerText("MenuCycles"), self, ServerText("MenuCyclesDesc"), -89);
 	menu.addMenu(MapVoterURL, ServerText("MenuMapVote"), self, ServerText("MenuMapVoteDesc"), -88);
+	menu.addMenu(WelcomeURL, ServerText("MenuWelcome"), self, ServerText("MenuWelcomeDesc"), -87);
 }
 
 final function string ServerText(string Key)
@@ -94,6 +115,7 @@ function bool handleQuery(WebAdminQuery q)
 		case LeaderboardURL:
 		case MapVoterURL:
 		case ChatURL:
+		case WelcomeURL:
 			break;
 		default:
 			return false;
@@ -112,6 +134,7 @@ function bool handleQuery(WebAdminQuery q)
 		case LeaderboardURL: handleLeaderboard(q); break;
 		case MapVoterURL:   handleMapVotes(q); break;
 		case ChatURL:       handleChat(q); break;
+		case WelcomeURL:    handleWelcome(q); break;
 	}
 	return true;
 }
@@ -514,6 +537,7 @@ final function string TopBar(string PageURL)
 	S $= Tab(LeaderboardURL, "TabLeaderboard", PageURL);
 	S $= Tab(ChatURL, "TabChat", PageURL);
 	S $= Tab(MapVoterURL, "TabMapVote", PageURL);
+	S $= Tab(WelcomeURL, "TabWelcome", PageURL);
 	S $= "</div></div>";
 	return S;
 }
@@ -737,7 +761,7 @@ function handleCDInfo(WebAdminQuery q)
 	q.response.SendText(SettingsSummary(CD));
 	q.response.SendText(PlayerTable(CD));
 	// settings check (#47), the server's numbers (#49) and the setting changes (#52)
-	q.response.SendText(CheckPanel(CD) $ PerfPanel(CD) $ HistoryPanel(CD) $ "</div>");
+	q.response.SendText(FeaturePanel(CD) $ CheckPanel(CD) $ PerfPanel(CD) $ HistoryPanel(CD) $ "</div>");
 
 	// Live update: fetches the page and swaps the live part, every 5 s while
 	// the box is ticked, but not while a menu or input in it has the focus.
@@ -809,6 +833,15 @@ final function RunStatusAction(WebAdminQuery q, CD_Survival CD, string Action)
 				Before = NextValue(CD.AllSettings[Setting]);
 				CD.ChatCommander.RunAsWebAdmin("!cdsc tier:" $ Tier);
 				ReportChange(CD.AllSettings[Setting], Before, "tier:" $ Caps(Tier));
+			}
+			break;
+
+		case "feature":
+			// the same switch as the admin menu's Features page and !cdfeature (CD_Features)
+			if (CD.Features != None)
+			{
+				Before = CD.Features.Set(Arg(q, "f", ""), Arg(q, "on", "0") == "1", "WebAdmin");
+				Note(FeatureText(Before), InStr(Before, "UnknownMsg") != INDEX_NONE || InStr(Before, "NeedKeyMsg") != INDEX_NONE);
 			}
 			break;
 
@@ -945,6 +978,59 @@ final function string TagText(string Tag)
 	Args = (p == INDEX_NONE) ? "" : Mid(Tag, p + 1);
 	Key = Mid(Key, InStr(Key, ".") + 1);
 	return class'CD_ConfigCheck'.static.Fill(T(Key), Esc(Args));
+}
+
+/* A <local>CD_Features.Key|arg</local> message in the page's language; an argument starting with @ is another key */
+final function string FeatureText(string Tag)
+{
+	local array<string> Parts;
+	local string S, A;
+	local int k;
+
+	ParseStringIntoArray(Repl(Repl(Tag, "<local>", ""), "</local>", ""), Parts, "|", false);
+	if (Parts.Length == 0)
+	{
+		return "";
+	}
+	S = T("F." $ Mid(Parts[0], InStr(Parts[0], ".") + 1));
+	for (k = 1; k < Parts.Length; k++)
+	{
+		A = Parts[k];
+		S = Repl(S, "%" $ k, Left(A, 1) == "@" ? T("F." $ Mid(A, 1)) : Esc(A));
+	}
+	return S;
+}
+
+/* CD Evolved's features, on or off, each with a button that turns it the other way (CD_Features) */
+final function string FeaturePanel(CD_Survival CD)
+{
+	local string S, F, StateText;
+	local bool bTarget;
+	local byte Staged;
+	local int i;
+
+	if (CD.Features == None)
+	{
+		return "";
+	}
+	S = "<h3 class=\"cde-h\">" $ T("F.WebTitle") $ "</h3><p class=\"cde-p\">" $ T("F.WebNote") $ "</p>";
+	S $= "<table class=\"cde-t\"><thead><tr><th>" $ T("F.WebColFeature") $ "</th><th>" $ T("F.WebColWhat") $ "</th><th>" $ T("F.WebColState")
+		$ "</th><th></th></tr></thead><tbody>";
+	for (i = 0; i < CD.Features.List.Length; i++)
+	{
+		F = CD.Features.List[i].Name;
+		bTarget = CD.Features.IsOn(F);
+		StateText = bTarget ? T("F.On") : T("F.Off");
+		if (CD.Features.StagedValue(F, Staged))
+		{
+			bTarget = Staged == 1;
+			StateText $= " &rarr; " $ (bTarget ? T("F.On") : T("F.Off")) $ " (" $ T("F.WebStaged") $ ")";
+		}
+		S $= "<tr><td>" $ T("F.Name_" $ F) $ " <code>" $ F $ "</code></td><td>" $ T("F.Desc_" $ F) $ "</td><td>" $ StateText $ "</td><td>"
+			$ FormStart(CDInfoURL) $ "<input type=\"hidden\" name=\"f\" value=\"" $ F $ "\"/><input type=\"hidden\" name=\"on\" value=\"" $ (bTarget ? "0" : "1") $ "\"/>"
+			$ Button("feature", bTarget ? T("F.WebTurnOff") : T("F.WebTurnOn"), " small sec") $ "</form></td></tr>";
+	}
+	return S $ "</tbody></table>";
 }
 
 /* settings that conflict or will not work as set (#47) */
@@ -2796,6 +2882,10 @@ function bool producesXhtml()
 
 function bool unhandledQuery(WebAdminQuery q)
 {
+	if (GetV2().Handle(q))
+	{
+		return true;
+	}
 	switch (q.request.URI)
 	{
 		case "/cde/i18n.js":
@@ -2854,11 +2944,12 @@ function decoratePage(WebAdminQuery q)
 	{
 		S $= ((i > 0) ? "," : "") $ "['" $ LangCodes[i] $ "','" $ JsText(TextIn(i, "LanguageName")) $ "']";
 	}
-	S $= "],[" $ NavEntry(CDInfoURL, "MenuInfo", "MenuInfoDesc") $ "," $ NavEntry(StatsBoardURL, "MenuRecords", "MenuRecordsDesc");
+	S $= "],[" $ NavEntry("/cde/v2/", "MenuV2", "MenuV2Desc") $ "," $ NavEntry(CDInfoURL, "MenuInfo", "MenuInfoDesc") $ "," $ NavEntry(StatsBoardURL, "MenuRecords", "MenuRecordsDesc");
 	S $= "," $ NavEntry(LeaderboardURL, "MenuLeaderboard", "MenuLeaderboardDesc");
 	S $= "," $ NavEntry(ChatURL, "MenuChat", "MenuChatDesc");
 	S $= "," $ NavEntry(CDSettingsURL, "MenuSettings", "MenuSettingsDesc") $ "," $ NavEntry(CyclesURL, "MenuCycles", "MenuCyclesDesc");
-	S $= "," $ NavEntry(MapVoterURL, "MenuMapVote", "MenuMapVoteDesc") $ "," $ NavEntry("/cde/stats/", "MenuStats", "MenuStatsDesc") $ "]);</script>";
+	S $= "," $ NavEntry(MapVoterURL, "MenuMapVote", "MenuMapVoteDesc") $ "," $ NavEntry(WelcomeURL, "MenuWelcome", "MenuWelcomeDesc");
+	S $= "," $ NavEntry("/cde/stats/", "MenuStats", "MenuStatsDesc") $ "]);</script>";
 	q.response.Subst("webadminskins.meta", S);
 }
 
@@ -2930,6 +3021,242 @@ static final function string DecodeScript(string S)
 		Pos = p + 6;
 	}
 }
+/* ==============================================================================================================================
+ *	CD welcome screen (CD_Welcome, shown by xUI_Welcome)
+ * ============================================================================================================================== */
+
+function handleWelcome(WebAdminQuery q)
+{
+	local array<string> P, Imgs;
+	local string S, Hidden;
+	local int i, Rows, Shown;
+
+	if (Arg(q, "action") == "save")
+	{
+		SaveWelcome(q);
+		Note(T("WelSaved"));
+	}
+	Hidden = class'CD_Welcome'.static.HiddenBlocks();
+	SendHeader(q, "MenuWelcome", "MenuWelcomeDesc", WelcomeURL);
+	S = "<p class=\"cde-p\">" $ T("WelIntro") $ "</p>" $ FormStart(WelcomeURL) $ "<input type=\"hidden\" name=\"action\" value=\"save\"/>";
+
+	// what the screen shows
+	S $= "<h3 class=\"cde-h\">" $ T("WelShowHead") $ "</h3><dl class=\"cde-form\">";
+	S $= "<dt></dt><dd>" $ WelCheck("wdisable", class'CD_Welcome'.default.bDisableWelcome, T("WelDisable")) $ "</dd>";
+	S $= "<dt>" $ T("WelBlocks") $ "</dt><dd>" $ WelCheck("wovw", InStr(Hidden, ",overview,") == INDEX_NONE, T("WelBlockOverview"));
+	S $= "<br/>" $ WelCheck("wnew", InStr(Hidden, ",newcomer,") == INDEX_NONE, T("WelBlockNewcomer"));
+	S $= "<br/>" $ WelCheck("wquick", InStr(Hidden, ",quick,") == INDEX_NONE, T("WelBlockQuick")) $ "</dd>";
+	S $= "<dt>" $ T("WelPopup") $ "</dt><dd><select class=\"cde-in\" name=\"wpopup\" style=\"width:auto\">";
+	S $= TrOption("cd", T("WelPopupCD"), !(class'CD_Welcome'.default.KFPopup ~= "kf2") && !(class'CD_Welcome'.default.KFPopup ~= "off"));
+	S $= TrOption("kf2", T("WelPopupKF2"), class'CD_Welcome'.default.KFPopup ~= "kf2");
+	S $= TrOption("off", T("WelPopupOff"), class'CD_Welcome'.default.KFPopup ~= "off") $ "</select></dd></dl>";
+	q.response.SendText(S);
+
+	// title and message, for everyone and for each language of the screen
+	S = "<h3 class=\"cde-h\">" $ T("WelTextHead") $ "</h3><p class=\"cde-p\">" $ T("WelTextHelp") $ "</p><dl class=\"cde-form\">";
+	S $= "<dt>" $ T("WelAllLangs") $ "</dt><dd><input class=\"cde-in wide\" type=\"text\" name=\"wtitle\" value=\"" $ Esc(class'CD_Welcome'.default.Title)
+		$ "\" placeholder=\"" $ T("WelTitlePh") $ "\"/><br/><textarea class=\"cde-in\" name=\"wtext\" rows=\"4\" placeholder=\"" $ T("WelTextPh") $ "\">"
+		$ Esc(WelFromIni(class'CD_Welcome'.default.Text)) $ "</textarea></dd>";
+	for (i = 0; i < ArrayCount(class'xUI_Welcome'.default.LangCodes); i++)
+	{
+		P = WelLocal(class'xUI_Welcome'.default.LangCodes[i]);
+		S $= "<dt>" $ WelLangName(i) $ "</dt><dd><input class=\"cde-in wide\" type=\"text\" name=\"wt_" $ i $ "\" value=\"" $ Esc(P[1])
+			$ "\" placeholder=\"" $ T("WelTitle") $ "\"/><br/><textarea class=\"cde-in\" name=\"wm_" $ i $ "\" rows=\"3\" placeholder=\"" $ T("WelText") $ "\">"
+			$ Esc(WelFromIni(P[2])) $ "</textarea></dd>";
+	}
+	S $= "</dl>";
+	q.response.SendText(S);
+
+	// sections: the rows there are, and empty ones to add more
+	S = "<h3 class=\"cde-h\">" $ T("WelSecHead") $ "</h3><p class=\"cde-p\">" $ T("WelSecHelp") $ "</p>";
+	S $= "<table class=\"cde-t\"><thead><tr><th>" $ T("WelColLang") $ "</th><th>" $ T("WelColHeading") $ "</th><th>" $ T("WelColText")
+		$ "</th><th>" $ T("WelColDelete") $ "</th></tr></thead><tbody>";
+	Shown = class'CD_Welcome'.default.Sections.Length;
+	Rows = Min(Shown + 2, class'CD_Welcome'.const.MAX_SECTIONS);
+	for (i = 0; i < Rows; i++)
+	{
+		if (i >= Shown || !class'CD_Welcome'.static.SplitEntry(class'CD_Welcome'.default.Sections[i], P))
+		{
+			P.Length = 3;
+			P[0] = "all";
+			P[1] = "";
+			P[2] = "";
+		}
+		S $= "<tr><td>" $ WelLangSelect("ws_lang_" $ i, P[0]) $ "</td><td><input class=\"cde-in\" type=\"text\" name=\"ws_head_" $ i $ "\" value=\""
+			$ Esc(P[1]) $ "\"/></td><td><textarea class=\"cde-in\" name=\"ws_body_" $ i $ "\" rows=\"3\" style=\"min-width:420px\">" $ Esc(WelFromIni(P[2]))
+			$ "</textarea></td><td>" $ ((i < Shown) ? "<input type=\"checkbox\" name=\"ws_del_" $ i $ "\" value=\"1\"/>" : "") $ "</td></tr>";
+	}
+	S $= "</tbody></table><input type=\"hidden\" name=\"wscount\" value=\"" $ Rows $ "\"/>";
+	q.response.SendText(S);
+
+	// link buttons
+	S = "<h3 class=\"cde-h\">" $ T("WelLinkHead") $ "</h3><p class=\"cde-p\">" $ T("WelLinkHelp") $ "</p>";
+	S $= "<table class=\"cde-t\"><thead><tr><th>" $ T("WelColName") $ "</th><th>URL</th></tr></thead><tbody>";
+	for (i = 0; i < class'CD_Welcome'.const.MAX_LINKS; i++)
+	{
+		P.Length = 0;
+		if (i < class'CD_Welcome'.default.Links.Length)
+		{
+			ParseStringIntoArray(class'CD_Welcome'.default.Links[i], P, "|", false);
+		}
+		else if (i == 0 && class'CD_Welcome'.default.Links.Length == 0 && class'CD_Welcome'.default.LinkURL != "")
+		{
+			P.AddItem(class'CD_Welcome'.default.LinkName);
+			P.AddItem(class'CD_Welcome'.default.LinkURL);
+		}
+		P.Length = Max(P.Length, 2);
+		S $= "<tr><td><input class=\"cde-in\" type=\"text\" name=\"wl_name_" $ i $ "\" value=\"" $ Esc(P[0]) $ "\" placeholder=\"Discord\"/></td>"
+			$ "<td><input class=\"cde-in wide\" type=\"text\" name=\"wl_url_" $ i $ "\" value=\"" $ Esc(P[1]) $ "\" placeholder=\"https://\"/></td></tr>";
+	}
+	S $= "</tbody></table>";
+	q.response.SendText(S);
+
+	// pictures
+	Imgs = class'CD_Welcome'.default.ImageURLs;
+	if (Imgs.Length == 0 && class'CD_Welcome'.default.ImageURL != "")
+	{
+		Imgs.AddItem(class'CD_Welcome'.default.ImageURL);
+	}
+	JoinArray(Imgs, S, Chr(10));
+	S = "<h3 class=\"cde-h\">" $ T("WelImgHead") $ "</h3><p class=\"cde-p\">" $ T("WelImgHelp") $ "</p><dl class=\"cde-form\"><dt>" $ T("WelImages")
+		$ "</dt><dd><textarea class=\"cde-in\" name=\"wimg\" rows=\"4\" placeholder=\"welcome-1.png&#10;welcome-2.png&#10;welcome-3.png&#10;banner\">" $ Esc(S) $ "</textarea></dd>";
+	S $= "<dt>" $ T("WelOrder") $ "</dt><dd><select class=\"cde-in\" name=\"word\" style=\"width:auto\">"
+		$ TrOption("next", T("WelOrderNext"), !(class'CD_Welcome'.default.ImageOrder ~= "random"))
+		$ TrOption("random", T("WelOrderRandom"), class'CD_Welcome'.default.ImageOrder ~= "random") $ "</select></dd></dl>";
+	S $= "<p class=\"cde-p\">" $ Button("save", T("SaveText")) $ " <span class=\"muted\">" $ T("WelAfterSave") $ "</span></p></form>";
+	q.response.SendText(S);
+	SendFooter(q);
+}
+
+final function SaveWelcome(WebAdminQuery q)
+{
+	local array<string> L, Langs;
+	local string Hide, A, B, SecLang;
+	local int i, n;
+
+	class'CD_Welcome'.default.bDisableWelcome = (Arg(q, "wdisable") == "1");
+	if (Arg(q, "wovw") != "1")
+		Hide = "overview";
+	if (Arg(q, "wnew") != "1")
+		Hide $= (Hide != "" ? "," : "") $ "newcomer";
+	if (Arg(q, "wquick") != "1")
+		Hide $= (Hide != "" ? "," : "") $ "quick";
+	class'CD_Welcome'.default.HideBlocks = Hide;
+	A = Locs(Arg(q, "wpopup", "cd"));
+	class'CD_Welcome'.default.KFPopup = (A == "kf2" || A == "off") ? A : "cd";
+
+	class'CD_Welcome'.default.Title = WelLine(Arg(q, "wtitle"));
+	class'CD_Welcome'.default.Text = WelToIni(Arg(q, "wtext"));
+	class'CD_Welcome'.default.LocalTexts.Length = 0;
+	for (i = 0; i < ArrayCount(class'xUI_Welcome'.default.LangCodes); i++)
+	{
+		Langs.AddItem(class'xUI_Welcome'.default.LangCodes[i]);
+		A = WelLine(Arg(q, "wt_" $ i));
+		B = WelToIni(Arg(q, "wm_" $ i));
+		if (A != "" || B != "")
+		{
+			class'CD_Welcome'.default.LocalTexts.AddItem(Langs[i] $ "|" $ A $ "|" $ B);
+		}
+	}
+
+	L.Length = 0;
+	n = Min(int(Arg(q, "wscount", "0")), class'CD_Welcome'.const.MAX_SECTIONS);
+	for (i = 0; i < n; i++)
+	{
+		A = WelLine(Arg(q, "ws_head_" $ i));
+		B = WelToIni(Arg(q, "ws_body_" $ i));
+		if (Arg(q, "ws_del_" $ i) == "1" || (A == "" && B == ""))
+			continue;
+		SecLang = Arg(q, "ws_lang_" $ i, "all");
+		if (Langs.Find(SecLang) == INDEX_NONE)
+			SecLang = "all";
+		L.AddItem(SecLang $ "|" $ A $ "|" $ B);
+	}
+	class'CD_Welcome'.default.Sections = L;
+
+	L.Length = 0;
+	for (i = 0; i < class'CD_Welcome'.const.MAX_LINKS; i++)
+	{
+		A = WelLine(Arg(q, "wl_name_" $ i));
+		B = TrimText(WelLine(Arg(q, "wl_url_" $ i)));
+		if (B != "")
+			L.AddItem(A $ "|" $ B);
+	}
+	class'CD_Welcome'.default.Links = L;
+	// the single link of before is now the first row of Links
+	class'CD_Welcome'.default.LinkName = "";
+	class'CD_Welcome'.default.LinkURL = "";
+
+	ParseStringIntoArray(Repl(Arg(q, "wimg"), Chr(13), ""), L, Chr(10), true);
+	class'CD_Welcome'.default.ImageURLs.Length = 0;
+	class'CD_Welcome'.default.ImageURL = "";
+	for (i = 0; i < L.Length; i++)
+	{
+		A = TrimText(WelLine(L[i]));
+		if (A ~= "none" && L.Length == 1)
+			class'CD_Welcome'.default.ImageURL = "none";
+		else if (A != "")
+			class'CD_Welcome'.default.ImageURLs.AddItem(A);
+	}
+	class'CD_Welcome'.default.ImageOrder = (Arg(q, "word") == "random") ? "random" : "next";
+	class'CD_Welcome'.static.StaticSaveConfig();
+}
+
+/* "lang|title|text" of LocalTexts for a language, or empty parts */
+final function array<string> WelLocal(string LangCode)
+{
+	local array<string> P;
+	local int i;
+
+	for (i = 0; i < class'CD_Welcome'.default.LocalTexts.Length; i++)
+	{
+		if (class'CD_Welcome'.static.SplitEntry(class'CD_Welcome'.default.LocalTexts[i], P) && P[0] ~= LangCode)
+			return P;
+	}
+	P.Length = 3;
+	return P;
+}
+
+final function string WelLangName(int i)
+{
+	return Esc(class'CD_StatsWeb'.static.Decode(class'xUI_Welcome'.default.LangNames[i]));
+}
+
+final function string WelLangSelect(string Field, string LangCode)
+{
+	local string S;
+	local int i;
+
+	S = "<select class=\"cde-in\" name=\"" $ Field $ "\" style=\"width:auto\">" $ TrOption("all", T("WelLangAll"), LangCode == "" || LangCode ~= "all");
+	for (i = 0; i < ArrayCount(class'xUI_Welcome'.default.LangCodes); i++)
+	{
+		S $= TrOption(class'xUI_Welcome'.default.LangCodes[i], WelLangName(i), LangCode ~= class'xUI_Welcome'.default.LangCodes[i]);
+	}
+	return S $ "</select>";
+}
+
+final function string WelCheck(string Field, bool bOn, string LabelHtml)
+{
+	return "<label class=\"cde-check\"><input type=\"checkbox\" name=\"" $ Field $ "\" value=\"1\"" $ (bOn ? " checked=\"checked\"" : "") $ "/> " $ LabelHtml $ "</label>";
+}
+
+/* One line for the ini: no line breaks, "|" separates the parts */
+static final function string WelLine(string S)
+{
+	return TrimText(Repl(Repl(Repl(S, Chr(13), ""), Chr(10), " "), "|", "/"));
+}
+
+/* A text box for the ini: line breaks become @nl@ */
+static final function string WelToIni(string S)
+{
+	return TrimText(Repl(Repl(Repl(S, Chr(13), ""), "|", "/"), Chr(10), "@nl@"));
+}
+
+static final function string WelFromIni(string S)
+{
+	return Repl(Repl(S, "@nl@", Chr(10)), "\\n", Chr(10));
+}
+
 defaultproperties
 {
 	MapVoterURL="/settings/xMapVoter"
@@ -2939,4 +3266,5 @@ defaultproperties
 	CyclesURL="/settings/xCDCycles"
 	LeaderboardURL="/current/xCDLeaderboard"
 	ChatURL="/current/xCDChat"
+	WelcomeURL="/settings/xCDWelcome"
 }

@@ -272,7 +272,8 @@ static function SendStatus(WebResponse R, CD_Survival CD)
 	{
 		PRI = C.PlayerReplicationInfo;
 		KFPRI = KFPlayerReplicationInfo(PRI);
-		if ( PlayerController(C) == None || KFPRI == None )
+		// no Player: a controller of the server itself, such as WebAdmin's MessagingSpectator, not a person
+		if ( PlayerController(C) == None || KFPRI == None || PlayerController(C).Player == None )
 		{
 			continue;
 		}
@@ -307,6 +308,8 @@ static function SendStatus(WebResponse R, CD_Survival CD)
 	}
 	JoinArray(Items, T, ", ");
 	S $= ", \"checks\": [" $ T $ "]";
+	// features on and off (CD_Features): the watchdog reads autoupdate here (#54)
+	S $= ", \"features\": " $ (CD.Features != None ? CD.Features.JSON() : "{}");
 	S $= ", \"perf\": " $ (CD.HealthLog != None ? CD.HealthLog.PerfJSON() : "[]") $ "}";
 	R.SendText(S);
 }

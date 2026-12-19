@@ -12,7 +12,8 @@
   Localization\<LANG>\CDEvolved.<ext>, and the [CD_SettingName] section of
   CDEvolvedWeb.<ext>, into an UnrealScript class.  The help keys get the
   prefix "H.", the setting names "N.".  The [xUI_Welcome] section (the in-game
-  welcome screen, which has its own language choice) gets "U.".  The text is stored as ASCII: every character
+  welcome screen, which has its own language choice) gets "U.", the WebAdmin v2 page
+  ([CD_AdminV2]) "V.".  The text is stored as ASCII: every character
   outside a small safe set becomes %uXXXX (its UTF-16 code unit), which
   xVoteWebApp turns into an HTML character reference.  Long texts are split
   into several entries; an entry with an empty key continues the one before.
@@ -35,7 +36,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$Sections = [ordered]@{ 'xVoteWebApp' = ''; 'CD_SettingHelp' = 'H.'; 'CD_SettingName' = 'N.'; 'WebAdminText' = 'W.'; 'xUI_Welcome' = 'U.' }
+$Sections = [ordered]@{ 'xVoteWebApp' = ''; 'CD_SettingHelp' = 'H.'; 'CD_SettingName' = 'N.'; 'WebAdminText' = 'W.'; 'xUI_Welcome' = 'U.'; 'CD_Features' = 'F.'; 'CD_AdminV2' = 'V.' }
 $Out = Join-Path $RepoRoot 'CDEvolved\Classes\CD_WebText.uc'
 $MaxChunk = 900
 

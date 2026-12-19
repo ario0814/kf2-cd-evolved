@@ -8,6 +8,7 @@ class CD_BasicSetting_DisabledFeatures extends CD_BasicSetting
 //   leaderboard  the leaderboard: no record announcements, !cdlb is off
 //   badges       achievement badges at the end of the match
 //   profilevote  votes for room profiles
+//   replay       the 2D replay file written next to the match file (#38)
 
 protected function string ReadIndicator()
 {
@@ -52,5 +53,5 @@ defaultproperties
 	DefaultSettingIndicator="none"
 
 	ChatCommandNames=("!cddisabledfeatures", "!cddf")
-	ChatWriteParamHints=("none|scoreboard|deathrecap|leaderboard|badges|profilevote")
+	ChatWriteParamHints=("none|scoreboard|deathrecap|leaderboard|badges|profilevote|replay")
 }

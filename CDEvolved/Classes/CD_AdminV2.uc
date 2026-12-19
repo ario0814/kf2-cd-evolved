@@ -1,0 +1,845 @@
+//=============================================================================
+// CD_AdminV2: the WebAdmin v2 (docs/WEBADMIN-V2-SPEC.md)
+//=============================================================================
+// A single-page app at <WebAdmin>/cde/v2/ (the files of page/webadmin, carried
+// in CD_AdminWebFiles by tools/Make-AdminWeb.ps1) and its JSON API at
+// <WebAdmin>/cde/v2/api/<name>.  The v1 pages (xVoteWebApp) stay as they are;
+// v2 opens them for the screens it does not have.
+//
+// Changes go through the same code as v1 (xVoteWebApp.ApplySettings,
+// RunStatusAction, LoadCode...), which runs the chat commands: a change is
+// checked, staged until the wave ends, saved and announced in the same way.
+//
+// The API sends ASCII only, other characters as \uXXXX.  Texts in the
+// visitor's language come from the same tables as v1 (CD_WebText, already
+// HTML: the page shows them as HTML); the page's own texts are the keys of the
+// [CD_AdminV2] section ("V." in CD_WebText).  Values (names, settings, texts of
+// the welcome screen) are plain text.
+//
+// Writes need POST and the header X-CDE, which a page of another site cannot
+// send.  KF2 reads at most 4096 bytes of a form, so the page sends the welcome
+// screen in parts and writes characters outside ASCII as ~XXXX (Dec).
+//=============================================================================
+class CD_AdminV2 extends Object
+	dependson(CD_CycleScorer, CD_CycleStats, CD_ChatCommander)
+	config( CDEvolved );
+
+var xVoteWebApp App;
+
+const ROOT = "/cde/v2";
+
+/* ---------------------------------------------------------------------------
+   Requests
+   --------------------------------------------------------------------------- */
+
+function bool Handle(WebAdminQuery q)
+{
+	local string Sub;
+
+	if ( Left(q.request.URI, Len(ROOT)) != ROOT )
+	{
+		return false;
+	}
+	Sub = Mid(q.request.URI, Len(ROOT));
+	if ( Sub == "" )
+	{
+		q.response.Redirect(App.webadmin.Path $ ROOT $ "/");
+		return true;
+	}
+	if ( Sub == "/" || Sub ~= "/index.html" )
+	{
+		SendFile(q.response, "index.html", false);
+		return true;
+	}
+	if ( Left(Sub, 5) == "/api/" )
+	{
+		Api(q, Mid(Sub, 5));
+		return true;
+	}
+	if ( !SendFile(q.response, Mid(Sub, 1), true) )
+	{
+		q.response.HTTPError(404);
+	}
+	return true;
+}
+
+function Api(WebAdminQuery q, string ApiName)
+{
+	local CD_Survival CD;
+	local bool bPost;
+
+	App.Notices.Length = 0;
+	App.NoticeWarn.Length = 0;
+	App.PickLanguage(q);
+	CD = App.GetCD();
+	bPost = q.request.RequestType == Request_POST;
+	if ( bPost && q.request.GetHeader("X-CDE", "") == "" && q.request.GetHeader("x-cde", "") == "" )
+	{
+		q.response.HTTPError(403);
+		return;
+	}
+
+	q.response.SendStandardHeaders("application/json; charset=utf-8", false);
+	if ( ApiName == "boot" )
+	{
+		SendBoot(q, CD);
+		return;
+	}
+	if ( CD == None )
+	{
+		q.response.SendText("{\"running\":false}", true);
+		return;
+	}
+
+	switch ( ApiName )
+	{
+		case "status":
+			SendStatus(q, CD);
+			return;
+
+		case "action":
+			if ( bPost )
+			{
+				App.RunStatusAction(q, CD, q.request.GetVariable("a", ""));
+			}
+			SendNotes(q);
+			return;
+
+		case "settings":
+			if ( bPost )
+			{
+				switch ( q.request.GetVariable("op", "") )
+				{
+					case "apply":         App.ApplySettings(q, CD); break;
+					case "loadcode":      App.LoadCode(q, CD); break;
+					case "saveprofile":   App.SaveProfile(q, CD); break;
+					case "deleteprofile": App.DeleteProfile(q, CD); break;
+					case "applyprofile":  App.RunStatusAction(q, CD, "profile"); break;
+				}
+				SendNotes(q);
+				return;
+			}
+			SendSettings(q, CD);
+			return;
+
+		case "cycles":
+			if ( bPost )
+			{
+				UseCycle(q, CD);
+				SendNotes(q);
+				return;
+			}
+			SendCycles(q, CD);
+			return;
+
+		case "welcome":
+			if ( bPost )
+			{
+				SaveWelcome(q);
+				SendNotes(q);
+				return;
+			}
+			SendWelcome(q, CD);
+			return;
+	}
+	q.response.SendText("{\"error\":\"unknown\"}", true);
+}
+
+/* The notes of xVoteWebApp (Note) after a change, in the visitor's language */
+function SendNotes(WebAdminQuery q)
+{
+	local string S;
+	local int i;
+
+	S = "{\"notes\":[";
+	for ( i = 0; i < App.Notices.Length; i++ )
+	{
+		S $= (i > 0 ? "," : "") $ "{\"html\":" $ JS(App.Notices[i]) $ ",\"warn\":" $ B(App.NoticeWarn[i] > 0) $ "}";
+	}
+	q.response.SendText(S $ "]}", true);
+}
+
+/* ---------------------------------------------------------------------------
+   boot: the language, the page's texts, the links to v1
+   --------------------------------------------------------------------------- */
+
+function SendBoot(WebAdminQuery q, CD_Survival CD)
+{
+	local string S, P;
+	local int i, L, n;
+
+	P = App.webadmin.Path;
+	S = "{\"lang\":" $ JS(App.LangCodes[App.Lang]) $ ",\"chosen\":" $ JS(App.ChosenLang) $ ",\"auto\":" $ JS(App.T("LangAuto")) $ ",\"langs\":[";
+	for ( i = 0; i < App.LangCodes.Length; i++ )
+	{
+		S $= (i > 0 ? "," : "") $ "[" $ JS(App.LangCodes[i]) $ "," $ JS(App.TextIn(i, "LanguageName")) $ "]";
+	}
+	S $= "],\"path\":" $ JS(P);
+	S $= ",\"running\":" $ B(CD != None) $ ",\"server\":" $ JS((CD != None && CD.WorldInfo.GRI != None) ? CD.WorldInfo.GRI.ServerName : "");
+	S $= ",\"v1\":{\"info\":" $ JS(P $ App.CDInfoURL) $ ",\"settings\":" $ JS(P $ App.CDSettingsURL) $ ",\"cycles\":" $ JS(P $ App.CyclesURL);
+	S $= ",\"records\":" $ JS(P $ App.StatsBoardURL) $ ",\"ranking\":" $ JS(P $ App.LeaderboardURL) $ ",\"chat\":" $ JS(P $ App.ChatURL);
+	S $= ",\"mapvote\":" $ JS(P $ App.MapVoterURL) $ ",\"welcome\":" $ JS(P $ App.WelcomeURL) $ ",\"stats\":" $ JS(P $ "/cde/stats/");
+	S $= ",\"players\":" $ JS(P $ "/current/players") $ ",\"kf2\":" $ JS(P $ "/current") $ "},\"t\":{";
+	q.response.SendText(S, true);
+
+	// the page's texts: the visitor's language, English for a key it does not have
+	S = "";
+	n = 0;
+	L = App.BaseLang;
+	for ( i = 0; i < App.LangText[L].Keys.Length; i++ )
+	{
+		if ( Left(App.LangText[L].Keys[i], 2) == "V." )
+		{
+			S $= (n > 0 ? "," : "") $ JS(Mid(App.LangText[L].Keys[i], 2)) $ ":" $ JS(App.T(App.LangText[L].Keys[i]));
+			n++;
+			if ( Len(S) > 2000 )
+			{
+				q.response.SendText(S, true);
+				S = "";
+			}
+		}
+	}
+	q.response.SendText(S $ "}}", true);
+}
+
+/* ---------------------------------------------------------------------------
+   status: the match, the players, the server, checks, features, history
+   --------------------------------------------------------------------------- */
+
+function SendStatus(WebAdminQuery q, CD_Survival CD)
+{
+	local KFGameReplicationInfo GRI;
+	local PlayerReplicationInfo PRI;
+	local KFPlayerReplicationInfo KFPRI;
+	local CD_CycleScorer.CycleScore Score;
+	local string S, StateKey, When, Who, Setting, Before, After;
+	local int i, n, Index;
+	local byte Staged;
+	local bool bFirst;
+
+	GRI = CD.MyKFGRI;
+	switch ( CD.GetStateName() )
+	{
+		case 'PendingMatch': StateKey = "lobby"; break;
+		case 'PlayingWave':  StateKey = "wave"; break;
+		case 'TraderOpen':   StateKey = "trader"; break;
+		case 'MatchEnded':   StateKey = "ended"; break;
+		default:             StateKey = Locs(string(CD.GetStateName())); break;
+	}
+
+	S = "{\"running\":true,\"map\":" $ JS(CD.WorldInfo.GetMapName(true)) $ ",\"state\":" $ JS(StateKey);
+	S $= ",\"server\":" $ JS(CD.WorldInfo.GRI != None ? CD.WorldInfo.GRI.ServerName : "");
+	if ( GRI != None )
+	{
+		S $= ",\"wave\":" $ GRI.WaveNum $ ",\"waves\":" $ (GRI.WaveMax - 1) $ ",\"boss\":" $ B(GRI.WaveNum >= GRI.WaveMax);
+		S $= ",\"zedsLeft\":" $ GRI.AIRemaining $ ",\"zedsTotal\":" $ GRI.WaveTotalAICount;
+		S $= ",\"traderLeft\":" $ GRI.RemainingTime $ ",\"paused\":" $ B(GRI.bStopCountDown);
+	}
+	S $= ",\"difficulty\":" $ JS(App.ListItem(App.T("DifficultyNames"), Round(CD.GameDifficulty)));
+	S $= ",\"length\":" $ JS(App.ListItem(App.T("LengthNames"), CD.GameLength)) $ ",\"lengthIndex\":" $ CD.GameLength;
+	S $= ",\"cycle\":{\"name\":" $ JS(CD.SpawnCycle);
+	if ( CD.SpawnCycleCatalog != None )
+	{
+		Index = CD.SpawnCycleCatalog.FindPresetIndex(CD.SpawnCycle);
+		if ( Index != INDEX_NONE && CD.SpawnCycleCatalog.GetPresetScore(Index, Score) && Score.bValid )
+		{
+			S $= ",\"tier\":" $ JS(Score.Tier) $ ",\"score\":" $ JS(class'CD_CycleScorer'.static.FormatScore(Score.Score));
+		}
+	}
+	S $= "},\"values\":{" $ SettingValue(CD, "MaxMonsters", true) $ SettingValue(CD, "WaveSizeFakes", false) $ SettingValue(CD, "CohortSize", false)
+		$ SettingValue(CD, "SpawnPoll", false) $ SettingValue(CD, "SpawnMod", false) $ "}";
+	S $= ",\"vote\":" $ JS(App.VoteText(CD)) $ ",\"numPlayers\":" $ CD.NumPlayers $ ",\"maxPlayers\":" $ CD.MaxPlayers;
+	S $= ",\"publicStats\":" $ B(class'CD_StatsWeb'.default.bPublicStats);
+	q.response.SendText(S, true);
+
+	// players (as on the v1 page: no bots, no WebAdmin chat proxies)
+	S = ",\"players\":[";
+	bFirst = true;
+	foreach CD.GameReplicationInfo.PRIArray(PRI)
+	{
+		KFPRI = KFPlayerReplicationInfo(PRI);
+		if ( KFPRI == None || PRI.bBot || MessagingSpectator(PRI.Owner) != None )
+		{
+			continue;
+		}
+		S $= (bFirst ? "" : ",") $ "{\"name\":" $ JS(PRI.PlayerName) $ ",\"spec\":" $ B(PRI.bOnlySpectator);
+		if ( KFPRI.CurrentPerkClass != None && !PRI.bOnlySpectator )
+		{
+			S $= ",\"perk\":" $ JS(KFPRI.CurrentPerkClass.default.PerkName) $ ",\"level\":" $ KFPRI.GetActivePerkLevel();
+		}
+		S $= ",\"alive\":" $ B(KFPRI.PlayerHealth > 0) $ ",\"hp\":" $ KFPRI.PlayerHealthPercent;
+		S $= ",\"kills\":" $ PRI.Kills $ ",\"deaths\":" $ PRI.Deaths $ ",\"dosh\":" $ int(PRI.Score) $ ",\"ping\":" $ (PRI.Ping * 4);
+		S $= ",\"id\":" $ JS(class'CD_Survival'.static.ConvertID(KFPRI.UniqueId)) $ "}";
+		bFirst = false;
+	}
+	q.response.SendText(S $ "]", true);
+
+	// the server's numbers, newest first (#49)
+	q.response.SendText(",\"perf\":" $ (CD.HealthLog != None ? CD.HealthLog.PerfJSON() : "[]"), true);
+
+	// settings that conflict or will not work (#47)
+	S = ",\"checks\":[";
+	if ( CD.ConfigCheck != None )
+	{
+		CD.ConfigCheck.Run();
+		for ( i = 0; i < CD.ConfigCheck.Lines.Length; i++ )
+		{
+			S $= (i > 0 ? "," : "") $ "{\"error\":" $ B(CD.ConfigCheck.Lines[i].Level > 0) $ ",\"key\":" $ JS(CD.ConfigCheck.Lines[i].Key)
+				$ ",\"args\":" $ JS(CD.ConfigCheck.Lines[i].Args)
+				$ ",\"html\":" $ JS(class'CD_ConfigCheck'.static.Fill(App.T("Check" $ CD.ConfigCheck.Lines[i].Key), App.Esc(CD.ConfigCheck.Lines[i].Args))) $ "}";
+		}
+	}
+	q.response.SendText(S $ "]", true);
+
+	// features (CD_Features): on, and the value waiting for the end of the wave
+	S = ",\"features\":[";
+	if ( CD.Features != None )
+	{
+		for ( i = 0; i < CD.Features.List.Length; i++ )
+		{
+			S $= (i > 0 ? "," : "") $ "{\"f\":" $ JS(CD.Features.List[i].Name) $ ",\"kind\":" $ CD.Features.List[i].Kind
+				$ ",\"name\":" $ JS(App.T("F.Name_" $ CD.Features.List[i].Name)) $ ",\"desc\":" $ JS(App.T("F.Desc_" $ CD.Features.List[i].Name))
+				$ ",\"on\":" $ B(CD.Features.IsOn(CD.Features.List[i].Name));
+			if ( CD.Features.StagedValue(CD.Features.List[i].Name, Staged) )
+			{
+				S $= ",\"staged\":" $ B(Staged == 1);
+			}
+			S $= "}";
+		}
+	}
+	q.response.SendText(S $ "]", true);
+
+	// the latest setting changes (#52)
+	S = ",\"history\":[";
+	if ( CD.SettingsHistory != None )
+	{
+		bFirst = true;
+		for ( n = 1; n <= Min(20, CD.SettingsHistory.Entries.Length); n++ )
+		{
+			if ( CD.SettingsHistory.Get(n, When, Who, Setting, Before, After) )
+			{
+				S $= (bFirst ? "" : ",") $ "{\"n\":" $ n $ ",\"when\":" $ JS(When) $ ",\"who\":" $ JS(Who) $ ",\"setting\":" $ JS(Setting)
+					$ ",\"before\":" $ JS(Before) $ ",\"after\":" $ JS(After) $ "}";
+				bFirst = false;
+			}
+		}
+	}
+	q.response.SendText(S $ "]", true);
+
+	// room profiles (#8)
+	S = ",\"profiles\":[";
+	if ( CD.ProfileVote != None )
+	{
+		for ( i = 0; i < CD.ProfileVote.Profiles.Length; i++ )
+		{
+			S $= (i > 0 ? "," : "") $ JS(CD.ProfileVote.Profiles[i].Name);
+		}
+	}
+	q.response.SendText(S $ "]}", true);
+}
+
+/* "Name":{"cur":..,"next":..} of one setting, for the cards */
+function string SettingValue(CD_Survival CD, string OptionName, bool bFirst)
+{
+	local int i;
+
+	i = App.FindSetting(CD, OptionName);
+	if ( i == INDEX_NONE )
+	{
+		return "";
+	}
+	return (bFirst ? "" : ",") $ JS(OptionName) $ ":{\"cur\":" $ JS(App.CurrentValue(CD.AllSettings[i])) $ ",\"next\":" $ JS(App.NextValue(CD.AllSettings[i])) $ "}";
+}
+
+/* ---------------------------------------------------------------------------
+   settings: every setting, the settings code, the room profiles
+   --------------------------------------------------------------------------- */
+
+function SendSettings(WebAdminQuery q, CD_Survival CD)
+{
+	local StructChatCommand scc;
+	local CD_Setting Setting;
+	local array<string> Tokens;
+	local string S, Hint, OptionName, Choices;
+	local bool bList, bWrite;
+	local int i, c;
+
+	S = "{\"running\":true,\"wave\":" $ B(CD.IsInState('PlayingWave')) $ ",\"waves\":" $ Max(1, CD.WaveMax - 1);
+	S $= ",\"code\":" $ JS(class'CD_SettingsCode'.static.Build(CD.AllSettings)) $ ",\"profiles\":[";
+	if ( CD.ProfileVote != None )
+	{
+		for ( i = 0; i < CD.ProfileVote.Profiles.Length; i++ )
+		{
+			S $= (i > 0 ? "," : "") $ "{\"name\":" $ JS(CD.ProfileVote.Profiles[i].Name) $ ",\"desc\":" $ JS(CD.ProfileVote.Profiles[i].Description) $ "}";
+		}
+	}
+	S $= "],\"profilesOn\":" $ B(CD.ProfileVote != None) $ ",\"settings\":[";
+	q.response.SendText(S, true);
+
+	for ( i = 0; i < CD.AllSettings.Length; i++ )
+	{
+		Setting = CD.AllSettings[i];
+		OptionName = Setting.GetOptionName();
+		bWrite = Setting.GetChatWriteCommand(scc) && scc.Names.Length > 0;
+		Hint = (bWrite && scc.ParamHints.Length > 0) ? scc.ParamHints[0] : "";
+
+		// a fixed list of words (true|false, boss names, modes) or suggestions
+		ParseStringIntoArray(Hint, Tokens, "|", true);
+		bList = Tokens.Length > 1;
+		for ( c = 0; c < Tokens.Length && bList; c++ )
+		{
+			bList = class'xVoteWebApp'.static.IsWord(Tokens[c]);
+		}
+		Choices = "";
+		for ( c = 0; c < Tokens.Length; c++ )
+		{
+			if ( bList || (InStr(Tokens[c], " ") == INDEX_NONE && InStr(Tokens[c], "<") == INDEX_NONE && InStr(Tokens[c], ";") == INDEX_NONE
+				&& InStr(Tokens[c], "_") == INDEX_NONE && InStr(Tokens[c], "..") == INDEX_NONE) )
+			{
+				Choices $= (Choices != "" ? "," : "") $ JS(bList ? Locs(Tokens[c]) : Tokens[c]);
+			}
+		}
+
+		S = (i > 0 ? "," : "") $ "{\"i\":" $ i $ ",\"opt\":" $ JS(OptionName) $ ",\"label\":" $ JS(App.SettingLabel(OptionName))
+			$ ",\"help\":" $ JS(App.HelpText(OptionName)) $ ",\"hint\":" $ JS(Hint)
+			$ ",\"cur\":" $ JS(App.CurrentValue(Setting)) $ ",\"next\":" $ JS(App.NextValue(Setting)) $ ",\"def\":" $ JS(App.DefaultValue(Setting))
+			$ ",\"w\":" $ B(bWrite) $ ",\"dyn\":" $ B(CD_DynamicSetting(Setting) != None) $ ",\"list\":" $ B(bList)
+			$ ",\"choices\":[" $ Choices $ "]}";
+		q.response.SendText(S, true);
+	}
+	q.response.SendText("]}", true);
+}
+
+/* ---------------------------------------------------------------------------
+   cycles: every cycle with its score and what this room measured
+   --------------------------------------------------------------------------- */
+
+function SendCycles(WebAdminQuery q, CD_Survival CD)
+{
+	local CD_SpawnCycleCatalog Catalog;
+	local CD_CycleScorer.CycleScore Score;
+	local CD_CycleStats.CycleStatRec R;
+	local array<string> Defs;
+	local string S, CycleName, Lens, Next;
+	local int i, k, Budget, Scored, Total, Setting;
+
+	Catalog = CD.SpawnCycleCatalog;
+	if ( Catalog == None )
+	{
+		q.response.SendText("{\"running\":true,\"cycles\":[],\"scored\":0,\"total\":0}", true);
+		return;
+	}
+
+	// a few more scores on each request (the engine stops a script that loops too long);
+	// the page asks again until all are scored
+	Total = Catalog.SpawnCyclePresetList.Length;
+	Budget = class'xVoteWebApp'.const.CYCLE_SCORE_BUDGET;
+	for ( i = 0; i < Total; i++ )
+	{
+		if ( Catalog.IsPresetScored(i) )
+		{
+			Scored++;
+		}
+		else if ( Budget > 0 )
+		{
+			Catalog.GetPresetScore(i, Score);
+			Budget--;
+			Scored++;
+		}
+	}
+	Setting = App.FindSetting(CD, "SpawnCycle");
+	Next = (Setting != INDEX_NONE) ? App.NextValue(CD.AllSettings[Setting]) : CD.SpawnCycle;
+
+	S = "{\"running\":true,\"scored\":" $ Scored $ ",\"total\":" $ Total $ ",\"current\":" $ JS(CD.SpawnCycle) $ ",\"next\":" $ JS(Next);
+	S $= ",\"lengthIndex\":" $ CD.GameLength $ ",\"length\":" $ JS(App.ListItem(App.T("LengthNames"), CD.GameLength)) $ ",\"cycles\":[";
+	q.response.SendText(S, true);
+
+	for ( i = 0; i < Total; i++ )
+	{
+		CycleName = Catalog.SpawnCyclePresetList[i].GetName();
+		Lens = "";
+		Catalog.SpawnCyclePresetList[i].GetShortSpawnCycleDefs(Defs);
+		Lens $= (Defs.Length > 0) ? "S" : "";
+		Catalog.SpawnCyclePresetList[i].GetNormalSpawnCycleDefs(Defs);
+		Lens $= (Defs.Length > 0) ? "M" : "";
+		Catalog.SpawnCyclePresetList[i].GetLongSpawnCycleDefs(Defs);
+		Lens $= (Defs.Length > 0) ? "L" : "";
+
+		S = (i > 0 ? "," : "") $ "{\"n\":" $ JS(CycleName) $ ",\"len\":" $ JS(Lens) $ ",\"author\":" $ JS(Catalog.SpawnCyclePresetList[i].GetAuthor())
+			$ ",\"date\":" $ JS(Catalog.SpawnCyclePresetList[i].GetDate());
+		if ( Catalog.IsPresetScored(i) && Catalog.GetPresetScore(i, Score) && Score.bValid )
+		{
+			S $= ",\"tier\":" $ JS(Score.Tier) $ ",\"score\":" $ JS(class'CD_CycleScorer'.static.FormatScore(Score.Score)) $ ",\"zeds\":" $ Score.TotalZeds
+				$ ",\"large\":" $ JS(class'CD_CycleScorer'.static.FormatScore(Score.LargePct)) $ ",\"finalLarge\":" $ JS(class'CD_CycleScorer'.static.FormatScore(Score.FinalLargePct))
+				$ ",\"peak\":" $ Score.PeakLarge;
+		}
+		k = (CD.CycleStats != None) ? CD.CycleStats.Find(CycleName, CD.GameLength) : INDEX_NONE;
+		if ( k != INDEX_NONE )
+		{
+			R = CD.CycleStats.Stats[k];
+			S $= ",\"played\":" $ R.Matches;
+			if ( R.Matches > 0 )
+			{
+				S $= ",\"win\":" $ Round(100.f * class'CD_CycleStats'.static.WinRate(R)) $ ",\"deaths\":" $ JS(class'CD_CycleScorer'.static.FormatScore(class'CD_CycleStats'.static.AvgDeaths(R)));
+			}
+			if ( R.RatingCount > 0 )
+			{
+				S $= ",\"rating\":" $ JS(class'CD_CycleScorer'.static.FormatScore(class'CD_CycleStats'.static.AvgRating(R))) $ ",\"ratings\":" $ R.RatingCount;
+			}
+		}
+		q.response.SendText(S $ "}", true);
+	}
+	q.response.SendText("]}", true);
+}
+
+function UseCycle(WebAdminQuery q, CD_Survival CD)
+{
+	local string CycleName, Before;
+	local int Setting;
+
+	Setting = App.FindSetting(CD, "SpawnCycle");
+	CycleName = q.request.GetVariable("cycle", "");
+	if ( Setting == INDEX_NONE || CD.SpawnCycleCatalog == None || CD.SpawnCycleCatalog.FindPresetIndex(CycleName) == INDEX_NONE )
+	{
+		App.Note(App.T("ActionFailedMsg"), true);
+		return;
+	}
+	Before = App.NextValue(CD.AllSettings[Setting]);
+	CD.ChatCommander.RunAsWebAdmin("!cdsc " $ CycleName);
+	App.ReportChange(CD.AllSettings[Setting], Before, CycleName);
+}
+
+/* ---------------------------------------------------------------------------
+   welcome: the CD welcome screen (CD_Welcome), and what its preview needs
+   --------------------------------------------------------------------------- */
+
+function SendWelcome(WebAdminQuery q, CD_Survival CD)
+{
+	local array<string> P;
+	local CD_CycleScorer.CycleScore Score;
+	local string S, Motd;
+	local int i, L, Index;
+
+	S = "{\"running\":true,\"disable\":" $ B(class'CD_Welcome'.default.bDisableWelcome) $ ",\"hide\":" $ JS(class'CD_Welcome'.static.HiddenBlocks());
+	S $= ",\"popup\":" $ JS(class'CD_Welcome'.default.KFPopup == "" ? "cd" : Locs(class'CD_Welcome'.default.KFPopup));
+	S $= ",\"title\":" $ JS(class'CD_Welcome'.default.Title) $ ",\"text\":" $ JS(class'xVoteWebApp'.static.WelFromIni(class'CD_Welcome'.default.Text));
+	S $= ",\"order\":" $ JS(class'CD_Welcome'.default.ImageOrder ~= "random" ? "random" : "next") $ ",\"images\":[";
+	for ( i = 0; i < class'CD_Welcome'.default.ImageURLs.Length; i++ )
+	{
+		S $= (i > 0 ? "," : "") $ JS(class'CD_Welcome'.default.ImageURLs[i]);
+	}
+	if ( class'CD_Welcome'.default.ImageURLs.Length == 0 && class'CD_Welcome'.default.ImageURL != "" )
+	{
+		S $= JS(class'CD_Welcome'.default.ImageURL);
+	}
+	S $= "],\"langs\":[";
+	for ( i = 0; i < ArrayCount(class'xUI_Welcome'.default.LangCodes); i++ )
+	{
+		S $= (i > 0 ? "," : "") $ "[" $ JS(class'xUI_Welcome'.default.LangCodes[i]) $ "," $ JS(class'CD_StatsWeb'.static.Decode(class'xUI_Welcome'.default.LangNames[i])) $ "]";
+	}
+	S $= "],\"local\":[";
+	for ( i = 0; i < class'CD_Welcome'.default.LocalTexts.Length; i++ )
+	{
+		if ( class'CD_Welcome'.static.SplitEntry(class'CD_Welcome'.default.LocalTexts[i], P) )
+		{
+			S $= (Right(S, 1) == "[" ? "" : ",") $ "{\"lang\":" $ JS(P[0]) $ ",\"title\":" $ JS(P[1]) $ ",\"text\":" $ JS(class'xVoteWebApp'.static.WelFromIni(P[2])) $ "}";
+		}
+	}
+	S $= "],\"sections\":[";
+	for ( i = 0; i < class'CD_Welcome'.default.Sections.Length; i++ )
+	{
+		if ( class'CD_Welcome'.static.SplitEntry(class'CD_Welcome'.default.Sections[i], P) )
+		{
+			S $= (Right(S, 1) == "[" ? "" : ",") $ "{\"lang\":" $ JS(P[0] == "" ? "all" : P[0]) $ ",\"head\":" $ JS(P[1]) $ ",\"text\":" $ JS(class'xVoteWebApp'.static.WelFromIni(P[2])) $ "}";
+		}
+	}
+	S $= "],\"links\":[";
+	for ( i = 0; i < class'CD_Welcome'.default.Links.Length; i++ )
+	{
+		ParseStringIntoArray(class'CD_Welcome'.default.Links[i], P, "|", false);
+		if ( P.Length >= 2 && P[1] != "" )
+		{
+			S $= (Right(S, 1) == "[" ? "" : ",") $ "{\"name\":" $ JS(P[0]) $ ",\"url\":" $ JS(P[1]) $ "}";
+		}
+	}
+	if ( class'CD_Welcome'.default.Links.Length == 0 && class'CD_Welcome'.default.LinkURL != "" )
+	{
+		S $= "{\"name\":" $ JS(class'CD_Welcome'.default.LinkName) $ ",\"url\":" $ JS(class'CD_Welcome'.default.LinkURL) $ "}";
+	}
+	S $= "]";
+	q.response.SendText(S, true);
+
+	// the preview: this server's values, as the screen shows them
+	Motd = CD.ServerMOTD;
+	S = ",\"preview\":{\"server\":" $ JS(CD.WorldInfo.GRI != None ? CD.WorldInfo.GRI.ServerName : "") $ ",\"motd\":" $ JS(class'xVoteWebApp'.static.WelFromIni(Motd));
+	S $= ",\"cycle\":" $ JS(CD.SpawnCycle);
+	if ( CD.SpawnCycleCatalog != None )
+	{
+		Index = CD.SpawnCycleCatalog.FindPresetIndex(CD.SpawnCycle);
+		if ( Index != INDEX_NONE && CD.SpawnCycleCatalog.GetPresetScore(Index, Score) && Score.bValid )
+		{
+			S $= ",\"tier\":" $ JS(Score.Tier) $ ",\"score\":" $ JS(class'CD_CycleScorer'.static.FormatScore(Score.Score));
+		}
+	}
+	S $= ",\"values\":{" $ SettingValue(CD, "MaxMonsters", true) $ SettingValue(CD, "WaveSizeFakes", false) $ SettingValue(CD, "CohortSize", false)
+		$ SettingValue(CD, "SpawnPoll", false) $ "}";
+	S $= ",\"difficulty\":" $ Round(CD.GameDifficulty) $ ",\"length\":" $ CD.GameLength $ ",\"players\":" $ CD.NumPlayers $ ",\"maxPlayers\":" $ CD.MaxPlayers;
+	S $= ",\"guide\":" $ B(class'CD_GuideWeb'.static.GuideLocation(CD.WorldInfo) != "") $ "}";
+	q.response.SendText(S, true);
+
+	// the screen's own texts in each of its languages (the [xUI_Welcome] section, "U." in CD_WebText)
+	S = ",\"ui\":{";
+	for ( i = 0; i < ArrayCount(class'xUI_Welcome'.default.LangCodes); i++ )
+	{
+		L = App.FindLang(WebLang(class'xUI_Welcome'.default.LangCodes[i]));
+		S $= (i > 0 ? "," : "") $ JS(class'xUI_Welcome'.default.LangCodes[i]) $ ":" $ WelcomeTexts(L == INDEX_NONE ? App.BaseLang : L);
+		q.response.SendText(S, true);
+		S = "";
+	}
+	q.response.SendText("}}", true);
+}
+
+/* The CD_WebText language of a language of the welcome screen */
+static function string WebLang(string Code)
+{
+	switch ( Code )
+	{
+		case "ja":    return "JPN";
+		case "zh-CN": return "CHN";
+		case "zh-TW": return "CHT";
+		case "ko":    return "KOR";
+		case "ru":    return "RUS";
+	}
+	return "INT";
+}
+
+/* {"Tagline":html,...}: the "U." texts of one language, English for a key it does not have */
+function string WelcomeTexts(int L)
+{
+	local string S, Key;
+	local int i, Base;
+
+	Base = App.BaseLang;
+	for ( i = 0; i < App.LangText[Base].Keys.Length; i++ )
+	{
+		Key = App.LangText[Base].Keys[i];
+		if ( Left(Key, 2) == "U." )
+		{
+			S $= (S != "" ? "," : "") $ JS(Mid(Key, 2)) $ ":" $ JS(App.TextIn(L, Key));
+		}
+	}
+	return "{" $ S $ "}";
+}
+
+/* One part of the welcome screen (a form of KF2 holds 4096 bytes): op = base, local, sections, section, links */
+function SaveWelcome(WebAdminQuery q)
+{
+	local array<string> L;
+	local string Op, Hide, A, Lang;
+	local int i, k, n;
+
+	Op = q.request.GetVariable("op", "");
+	switch ( Op )
+	{
+		case "base":
+			class'CD_Welcome'.default.bDisableWelcome = (Arg(q, "disable") == "1");
+			if ( Arg(q, "ovw") != "1" )
+				Hide = "overview";
+			if ( Arg(q, "new") != "1" )
+				Hide $= (Hide != "" ? "," : "") $ "newcomer";
+			if ( Arg(q, "quick") != "1" )
+				Hide $= (Hide != "" ? "," : "") $ "quick";
+			class'CD_Welcome'.default.HideBlocks = Hide;
+			A = Locs(Arg(q, "popup", "cd"));
+			class'CD_Welcome'.default.KFPopup = (A == "kf2" || A == "off") ? A : "cd";
+			class'CD_Welcome'.default.Title = class'xVoteWebApp'.static.WelLine(Arg(q, "title"));
+			class'CD_Welcome'.default.Text = class'xVoteWebApp'.static.WelToIni(Arg(q, "text"));
+			ParseStringIntoArray(Repl(Arg(q, "img"), Chr(13), ""), L, Chr(10), true);
+			class'CD_Welcome'.default.ImageURLs.Length = 0;
+			class'CD_Welcome'.default.ImageURL = "";
+			for ( i = 0; i < L.Length; i++ )
+			{
+				A = class'xVoteWebApp'.static.TrimText(class'xVoteWebApp'.static.WelLine(L[i]));
+				if ( A ~= "none" && L.Length == 1 )
+					class'CD_Welcome'.default.ImageURL = "none";
+				else if ( A != "" )
+					class'CD_Welcome'.default.ImageURLs.AddItem(A);
+			}
+			class'CD_Welcome'.default.ImageOrder = (Arg(q, "order") == "random") ? "random" : "next";
+			break;
+
+		case "local":
+			// the title and message of one language; both empty removes it
+			Lang = Arg(q, "lang");
+			if ( !IsWelcomeLang(Lang) )
+			{
+				App.Note(App.T("ActionFailedMsg"), true);
+				return;
+			}
+			for ( i = class'CD_Welcome'.default.LocalTexts.Length - 1; i >= 0; i-- )
+			{
+				if ( Left(class'CD_Welcome'.default.LocalTexts[i], Len(Lang) + 1) ~= (Lang $ "|") )
+				{
+					class'CD_Welcome'.default.LocalTexts.Remove(i, 1);
+				}
+			}
+			A = class'xVoteWebApp'.static.WelLine(Arg(q, "title")) $ "|" $ class'xVoteWebApp'.static.WelToIni(Arg(q, "text"));
+			if ( A != "|" )
+			{
+				class'CD_Welcome'.default.LocalTexts.AddItem(Lang $ "|" $ A);
+			}
+			break;
+
+		case "sections":
+			// how many sections there will be; then one "section" for each
+			n = Clamp(int(Arg(q, "n", "0")), 0, class'CD_Welcome'.const.MAX_SECTIONS);
+			class'CD_Welcome'.default.Sections.Length = n;
+			break;
+
+		case "section":
+			k = int(Arg(q, "k", "-1"));
+			if ( k < 0 || k >= class'CD_Welcome'.default.Sections.Length )
+			{
+				App.Note(App.T("ActionFailedMsg"), true);
+				return;
+			}
+			Lang = Arg(q, "lang", "all");
+			if ( !IsWelcomeLang(Lang) )
+				Lang = "all";
+			class'CD_Welcome'.default.Sections[k] = Lang $ "|" $ class'xVoteWebApp'.static.WelLine(Arg(q, "head")) $ "|" $ class'xVoteWebApp'.static.WelToIni(Arg(q, "text"));
+			break;
+
+		case "links":
+			L.Length = 0;
+			for ( i = 0; i < class'CD_Welcome'.const.MAX_LINKS; i++ )
+			{
+				A = class'xVoteWebApp'.static.TrimText(class'xVoteWebApp'.static.WelLine(Arg(q, "u" $ i)));
+				if ( A != "" )
+				{
+					L.AddItem(class'xVoteWebApp'.static.WelLine(Arg(q, "n" $ i)) $ "|" $ A);
+				}
+			}
+			class'CD_Welcome'.default.Links = L;
+			// the single link of before is now the first row of Links
+			class'CD_Welcome'.default.LinkName = "";
+			class'CD_Welcome'.default.LinkURL = "";
+			break;
+
+		default:
+			return;
+	}
+	class'CD_Welcome'.static.StaticSaveConfig();
+}
+
+static function bool IsWelcomeLang(string Code)
+{
+	local int i;
+
+	for ( i = 0; i < ArrayCount(class'xUI_Welcome'.default.LangCodes); i++ )
+	{
+		if ( class'xUI_Welcome'.default.LangCodes[i] == Code )
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+/* ---------------------------------------------------------------------------
+   Helpers
+   --------------------------------------------------------------------------- */
+
+/* A value the page sent: ~XXXX is the character with that code (hex) */
+function string Arg(WebAdminQuery q, string Field, optional string Def)
+{
+	return Dec(q.request.GetVariable(Field, Def));
+}
+
+static function string Dec(string S)
+{
+	local string R;
+	local int p;
+
+	while ( S != "" )
+	{
+		p = InStr(S, "~");
+		if ( p == INDEX_NONE )
+		{
+			return R $ S;
+		}
+		R $= Left(S, p) $ Chr(class'xVoteWebApp'.static.HexValue(Mid(S, p + 1, 4)));
+		S = Mid(S, p + 5);
+	}
+	return R;
+}
+
+/* Text as a JSON string, ASCII only: other characters, quotes and backslashes as \uXXXX */
+static function string JS(coerce string S)
+{
+	local string R, C;
+	local int i, n, A;
+
+	n = Len(S);
+	for ( i = 0; i < n; i++ )
+	{
+		C = Mid(S, i, 1);
+		A = Asc(C);
+		if ( A >= 32 && A < 127 && A != 34 && A != 92 )
+		{
+			R $= C;
+		}
+		else
+		{
+			R $= "\\u" $ Hex4(A);
+		}
+	}
+	return "\"" $ R $ "\"";
+}
+
+static function string Hex4(int V)
+{
+	local string H;
+	local int k;
+
+	for ( k = 0; k < 4; k++ )
+	{
+		H = Mid("0123456789abcdef", V % 16, 1) $ H;
+		V = V / 16;
+	}
+	return H;
+}
+
+static function string B(bool b)
+{
+	return b ? "true" : "false";
+}
+
+/* The page's files (ASCII, %uXXXX in the parts), one part after another */
+static function bool SendFile(WebResponse R, string File, bool bCache)
+{
+	local int i;
+	local bool bFound;
+
+	for ( i = 0; i < class'CD_AdminWebFiles'.default.PartFile.Length; i++ )
+	{
+		if ( class'CD_AdminWebFiles'.default.PartFile[i] != File )
+		{
+			if ( bFound )
+			{
+				break;
+			}
+			continue;
+		}
+		if ( !bFound )
+		{
+			R.SendStandardHeaders(class'CD_StatsWeb'.static.ContentType(File), bCache);
+			bFound = true;
+		}
+		R.SendText(class'CD_StatsWeb'.static.Decode(class'CD_AdminWebFiles'.default.PartText[i]), true);
+	}
+	return bFound;
+}
+
+defaultproperties
+{
+}

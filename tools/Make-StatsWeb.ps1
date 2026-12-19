@@ -41,6 +41,7 @@ $Files = [ordered]@{
     'stats/model.js'       = 'stats\model.js'
     'stats/i18n.js'        = 'stats\i18n.js'
     'stats/charts.js'      = 'stats\charts.js'
+    'stats/replay.js'      = 'stats\replay.js'
     'stats/app.js'         = 'stats\app.js'
 }
 

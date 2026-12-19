@@ -1,0 +1,1995 @@
+{
+  "_comment": "The cycle collection: every spawn cycle we know of, with where it was found. tools/cycles-collection.js reads and checks it. author and date are what the cycle itself says, else empty; dateNote says when the date is only the day it was added to the source. Cycles are data written by players of the CD community; a cycle is removed if its author asks.",
+  "cycles": {
+    "aio_v1": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "LegEnd",
+      "date": "2019-07-11",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "copy": "the same squads, with repeated groups merged",
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "aio_v2": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "LegEnd",
+      "date": "2019-07-11",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "copy": "the same squads, with repeated groups merged",
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "aio_zer0": {
+      "author": "",
+      "date": "2022-03-13",
+      "inMod": false,
+      "dateNote": "the date it was added to the source",
+      "lengths": [
+        "long"
+      ],
+      "sources": [
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "albino_heavy": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "blackout + dandyboy + Kore",
+      "date": "2017-07-03",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        },
+        {
+          "name": "Blackout Edition",
+          "url": "https://github.com/notblackout/kf2-controlled-difficulty",
+          "commit": "cc3eaf4"
+        }
+      ]
+    },
+    "albino_mig": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "Asapi1020",
+      "date": "2024-11-04",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        }
+      ]
+    },
+    "android_annihilation": {
+      "author": "",
+      "date": "2022-03-13",
+      "inMod": false,
+      "dateNote": "the date it was added to the source",
+      "lengths": [
+        "long"
+      ],
+      "sources": [
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "arachnophobia": {
+      "author": "",
+      "date": "2022-03-13",
+      "inMod": false,
+      "dateNote": "the date it was added to the source",
+      "lengths": [
+        "long"
+      ],
+      "sources": [
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "asl_v1": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "DarkDarkington",
+      "date": "2018-05-12",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "copy": "the same squads, with repeated groups merged",
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "asl_v2": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "DarkDarkington",
+      "date": "2018-05-12",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "copy": "the same squads, with repeated groups merged",
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "asl_v3": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "DarkDarkington",
+      "date": "2019-07-01",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "copy": "the same squads, with repeated groups merged",
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "asp_fp_v1": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        }
+      ]
+    },
+    "asp_fp_v2": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "Asapi1020",
+      "date": "2021-11-28",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        }
+      ]
+    },
+    "asp_v1": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        }
+      ]
+    },
+    "asp_v2": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "Asapi1020",
+      "date": "2022-05-09",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        }
+      ]
+    },
+    "asp_v3": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "Asapi1020",
+      "date": "2023-06-29",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        }
+      ]
+    },
+    "baf_v1": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "Asapi1020",
+      "date": "2024-03-07",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        }
+      ]
+    },
+    "basic_heavy": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "blackout + dandyboy",
+      "date": "2016-10-23",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        },
+        {
+          "name": "Blackout Edition",
+          "url": "https://github.com/notblackout/kf2-controlled-difficulty",
+          "commit": "cc3eaf4"
+        }
+      ]
+    },
+    "basic_light": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "blackout + dandyboy",
+      "date": "2016-10-23",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        },
+        {
+          "name": "Blackout Edition",
+          "url": "https://github.com/notblackout/kf2-controlled-difficulty",
+          "commit": "cc3eaf4"
+        }
+      ]
+    },
+    "basic_moderate": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "blackout + dandyboy + Kore",
+      "date": "2016-10-23",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "copy": "the same squads, with repeated groups merged",
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        },
+        {
+          "name": "Blackout Edition",
+          "url": "https://github.com/notblackout/kf2-controlled-difficulty",
+          "commit": "cc3eaf4"
+        }
+      ]
+    },
+    "bl_light": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "Asapi1020",
+      "date": "2021-11-28",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        }
+      ]
+    },
+    "bl_v1": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "Sneakydevilll",
+      "date": "2019-01-11",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "copy": "differs: the EDARs (DL) of wave 1 are Gorefasts (GF) there",
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "bl_v2": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "Sneakydevilll",
+      "date": "2019-01-18",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "copy": "differs: wave 10 has 428 zeds there, 472 here",
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "bl_v2_alpha": {
+      "author": "",
+      "date": "2022-03-13",
+      "inMod": false,
+      "dateNote": "the date it was added to the source",
+      "lengths": [
+        "long"
+      ],
+      "sources": [
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "bomb_plus": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "date": "2025-05-18",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        }
+      ]
+    },
+    "chaos_v1": {
+      "author": "",
+      "date": "2022-03-13",
+      "inMod": false,
+      "dateNote": "the date it was added to the source",
+      "lengths": [
+        "long"
+      ],
+      "sources": [
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "classiczeds_v1": {
+      "author": "",
+      "date": "2022-03-13",
+      "inMod": false,
+      "dateNote": "the date it was added to the source",
+      "lengths": [
+        "long"
+      ],
+      "sources": [
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "cloaked_carnage": {
+      "author": "",
+      "date": "2022-03-13",
+      "inMod": false,
+      "dateNote": "the date it was added to the source",
+      "lengths": [
+        "long"
+      ],
+      "sources": [
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "dig_v1": {
+      "author": "",
+      "date": "2022-03-13",
+      "inMod": false,
+      "dateNote": "the date it was added to the source",
+      "lengths": [
+        "long"
+      ],
+      "sources": [
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "doom_v1": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "HUNTER",
+      "date": "2018-12-04",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "copy": "the same squads, with repeated groups merged",
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "doom_v2": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "HUNTER",
+      "date": "2018-12-08",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "copy": "the same squads, with repeated groups merged",
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "doom_v2_plus": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "HUNTER",
+      "date": "2018-12-17",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "copy": "the same squads, with repeated groups merged",
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "doom_v2_plus_rmk": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "Fanta & Hunter",
+      "date": "unknown",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "doom_v2_short": {
+      "inMod": true,
+      "lengths": [
+        "short"
+      ],
+      "author": "HUNTER",
+      "date": "2019-01-05",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "doomsday_v1": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "HUNTER",
+      "date": "2019-04-01",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "copy": "the same squads, with repeated groups merged",
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "dtf_pm": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "Kore and Asapi1020",
+      "date": "2022-05-10",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        }
+      ]
+    },
+    "dtf_pm_plus": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "Kore, Asapi1020 and yamroll/Ken",
+      "date": "2023-05-10",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        }
+      ]
+    },
+    "dtf_pm_plus_fx": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "Kore, Asapi1020 and yamroll/Ken",
+      "date": "2024-01-30",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        }
+      ]
+    },
+    "dtf_v1": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "Kore",
+      "date": "2017-06-15",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "copy": "the same squads, with repeated groups merged",
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        },
+        {
+          "name": "Blackout Edition",
+          "url": "https://github.com/notblackout/kf2-controlled-difficulty",
+          "commit": "cc3eaf4"
+        }
+      ]
+    },
+    "ebr_hh_v1": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "Jary",
+      "date": "2023-04-07",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        }
+      ]
+    },
+    "fpp_v1": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "S|Kaio + Joabyy",
+      "date": "2019-06-12",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "ge_hot_pot": {
+      "author": "",
+      "date": "",
+      "inMod": false,
+      "lengths": [
+        "long"
+      ],
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        }
+      ],
+      "note": "An earlier text of ge_hotpot, kept as Combined Edition had it."
+    },
+    "ge_hotpot": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "date": "2025-06-19",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        }
+      ]
+    },
+    "ge_hotpot_hell": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "date": "2025-06-09",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        }
+      ]
+    },
+    "ge_hotpot_plus": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "date": "2025-05-18",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        }
+      ]
+    },
+    "ge_niubi": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "date": "2025-06-19",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        }
+      ]
+    },
+    "ge_niubi_v1": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "date": "2026-10-23",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        }
+      ]
+    },
+    "ge_niubi_v2": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "date": "2026-10-23",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        }
+      ]
+    },
+    "generated1": {
+      "author": "",
+      "date": "2022-03-13",
+      "inMod": false,
+      "dateNote": "the date it was added to the source",
+      "lengths": [
+        "long"
+      ],
+      "sources": [
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "generated2": {
+      "author": "",
+      "date": "2022-03-13",
+      "inMod": false,
+      "dateNote": "the date it was added to the source",
+      "lengths": [
+        "long"
+      ],
+      "sources": [
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "gg_v1": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "Tamari",
+      "date": "unknown",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "grand_v1": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "GRANDface",
+      "date": "2019-02-26",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "copy": "the same squads, with repeated groups merged",
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "graphite_basic": {
+      "author": "Graphite Edition",
+      "date": "2026-07-05",
+      "inMod": false,
+      "lengths": [
+        "long",
+        "normal",
+        "short"
+      ],
+      "sources": [
+        {
+          "name": "Graphite Edition",
+          "url": "https://github.com/graphite1/ControlledDifficulty_Graphite-Edition",
+          "commit": "ffcc4d1"
+        }
+      ]
+    },
+    "gso_v1": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "Tiger",
+      "date": "2018-02-04",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "gso_v2": {
+      "author": "",
+      "date": "2020-12-02",
+      "inMod": false,
+      "dateNote": "the date it was added to the source",
+      "lengths": [
+        "long"
+      ],
+      "sources": [
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "hellish_inferno": {
+      "author": "",
+      "date": "2022-03-13",
+      "inMod": false,
+      "dateNote": "the date it was added to the source",
+      "lengths": [
+        "long"
+      ],
+      "sources": [
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "jhhc_v1": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "Jary",
+      "date": "2023-12-30",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        }
+      ]
+    },
+    "jhscc_v1": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "Jary",
+      "date": "2023-12-30",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        }
+      ]
+    },
+    "jhscc_v2": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "Jary",
+      "date": "2024-07-18",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        }
+      ]
+    },
+    "jhscc_v3": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "Jary",
+      "date": "2025-03-02",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        }
+      ]
+    },
+    "kuy_v1": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "Mameow",
+      "date": "2020-9-12",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        }
+      ]
+    },
+    "machine_solo": {
+      "inMod": true,
+      "lengths": [
+        "short"
+      ],
+      "author": "Machine",
+      "date": "2019-05-05",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        }
+      ]
+    },
+    "mc_omega": {
+      "author": "",
+      "date": "2022-03-13",
+      "inMod": false,
+      "unknownZeds": [
+        "BCR",
+        "CRM",
+        "ESC",
+        "HCR",
+        "MCR",
+        "MHS",
+        "OFP",
+        "OGF",
+        "OHS",
+        "OS",
+        "OSC",
+        "OSL",
+        "OST",
+        "TSC",
+        "UCR"
+      ],
+      "dateNote": "the date it was added to the source",
+      "lengths": [
+        "long"
+      ],
+      "sources": [
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "mko_v1": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "unknown",
+      "date": "unknown",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "nam_poundemonium": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "Nam",
+      "date": "2017-07-15",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "copy": "the same squads, with repeated groups merged",
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        },
+        {
+          "name": "Blackout Edition",
+          "url": "https://github.com/notblackout/kf2-controlled-difficulty",
+          "commit": "cc3eaf4"
+        }
+      ]
+    },
+    "nam_pro_v1": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "Nam",
+      "date": "2015-12-03",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "copy": "the same squads, with repeated groups merged",
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        },
+        {
+          "name": "Blackout Edition",
+          "url": "https://github.com/notblackout/kf2-controlled-difficulty",
+          "commit": "cc3eaf4"
+        }
+      ]
+    },
+    "nam_pro_v2": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "Nam",
+      "date": "2015-12-11",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "copy": "the same squads, with repeated groups merged",
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        },
+        {
+          "name": "Blackout Edition",
+          "url": "https://github.com/notblackout/kf2-controlled-difficulty",
+          "commit": "cc3eaf4"
+        }
+      ]
+    },
+    "nam_pro_v3": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "Nam",
+      "date": "2016-02-08",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "copy": "the same squads, with repeated groups merged",
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        },
+        {
+          "name": "Blackout Edition",
+          "url": "https://github.com/notblackout/kf2-controlled-difficulty",
+          "commit": "cc3eaf4"
+        }
+      ]
+    },
+    "nam_pro_v4": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "Nam",
+      "date": "2017-06-15",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "copy": "the same squads, with repeated groups merged",
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        },
+        {
+          "name": "Blackout Edition",
+          "url": "https://github.com/notblackout/kf2-controlled-difficulty",
+          "commit": "cc3eaf4"
+        }
+      ]
+    },
+    "nam_pro_v5": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "Nam",
+      "date": "2017-07-23",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "copy": "the same squads, with repeated groups merged",
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        },
+        {
+          "name": "Blackout Edition",
+          "url": "https://github.com/notblackout/kf2-controlled-difficulty",
+          "commit": "cc3eaf4"
+        }
+      ]
+    },
+    "nam_pro_v5_plus": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "Nam",
+      "date": "2018-04-04",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "copy": "the same squads, with repeated groups merged",
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "nam_semi_pro": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "Nam",
+      "date": "2016-02-08",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "copy": "the same squads, with repeated groups merged",
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        },
+        {
+          "name": "Blackout Edition",
+          "url": "https://github.com/notblackout/kf2-controlled-difficulty",
+          "commit": "cc3eaf4"
+        }
+      ]
+    },
+    "nam_semi_pro_v2": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "Nam",
+      "date": "2016-02-08",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "copy": "the same squads, with repeated groups merged",
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        },
+        {
+          "name": "Blackout Edition",
+          "url": "https://github.com/notblackout/kf2-controlled-difficulty",
+          "commit": "cc3eaf4"
+        }
+      ]
+    },
+    "nba_v1": {
+      "author": "",
+      "date": "2022-03-13",
+      "inMod": false,
+      "dateNote": "the date it was added to the source",
+      "lengths": [
+        "long"
+      ],
+      "sources": [
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "nba_v2": {
+      "author": "",
+      "date": "2022-03-13",
+      "inMod": false,
+      "dateNote": "the date it was added to the source",
+      "lengths": [
+        "long"
+      ],
+      "sources": [
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "nba_v3": {
+      "author": "",
+      "date": "2022-03-13",
+      "inMod": false,
+      "dateNote": "the date it was added to the source",
+      "lengths": [
+        "long"
+      ],
+      "sources": [
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "nbd_v1": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "EtherealDoom",
+      "date": "2024-08-21",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        }
+      ]
+    },
+    "ncaa_v1": {
+      "author": "",
+      "date": "2022-03-13",
+      "inMod": false,
+      "dateNote": "the date it was added to the source",
+      "lengths": [
+        "long"
+      ],
+      "sources": [
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "nt_v2": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "EtherealDoom",
+      "date": "2023-06-12",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        }
+      ]
+    },
+    "omega_onslaught": {
+      "author": "",
+      "date": "2022-03-13",
+      "inMod": false,
+      "unknownZeds": [
+        "BCR",
+        "CRM",
+        "ESC",
+        "HCR",
+        "MCR",
+        "MHS",
+        "OFP",
+        "OGF",
+        "OHS",
+        "OS",
+        "OSC",
+        "OSL",
+        "OST",
+        "TSC",
+        "UCR"
+      ],
+      "dateNote": "the date it was added to the source",
+      "lengths": [
+        "long"
+      ],
+      "sources": [
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "osffi_v1": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "GRANDface",
+      "date": "2019-03-15",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "osffi_v1_ms": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "GRANDface",
+      "date": "2019-05-05",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "owo_v1": {
+      "author": "",
+      "date": "2022-03-13",
+      "inMod": false,
+      "dateNote": "the date it was added to the source",
+      "lengths": [
+        "long"
+      ],
+      "sources": [
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "poopro_v1": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "sujigami",
+      "date": "2020-05-09",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        }
+      ]
+    },
+    "pound420_v1": {
+      "author": "",
+      "date": "2022-03-13",
+      "inMod": false,
+      "dateNote": "the date it was added to the source",
+      "lengths": [
+        "long"
+      ],
+      "sources": [
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "pro6": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "Nam",
+      "date": "2020-02-01",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "pro6_plus": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "Nam",
+      "date": "2020-02-29",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "copy": "the same squads, with repeated groups merged",
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "pro_short": {
+      "inMod": true,
+      "lengths": [
+        "short"
+      ],
+      "author": "Nam",
+      "date": "2020-03-07",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        }
+      ]
+    },
+    "pubs_endless": {
+      "author": "",
+      "date": "2022-03-13",
+      "inMod": false,
+      "dateNote": "the date it was added to the source",
+      "lengths": [
+        "short"
+      ],
+      "sources": [
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "pubs_v1": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "DarkDarkington",
+      "date": "2018-06-15",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "copy": "the same squads, with repeated groups merged",
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "putrid_pollution": {
+      "author": "",
+      "date": "2022-03-13",
+      "inMod": false,
+      "dateNote": "the date it was added to the source",
+      "lengths": [
+        "long"
+      ],
+      "sources": [
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "qpwc_v1": {
+      "author": "",
+      "date": "2022-03-13",
+      "inMod": false,
+      "dateNote": "the date it was added to the source",
+      "lengths": [
+        "long"
+      ],
+      "sources": [
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "qpwexc_v2": {
+      "author": "",
+      "date": "2022-03-13",
+      "inMod": false,
+      "dateNote": "the date it was added to the source",
+      "lengths": [
+        "long"
+      ],
+      "sources": [
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "rd_kta": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "Extonix, Slayer and BardzBeast",
+      "date": "2018-01-27",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "copy": "the same squads, with repeated groups merged",
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        },
+        {
+          "name": "Blackout Edition",
+          "url": "https://github.com/notblackout/kf2-controlled-difficulty",
+          "commit": "cc3eaf4"
+        }
+      ]
+    },
+    "rd_odt": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "Extonix, Slayer and BardzBeast",
+      "date": "2018-01-27",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "copy": "the same squads, with repeated groups merged",
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        },
+        {
+          "name": "Blackout Edition",
+          "url": "https://github.com/notblackout/kf2-controlled-difficulty",
+          "commit": "cc3eaf4"
+        }
+      ]
+    },
+    "rd_sam": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "Extonix, Slayer and BardzBeast",
+      "date": "2018-01-27",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "copy": "the same squads, with repeated groups merged",
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        },
+        {
+          "name": "Blackout Edition",
+          "url": "https://github.com/notblackout/kf2-controlled-difficulty",
+          "commit": "cc3eaf4"
+        }
+      ]
+    },
+    "sonic_subversion": {
+      "author": "",
+      "date": "2022-03-13",
+      "inMod": false,
+      "dateNote": "the date it was added to the source",
+      "lengths": [
+        "long"
+      ],
+      "sources": [
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "su_v1": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "sujigami",
+      "date": "2021-12-16",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        }
+      ]
+    },
+    "su_v1_short": {
+      "inMod": true,
+      "lengths": [
+        "short"
+      ],
+      "author": "sujigami",
+      "date": "2021-12-14",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        }
+      ]
+    },
+    "ts_lk313_stg": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "LKarrie + Akathiiro313",
+      "date": "2018-07-20",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "ts_mig_v1": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "Machine + Akathiiro313",
+      "date": "2018-07-07",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "ts_mig_v1_p": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "Machine + Akathiiro313",
+      "date": "2018-07-26",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "ts_mig_v2": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "Machine",
+      "date": "2019-08-28",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "ts_mig_v3": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "Machine",
+      "date": "2019-09-18",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        },
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    },
+    "ts_mig_v4": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "Machine",
+      "date": "2025-05-13",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        }
+      ]
+    },
+    "who_v1": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "ULTIMAWHO",
+      "date": "2022-09-24",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        }
+      ]
+    },
+    "who_v2": {
+      "inMod": true,
+      "lengths": [
+        "long"
+      ],
+      "author": "ULTIMAWHO",
+      "date": "2023-10-02",
+      "sources": [
+        {
+          "name": "Combined Edition",
+          "url": "https://github.com/Asapi1020/CD-Combined-Edition",
+          "commit": "0071bcb"
+        }
+      ]
+    },
+    "xj9_v1": {
+      "author": "",
+      "date": "2022-03-13",
+      "inMod": false,
+      "dateNote": "the date it was added to the source",
+      "lengths": [
+        "long"
+      ],
+      "sources": [
+        {
+          "name": "SpawnCycler",
+          "url": "https://github.com/tamari92/spawncycler",
+          "commit": "3b5c11b"
+        }
+      ]
+    }
+  }
+}

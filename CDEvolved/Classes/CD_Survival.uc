@@ -153,6 +153,7 @@ var config string DifficultyAdjust;    // knobs the load changes: "MM,CS,SP,WSF"
 var config bool bHideDifficultyHUD;
 // feature flags (#16), restriction modes (#4), loop (#5), zed modifiers (#9), spawn volumes (#10)
 var config string DisabledFeatures;
+var config string EnabledFeatures;     // features that are off unless listed: autoupdate (#54); see CD_Features
 var config string NoZedTime;
 var bool bNoZedTime;
 var config string HeadshotOnly;
@@ -177,6 +178,7 @@ var config string FakesMode;       // #9: ignore_humans | add_with_humans
 var bool bFakesAddHumans;
 var config string VolumeWeights;   // #10: NAME:WEIGHT,...
 var const array<string> FeatureNames;
+var const array<string> OptInFeatureNames;
 
 var config string TraderTime;
 var int TraderTimeInt;
@@ -361,6 +363,7 @@ var CD_CycleStats CycleStats;   // measured cycle scores and recommendations (#2
 var CD_MapStats MapStats;       // how each map went on this server, for the map vote (#43)
 var CD_ConfigCheck ConfigCheck;           // settings that conflict or will not work (#47)
 var CD_SettingsHistory SettingsHistory;   // every setting change, with restore (#52)
+var CD_Features Features;                 // turning features on and off: admin menu, WebAdmin, !cdfeature
 var string LastSettingBy;       // who staged the latest setting change (#52)
 var string SettingByOverride;   // set while a restore or another server action runs a setting command
 var bool bWipeCounted;          // this wave's wipe is in CycleStats and MapStats: a wipe can end the wave twice in one tick
@@ -598,6 +601,7 @@ event InitGame( string Options, out string ErrorMessage )
 		MapStats = Spawn(class'CD_MapStats', self);
 		SettingsHistory = Spawn(class'CD_SettingsHistory', self);
 		ConfigCheck = new(self) class'CD_ConfigCheck';
+		Features = new(self) class'CD_Features';
 		// the settings are read by now; problems go to the log (#47)
 		ConfigCheck.Report(false);
 		if ( SpawnCycleCatalog != None )
@@ -3960,6 +3964,11 @@ function SynchWeapDmgList(CD_PlayerController CDPC)
 /* Feature flags (#16) */
 function bool FeatureOn( string Feature )
 {
+	// features that are off unless listed in EnabledFeatures (CD_Features kind 1)
+	if ( OptInFeatureNames.Find(Feature) != INDEX_NONE )
+	{
+		return InStr( "," $ EnabledFeatures $ ",", "," $ Feature $ "," ) != INDEX_NONE;
+	}
 	return InStr( "," $ DisabledFeatures $ ",", "," $ Feature $ "," ) == INDEX_NONE;
 }
 
@@ -4014,7 +4023,8 @@ function TickZedTime( float DeltaTime )
 
 defaultproperties
 {
-	FeatureNames=("scoreboard","deathrecap","leaderboard","badges","profilevote")	
+	FeatureNames=("scoreboard","deathrecap","leaderboard","badges","profilevote","replay")
+	OptInFeatureNames=("autoupdate")	
 
 // 3 times amount of LateArrivalDosh
 	// Short Wave

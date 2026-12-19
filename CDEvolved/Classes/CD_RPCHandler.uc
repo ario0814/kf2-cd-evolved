@@ -342,6 +342,45 @@ public reliable server simulated function RequestTeleportAllSpareWeapons(string 
 	}
 }
 
+/* The admin menu's Features page (CD_Features) */
+public reliable server simulated function GetFeatures()
+{
+	if ( GetCD() != None && GetCD().Features != None )
+	{
+		ReceiveFeatures( GetCD().Features.StateString() );
+	}
+}
+
+protected reliable client simulated function ReceiveFeatures( string State )
+{
+	local xUI_AdminMenu AdminMenu;
+
+	AdminMenu = xUI_AdminMenu( GetCDPC().GetGUIController().FindActiveMenu('AdminMenu') );
+	if ( AdminMenu != None )
+	{
+		AdminMenu.ReceiveFeatures( State );
+	}
+}
+
+public reliable server simulated function SetFeature( string Feature, bool bOn )
+{
+	local string Msg;
+
+	if ( GetCD() == None || GetCD().Features == None )
+	{
+		return;
+	}
+	// only admins: the menu is not the only way to call this
+	if ( !GetCDPC().hasAdminLevel() )
+	{
+		GetCDPC().LocalizedClientMessage( "<local>CD_Features.AdminOnlyMsg</local>", 'CDEcho' );
+		return;
+	}
+	Msg = GetCD().Features.Set( Feature, bOn, GetCDPC().PlayerReplicationInfo != None ? GetCDPC().PlayerReplicationInfo.PlayerName : "?" );
+	GetCDPC().LocalizedClientMessage( Msg, 'CDEcho' );
+	ReceiveFeatures( GetCD().Features.StateString() );
+}
+
 public reliable server simulated function GetDisableCDRecordOnline()
 {
 	ReceiveDisableCDRecordOnline(GetCD().bDisableCDRecordOnline);

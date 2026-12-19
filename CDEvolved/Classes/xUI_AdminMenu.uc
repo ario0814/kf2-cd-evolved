@@ -7,18 +7,21 @@ enum PageState
 	RPW,
 	Authority,
 	CustomPlayerStart,
-	OtherSettings
+	OtherSettings,
+	FeatureSettings
 };
 
 var KFGUI_Button RPWB;
 var KFGUI_Button AuthorityB;
 var KFGUI_Button PlayerStartButton;
 var KFGUI_Button OtherSettingsButton;
+var KFGUI_Button FeaturesButton;
 
 var protected xUI_AdminMenu_RPW RPWComponents;
 var protected xUI_AdminMenu_Authority AuthorityComponents;
 var protected xUI_AdminMenu_PlayerStart PlayerStartComponents;
 var protected xUI_AdminMenu_Others OthersComponents;
+var protected xUI_AdminMenu_Features FeaturesComponents;
 
 var PageState CurState;
 var bool bListUpdate;
@@ -32,6 +35,7 @@ var localized string RPWButtonText;
 var localized string AuthorityButtonText;
 var localized string PlayerStartButtonText;
 var localized string OtherSettingsButtonText;
+var localized string FeaturesButtonText;
 var localized string LevelRequirementString;
 var localized string AntiOvercapString;
 var localized string WeaponHeader;
@@ -65,6 +69,9 @@ function InitMenu()
 
 	OthersComponents = new(self) class'xUI_AdminMenu_Others';
 	AddComponent(OthersComponents);
+
+	FeaturesComponents = new(self) class'xUI_AdminMenu_Features';
+	AddComponent(FeaturesComponents);
 }
 
 function DrawMenu()
@@ -86,6 +93,7 @@ function DrawMenu()
 	AuthorityComponents.bVisible = CurState == Authority;
 	PlayerStartComponents.bVisible = CurState == CustomPlayerStart;
 	OthersComponents.bVisible = CurState == OtherSettings;
+	FeaturesComponents.bVisible = CurState == FeatureSettings;
 
 	RPWB = KFGUI_Button(FindComponentID('RPW'));
 	RPWB.ButtonText = RPWButtonText;
@@ -106,6 +114,11 @@ function DrawMenu()
 	OtherSettingsButton.ButtonText = OtherSettingsButtonText;
 	OtherSettingsButton.bDisabled = CurState == OtherSettings;
 	OtherSettingsButton.bSelected = OtherSettingsButton.bDisabled;
+
+	FeaturesButton = KFGUI_Button(FindComponentID('FeatureSettings'));
+	FeaturesButton.ButtonText = FeaturesButtonText;
+	FeaturesButton.bDisabled = CurState == FeatureSettings;
+	FeaturesButton.bSelected = FeaturesButton.bDisabled;
 }
 
 private final function UpdateList()
@@ -122,6 +135,9 @@ private final function UpdateList()
 			PlayerStartComponents.OnUpdatePlayerStartList();
 			break;
 		case(OtherSettings):
+			break;
+		case(FeatureSettings):
+			GetCDPC().GetFeatures();
 			break;
 		default:
 			`cdlog("invalid cur state");
@@ -155,6 +171,10 @@ private function ButtonClicked(KFGUI_Button Sender)
 		case 'OtherSettings':
 			CurState = OtherSettings;
 			break;
+		case 'FeatureSettings':
+			CurState = FeatureSettings;
+			bListUpdate = false;
+			break;
 		default:
 			`cdlog("xUI_AdminMenu: ButtonClicked: Unknown button clicked: " $ Sender.ID);
 			return;
@@ -169,6 +189,11 @@ public function ReceiveDisableCustomStarts( bool bDisable )
 public function ReceiveDisableCDRecordOnline( bool bDisable )
 {
 	OthersComponents.bDisableCDRecordOnline = bDisable;
+}
+
+public function ReceiveFeatures( string State )
+{
+	FeaturesComponents.SetState(State);
 }
 
 public function ReceiveDisableCustomPostGameMenu( bool bDisable )
@@ -226,4 +251,15 @@ defaultproperties
 		TextColor=(R=255, G=255, B=255, A=255)
 	End Object
 	Components.Add(OtherSettings)
+
+	Begin Object Class=KFGUI_Button Name=FeatureSettings
+		XPosition=0.685
+		YPosition=0.925
+		XSize=0.14
+		YSize=0.05
+		ID="FeatureSettings"
+		OnClickLeft=ButtonClicked
+		TextColor=(R=255, G=255, B=255, A=255)
+	End Object
+	Components.Add(FeatureSettings)
 }

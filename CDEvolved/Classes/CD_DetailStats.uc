@@ -281,6 +281,7 @@ var float ZTStartReal;
 var int ZTChain, ZTTeamDmgAtStart;
 // wipe analysis (#36): the record of the running wave, and the latest analysis for the results screen
 var CD_WipeAnalysis Wipe;
+var CD_Replay Replay;   // the 2D replay (#38)
 var string LastWipeRows;
 var string LastLaneRow;     // lanes of the latest wave (#44)
 var array<LargeHitRec> LargeHits;   // large zeds alive that were hit (#46)
@@ -504,6 +505,10 @@ function ZTStart()
 	{
 		Wipe.NoteZedTime();
 	}
+	if ( Replay != None )
+	{
+		Replay.NoteZedTime(true);
+	}
 	foreach WorldInfo.AllControllers(class'KFPlayerController', KFPC)
 	{
 		if ( KFPC.Pawn == None || !KFPC.Pawn.IsAliveAndWell() )
@@ -535,6 +540,10 @@ function ZTEnd()
 	if ( !bTeamWaveActive )
 	{
 		return;
+	}
+	if ( Replay != None )
+	{
+		Replay.NoteZedTime(false);
 	}
 	Dur = WorldInfo.RealTimeSeconds - ZTStartReal;
 	TeamDmg = CurTeam.ZTDmg - ZTTeamDmgAtStart;
@@ -1434,6 +1443,14 @@ function TeamWaveStart(int LivingPlayers, int MM, int WaveTotal)
 		Wipe = new(Outer) class'CD_WipeAnalysis';
 	}
 	Wipe.Begin(LivingPlayers);
+	if ( FeatureOn("replay") )
+	{
+		if ( Replay == None )
+		{
+			Replay = new(Outer) class'CD_Replay';
+		}
+		Replay.Begin(TeamWaves.Length);
+	}
 }
 
 /* Every half second during a wave (CD_Survival.UpdatePracticeInfo) */
@@ -1482,6 +1499,10 @@ function TeamSample(int Alive, int LargeAlive, int MM, int Waiting, bool bAllSpa
 	{
 		Wipe.Sample(Alive, MM);
 	}
+	if ( Replay != None )
+	{
+		Replay.Sample();
+	}
 	if ( bLastSampleAtMM )
 	{
 		CurTeam.TimeAtMM += Now - LastTeamSampleTime;
@@ -1516,6 +1537,10 @@ function TeamPlayerDied(Controller C, optional Pawn Victim, optional Controller 
 		{
 			Wipe.NoteDeath(C, Victim, Killer);
 		}
+		if ( Replay != None )
+		{
+			Replay.NoteDeath(C, Killer, Victim);
+		}
 		i = FindPlayer(C);
 		if ( i != INDEX_NONE )
 		{
@@ -1535,6 +1560,10 @@ function TeamZedKilled(KFPawn_Monster Zed)
 	if ( Wipe != None )
 	{
 		Wipe.NoteKill(Zed);
+	}
+	if ( Replay != None )
+	{
+		Replay.NoteZedKilled(Zed);
 	}
 	if ( Zed.bLargeZed )
 	{
@@ -1578,6 +1607,10 @@ function TeamWaveEnd(EWaveEndCondition WinCondition, int LivingPlayers, int Spaw
 		}
 	}
 	CurTeam.Result = Result;
+	if ( Replay != None )
+	{
+		Replay.End(Result);
+	}
 	// why the team wiped (#36): in chat now, on the results screen and in the match JSON
 	if ( Wipe != None )
 	{
@@ -2225,7 +2258,7 @@ function WriteJSON(bool bVictory)
 	local KFPlayerController KFPC;
 	local array<WeaponDamage> WDL;
 	local int i, k, a;
-	local string Stamp;
+	local string Stamp, ReplayFile;
 	local array<ContribResult> Contribs;
 	local array<WaveContribSet> PerWave;
 
@@ -2239,6 +2272,8 @@ function WriteJSON(bool bVictory)
 	}
 
 	Stamp = TimeStamp();
+	// the 2D replay (#38) goes in its own file, named in the match JSON
+	ReplayFile = (Replay != None) ? Replay.Write(Stamp, WorldInfo.GetMapName(true), SpawnCycle) : "";
 	Out.AddItem("{");
 	Out.AddItem("  \"version\": 2,");
 	Out.AddItem("  \"mod\": \"CD Evolved " $ `CD_VERSION $ "\",");
@@ -2250,6 +2285,10 @@ function WriteJSON(bool bVictory)
 	Out.AddItem("  \"waveReached\": " $ MyKFGRI.WaveNum $ ",");
 	Out.AddItem("  \"victory\": " $ (bVictory ? "true" : "false") $ ",");
 	Out.AddItem("  \"settingsCode\": \"" $ Esc(class'CD_SettingsCode'.static.Build(AllSettings)) $ "\",");
+	if ( ReplayFile != "" )
+	{
+		Out.AddItem("  \"replay\": \"" $ Esc(ReplayFile) $ "\",");
+	}
 	if ( DifficultyController != None )
 	{
 		Out.AddItem("  \"dynamicDifficulty\": " $ DifficultyController.JSON() $ ",");

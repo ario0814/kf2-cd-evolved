@@ -71,7 +71,54 @@
     }).join('');
   }
 
+  /* Play solo: the map, difficulty and length make a Steam link (steam://run with the game's
+     own URL; Steam drops what follows a plain "?", so it is written %3F) and a console command. */
+  const MAPS = ['KF-Airship', 'KF-AshwoodAsylum', 'KF-BarmwichTown', 'KF-Biolapse', 'KF-BioticsLab', 'KF-BlackForest',
+    'KF-BurningParis', 'KF-CarillonHamlet', 'KF-CastleVolter', 'KF-Catacombs', 'KF-ContainmentStation', 'KF-Crash',
+    'KF-Desolation', 'KF-DieSector', 'KF-Dystopia2029', 'KF-Elysium', 'KF-EvacuationPoint', 'KF-Farmhouse',
+    'KF-HellmarkStation', 'KF-HostileGrounds', 'KF-InfernalRealm', 'KF-KrampusLair', 'KF-Lockdown', 'KF-MonsterBall',
+    'KF-Moonbase', 'KF-Netherhold', 'KF-Nightmare', 'KF-Nuked', 'KF-Outpost', 'KF-PowerCore_Holdout', 'KF-Prison',
+    'KF-Rig', 'KF-Sanitarium', 'KF-SantasWorkshop', 'KF-ShoppingSpree', 'KF-Spillway', 'KF-SteamFortress',
+    'KF-Subduction', 'KF-TheDescent', 'KF-TragicKingdom', 'KF-VolterManor', 'KF-ZedLanding'];
+  const DIFFS = ['Normal', 'Hard', 'Suicidal', 'Hell on Earth'];
+  const soloOptions = () => ({ map: $('solo-map').value, d: $('solo-diff').value, l: $('solo-len').value });
+  function soloURL(o) {
+    return 'steam://run/232090//' + o.map + '%3FGame=CDEvolved.CD_Survival%3FDifficulty=' + o.d + '%3FGameLength=' + o.l + '/';
+  }
+  function soloCommand(o) {
+    return 'open ' + o.map + '?Game=CDEvolved.CD_Survival?Difficulty=' + o.d + '?GameLength=' + o.l;
+  }
+  function updateSolo() {
+    const o = soloOptions();
+    $('solo-url').textContent = soloURL(o);
+    $('solo-cmd').textContent = soloCommand(o);
+    $('solo-go').href = soloURL(o);
+  }
+  function fill(sel, items, keep) {
+    sel.innerHTML = items.map(([v, label]) => '<option value="' + esc(v) + '">' + esc(label) + '</option>').join('');
+    if (keep !== undefined) sel.value = keep;
+  }
+  function renderSolo() {
+    const cur = $('solo-map').value ? soloOptions() : { map: 'KF-BioticsLab', d: '3', l: '2' };
+    fill($('solo-map'), MAPS.map((m) => [m, m.slice(3)]), cur.map);
+    fill($('solo-diff'), DIFFS.map((n, i) => [String(i), n]), cur.d);
+    fill($('solo-len'), [0, 1, 2].map((i) => [String(i), t('g.solo.len' + i)]), cur.l);
+    updateSolo();
+  }
+  ['solo-map', 'solo-diff', 'solo-len'].forEach((id) => $(id).addEventListener('change', updateSolo));
+  document.querySelectorAll('.solo-copy').forEach((b) => b.addEventListener('click', () => {
+    const text = $(b.dataset.copy).textContent;
+    const done = () => { b.textContent = t('g.solo.copied'); setTimeout(() => { b.textContent = t('g.solo.copy'); }, 1500); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, () => {});
+    else {
+      const r = document.createRange(); r.selectNodeContents($(b.dataset.copy));
+      const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+      try { if (document.execCommand('copy')) done(); } catch (e) { /* the text stays selected for Ctrl+C */ }
+    }
+  }));
+
   function render() {
+    renderSolo();
     renderMenus();
     renderUseful();
     renderSettings();

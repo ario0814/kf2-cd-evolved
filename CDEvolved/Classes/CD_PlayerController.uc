@@ -97,6 +97,14 @@ var transient array<string> SettingNames, SettingCurrent, SettingStaged;
 var class<KFGUI_Page> CommandBarMenuClass;
 var class<xUI_MenuBase> CommandsMenuClass;
 var string WelcomeGuide, WelcomeImage, WelcomeTitle, WelcomeText, WelcomeLinkName, WelcomeLinkURL;
+// what CD_Welcome.SendItems sent: 0 a title and message for one language, 1 a section, 2 a link
+struct WelcomeItem
+{
+	var byte Kind;
+	var string Lang, A, B;
+};
+var array<WelcomeItem> WelcomeItems;
+var string WelcomeHidden;   // ",overview,newcomer,quick,": blocks the screen leaves out
 var bool bWelcomeImageRandom;               // a random picture each join instead of the next one
 var string WelcomePicture;                  // this join's picture ("banner" = the drawn waveform)
 var string WelcomePopupPicture;             // the picture for KF2's own popup (never "banner")
@@ -1370,6 +1378,16 @@ reliable server function CheckPlayerStart()
 	CD.xMut.CheckPlayerStart(self);
 }
 
+reliable server simulated function GetFeatures()
+{
+	GetRPCHandler().GetFeatures();
+}
+
+reliable server simulated function SetFeature(string Feature, bool bOn)
+{
+	GetRPCHandler().SetFeature(Feature, bOn);
+}
+
 reliable server simulated function GetDisableCDRecordOnline()
 {
 	GetRPCHandler().GetDisableCDRecordOnline();
@@ -1423,6 +1441,53 @@ reliable client function ClientWelcome(string Guide, string Img, string T, strin
 	{
 		SetTimer(bForce ? 0.1f : 1.5f, false, 'ShowWelcome');
 	}
+}
+
+reliable client function ClientWelcomeClear(string Hidden)
+{
+	WelcomeItems.Length = 0;
+	WelcomeHidden = Hidden;
+}
+
+/* bAppend: more of the text of the last item (long texts come in pieces) */
+reliable client function ClientWelcomeItem(byte Kind, string Lang, string A, string B, bool bAppend)
+{
+	local int n;
+
+	n = WelcomeItems.Length;
+	if (bAppend && n > 0)
+	{
+		WelcomeItems[n - 1].B $= B;
+		return;
+	}
+	WelcomeItems.Length = n + 1;
+	WelcomeItems[n].Kind = Kind;
+	WelcomeItems[n].Lang = Lang;
+	WelcomeItems[n].A = A;
+	WelcomeItems[n].B = B;
+}
+
+simulated function bool WelcomeShows(string Block)
+{
+	return InStr(WelcomeHidden, "," $ Block $ ",") == INDEX_NONE;
+}
+
+/* The title (bText false) or message for a language of the screen; the server's own when not set for it */
+simulated function string WelcomeTextFor(string Lang, bool bText)
+{
+	local int i;
+
+	for (i = 0; i < WelcomeItems.Length; i++)
+	{
+		if (WelcomeItems[i].Kind == 0 && WelcomeItems[i].Lang ~= Lang)
+		{
+			if (bText && WelcomeItems[i].B != "")
+				return WelcomeItems[i].B;
+			if (!bText && WelcomeItems[i].A != "")
+				return WelcomeItems[i].A;
+		}
+	}
+	return bText ? WelcomeText : WelcomeTitle;
 }
 
 simulated function ShowWelcome()
@@ -1485,8 +1550,16 @@ simulated function ShowKFWelcomePopup()
 	{
 		return;
 	}
-	M = WelcomeText != "" ? WelcomeText : KFGRI.ServerAdInfo.ServerMOTD;
-	Line = class'xUI_Welcome'.static.TextFor(WelcomeLang, "KFPopup");
+	if (WorldInfo.NetMode == NM_Standalone)
+	{
+		M = WelcomeText;   // not KF2's stock "Welcome to our server"
+		Line = class'xUI_Welcome'.static.TextFor(WelcomeLang, "SoloKFPopup");
+	}
+	else
+	{
+		M = WelcomeText != "" ? WelcomeText : KFGRI.ServerAdInfo.ServerMOTD;
+		Line = class'xUI_Welcome'.static.TextFor(WelcomeLang, "KFPopup");
+	}
 	KFGRI.ServerAdInfo.BannerLink = ResolveServerURL(WelcomePopupPicture);
 	KFGRI.ServerAdInfo.ServerMOTD = M $ ((M != "" && Line != "") ? Chr(10) $ Chr(10) : "") $ Line;
 	MyGFxManager.ShowWelcomeScreen();
@@ -1580,6 +1653,14 @@ simulated function string WelcomeGuideURL(string Page)
 	if (WelcomeGuide == "")
 	{
 		return "";
+	}
+	if (Left(WelcomeGuide, 6) ~= "pages:")
+	{
+		// the page/ files published on the web (a solo game): the guide is guide.html
+		U = Mid(WelcomeGuide, 6);
+		if (Right(U, 1) != "/")
+			U $= "/";
+		return U $ (Page != "" ? Page : "guide.html") $ "?lang=" $ (WelcomeLang != "" ? WelcomeLang : "en");
 	}
 	U = ResolveServerURL(WelcomeGuide);
 	if (Left(WelcomeGuide, 5) ~= "port:")

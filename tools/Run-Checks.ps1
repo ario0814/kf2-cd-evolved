@@ -56,6 +56,7 @@ Invoke-Step 'Localization' {
 }
 Invoke-Step 'Web: cycle parser' { & node (Join-Path $root 'page/test.js') }
 Invoke-Step 'Web: tier list' { & node (Join-Path $root 'page/tierlist/test.js') }
+Invoke-Step 'Cycle collection' { & node (Join-Path $root 'tools/cycles-collection.js') check }
 Invoke-Step 'Web: cycle editor' { & node (Join-Path $root 'page/editor/test.js') }
 Invoke-Step 'Web: stats pages' { & node (Join-Path $root 'page/stats/test.js') }
 Invoke-Step 'Web: page frame' { & node (Join-Path $root 'page/shell/test.js') }

@@ -218,6 +218,47 @@ it('some sample matches have dynamic difficulty, with a load that stays in its l
   dyn.forEach(m => m.dynamic.waves.forEach(w => assert.ok(w.loadAfter >= 0.8 && w.loadAfter <= 3, 'load ' + w.loadAfter)));
 });
 
+/* The 2D replay (#38): a file in the server's format (CD_Replay.Write) */
+it('reads a replay file and moves things between its frames', () => {
+  const root = {};
+  new Function('self', require('fs').readFileSync(require('path').join(__dirname, 'replay.js'), 'utf8'))(root);
+  const R = root.CDStatsReplay;
+  const raw = {
+    kind: 'cdevolved-replay', version: 1, time: '2026/12/19 - 00:33:08', map: 'KF-BIOTICSLAB', cycle: 'rd_sam', scale: 50, step: 1,
+    types: [{ name: 'Clot', size: 'trash' }, { name: 'Scrake', size: 'large' }],
+    players: [{ name: 'Ario', steamId: '1' }],
+    waves: [{ teamWave: 0, result: 'wiped',
+      events: [[3.5, 'zt'], [5, 'zte'], [6.2, 'large', 1, 2], [31.2, 'death', 0, 'Siren']],
+      frames: [[0, [0, 0, 0, 350, 100, 50], [1, 0, 20, 0], [2, 1, 40, 0, 100, 0]],
+               [1, [0, 10, 0, 10, 90, 50], [1, 0, 10, 0], [2, 1, 30, 0, 60, 1]]] }]
+  };
+  assert.ok(R.isReplay(raw) && !R.isReplay({ version: 2 }));
+  const rp = R.parse(JSON.parse(JSON.stringify(raw)));
+  assert.strictEqual(rp.key, R.keyOf('2026/12/19 - 00:33:08', 'kf-bioticslab'));
+  const w = rp.waves[0];
+  assert.strictEqual(w.end, 31.2, 'the wave runs to its last event');
+  const f = R.frameAt(w, 0.5);
+  assert.strictEqual(f.P[0].x, 250);         // halfway from 0 to 10 units of 50
+  assert.strictEqual(f.P[0].yaw, 0);         // 350 -> 10 turns the short way
+  assert.strictEqual(f.Z[0].x, 750);
+  assert.ok(f.L[0].rage === false && f.L[0].hpPct === 100);
+  assert.deepStrictEqual(R.zedTimes(w), [[3.5, 5]]);
+  assert.deepStrictEqual(R.deathPlaces(w).map(d => [d.i, d.x]), [[0, 500]]);
+  assert.strictEqual(R.initials('Quarter Pound'), 'QP');
+  assert.strictEqual(R.initials('Fleshpound'), 'FP');
+});
+
+it('sample matches come with a replay of every wave', () => {
+  const S = require('./sample.js');
+  const root = {};
+  new Function('self', require('fs').readFileSync(require('path').join(__dirname, 'replay.js'), 'utf8'))(root);
+  const raw = S.generate(10)[3];
+  const rp = root.CDStatsReplay.parse(S.replay(raw));
+  assert.strictEqual(rp.waves.length, raw.teamWaves.length);
+  assert.ok(rp.waves.every(w => w.frames.length > 10 && w.frames.every(f => f.P.length <= raw.players.length)));
+  assert.deepStrictEqual(S.replay(raw), S.replay(raw), 'the same every time');
+});
+
 it('every language has every text key', () => {
   const root = {};
   const fn = new Function('self', require('fs').readFileSync(require('path').join(__dirname, 'i18n.js'), 'utf8'));

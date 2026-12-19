@@ -19,6 +19,9 @@ ServerSubscribedWorkshopItems=<this item's ID>
 [/code]
 Players download it from the Workshop when they join.
 
+[h1]Solo[/h1]
+It works offline too. The guide's [url=https://ario0814.github.io/kf2-cd-evolved/page/guide.html#solo]Play solo[/url] section makes a Steam link that starts a solo CD match, no console needed. In game, [b]!mv[/b] changes the map and the length.
+
 [h1]Getting started in game[/h1]
 [list]
 [*] A [b]welcome screen[/b] opens when you join: the server's settings, how hard its cycle is, and buttons for the guide and the CD menu ([b]!cdwelcome[/b] opens it again).
@@ -68,25 +71,26 @@ Players download it from the Workshop when they join.
 [list]
 [*] [b]WebAdmin pages[/b]: live status, all settings, cycles, records, chat log, leaderboard and map vote.
 [*] Pages anyone can open on the server's web port: a beginner's guide ([b]/cdguide/[/b]), the chat command list, and a stats page ([b]/cdstats/[/b], only when the admin turns it on).
-[*] The welcome screen's pictures are web files: copy them from the source repository (config/web) to the server's KFGame/Web folder.
+[*] Welcome screen pictures: copy config/web of the source to the server's KFGame/Web.
 [/list]
 
 [h2]Fixes[/h2]
 [list]
-[*] [b]Crash on map change[/b]: players' games could crash a few seconds into the first wave on any map after the first one, when one of the mod's own zed classes spawned. Zeds now spawn as the game's own classes, with albino, fleshpound rage on spawn, no Abomination minions and no alpha glitter kept as before. The Cyst boss is fixed the same way.
+[*] [b]Crash on map change[/b] fixed: players' games could crash in the first wave after a map change (the Cyst boss too).
 [*] Nothing is sent to any outside server. Match stats are written as JSON on the server.
 [/list]
 
 [h1]Languages[/h1]
-English and Japanese. Simplified and Traditional Chinese, Korean, Russian, Brazilian Portuguese and Thai are machine-assisted drafts (KF2 has no Thai setting: Thai shows in the web pages, and in game only if you set the game language to THA). Corrections are welcome.
+English and Japanese. Simplified and Traditional Chinese, Korean, Russian, Brazilian Portuguese and Thai are machine-assisted drafts (Thai: in the web pages, and in game with the language set to THA). Corrections are welcome.
 
 [h1]日本語[/h1]
 元祖 Controlled Difficulty（Blackout 氏）と Combined Edition（asapi 氏）の機能を引き継いで作った CD サーバー mod です。チャットコマンドを使わずに操作できるメニュー、練習用の機能、スポーンサイクルの Tier 表、詳しい戦績、多言語対応を加えています。
 [list]
 [*] 起動は [b]?Game=CDEvolved.CD_Survival[/b]、設定ファイルは KFCDEvolved.ini です。Combined Edition の設定は引き継がれません。
+[*] ソロでも遊べます。ガイドの[url=https://ario0814.github.io/kf2-cd-evolved/page/guide.html?lang=ja#solo]「ソロで遊ぶ」[/url]で、Steam からソロの CD を直接始めるリンクを作れます。
 [*] 入室するとウェルカム画面が開きます。[b]!cdm[/b] で CD メニュー、[b]/[/b] キーでコマンドバー（入力の候補が出ます）、[b]!cdh[/b] でヘルプです。
 [*] 部屋の設定で、チームの出来に合わせて次の Wave の湧き方を変える動的難易度（adaptive・progressive）と、シードから分隊を作る自動生成サイクルも選べます（既定はオフ）。
-[*] マップが変わったあと最初の Wave で参加者のゲームが落ちることがある問題を直しています（Cyst のボスも含めて）。
+[*] マップ変更後の最初の Wave でゲームが落ちる問題を直しています。
 [*] 外部のサーバーには何も送りません。
 [/list]
 元祖を作った Blackout 氏、Combined Edition を育ててきた asapi 氏と協力者の皆さん、スポーンサイクルを作った CD コミュニティの皆さんに、心から感謝します。
@@ -96,6 +100,6 @@ CD Evolved stands on the work of others. Thank you to [b]Blackout[/b] for creati
 
 [h1]License[/h1]
 [list]
-[*] Licensed under the GNU General Public License v3.0, like the original.
+[*] Licensed under the GNU General Public License v3.0, like Combined Edition.
 [*] Source code: {{SOURCE_URL}}
 [/list]
