@@ -378,5 +378,84 @@
       cycles: Array.from(cyc.values()), wipes: Array.from(wipes.values()) };
   }
 
-  return { generate, boards, ROSTER };
+  /* A made-up replay (#38) for a sample match: the team holds near a spot on the map's
+     floor, zeds come in from the far floor and close in, large zeds now and then. Its own
+     random stream, seeded from the match, so the matches themselves stay the same. */
+  function replay(raw) {
+    let seed = 0;
+    String(raw.time || '').split('').forEach(c => { seed = (seed * 31 + c.charCodeAt(0)) % 2147483647; });
+    seed = seed || 7;
+    const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+    const SC = 50;
+    const q = v => Math.round(v / SC);
+    const types = [['Clot', 'trash'], ['Gorefast', 'trash'], ['Crawler', 'trash'], ['Stalker', 'trash'], ['Bloat', 'medium'],
+      ['Husk', 'medium'], ['Siren', 'medium'], ['Scrake', 'large'], ['Fleshpound', 'large'], ['Quarter Pound', 'large']];
+    const pts = (raw.mapShape && raw.mapShape.points) || [[0, 0]];
+    const players = (raw.players || []).map(p => ({ name: p.name, steamId: p.steamId }));
+    const waves = (raw.teamWaves || []).map((tw, index) => {
+      const dur = Math.max(20, Math.min(240, Math.round(tw.duration || 60)));
+      const home = pts[Math.floor(rnd() * pts.length)];
+      const wiped = tw.result === 'wiped';
+      const ps = players.map((p, i) => ({ i, x: home[0] + (rnd() - 0.5) * 500, y: home[1] + (rnd() - 0.5) * 500, yaw: rnd() * 360, hp: 100, armor: 100, dead: -1 }));
+      const order = ps.map((p, i) => i);
+      if (wiped) order.forEach((i, k) => { ps[i].dead = Math.round(dur * (0.55 + 0.4 * (k + 1) / order.length)); });
+      let nextId = 1;
+      const zeds = [];
+      const frames = [], events = [];
+      let zt = -1;
+      for (let t = 0; t <= dur; t++) {
+        // new zeds from a far point of the floor
+        const want = Math.min(32, 6 + t / 3);
+        while (zeds.length < want && rnd() < 0.7) {
+          const from = pts[Math.floor(rnd() * pts.length)];
+          const r = rnd();
+          const ty = r < 0.06 ? 7 + Math.floor(rnd() * 3) : r < 0.2 ? 4 + Math.floor(rnd() * 3) : Math.floor(rnd() * 4);
+          zeds.push({ id: nextId++, type: ty, x: from[0], y: from[1], hp: 100, rage: false });
+        }
+        const alive = ps.filter(p => p.dead < 0 || p.dead > t);
+        const cx = alive.length ? alive.reduce((a, p) => a + p.x, 0) / alive.length : home[0];
+        const cy = alive.length ? alive.reduce((a, p) => a + p.y, 0) / alive.length : home[1];
+        zeds.forEach(z => {
+          const dx = cx - z.x, dy = cy - z.y, d = Math.hypot(dx, dy) || 1;
+          const sp = (types[z.type][1] === 'large' ? 160 : 260) * (z.rage ? 2 : 1) * (0.7 + rnd() * 0.6);
+          const step = Math.min(sp, Math.max(0, d - 120));
+          z.x += dx / d * step + (rnd() - 0.5) * 60;
+          z.y += dy / d * step + (rnd() - 0.5) * 60;
+          if (types[z.type][1] === 'large') { z.hp = Math.max(0, z.hp - rnd() * 9); if (!z.rage && z.hp < 60 && rnd() < 0.2) z.rage = true; }
+        });
+        // the team kills what came close; a large zed dies when its health runs out
+        for (let k = zeds.length - 1; k >= 0; k--) {
+          const z = zeds[k], big = types[z.type][1] === 'large';
+          const close = Math.hypot(cx - z.x, cy - z.y) < 450;
+          if ((big && z.hp <= 0) || (!big && close && rnd() < (wiped && t > dur * 0.6 ? 0.25 : 0.55))) {
+            if (big) events.push([t, 'large', z.type, z.id]);
+            zeds.splice(k, 1);
+          }
+        }
+        ps.forEach(p => {
+          if (p.dead === t) events.push([t, 'death', p.i, ['Scrake', 'Fleshpound', 'Gorefast', 'Crawler'][Math.floor(rnd() * 4)]]);
+          if (p.dead >= 0 && p.dead <= t) return;
+          p.x += (rnd() - 0.5) * 90 + (home[0] - p.x) * 0.05;
+          p.y += (rnd() - 0.5) * 90 + (home[1] - p.y) * 0.05;
+          p.yaw = (p.yaw + (rnd() - 0.5) * 70 + 360) % 360;
+          if (p.dead >= 0) { p.hp = Math.max(1, Math.round(100 * (p.dead - t) / (p.dead + 1))); p.armor = Math.max(0, p.armor - 4); }
+          else p.hp = Math.max(30, Math.min(100, p.hp + Math.round((rnd() - 0.5) * 20)));
+        });
+        if (zt < 0 && rnd() < 0.04) { zt = t; events.push([t, 'zt']); }
+        else if (zt >= 0 && t - zt >= 3 + Math.floor(rnd() * 4)) { zt = -1; events.push([t, 'zte']); }
+        const P = [], Z = [], L = [];
+        ps.forEach(p => { if (p.dead < 0 || p.dead > t) P.push(p.i, q(p.x), q(p.y), Math.round(p.yaw), p.hp, p.armor); });
+        zeds.forEach(z => {
+          if (types[z.type][1] === 'large') L.push(z.id, z.type, q(z.x), q(z.y), Math.round(z.hp), z.rage ? 1 : 0);
+          else Z.push(z.id, z.type, q(z.x), q(z.y));
+        });
+        frames.push([t, P, Z, L]);
+      }
+      return { teamWave: index, result: tw.result, events, frames };
+    });
+    return { kind: 'cdevolved-replay', version: 1, time: raw.time, map: raw.map, cycle: raw.cycle, scale: SC, step: 1,
+      types: types.map(([name, size]) => ({ name, size })), players, waves };
+  }
+
+  return { generate, boards, replay, ROSTER };
 }));

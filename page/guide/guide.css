@@ -92,6 +92,13 @@ kbd {
 @media (max-width: 860px) { .g-cols { grid-template-columns: 1fr; } }
 .more { color: var(--accent); }
 .muted { color: var(--muted); }
+.solo-form { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; margin: 6px 0 12px; }
+.solo-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.solo-form select { min-width: 150px; }
+.solo-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; max-width: 900px; }
+.solo-label { min-width: 90px; color: var(--muted); font-size: 13px; }
+.solo-line code { flex: 1 1 380px; overflow-wrap: anywhere; }
+.solo-copy { cursor: pointer; }
 
 a.cmd-link { text-decoration: none; }
 a.cmd-link code { color: var(--accent); border: 1px solid transparent; }

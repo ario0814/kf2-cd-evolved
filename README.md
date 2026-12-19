@@ -1,9 +1,10 @@
 # CD Evolved
 A KF2 server mod derived from [Controlled Difficulty - Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition) by asapi,
 which is itself based on the [Blackout Edition](https://github.com/notblackout/kf2-controlled-difficulty).
-It keeps the GPL-3.0 license of the original work ([License](#license)). See [docs/ROADMAP.md](docs/ROADMAP.md) for the plan. A summary of the main features (in Japanese) is in [docs/FEATURES.md](docs/FEATURES.md).
+It keeps the GPL-3.0 license of Combined Edition ([License](#license)). See [docs/ROADMAP.md](docs/ROADMAP.md) for the plan. A summary of the main features (in Japanese) is in [docs/FEATURES.md](docs/FEATURES.md).
 
 - Launch: `?Game=CDEvolved.CD_Survival`
+- Solo (offline): the guide's "Play solo" section (`page/guide.html#solo`, published at https://ario0814.github.io/kf2-cd-evolved/page/guide.html#solo) picks a map, difficulty and length and makes a Steam link that starts a solo match, no console needed: `steam://run/232090//KF-BioticsLab%3FGame=CDEvolved.CD_Survival%3FDifficulty=3%3FGameLength=2/` (Steam drops what follows a plain `?`, so it is written `%3F`; Steam asks once to allow the options). The console command works too: `open KF-BioticsLab?Game=CDEvolved.CD_Survival?Difficulty=3?GameLength=2`. In a solo game the welcome screen talks about solo play (no server name, message or player count) its guide button opens the published pages (`SoloGuideURL` in `[CDEvolved.CD_GuideWeb]`, `none` to turn off) and its command list button opens the in-game Commands page.
 - Config files: `KFCDEvolved.ini` (server), `KFCDEvolved_LocalData.ini` (client)
 - Match records are not sent anywhere by default. To post them to your own record server, set it in `KFCDEvolved.ini`:
   ```ini
@@ -107,6 +108,6 @@ CDEvolved depends on CDEvolvedCycles and CDEvolvedUI, and CDEvolvedContent does 
 `page/index.html` opens the tier list, analyzer, cycle editor, stats, command list and guide in a browser, with no server (`npm test` in `page/` runs their tests). The servers serve the guide at `/cdguide/` and the stats at `/cdstats/`.
 
 ## License
-CD Evolved is licensed under the [GNU General Public License v3.0](LICENSE), like Combined Edition and the Blackout Edition it is based on. [NOTICE.md](NOTICE.md) has the copyright holders, what was changed and when, the content by others (spawn cycles, sound package, wiki data, pictures), and how a Workshop build names the commit it was built from.
+CD Evolved is licensed under the [GNU General Public License v3.0](LICENSE), like Combined Edition, which it is derived from. Combined Edition put its code under GPL-3.0 in 2022; the Blackout Edition repository it is based on states no license. [NOTICE.md](NOTICE.md) has the copyright holders, what was changed and when, the content by others (spawn cycles, sound package, wiki data, pictures), and how a Workshop build names the commit it was built from.
 
 Killing Floor 2 is by Tripwire Interactive; CD Evolved is not made, endorsed or supported by Tripwire Interactive.

@@ -3,6 +3,7 @@
 CD Evolved は、ほかのスクリプト mod と同じく Steam Workshop で配る。サーバーがアイテム ID を指定すると、サーバーも、入ってくるプレイヤーも、Workshop から自動でダウンロードする。
 
 ## 1. 公開前に決めること・やること
+- [ ] **GitHub Pages を有効にする**（リポジトリを公開にしたあと、`main` ブランチのルート）。`page/` が https://ario0814.github.io/kf2-cd-evolved/page/ で開けるようになる。ソロのウェルカム画面のガイドのボタン（`CD_GuideWeb.DEFAULT_SOLO_GUIDE`）と、Workshop の説明文の「Play solo」のリンクがここを指している。有効にしたら、`guide.html#solo` が開けることを確かめる。
 - [ ] **ソースコードを公開する**（GPL-3.0 の条件）。リポジトリは https://github.com/ario0814/kf2-cd-evolved（`Make-Dist.ps1` の `-SourceUrl` の既定値）。Workshop のアイテムを公開する前に、このリポジトリを公開にする。URL は Workshop の説明文と、配布物の `SOURCE.txt` に入る。
   - 配布物は、コミットして push した状態から作る。`SOURCE.txt` にビルド元のコミット（とその URL）が入る。未コミットの変更があるとき、コミットが push されていないときは `Make-Dist.ps1` が警告する。
   - リリースごとにタグを付けて push する（例：`git tag v0.1.0` → `git push origin v0.1.0`）。

@@ -5,3 +5,4 @@ dist
 !/tools/new-cdserver.sh
 /translation-review/
 __pycache__/
+/_local-backup/

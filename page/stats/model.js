@@ -86,6 +86,7 @@
       _raw: raw,
       id: id || [raw.time, raw.map, raw.cycle].join('|'),
       time, timeText: raw.time || '',
+      replayFile: typeof raw.replay === 'string' ? raw.replay : '',
       mod: raw.mod || '',
       map: raw.map || '',
       cycle: raw.cycle || settings.sc || '',

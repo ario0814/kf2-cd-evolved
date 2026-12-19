@@ -7,12 +7,14 @@
   const M = window.CDStatsModel;
   const I = window.CDStatsI18n;
   const C = window.CDStatsCharts;
+  const R = window.CDStatsReplay;
   const t = I.t;
   const h = C.h;
   const COLORS = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23'];
   const OTHER = '#7d8796';
 
-  const state = { matches: [], source: 'none', status: '', boards: null, boardsStatus: '' };
+  // replays (#38) by match time and map (CDStatsReplay.keyOf)
+  const state = { matches: [], source: 'none', status: '', boards: null, boardsStatus: '', replays: new Map() };
   const app = document.getElementById('app');
 
   /* ---------- formatting ---------- */
@@ -178,24 +180,42 @@
   /* ---------- loading ---------- */
   function readFiles(files) {
     const list = Array.from(files).filter(f => /\.json$/i.test(f.name));
-    let bad = 0;
+    let bad = 0, replays = 0;
     return Promise.all(list.map(f => f.text().then(txt => {
-      try { const raw = JSON.parse(txt); return M.normalize(raw); } catch (e) { bad++; return null; }
+      try {
+        const raw = JSON.parse(txt);
+        // a replay file (#38) sits next to its match file
+        if (R.isReplay(raw)) { const rp = R.parse(raw); state.replays.set(rp.key, rp); rememberReplay(raw); replays++; return null; }
+        return M.normalize(raw);
+      } catch (e) { bad++; return null; }
     }))).then(ms => {
       const ok = ms.filter(Boolean);
+      if (!ok.length && replays && state.source !== 'sample') {
+        // only replays: keep the matches already loaded
+        state.status = t('rpLoadedAdd', { n: replays });
+        route();
+        return;
+      }
       if (state.source === 'sample') { state.matches = []; }
       state.source = 'files';
       state.boards = null;
       const added = M.addMatches(state.matches, ok);
       try { sessionStorage.removeItem('cdstats.source'); } catch (e) { /* storage off */ }
       remember(ok);
-      state.status = t('loadedAdd', { n: added }) + (bad ? ' · ' + t('loadBad', { n: bad }) : '');
+      state.status = t('loadedAdd', { n: added }) + (replays ? ' · ' + t('rpLoadedAdd', { n: replays }) : '') + (bad ? ' · ' + t('loadBad', { n: bad }) : '');
       route();
     });
   }
 
   /* Loaded files survive a reload of the tab (not stored anywhere else) */
   let rememberedRaw = [];
+  let rememberedReplays = [];
+  function rememberReplay(raw) {
+    try {
+      rememberedReplays = rememberedReplays.filter(x => R.keyOf(x.time, x.map) !== R.keyOf(raw.time, raw.map)).concat([raw]);
+      sessionStorage.setItem('cdstats.replays', JSON.stringify(rememberedReplays));
+    } catch (e) { /* replays are large: keep them in memory only */ }
+  }
   function remember(ms) {
     try {
       rememberedRaw = rememberedRaw.concat(ms.map(m => m._raw)).filter(Boolean);
@@ -229,7 +249,9 @@
     state.status = '';
     state.boards = null;
     rememberedRaw = [];
-    try { sessionStorage.removeItem('cdstats.files'); sessionStorage.removeItem('cdstats.source'); } catch (e) { /* storage off */ }
+    rememberedReplays = [];
+    state.replays = new Map();
+    try { sessionStorage.removeItem('cdstats.files'); sessionStorage.removeItem('cdstats.source'); sessionStorage.removeItem('cdstats.replays'); } catch (e) { /* storage off */ }
     location.hash = '#/matches';
     route();
   }
@@ -364,8 +386,8 @@
 
   /* ---------- match detail ---------- */
   const TABS = [['overview', 'tabOverview'], ['waves', 'tabWaves'], ['timeline', 'tabTimeline'],
-    ['contribution', 'tabContribution'], ['taken', 'tabTaken'], ['heatmap', 'tabHeatmap']];
-  const matchState = { wave: null, taken: null, heat: '' };
+    ['contribution', 'tabContribution'], ['taken', 'tabTaken'], ['heatmap', 'tabHeatmap'], ['replay', 'tabReplay']];
+  const matchState = { wave: null, taken: null, heat: '', rp: { match: '', wave: null, speed: 1, follow: '', t: 0 } };
 
   function viewMatch(main, id, tab) {
     const m = state.matches.find(x => x.id === id);
@@ -399,7 +421,7 @@
 
     const body = h('div');
     main.appendChild(body);
-    ({ overview: tabOverview, waves: tabWaves, timeline: tabTimeline, contribution: tabContribution, taken: tabTaken, heatmap: tabHeatmap })[tab](body, m);
+    ({ overview: tabOverview, waves: tabWaves, timeline: tabTimeline, contribution: tabContribution, taken: tabTaken, heatmap: tabHeatmap, replay: tabReplay })[tab](body, m);
   }
 
   function tabOverview(body, m) {
@@ -685,6 +707,70 @@
     switchLabels()));
   }
 
+  /* ---------- 2D replay (#38) ---------- */
+  function replayFor(m) {
+    const key = R.keyOf(m.timeText, m.map);
+    let rp = state.replays.get(key);
+    if (!rp && state.source === 'sample' && window.CDStatsSample && window.CDStatsSample.replay && m._raw) {
+      rp = R.parse(window.CDStatsSample.replay(m._raw));
+      state.replays.set(key, rp);
+    }
+    return rp || null;
+  }
+
+  function tabReplay(body, m) {
+    const rp = replayFor(m);
+    if (!rp || !rp.waves.length) {
+      const box = [h('p', m.replayFile ? null : 'muted', m.replayFile ? t('rpLoad', { file: m.replayFile }) : t('rpNone'))];
+      if (state.source === 'server') {
+        box.push(h('p', 'muted', t('rpServer')));
+      } else if (m.replayFile) {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.json,application/json';
+        input.multiple = true;
+        input.hidden = true;
+        input.onchange = () => readFiles(input.files);
+        const b = h('button', 'btn primary', t('rpPick'));
+        b.type = 'button';
+        b.onclick = () => input.click();
+        box.push(input, b);
+      }
+      body.appendChild(panel(null, box));
+      return;
+    }
+    const rs = matchState.rp;
+    if (rs.match !== m.id) { rs.match = m.id; rs.wave = null; rs.t = 0; rs.follow = ''; }
+    // the last wave first: the one that was lost, or the boss
+    if (rs.wave === null || !rp.waves[rs.wave]) rs.wave = rp.waves.length - 1;
+    const label = (w, i) => { const tw = m.teamWaves[w.teamWave]; return tw ? waveName(tw) + (tw.result === 'wiped' ? ' · ' + waveResult('wiped') : '') : t('waveLabel', { w: i + 1 }); };
+    if (rp.waves.length > 1) {
+      const tools = h('div', 'row-tools');
+      tools.appendChild(chips(rp.waves.map((w, i) => ({ value: i, label: label(w, i) })), rs.wave, v => { rs.wave = v; rs.t = 0; route(); }));
+      body.appendChild(tools);
+    }
+    // the replay names players in its own order: their colours follow the match's players
+    const byId = new Map(m.players.map(p => [p.steamId, p]));
+    const colorFor = i => { const rpP = rp.players[i]; const p = rpP && (byId.get(rpP.steamId) || m.players.find(x => x.name === rpP.name)); return p ? colorOf(m, p) : OTHER; };
+    const w = rp.waves[rs.wave];
+    const tw = m.teamWaves[w.teamWave];
+    const wipeLines = () => (tw && tw.wipe && Array.isArray(tw.wipe.events) ? tw.wipe.events : [])
+      .filter(e => e.key !== 'PlayerDied').map(e => ({ t: Number(e.t) || 0, text: I.wipe(e.key, e.args) }));
+    const box = h('div', 'rp-box');
+    body.appendChild(panel(t('tabReplay') + ' · ' + label(w, rs.wave), box));
+    R.view(box, {
+      h, rp, wave: rs.wave, shape: m.shape, colorOf: colorFor, wipeLines, state: rs,
+      labels: {
+        play: t('rpPlay'), pause: t('rpPause'), speed: t('rpSpeed'), follow: t('rpFollow'), whole: t('rpWhole'),
+        time: t('rpTime'), mapLabel: t('rpMap'), events: t('rpEvents'), colTime: t('rpColTime'), colEvent: t('rpColEvent'),
+        death: (p, k) => t('rpDeath', { p, k: k && !/^Source/.test(k) ? ' (' + k + ')' : '' }),
+        largeKill: z => t('rpLargeKill', { z }), zedTime: t('rpZedTime'), note: t('rpNote'),
+        legend: { players: t('rpLgPlayers'), trash: t('rpLgTrash'), medium: t('rpLgMedium'), large: t('rpLgLarge'),
+          boss: t('rpLgBoss'), robot: t('rpLgRobot'), death: t('rpLgDeath'), trader: t('heatTrader') }
+      }
+    });
+  }
+
   /* ---------- players ---------- */
   function viewPlayers(main) {
     if (!state.matches.length) { viewMatches(main); return; }
@@ -964,6 +1050,9 @@
     try {
       if (sessionStorage.getItem('cdstats.source') === 'sample') { loadSample(); return; }
       const saved = JSON.parse(sessionStorage.getItem('cdstats.files') || '[]');
+      const savedReplays = JSON.parse(sessionStorage.getItem('cdstats.replays') || '[]');
+      savedReplays.forEach(raw => { if (R.isReplay(raw)) { const rp = R.parse(raw); state.replays.set(rp.key, rp); } });
+      rememberedReplays = savedReplays;
       if (saved.length) {
         rememberedRaw = saved;
         M.addMatches(state.matches, saved.map(raw => M.normalize(raw)));
