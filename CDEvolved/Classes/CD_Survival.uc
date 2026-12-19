@@ -379,7 +379,7 @@ var bool bUsedEndCurrentWave, bUsedSetWave, bUsedWinMatch, bUsedEnableCheats, bU
 var int PracticeWave;   // practice mode (#29): the wave played again and again, 0 when off
 var bool bShouldRecord;
 var bool bIsUTM;
-var string HelpURL, ServerIP;
+var string ServerIP;
 
 /* ==============================================================================================================================
  *	Initialize
@@ -4066,8 +4066,6 @@ defaultproperties
 	MaxRespawnDosh(2)=3400.f // Suicidal  //1550
 	MaxRespawnDosh(3)=3100.f // Hell On Earth //1000.0
 	
-	//HelpURL = "https://w.atwiki.jp/kf2_cd/pages/23.html"
-	HelpURL="https://steamcommunity.com/sharedfiles/filedetails/?id=2859078261"
 
 	DefaultPawnClass=Class'CDEvolved.CD_Pawn_Human'
 	GameConductorClass=class'CDEvolved.CD_DummyGameConductor'

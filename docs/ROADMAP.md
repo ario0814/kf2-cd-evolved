@@ -813,6 +813,45 @@ KF2 の標準では、切断して入り直すと初期装備と開始時の Dos
 - **確認中に直した不具合**：最後の死亡が最後のフレームより後に来るため、時間軸の終わりが死亡より手前で切れていた。Wave の長さを最後の出来事まで伸ばした。
 - **まだのもの**：サーバーの戦績ページ（`/cdstats/`）での再生（今は「戦績ツールで開いてください」と出す）、2人以上での確認、Long の試合での実際の大きさとサーバー負荷の測定。
 
+### J. 小さな改善（#57〜、2026-12-19）
+
+| # | 内容 | 今の状態 | 規模 |
+|---|---|---|---|
+| 57 | `!cdh` の開く先を CD Evolved のガイドにする | **実装済み（2026-12-19）**。以前は今は Combined Edition の Steam ガイド（asapi 氏、`CD_Survival.HelpURL` = sharedfiles 2859078261）を開く | 小 |
+| 58 | `!cdwelcome` の短い名前を `!cdw` にする | **実装済み（2026-12-19）**。`!cdw` はどのコマンド・設定とも重ならない（`!cdwc`・`!cdweekly`/`!cdwk`・`!cdwho`・`!cdwsf`/`!cdwavesizefakes` は別） | 小 |
+| 59 | チャット欄で ↑↓ キーを押すと、前に打ったコマンドを呼び出す | **実装済み（2026-12-19）**。以前はKF2 のチャット欄（Flash の `ChatBoxWidget`）にもコマンドバー（`xUI_CommandBar`）にも履歴はない。コマンドバーの ↑↓ は候補の選択に使っている | 中 |
+
+#### 57. `!cdh` の開く先
+
+- サーバーでは、ウェルカム画面のガイドと同じ `/cdguide/`（`CD_GuideWeb.GuideLocation`、`GuideURL` があればそれ）を、プレイヤーの言語（`?lang=`）で開く。
+- ソロでは、公開した `page/guide.html`（`SoloGuideURL`、GitHub Pages）を開く。
+- ガイドを出していないサーバー（`bHideGuide`、WebAdmin が切れている）では、ゲーム内のコマンド画面を開くか、短いヘルプをチャットに出す。
+- `!cdh cdr`・`!cdh ini` などの引数付きの使い方は今のまま。コマンドの説明文（8 言語、`page/commands`）も合わせて直す。
+
+#### 58. `!cdw`
+
+- `!cdw` を主な名前にし、`!cdwelcome` と `!cdwc` は別名として残す（今までの打ち方も使える）。
+- `!cdwelcome` と案内している文言を `!cdw` に直す：ウェルカム画面の下の一言（`Reopen`）、KF2 のロビーのポップアップ（`KFPopup`・`SoloKFPopup`）、ガイドとコマンドページ、Workshop の説明文、README。8 言語。
+- コマンドバーの候補（`CD_CommandCatalog`）とコマンドページのデータ（`page/commands/data.js`）も作り直す。
+
+#### 59. チャット欄の入力履歴
+
+- 送ったチャットのうち、`!` で始まるコマンドを新しい順に覚える（最大 20 件。同じものは1件にまとめる）。ふつうの会話は覚えない。
+- チャット欄が開いているあいだ、↑で1つ前、↓で1つ後のコマンドを入力欄に入れる。いちばん新しいものより先へ↓すると、空に戻る。
+- 入力欄は Flash なので、キーは `PlayerInput.OnReceivedNativeInputKey`（コマンドバーと同じ仕組み）で受け、入力欄の文字は Flash の入力欄の部品を探して書き換える。部品の名前と書き換えの方法は、KF2 の `ChatBoxWidget` の中を調べて決める（書き換えられなければ、コマンドバーの履歴だけにする）。
+- コマンドバー（`/`）にも同じ履歴を入れる。入力が空のときの ↑↓ は履歴、何か打ってあるときは今までどおり候補の選択。
+- 履歴は `KFCDEvolved_LocalData.ini` に保存し、ゲームを起動し直しても使えるようにする（オフにする設定も付ける）。
+
+
+#### 57〜59 の実装（2026-12-19）
+
+- **#57**：`!cdh`（引数なし）は `CD_PlayerController.ClientOpenGuide` で、ウェルカム画面のガイドと同じ場所（`CD_GuideWeb.GuideLocation`）をプレイヤーの言語で開く。ガイドがなければゲーム内のコマンド画面。`HelpURL`（Combined Edition の Steam ガイド）は消した。引数なしで `Params[0]` を読んでいた古い不具合も直した。コマンドの説明（6 言語）も直した。
+- **#58**：`!cdw` が主な名前、`!cdwelcome` と `!cdwc` は別名。2つ目の名前の欄に空白で区切って複数書けるようにした（`SetupCommandBase`、`page/commands/build.js`）。翻訳 56 行、ガイドとコマンドページ、README、Workshop の説明文などの `!cdwelcome` を `!cdw` に。
+- **#59**：チャットで送った `!` で始まる行を `RecentCommands`（`KFCDEvolved_LocalData.ini`、最大 20 件、コマンドバーの「最近」と共通）に覚える。チャット欄が開いているとき、`xUI_Console.InputKey` が ↑↓ を受け、KF2 のチャット欄の Flash の入力欄（`ChatInputField`）の文字を書き換える（`CD_GFxHUD_ChatBoxWidget.SetInputText`）。ゲーム中のチャット欄は `CD_GFxMoviePlayer_HUD.bChatOpen`、ロビーのチャット欄は入力欄の `focused` で見分ける。CD メニューの「その他の設定」の「チャットのコマンド履歴」でオフにできる（`bNoChatHistory`、8 言語）。
+- **確認**：ビルド・全チェック。ソロのウェルカム画面の案内が「!cdw でこの画面をもう一度開けます」になったことを画面で確認。
+- **ゲーム内の確認（2026-12-19、ソロ）**：`!cdw` でウェルカム画面が開く、`!cdh` が Combined Edition のガイドではなく CD Evolved のガイド（公開前なので開かない）を開こうとする、ロビーとゲーム中のチャット欄で ↑↓ で前のコマンドが出る、をプレイヤーの操作で確認。チャットで送った `!cdh`・`!cdw` が `KFCDEvolved_LocalData.ini` の `RecentCommands` の先頭に保存された。
+- **未確認**：サーバーに入ったときの `!cdh`（サーバーの /cdguide/）。
+
 ## 実装フェーズ
 
 | フェーズ | 内容 | 主な機能番号 |

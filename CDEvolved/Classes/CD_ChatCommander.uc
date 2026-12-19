@@ -582,7 +582,7 @@ function SetupChatCommands()
 	SetupParamCommand("!cdsca", "!cdspawncycleanalyze", "cycle name\nwaveX\nwsfX", "Display Spawn Cycle Analysis", SCACommand);
 	SetupParamCommand("!cds", "!cdstats", "acc|dmgd|dmgt|dosh|hs|hsacc|healsg|healsr|larg|hu|shotsf|shotsh", "Display players stats", GetCDStats);
 	SetupSenderCommand("!rpwinfo", "", "Display restricions info", LogRPWInfo, "perk|skill|level|weapon");
-	SetupSenderCommand("!cdh", "!cdhelp", "Display some help about CD", DisplayCDHelp, "cdr|ini");
+	SetupSenderCommand("!cdh", "!cdhelp", "Open the CD guide; cdr explains the ready system, ini the memory settings", DisplayCDHelp, "cdr|ini");
 	SetupSenderCommand("!cdal", "!cdauthoritylevel", "Display player's authority level", DisplayAuthorityLevel);
 	SetupSenderCommand("!cdbadges", "!cdbadge", "Show your achievement badges", ShowBadges);
 	SetupSenderCommand("!cdrate", "", "Rate the cycle of the match that just ended, 1 (bad) to 5 (great)", RateCycle, "1-5");
@@ -618,7 +618,7 @@ function SetupChatCommands()
 	SetupSenderCommand("!cdrs", "!cdresetsettings", "Reset strange CD settings", ResetSettings);
 	SetupSenderCommand("!cdscp", "!cdspawncyclepreset", "Display Spawn Cycle Presets", OpenCycleMenu);
 	SetupSenderCommand("!cdset", "!cdsettings", "Open the match settings menu", OpenMatchSettingsMenu);
-	SetupSenderCommand("!cdwelcome", "!cdwc", "Open the welcome screen (server info, guide and command list)", OpenWelcome);
+	SetupSenderCommand("!cdw", "!cdwelcome !cdwc", "Open the welcome screen (server info, guide and command list)", OpenWelcome);
 	SetupSenderCommand("!cdact", "!cdactions", "Open the actions page (buttons for votes, trader and info)", OpenActionsMenu);
 	SetupSenderCommand("!cdbar", "!cdcommandbar", "Open the command bar: commands and their parameters are suggested as you type", OpenCommandBar);
 	SetupSimpleCommand("!cdcode", "!cdsettingscode", "Show the settings code of the current settings", ShowSettingsCode);
@@ -642,7 +642,7 @@ function SetupChatCommands()
 	// Who sees the line and the reply (the rest: everyone)
 	SetViewCommands("!cdversion !cdlb !cddiff !cdpi !cdinfo !cdsca !cds !rpwinfo !cdh !cdal !cdbadges !cdhealth !cdcheck !cdhistory !cdfeature !cdcode !cdprofile !cdscore", VIEW_LOOKUP);
 	SetViewCommands("!cdweekly !cdhold !cdmuc !cdaoc !cdrules", VIEW_LOOKUP_BARE);
-	SetViewCommands("!cdreport !cdrate !cdfs !tdd !cdat !cdms !ot !cdm !mv !mr !cdam !cdwho !cdscp !cdset !cdwelcome !cdact !cdbar", VIEW_SELF);
+	SetViewCommands("!cdreport !cdrate !cdfs !tdd !cdat !cdms !ot !cdm !mv !mr !cdam !cdwho !cdscp !cdset !cdw !cdact !cdbar", VIEW_SELF);
 
 	// CD settings
 	for ( i = 0; i < AllSettings.Length; i++ )
@@ -666,10 +666,15 @@ function SetupChatCommands()
 
 private function SetupCommandBase( int i, const string CmdName, const string SecondName, const string Desc, const byte level, const bool bModCfg)
 {
+	local array<string> More;
+	local int j;
+
 	ChatCommands[i].Names.AddItem(CmdName);
-	if(SecondName != "")
+	// SecondName may hold several other names, separated by spaces ("!cdwelcome !cdwc")
+	ParseStringIntoArray(SecondName, More, " ", true);
+	for (j = 0; j < More.Length; j++)
 	{
-		ChatCommands[i].Names.AddItem(SecondName);
+		ChatCommands[i].Names.AddItem(More[j]);
 	}
 	ChatCommands[i].Description = Desc;
 	ChatCommands[i].AuthLevel = level;
@@ -1049,13 +1054,15 @@ private function SetupSenderCommand( const string CmdName, const string SecondNa
 					"  SizeOfPermanentObjectPool=0\n" $
 					"5. Save the KFEngine file and enjoy.";
 		}
-		else if (Params[0] == "cdr")
+		else if (Params.Length > 0 && Params[0] == "cdr")
 		{
 			return "<local>CD_Survival.ReadyHelpHeader</local>";
 		}
 		else
 		{
-			CDPC.ClientOpenURL(HelpURL);
+			// the CD Evolved guide: this server's /cdguide/ (or GuideURL), the published pages in a
+			// solo game, else the game's own Commands page (#57)
+			CDPC.ClientOpenGuide(class'CD_GuideWeb'.static.GuideLocation(CDPC.WorldInfo));
 		}
 		return "";
 	}

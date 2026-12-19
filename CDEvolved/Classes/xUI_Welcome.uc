@@ -543,7 +543,7 @@ function DrawMenu()
 		LinkURLs.AddItem(PC.WelcomeLinkURL);
 		n = 1;
 	}
-	// without link buttons the bar is as it always was: a wide toggle and the !cdwelcome note at 46%
+	// without link buttons the bar is as it always was: a wide toggle and the !cdw note at 46%
 	Place(HideButton, PX + Pad, Y + (BarH - BH) * 0.5, (n > 0) ? TW : PW * 0.42, BH);
 	Gap = Owner.CurrentStyle.Px(6);
 	LX0 = PX + Pad + TW + Pad;

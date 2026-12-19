@@ -102,7 +102,8 @@ function readCommands() {
     if (m[1] === 'Simple') { names = [a[0], a[1]]; desc = a[2]; hints = []; lvl = a[4]; }
     else if (m[1] === 'Param') { names = [a[0], a[1]]; hints = hintsOf(a[2]); desc = a[3]; lvl = a[5]; }
     else { names = [a[0], a[1]]; desc = a[2]; hints = hintsOf(a[4]); lvl = a[5]; }
-    names = names.map(unquote).filter((n) => n !== '');
+    // the second argument may hold several names separated by spaces ("!cdwelcome !cdwc")
+    names = names.map(unquote).flatMap((n) => n.split(/\s+/)).filter((n) => n !== '');
     cmds.push({
       id: names[0].replace(/^!/, ''),
       names,

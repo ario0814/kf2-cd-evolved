@@ -33,6 +33,7 @@ var localized string ShowPickupInfoString;
 var localized string PracticeHUDString;
 var localized string DeathRecapString;
 var localized string ChatTranslationString;
+var localized string ChatHistoryString, ChatHistoryToolTip;   // #59
 var localized string UseVanillaScoreboardString;
 
 var localized string DisablePickupOthersToolTip;

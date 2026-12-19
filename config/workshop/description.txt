@@ -24,7 +24,7 @@ It works offline too. The guide's [url=https://ario0814.github.io/kf2-cd-evolved
 
 [h1]Getting started in game[/h1]
 [list]
-[*] A [b]welcome screen[/b] opens when you join: the server's settings, how hard its cycle is, and buttons for the guide and the CD menu ([b]!cdwelcome[/b] opens it again).
+[*] A [b]welcome screen[/b] opens when you join: the server's settings, how hard its cycle is, and buttons for the guide and the CD menu ([b]!cdw[/b] opens it again).
 [*] [b]!cdm[/b] opens the CD menu. Press [b]/[/b] for the command bar, or type [b]!cdh[/b] for help.
 [/list]
 

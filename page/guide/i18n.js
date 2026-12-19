@@ -16,7 +16,7 @@
   ];
   // the commands listed as "the ones you will use most" and the CD menus
   const USEFUL = ['cdinfo', 'cdr', 'cdpt', 'cdretry', 'cdyes', 'cdvote', 'cdscore', 'cdms', 'cdsc', 'cdmm', 'cdwsf', 'cds'];
-  const MENUS = ['cdm', 'cdset', 'cdact', 'cdscp', 'mv', 'mr', 'cdwho', 'cdwelcome'];
+  const MENUS = ['cdm', 'cdset', 'cdact', 'cdscp', 'mv', 'mr', 'cdwho', 'cdw'];
 
   const dict = {
     en: {
@@ -46,7 +46,7 @@
       'g.what.p1': 'In normal Killing Floor 2 the game picks the zeds at random. In CD a <b>spawn cycle</b> lists every group of zeds in order, so a wave plays out the same way every time and the team can plan for it. The room\'s settings (how many zeds at once, how big the waves are, how fast they spawn) set the difficulty, and anyone can see them with <code>!cdinfo</code>.',
       'g.what.p2': 'CD Evolved builds on Controlled Difficulty - Combined Edition, with menus for everything, a practice HUD, detailed stats, wave retries and room profiles.',
       'g.flow.h': 'Your first match',
-      'g.s1.t': 'Lobby', 'g.s1.d': 'Pick your perk and look at the settings: <code>!cdinfo</code> in chat, or the game settings page with <code>!cdset</code>. This guide opens again any time with <code>!cdwelcome</code>.',
+      'g.s1.t': 'Lobby', 'g.s1.d': 'Pick your perk and look at the settings: <code>!cdinfo</code> in chat, or the game settings page with <code>!cdset</code>. This guide opens again any time with <code>!cdw</code>.',
       'g.s2.t': 'Ready up', 'g.s2.d': 'Press Ready or type <code>!cdr</code>. The match starts when everyone is ready.',
       'g.s3.t': 'Waves', 'g.s3.d': 'The zeds come in the order of the spawn cycle, with at most MaxMonsters alive at once. Turn on the practice HUD in <code>!cdm</code> to see the zeds alive and the next squads.',
       'g.s4.t': 'Trader time', 'g.s4.d': 'Buy and refill. <code>!cdpt</code> pauses the countdown and <code>!ot</code> opens the trader from anywhere. When the ready system is on, the next wave comes once everyone types <code>!cdr</code>.',
@@ -126,7 +126,7 @@
       'g.what.p1': '通常の Killing Floor 2 では、Zed はランダムに選ばれます。CD では <b>スポーンサイクル</b> に Zed の集団が順番に書かれているので、Wave は毎回同じ流れになり、チームで作戦を立てられます。部屋の設定（同時に出るZedの数、Wave の大きさ、湧く速さ）で難易度が決まり、誰でも <code>!cdinfo</code> で確認できます。',
       'g.what.p2': 'CD Evolved は Controlled Difficulty - Combined Edition を土台に、すべての操作をメニューで行えるようにし、練習用HUD、詳しい戦績、Wave のリトライ、部屋プロファイルを加えたものです。',
       'g.flow.h': '最初の試合',
-      'g.s1.t': 'ロビー', 'g.s1.d': 'パークを選び、設定を確認しましょう。チャットで <code>!cdinfo</code>、またはゲーム設定ページ（<code>!cdset</code>）で見られます。このガイドは <code>!cdwelcome</code> でいつでも開けます。',
+      'g.s1.t': 'ロビー', 'g.s1.d': 'パークを選び、設定を確認しましょう。チャットで <code>!cdinfo</code>、またはゲーム設定ページ（<code>!cdset</code>）で見られます。このガイドは <code>!cdw</code> でいつでも開けます。',
       'g.s2.t': '準備完了', 'g.s2.d': '「準備完了」を押すか <code>!cdr</code> と入力します。全員がそろうと試合が始まります。',
       'g.s3.t': 'Wave', 'g.s3.d': 'Zed はスポーンサイクルの順番で来て、同時に生きているのは最大で MaxMonsters 体です。<code>!cdm</code> で練習用HUDをオンにすると、生きているZedの数と次のスクワッドが見られます。',
       'g.s4.t': 'トレーダータイム', 'g.s4.d': '買い物と補充をします。<code>!cdpt</code> でカウントダウンを止め、<code>!ot</code> でどこからでもトレーダーを開けます。準備システムがオンなら、全員が <code>!cdr</code> と入力すると次の Wave が来ます。',
@@ -206,7 +206,7 @@
       'g.what.p1': '普通的 Killing Floor 2 会随机挑选 Zed。在 CD 中，<b>刷怪循环</b> 按顺序列出每一组 Zed，所以每一波的过程每次都一样，队伍可以提前做计划。房间的设置（同时存在的 Zed 数、波次大小、刷怪速度）决定难度，任何人都可以用 <code>!cdinfo</code> 查看。',
       'g.what.p2': 'CD Evolved 基于 Controlled Difficulty - Combined Edition，所有操作都有菜单，并加入了练习 HUD、详细战绩、波次重试和房间配置。',
       'g.flow.h': '你的第一局',
-      'g.s1.t': '大厅', 'g.s1.d': '选择职业并查看设置：在聊天中输入 <code>!cdinfo</code>，或用 <code>!cdset</code> 打开游戏设置页面。随时可以用 <code>!cdwelcome</code> 再次打开本指南。',
+      'g.s1.t': '大厅', 'g.s1.d': '选择职业并查看设置：在聊天中输入 <code>!cdinfo</code>，或用 <code>!cdset</code> 打开游戏设置页面。随时可以用 <code>!cdw</code> 再次打开本指南。',
       'g.s2.t': '准备', 'g.s2.d': '按“准备”或输入 <code>!cdr</code>。所有人准备好后对局开始。',
       'g.s3.t': '波次', 'g.s3.d': 'Zed 按刷怪循环的顺序出现，同时存活的最多为 MaxMonsters 只。在 <code>!cdm</code> 中开启练习 HUD，可以看到存活的 Zed 数和接下来的小队。',
       'g.s4.t': '商人时间', 'g.s4.d': '购买和补给。<code>!cdpt</code> 暂停倒计时，<code>!ot</code> 在任何地方打开商人。准备系统开启时，所有人输入 <code>!cdr</code> 后下一波就会到来。',
@@ -286,7 +286,7 @@
       'g.what.p1': '一般的 Killing Floor 2 會隨機挑選 Zed。在 CD 中，<b>生怪循環</b> 依順序列出每一組 Zed，所以每一波的過程每次都一樣，隊伍可以事先擬定計畫。房間的設定（同時存在的 Zed 數、波次大小、生怪速度）決定難度，任何人都可以用 <code>!cdinfo</code> 查看。',
       'g.what.p2': 'CD Evolved 以 Controlled Difficulty - Combined Edition 為基礎，所有操作都有選單，並加入了練習 HUD、詳細戰績、波次重試和房間設定檔。',
       'g.flow.h': '你的第一局',
-      'g.s1.t': '大廳', 'g.s1.d': '選擇職業並查看設定：在聊天中輸入 <code>!cdinfo</code>，或用 <code>!cdset</code> 開啟遊戲設定頁面。隨時可以用 <code>!cdwelcome</code> 再次開啟本指南。',
+      'g.s1.t': '大廳', 'g.s1.d': '選擇職業並查看設定：在聊天中輸入 <code>!cdinfo</code>，或用 <code>!cdset</code> 開啟遊戲設定頁面。隨時可以用 <code>!cdw</code> 再次開啟本指南。',
       'g.s2.t': '準備', 'g.s2.d': '按「準備」或輸入 <code>!cdr</code>。所有人準備好後對局開始。',
       'g.s3.t': '波次', 'g.s3.d': 'Zed 依生怪循環的順序出現，同時存活的最多為 MaxMonsters 隻。在 <code>!cdm</code> 中開啟練習 HUD，可以看到存活的 Zed 數和接下來的小隊。',
       'g.s4.t': '商人時間', 'g.s4.d': '購買與補給。<code>!cdpt</code> 暫停倒數，<code>!ot</code> 在任何地方開啟商人。準備系統開啟時，所有人輸入 <code>!cdr</code> 後下一波就會到來。',
@@ -366,7 +366,7 @@
       'g.what.p1': '일반 Killing Floor 2 에서는 제드가 무작위로 정해집니다. CD 에서는 <b>스폰 사이클</b> 에 제드 무리가 순서대로 적혀 있어서, 웨이브가 매번 같은 흐름으로 진행되고 팀이 작전을 세울 수 있습니다. 방의 설정(동시에 나오는 제드 수, 웨이브 크기, 스폰 속도)이 난이도를 정하며, 누구나 <code>!cdinfo</code> 로 확인할 수 있습니다.',
       'g.what.p2': 'CD Evolved 는 Controlled Difficulty - Combined Edition 을 바탕으로, 모든 조작을 메뉴로 할 수 있게 하고 연습용 HUD, 상세 전적, 웨이브 재시도, 방 프로필을 더했습니다.',
       'g.flow.h': '첫 게임',
-      'g.s1.t': '로비', 'g.s1.d': '퍽을 고르고 설정을 확인하세요. 채팅에 <code>!cdinfo</code> 를 입력하거나 <code>!cdset</code> 으로 게임 설정 페이지를 엽니다. 이 가이드는 <code>!cdwelcome</code> 으로 언제든 다시 열 수 있습니다.',
+      'g.s1.t': '로비', 'g.s1.d': '퍽을 고르고 설정을 확인하세요. 채팅에 <code>!cdinfo</code> 를 입력하거나 <code>!cdset</code> 으로 게임 설정 페이지를 엽니다. 이 가이드는 <code>!cdw</code> 으로 언제든 다시 열 수 있습니다.',
       'g.s2.t': '준비 완료', 'g.s2.d': '준비 버튼을 누르거나 <code>!cdr</code> 을 입력합니다. 모두 준비되면 게임이 시작됩니다.',
       'g.s3.t': '웨이브', 'g.s3.d': '제드는 스폰 사이클 순서대로 나오며, 동시에 살아 있는 수는 최대 MaxMonsters 마리입니다. <code>!cdm</code> 에서 연습용 HUD 를 켜면 살아 있는 제드 수와 다음 분대를 볼 수 있습니다.',
       'g.s4.t': '상점 시간', 'g.s4.d': '구매하고 보급합니다. <code>!cdpt</code> 로 카운트다운을 멈추고, <code>!ot</code> 로 어디서든 상점을 엽니다. 준비 시스템이 켜져 있으면 모두가 <code>!cdr</code> 을 입력할 때 다음 웨이브가 옵니다.',
@@ -446,7 +446,7 @@
       'g.what.p1': 'В обычном Killing Floor 2 зеды выбираются случайно. В CD <b>цикл появления</b> перечисляет каждую группу зедов по порядку, поэтому волна каждый раз проходит одинаково и команда может планировать. Настройки комнаты (сколько зедов одновременно, размер волн, скорость появления) задают сложность, и любой может посмотреть их командой <code>!cdinfo</code>.',
       'g.what.p2': 'CD Evolved основан на Controlled Difficulty - Combined Edition: меню для всего, тренировочный HUD, подробная статистика, повтор волны и профили комнаты.',
       'g.flow.h': 'Ваш первый матч',
-      'g.s1.t': 'Лобби', 'g.s1.d': 'Выберите перк и посмотрите настройки: <code>!cdinfo</code> в чате или страница настроек игры через <code>!cdset</code>. Это руководство всегда открывается снова командой <code>!cdwelcome</code>.',
+      'g.s1.t': 'Лобби', 'g.s1.d': 'Выберите перк и посмотрите настройки: <code>!cdinfo</code> в чате или страница настроек игры через <code>!cdset</code>. Это руководство всегда открывается снова командой <code>!cdw</code>.',
       'g.s2.t': 'Готовность', 'g.s2.d': 'Нажмите «Готов» или введите <code>!cdr</code>. Матч начнётся, когда все будут готовы.',
       'g.s3.t': 'Волны', 'g.s3.d': 'Зеды идут в порядке цикла, одновременно живы не больше MaxMonsters. Включите тренировочный HUD в <code>!cdm</code>, чтобы видеть живых зедов и следующие отряды.',
       'g.s4.t': 'Время торговца', 'g.s4.d': 'Закупитесь и пополните запасы. <code>!cdpt</code> ставит отсчёт на паузу, <code>!ot</code> открывает торговца откуда угодно. Если система готовности включена, следующая волна начнётся, когда все введут <code>!cdr</code>.',

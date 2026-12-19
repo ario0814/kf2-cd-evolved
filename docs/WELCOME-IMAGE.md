@@ -79,4 +79,4 @@ Cinematic wide banner, 2:1 aspect ratio, 2048x1024. Long abandoned laboratory co
 
 1. 縮小した画像を `KFGame\Web\images\cdevolved\` に置く（`welcome-1.png` などの名前で上書きするか、`ImageURLs` に書く。サーバーの再起動は不要）。
 2. ブラウザで `http://<サーバーのIP>:<WebAdminのポート>/cdguide/img/cdevolved/welcome-1.png` を開き、表示されるか確かめる。
-3. ゲームでサーバーに入る。チャットに `!cdwelcome` と打てば、いつでも画面を開き直せます。
+3. ゲームでサーバーに入る。チャットに `!cdw` と打てば、いつでも画面を開き直せます。
