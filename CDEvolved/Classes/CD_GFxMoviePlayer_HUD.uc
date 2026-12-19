@@ -1,5 +1,23 @@
 class CD_GFxMoviePlayer_HUD extends KFGFxMoviePlayer_HUD;
 
+var bool bChatOpen;   // #59: the chat box takes the keys
+
+function OpenChatBox()
+{
+	super.OpenChatBox();
+	bChatOpen = (HudChatBox != None);
+	if (CD_PlayerController(GetPC()) != None)
+	{
+		CD_PlayerController(GetPC()).ChatHistoryPos = -1;
+	}
+}
+
+function Callback_ChatBoxClosed()
+{
+	bChatOpen = false;
+	super.Callback_ChatBoxClosed();
+}
+
 function bool ShowObjectiveContainer(string title, string body)
 {
 	local CD_GFxHUD_ObjectiveConatiner CDOC;

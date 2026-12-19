@@ -5,11 +5,11 @@
 // guide and the command list (CD_GuideWeb, opened in the Steam overlay) and a
 // language choice (English by default).  The server sends what to show with
 // CD_PlayerController.ClientWelcome; the player can tick "don't show again"
-// for this server and open it again with !cdwelcome.
+// for this server and open it again with !cdw.
 // The picture rotates: each time the player joins, the next one of the list
 // (or a random one); "banner" in the list is the screen's own moving waveform.
 // KF2's own welcome popup in the lobby (Flash; BannerLink and ServerMOTD) gets
-// the same picture and the server's message with a line about !cdwelcome:
+// the same picture and the server's message with a line about !cdw:
 // the server leaves its banner empty (ReplicateWelcomeScreen in CD_Survival)
 // and the client fills it in and opens it (CD_PlayerController.ShowKFWelcomePopup).
 // Settings: [CDEvolved.CD_Welcome] in KFCDEvolved.ini, or the WebAdmin page
@@ -38,7 +38,7 @@ var config string ImageURL;      // one picture, used when ImageURLs is empty; "
 var config string ImageOrder;    // "next" (default): each join, the next picture; "random": a random one
 var config string KFPopup;       // KF2's own welcome popup in the lobby: "cd" (default) with this
                                  // join's picture and the server's message plus a line about
-                                 // !cdwelcome; "kf2": as KF2 shows it (BannerLink, ServerMOTD);
+                                 // !cdw; "kf2": as KF2 shows it (BannerLink, ServerMOTD);
                                  // "off": not shown
 var config string Title;         // "" = the server name
 var config string Text;          // "" = the KF2 ServerMOTD (@nl@ starts a new line)
@@ -128,7 +128,7 @@ static function string ImageList(string Port, KFGameInfo G)
 	return Out;
 }
 
-/* bForce: show it even if the player chose not to see it on this server (!cdwelcome) */
+/* bForce: show it even if the player chose not to see it on this server (!cdw) */
 static function Send(CD_PlayerController PC, optional bool bForce)
 {
 	local WorldInfo WI;

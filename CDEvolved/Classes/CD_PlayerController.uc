@@ -89,7 +89,10 @@ var config array<string> WelcomeHiddenOn;   // servers where "don't show again" 
 var config int WelcomeImageNext;            // the picture of the list shown the next time this player joins
 // Command bar (xUI_CommandBar)
 var config name CommandBarKey;              // the key that opens it (None: no key)
-var config array<string> RecentCommands;    // the lines sent from it, newest first
+var config array<string> RecentCommands;    // the commands sent from it or the chat, newest first
+var config bool bNoChatHistory;             // #59: no ↑/↓ history in the chat box
+var transient int ChatHistoryPos;           // #59: the line of RecentCommands in the chat box (-1: what was typed)
+var transient string ChatHistoryDraft;      // #59: what was typed before ↑
 var transient CD_CommandIndex CommandIndex;
 var transient PlayerInput CommandKeyInput;  // the input the key is hooked on
 // the settings' values the server sent (RequestMatchSettings), for the bar
@@ -1427,7 +1430,7 @@ reliable client function ClientWelcome(string Guide, string Img, string T, strin
 	WelcomeText = M;
 	WelcomeLinkName = LName;
 	WelcomeLinkURL = LURL;
-	// one picture per join, for both screens (!cdwelcome keeps it)
+	// one picture per join, for both screens (!cdw keeps it)
 	if (!bForce || WelcomePicture == "")
 	{
 		PickWelcomePicture();
@@ -1634,6 +1637,20 @@ simulated function string ResolveServerURL(string S)
 simulated function bool HasWelcomeGuide()
 {
 	return WelcomeGuide != "";
+}
+
+/* !cdh (#57): the guide where the server says it is ("" = no guide: the game's own Commands page) */
+reliable client simulated function ClientOpenGuide(string GuideAt)
+{
+	if (GuideAt != "")
+	{
+		WelcomeGuide = GuideAt;
+		OpenWelcomeGuide("");
+	}
+	else
+	{
+		GetGUIController().OpenMenu(CommandsMenuClass);
+	}
 }
 
 /* Page: "" for the guide, "commands.html" for the command list */
@@ -2428,6 +2445,7 @@ exec function Say(string Msg)
 		OpenCommandBar("");
 		return;
 	}
+	NoteChatLine(Msg);
 	super.Say(Msg);
 }
 
@@ -2438,7 +2456,75 @@ exec function TeamSay(string Msg)
 		OpenCommandBar("");
 		return;
 	}
+	NoteChatLine(Msg);
 	super.TeamSay(Msg);
+}
+
+/* #59: a command sent in chat goes to the history (the command bar's recent lines too) */
+simulated function NoteChatLine(string Msg)
+{
+	Msg = class'CD_ChatText'.static.NormalizeChat(Msg);
+	ChatHistoryPos = -1;
+	if (Left(Msg, 1) == "!" && Len(Msg) > 1)
+	{
+		RememberCommand(Msg);
+	}
+}
+
+/* #59: ↑/↓ while KF2's chat box takes the keys: the commands sent before, newest first;
+   ↓ past the newest gives back what was typed.  False: the key is not ours */
+simulated function bool ChatHistoryKey(bool bUp)
+{
+	local GFxObject Input;
+
+	if (bNoChatHistory || RecentCommands.Length == 0)
+	{
+		return false;
+	}
+	Input = OpenChatInput();
+	if (Input == None)
+	{
+		return false;
+	}
+	if (ChatHistoryPos < 0)
+	{
+		if (!bUp)
+		{
+			return false;
+		}
+		ChatHistoryDraft = Input.GetString("text");
+	}
+	ChatHistoryPos = Clamp(ChatHistoryPos + (bUp ? 1 : -1), -1, RecentCommands.Length - 1);
+	class'CD_GFxHUD_ChatBoxWidget'.static.SetInputText(Input, ChatHistoryPos < 0 ? ChatHistoryDraft : RecentCommands[ChatHistoryPos]);
+	return true;
+}
+
+/* #59: the text input of the chat box that has the keyboard: the HUD's while it is open,
+   else the lobby's (the party widget) while its input is focused */
+simulated function GFxObject OpenChatInput()
+{
+	local CD_GFxMoviePlayer_HUD HUD;
+	local KFGFxHUD_ChatBoxWidget ChatBox;
+	local GFxObject Input;
+
+	HUD = CD_GFxMoviePlayer_HUD(MyGFxHUD);
+	if (HUD != None && HUD.bChatOpen && HUD.HudChatBox != None)
+	{
+		return HUD.HudChatBox.GetObject("ChatInputField");
+	}
+	if (MyGFxManager != None && MyGFxManager.bMenusOpen && MyGFxManager.PartyWidget != None)
+	{
+		ChatBox = MyGFxManager.PartyWidget.PartyChatWidget;
+		if (ChatBox != None)
+		{
+			Input = ChatBox.GetObject("ChatInputField");
+			if (Input != None && Input.GetFloat("focused") > 0)
+			{
+				return Input;
+			}
+		}
+	}
+	return None;
 }
 
 simulated function bool IsCommandBarShortcut(string Msg)
@@ -2455,9 +2541,9 @@ simulated function RememberCommand(string Line)
 {
 	RecentCommands.RemoveItem(Line);
 	RecentCommands.InsertItem(0, Line);
-	if (RecentCommands.Length > 8)
+	if (RecentCommands.Length > 20)
 	{
-		RecentCommands.Length = 8;
+		RecentCommands.Length = 20;
 	}
 	SaveConfig();
 }

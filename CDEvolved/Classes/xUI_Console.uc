@@ -177,6 +177,16 @@ function bool InputKey(int ControllerId, name Key, EInputEvent Event, optional f
         return false;
     }
 
+    // #59: ↑/↓ in KF2's own chat box bring back the commands sent before
+    if(!bCaptureKeyInput && (Key == 'Up' || Key == 'Down') && (Event == IE_Pressed || Event == IE_Repeat))
+    {
+        if(CD_PlayerController(Outer.Outer.GamePlayers[0].Actor) != None
+            && CD_PlayerController(Outer.Outer.GamePlayers[0].Actor).ChatHistoryKey(Key == 'Up'))
+        {
+            return true;
+        }
+    }
+
     // Console Menu is open
     if(bCaptureKeyInput)
     {

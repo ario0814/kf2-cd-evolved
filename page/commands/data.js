@@ -147,7 +147,7 @@
      "params": [
       "cdr|ini"
      ],
-     "desc": "Display some help about CD",
+     "desc": "Open the CD guide; cdr explains the ready system, ini the memory settings",
      "auth": 0,
      "view": 1
     },
@@ -536,8 +536,9 @@
      "view": 3
     },
     {
-     "id": "cdwelcome",
+     "id": "cdw",
      "names": [
+      "!cdw",
       "!cdwelcome",
       "!cdwc"
      ],
