@@ -90,6 +90,11 @@ var config int WelcomeImageNext;            // the picture of the list shown the
 // Command bar (xUI_CommandBar)
 var config name CommandBarKey;              // the key that opens it (None: no key)
 var config array<string> RecentCommands;    // the commands sent from it or the chat, newest first
+// #65 Roguelite: the cards offered this trader time (client)
+var int RogueWave;
+var array<int> RogueOffer;
+var array<int> RogueTotals;   // percent of each kind now
+var float RogueEnds;
 var config bool bHideTeamPlan;              // #63: no team Dosh panel during trader time
 var config bool bShowTeamHUD;               // #64: the team panel during waves (off by default)
 var CD_AutoPurchaseHelper PlanHelper;      // #62: server only, estimates the auto-trader plan without touching the real helper
@@ -2144,6 +2149,44 @@ reliable server private function RecordEnableCheats(){
 }
 
 /* Death recap (ROADMAP #3): sent by CD_Pawn_Human when a hit kills this player */
+/* #65 Roguelite: this trader time's 3 cards (kinds as "0,2,3"), what each kind gives now, and the seconds to pick */
+reliable client function ClientRogueOffer(int Wave, string Ids, string Totals, int Seconds)
+{
+	local array<string> Parts;
+	local int i;
+
+	RogueWave = Wave;
+	RogueOffer.Length = 0;
+	RogueTotals.Length = 0;
+	ParseStringIntoArray(Ids, Parts, ",", true);
+	for (i = 0; i < Parts.Length; i++)
+		RogueOffer.AddItem(int(Parts[i]));
+	ParseStringIntoArray(Totals, Parts, ",", true);
+	for (i = 0; i < Parts.Length; i++)
+		RogueTotals.AddItem(int(Parts[i]));
+	RogueEnds = WorldInfo.TimeSeconds + Seconds;
+	if (RogueOffer.Length > 0)
+		GetGUIController().OpenMenu(class'xUI_RogueliteMenu');
+}
+
+reliable client function ClientRogueClose()
+{
+	RogueOffer.Length = 0;
+	GetGUIController().CloseMenu(class'xUI_RogueliteMenu');
+}
+
+/* From xUI_RogueliteMenu: the card picked (0-2) */
+reliable server function ServerRogueChoose(int Wave, int Idx)
+{
+	local CD_Survival CD;
+	local CD_Module_Roguelite M;
+
+	CD = CD_Survival(WorldInfo.Game);
+	M = (CD != None) ? CD_Module_Roguelite(CD.ActiveModule) : None;
+	if (M != None)
+		LocalizedClientMessage(M.Choose(self, Wave, Idx));
+}
+
 reliable client function ClientShowDeathRecap(string Body, string ChatLine)
 {
 	if ( !ShowDeathRecap )

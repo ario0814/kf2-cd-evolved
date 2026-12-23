@@ -238,6 +238,20 @@
      "view": 0
     },
     {
+     "id": "cdcard",
+     "names": [
+      "!cdcard",
+      "!cdcd"
+     ],
+     "cat": "info",
+     "params": [
+      "1|2|3"
+     ],
+     "desc": "Roguelite: show your cards and open the card window again; 1-3 picks one of this trader time's cards",
+     "auth": 0,
+     "view": 0
+    },
+    {
      "id": "cdtemplate",
      "names": [
       "!cdtemplate",

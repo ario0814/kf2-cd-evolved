@@ -26,8 +26,13 @@ function AddDosh( int DoshAmount, optional bool bEarned )
 	local CD_Survival CD;
 
 	Before = Score;
-	super.AddDosh(DoshAmount, bEarned);
 	CD = CD_Survival(WorldInfo.Game);
+	// a template's Dosh rule (Roguelite's Dosh card) on what this player earns
+	if ( bEarned && DoshAmount > 0 && CD != None && CD.ActiveModule != None )
+	{
+		DoshAmount = CD.ActiveModule.ModifyEarnedDosh( Controller(Owner), DoshAmount );
+	}
+	super.AddDosh(DoshAmount, bEarned);
 	C = Controller(Owner);
 	if ( Role < ROLE_Authority || CD == None || CD.DetailStats == None || C == None || int(Score) == Before )
 	{
