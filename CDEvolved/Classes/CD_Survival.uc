@@ -384,6 +384,7 @@ var xVotingHandler xMut;
 var array<PickupSetting> PickupSettings;
 var int DeadBoss;
 var array<KFPawn_Monster> CystBosses;   // Boss=cyst: the game's Cysts spawned as the boss (crash fix #24)
+var bool bStageClearing;                // Boss Rush: BossDied is killing the zeds left with the boss
 var bool bCystBossDying;                // the boss Cyst's Killed is running: BossDied ends the wave
 var int PlayerCountToRec;
 var bool bUsedEndCurrentWave, bUsedSetWave, bUsedWinMatch, bUsedEnableCheats, bUsedWaveRetry, bUsedPractice;
@@ -394,6 +395,7 @@ var string CompetitiveChangesMidMatch;
 var const array<string> NonCompetitiveSettings;
 // competitive settings already in a record: the option string (SearchUniqueSettings), the cycle and the meta
 var const array<string> RecordedElsewhere;
+var const array<string> StageIgnoredSettings; // ... and what a match of boss stages (#67) does not use
 var int PracticeWave;   // practice mode (#29): the wave played again and again, 0 when off
 var bool bShouldRecord;
 var bool bIsUTM;
@@ -1711,6 +1713,32 @@ function InitSpawnManager()
 	{
 		GameInfo_CDCP.Print("WARNING: SpawnManager "$SpawnManager$" appears to be misconfigured! CD might not work correctly.");
 	}
+	ApplyStageCount();
+}
+
+/* Boss Rush (#67): the stages of the template's module, 0 when the waves are as usual */
+function int StageCount()
+{
+	return ActiveModule != None ? ActiveModule.StageCount() : 0;
+}
+
+/* A match of boss stages has as many waves as stages, whatever the game length */
+function ApplyStageCount()
+{
+	if ( StageCount() > 0 )
+	{
+		WaveMax = StageCount();
+		if ( MyKFGRI != None )
+		{
+			MyKFGRI.WaveMax = WaveMax;
+		}
+	}
+}
+
+/* What a record is filed under: the cycle, or the template when it does not use one */
+function string RecordCycle()
+{
+	return StageCount() > 0 ? MatchTemplate : SpawnCycle;
 }
 
 /* --------------------------------------------------------------------------------------------------------------------------------- */
@@ -1982,6 +2010,8 @@ function BossDied(Controller Killer, optional bool bCheckWaveEnded = true)
 	DeadBoss += 1;
 	if(DeadBoss >= TotalBosses())
 	{
+		// Boss Rush (#67): the last of these deaths must not end the stage before CheckWaveEnd below does
+		bStageClearing = StageCount() > 0;
 		foreach WorldInfo.AllPawns(class'KFPawn_Monster', AIP)
 		{
 			if( AIP.Health > 0 )
@@ -1990,6 +2020,7 @@ function BossDied(Controller Killer, optional bool bCheckWaveEnded = true)
 				DramaticEvent( 1, 6.f );
 			}
 		}
+		bStageClearing = false;
 		if(bCheckWaveEnded)
 		{
 			CheckWaveEnd( true );
@@ -2224,7 +2255,7 @@ function MarkCystBoss( KFPawn_Monster P )
 
 function CheckWaveEnd( optional bool bForceWaveEnd = false )
 {
-	if ( bCystBossDying && !bForceWaveEnd )
+	if ( ( bCystBossDying || bStageClearing ) && !bForceWaveEnd )
 	{
 		return;
 	}
@@ -2249,7 +2280,10 @@ State TraderOpen
 		SetTimer(2.0, true, 'UpdateTeamPlans');
 		SetTimer(0.25, true, 'DecideDash');
 		SetTimer(1.f, false, 'RefreshUnglowPickup');
-		SetTimer(2.f, false, 'DisplayBriefWaveStatsInChat');
+		if ( WaveNum > 0 ) // not in the trader time before wave 1 (#67)
+		{
+			SetTimer(2.f, false, 'DisplayBriefWaveStatsInChat');
+		}
 	}
 
 	function EndState( Name NextStateName )
@@ -2270,7 +2304,7 @@ State TraderOpen
 	{
 		local CD_Pawn_DoshDrone DoshDrone;
 
-		if(bDisableBoss && WaveNum == WaveMax-1) 
+		if(bDisableBoss && WaveNum == WaveMax-1 && StageCount() == 0) 
 		{
 			WinMatch();
 		}
@@ -2304,7 +2338,7 @@ function RecordCycleStats(bool bVictory)
 	local int Players, Deaths;
 	local string Rec;
 
-	if ( CycleStats == None || bIsUTM )
+	if ( CycleStats == None || bIsUTM || StageCount() > 0 ) // Boss Rush does not play the cycle
 	{
 		return;
 	}
@@ -2376,7 +2410,7 @@ function EndOfMatch(bool bVictory)
 function WaveEnded( EWaveEndCondition WinCondition )
 {
 	local string CDSettingChangeMessage;
-	local bool bPracticeClear, bEndless;
+	local bool bPracticeClear, bEndless, bStages;
 
 	// dynamic difficulty (#39): the wave's adjusted MaxMonsters etc. go back to the settings' values
 	if ( DifficultyController != None )
@@ -2409,7 +2443,7 @@ function WaveEnded( EWaveEndCondition WinCondition )
 	}
 
 	// Wipes per cycle and wave, for practice mode's weak wave (#29); practice wipes are left out
-	if ( WinCondition == WEC_TeamWipedOut && CycleStats != None && PracticeWave == 0 && !bWipeCounted && !(WaveRetry != None && WaveRetry.IsOffering()) )
+	if ( WinCondition == WEC_TeamWipedOut && CycleStats != None && StageCount() == 0 && PracticeWave == 0 && !bWipeCounted && !(WaveRetry != None && WaveRetry.IsOffering()) )
 	{
 		bWipeCounted = true;
 		CycleStats.RecordWipe( SpawnCycle, GameLength, WaveNum );
@@ -2437,7 +2471,8 @@ function WaveEnded( EWaveEndCondition WinCondition )
 	// LoopWaves (#5): the last wave was cleared; go back to wave 1 instead of ending.
 	// An endless progressive match (#39) loops too, and skips the boss.
 	bEndless = DifficultyController != None && DifficultyController.IsEndless();
-	if ( !bPracticeClear && ((bLoopWaves && bDisableBoss) || bEndless) && WaveNum == WaveMax - 1 && WinCondition != WEC_TeamWipedOut )
+	bStages = StageCount() > 0;
+	if ( !bPracticeClear && !bStages && ((bLoopWaves && bDisableBoss) || bEndless) && WaveNum == WaveMax - 1 && WinCondition != WEC_TeamWipedOut )
 	{
 		if ( LoopCount == 0 )
 		{
@@ -2460,7 +2495,8 @@ function WaveEnded( EWaveEndCondition WinCondition )
 		return;
 	}
 
-	if(!bPracticeClear && WaveNum == WaveMax - 1 && WinCondition != WEC_TeamWipedOut)
+	// a match of boss stages (#67) is cleared with its last boss, any other with the wave before the boss
+	if(!bPracticeClear && WaveNum == (bStages ? int(WaveMax) : WaveMax - 1) && WinCondition != WEC_TeamWipedOut)
 	{
 		if ( DifficultyController != None )
 		{
@@ -2469,7 +2505,7 @@ function WaveEnded( EWaveEndCondition WinCondition )
 		MatchEndRecord(true);
 		// A looped match (#5) was already recorded when the first loop was cleared
 		if (bShouldRecord && LoopCount == 0) CDRecord();
-		if (bDisableBoss)
+		if (bDisableBoss && !bStages)
 		{
 			DramaticEvent( 1, 6.f );
 			WinMatch();
@@ -2587,7 +2623,7 @@ function StartWave()
 	{
 		SetTimer( 2.0f, false, 'DisplayWaveStartMessageInChat' );
 	}
-	else if ( WaveMax-1 == WaveNum )
+	else if ( (StageCount() > 0 ? int(WaveMax) : WaveMax-1) == WaveNum )
 	{
 		SetTimer( 2.0f, false, 'SetShouldRecord');
 	}
@@ -2597,7 +2633,7 @@ function StartWave()
 		DisplayDynamicSettingSummaryInChat();
 	}
 
-	if(SpawnCycle != "unmodded")
+	if(SpawnCycle != "unmodded" && StageCount() == 0)
 	{
 		SetTimer(1.f, false, 'BriefCycleAnalisis');
 	}
@@ -2613,7 +2649,26 @@ function StartWave()
 
 function StartMatch()
 {
-	super.StartMatch();
+	local KFPlayerController KFPC;
+
+	ApplyStageCount();
+	if ( ActiveModule != None && ActiveModule.PrepTraderSeconds() > 0 )
+	{
+		// KFGameInfo_Survival.StartMatch, with trader time in place of the first wave (#67)
+		WaveNum = 0;
+		super(KFGameInfo).StartMatch();
+		SetupNextTrader();
+		TimeBetweenWaves = ActiveModule.PrepTraderSeconds();
+		GotoState( 'TraderOpen', 'Begin' );
+		foreach WorldInfo.AllControllers( class'KFPlayerController', KFPC )
+		{
+			KFPC.ClientMatchStarted();
+		}
+	}
+	else
+	{
+		super.StartMatch();
+	}
 
 	SetTimer(150.f, true, 'DisableDispawnMine');
 }
@@ -3060,6 +3115,10 @@ function string CompetitiveExtras()
 		if ( !IsCompetitiveSetting( OptName ) || RecordedElsewhere.Find( OptName ) != INDEX_NONE )
 		{
 			continue;
+		}
+		if ( StageCount() > 0 && StageIgnoredSettings.Find( OptName ) != INDEX_NONE )
+		{
+			continue; // Boss Rush sets these itself: they do not make two runs different
 		}
 		Val = AllSettings[i].GetCurrentIndicator();
 		BS = CD_BasicSetting( AllSettings[i] );
@@ -3746,7 +3805,7 @@ function CDRecord()
 
 	Result = TimeStamp() $ "|" $
 			 WorldInfo.GetMapName( true ) $ "|" $
-			 SpawnCycle $ "|" $
+			 RecordCycle() $ "|" $
 			 MaxMonsters$ "|" $
 			 SearchUniqueSettings() $ "|";
 
@@ -4421,6 +4480,10 @@ function int FeatureMask()
 /* BossCount (#9): how many bosses must die to end the boss wave */
 function int TotalBosses()
 {
+	if ( StageCount() > 0 )
+	{
+		return 1;
+	}
 	return (BossEnum == CDBOSS_ALL) ? 5 : Max( 1, BossCountInt );
 }
 
@@ -4457,6 +4520,7 @@ defaultproperties
 	FeatureNames=("scoreboard","deathrecap","leaderboard","badges","profilevote","replay")
 	NonCompetitiveSettings=("AutoPause","EnableReadySystem","ShareStats","RejoinRestore","RejoinHoldMinutes","DisabledFeatures","EnabledFeatures","ChatTranslation","CountHeadshotsPerPellet","PublishedTemplates","DefaultTemplate")
 	RecordedElsewhere=("SpawnCycle","MaxMonsters","CohortSize","WaveSizeFakes","SpawnMod","SpawnPoll","ScrakeHPFakes","FleshpoundHPFakes","QuarterPoundHPFakes","TrashHPFakes","AlbinoAlphas","AlbinoCrawlers","AlbinoGorefasts","DisableRobots","FleshpoundRageSpawns","StartingWeaponTier","StartwithFullAmmo","StartwithFullArmor","StartwithFullGrenade","ZedsTeleportCloser","DifficultyMode","CycleSource","StartDifficulty","DifficultySeed","ProgressiveEndless")
+	StageIgnoredSettings=("Boss","BossCount","DisableBoss","TraderTime","LoopWaves")
 	OptInFeatureNames=("autoupdate")	
 
 // 3 times amount of LateArrivalDosh

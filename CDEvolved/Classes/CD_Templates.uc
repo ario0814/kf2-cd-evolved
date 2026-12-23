@@ -101,7 +101,7 @@ defaultproperties
 {
 	Defs.Add((Id="roguelite",Family="labs",Ruleset=1,ModuleClass="CDEvolved.CD_Module_Roguelite",bReady=true,bRanked=true))
 	Defs.Add((Id="chaos",Family="labs",Ruleset=1,ModuleClass="CDEvolved.CD_Module_Chaos",bReady=true,bRanked=true))
-	Defs.Add((Id="bossrush",Family="labs",Ruleset=1,bRanked=true))
+	Defs.Add((Id="bossrush",Family="labs",Ruleset=1,ModuleClass="CDEvolved.CD_Module_BossRush",bReady=true,bRanked=true))
 	Defs.Add((Id="hardcore",Family="labs",Ruleset=1,bRanked=true))
 	Defs.Add((Id="hardcore_x",Family="labs",Ruleset=1,bRanked=true))
 	Defs.Add((Id="casual",Family="labs",Ruleset=1,bRanked=true))

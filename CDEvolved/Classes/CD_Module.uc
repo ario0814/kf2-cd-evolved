@@ -47,6 +47,21 @@ function bool AllowsRetry()
 	return true;
 }
 
+/* Boss stages (Boss Rush): every wave of the match is a boss wave. 0 stages: the waves are as usual */
+function int StageCount()
+{
+	return 0;
+}
+function class<KFPawn_Monster> StageBoss( int Wave )
+{
+	return None;
+}
+/* Trader time before wave 1, in seconds; 0: none */
+function int PrepTraderSeconds()
+{
+	return 0;
+}
+
 /* Puts back what the module changed for one wave */
 function RestoreWave();
 

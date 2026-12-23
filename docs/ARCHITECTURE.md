@@ -176,7 +176,7 @@ DefaultTemplate=
 | チーム HUD: 味方の HP、パーク | 確認済み | KF2 本体が `PlayerHealthPercent` と `CurrentPerkClass` を全員に送っている |
 | チーム HUD: 味方の残弾、アーマー | 未検証 | サーバーは分かる。全員に送る仕組みが新しく要る |
 | Dosh の受け渡し | 確認済み（今の操作） | KF2 の Dosh を投げる操作（`ServerThrowMoney`）。直接の送金は未検証 |
-| Boss Rush: ボスを順に1体ずつ | 未検証 | 出すことは今のスポーンの仕組みでできる。ボスを倒したときの勝利の処理を止められるか |
+| Boss Rush: ボスを順に1体ずつ | 確認済み（ゲーム内、ソロ） | 全ステージを本体のボスの Wave として扱い、最後のステージだけ勝利にする（#67） |
 | Chaos: 大型の侵攻、速度上昇、賞金首 | 未検証 | CD のスポーンの仕組みと Zed の速度で作れる見込み |
 | Chaos: Blackout | **困難**（後回し） | クライアントの画面効果が要る |
 | Training: 任意の Zed を出す | 確認済み | `CD_SpawnZed` / `CD_SpawnAI` |
