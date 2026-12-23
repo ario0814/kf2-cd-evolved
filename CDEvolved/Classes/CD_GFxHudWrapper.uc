@@ -49,6 +49,8 @@ var localized string SpectatorsString;
 var localized array<string> CDTips;
 
 // Practice HUD (ROADMAP #2) and death recap (ROADMAP #3)
+var localized string TeamPlanTitle, TeamPlanNeedString, TeamPlanSpareString, TeamPlanNoneString, TeamPlanWeaponsString, TeamPlanHeavyString, TeamPlanHint;
+var localized string TeamHUDTitle, TeamHUDDeadString;
 var localized string PracticeHUDTitle, PracticeAliveString, PracticeLargeString, PracticeRemainingString;
 var localized string PracticeSpawnedString, PracticeNextString, PracticeRandomString, PracticeLeftoverString;
 var localized string DeathRecapTitle;
@@ -148,6 +150,12 @@ function PostRender()
 
 			if(CDGRI.DiffInfo.bLatched && !CDGRI.DiffInfo.bHide && (CDGRI.DiffInfo.Mode != 0 || CDGRI.DiffInfo.bGenerated) && !CDGRI.bMatchIsOver)
 				DrawDifficultyHUD(CDPC.ShowPracticeHUD && CDGRI.PracticeInfo.bActive);
+
+			if(CDGRI.bTraderIsOpen && !CDGRI.bMatchIsOver && !CDPC.bHideTeamPlan)
+				DrawTeamPlan();
+
+			if(CDGRI.bWaveIsActive && CDPC.bShowTeamHUD)
+				DrawTeamHUD();
 
 			if(CDPC.DeathRecapText != "" && CDPC.WorldInfo.TimeSeconds - CDPC.DeathRecapTime < DeathRecapSeconds
 				&& (CDPC.Pawn == none || !CDPC.Pawn.IsAliveAndWell()))
@@ -635,6 +643,80 @@ function DrawWaveInfo()
 	// And the text
 	C.SetDrawColor(255, 255, 255, 255);
 	GUIStyle.DrawTextShadow(WaveInfoText, WaveInfoLoc.X + (0.04 * WaveInfoSize.X), WaveInfoLoc.Y + TextOffsetY, 1, FontScale);
+}
+
+/* The players in the game (not spectators), as the scoreboard has them */
+function GetTeamPRIs(out array<CD_PlayerReplicationInfo> Out)
+{
+	local int i;
+	local CD_PlayerReplicationInfo P;
+
+	Out.Length = 0;
+	for (i = 0; i < CDGRI.PRIArray.Length; i++)
+	{
+		P = CD_PlayerReplicationInfo(CDGRI.PRIArray[i]);
+		if (P != None && !P.bBot && !P.bOnlySpectator)
+			Out.AddItem(P);
+	}
+}
+
+/* #63: during trader time, each player's Dosh against what their auto-trader list still costs (#62):
+   weapons not owned yet plus ammo, armor and grenades. Only an estimate; nothing is bought or sent. */
+function DrawTeamPlan()
+{
+	local array<CD_PlayerReplicationInfo> L;
+	local string Body;
+	local int i, Dosh;
+	local bool bAny;
+
+	GetTeamPRIs(L);
+	for (i = 0; i < L.Length; i++)
+	{
+		Dosh = int(L[i].Score);
+		Body $= (i > 0 ? "\n" : "") $ L[i].PlayerName $ "  " $ Dosh $ "  ";
+		if (L[i].PlanNeed < 0)
+		{
+			Body $= TeamPlanNoneString;
+			continue;
+		}
+		bAny = true;
+		if (Dosh >= L[i].PlanNeed)
+			Body $= Repl(TeamPlanSpareString, "%n", string(Dosh - L[i].PlanNeed));
+		else
+			Body $= Repl(TeamPlanNeedString, "%n", string(L[i].PlanNeed - Dosh));
+		if (L[i].PlanMissing > 0)
+			Body $= "  " $ Repl(TeamPlanWeaponsString, "%n", string(L[i].PlanMissing));
+		if (L[i].bPlanHeavy)
+			Body $= "  " $ TeamPlanHeavyString;
+	}
+	if (!bAny)
+		return; // nobody has an auto-trader list: nothing to estimate
+	if (L.Length > 1)
+		Body $= "\n" $ TeamPlanHint;
+	DrawContainer(TeamPlanTitle, Body, Canvas.ClipX * 0.70, Canvas.ClipY * 0.36);
+}
+
+/* #64: during waves (when turned on in the client settings), each player's perk, level and health
+   from what the game already sends (the scoreboard's data) */
+function DrawTeamHUD()
+{
+	local array<CD_PlayerReplicationInfo> L;
+	local string Body, Perk;
+	local int i;
+
+	GetTeamPRIs(L);
+	if (L.Length < 2)
+		return; // alone: your own HUD says it all
+	for (i = 0; i < L.Length; i++)
+	{
+		Perk = (L[i].CurrentPerkClass != None) ? L[i].CurrentPerkClass.default.PerkName : "-";
+		Body $= (i > 0 ? "\n" : "") $ L[i].PlayerName $ "  " $ Perk $ " " $ L[i].GetActivePerkLevel() $ "  ";
+		if (L[i].PlayerHealth <= 0 || L[i].bIsSpectator)
+			Body $= TeamHUDDeadString;
+		else
+			Body $= (int(L[i].PlayerHealthPercent) * 100 / 255) $ "%";
+	}
+	DrawContainer(TeamHUDTitle, Body, Canvas.ClipX * 0.70, Canvas.ClipY * 0.56);
 }
 
 /* Practice HUD (ROADMAP #2): alive zeds against MaxMonsters, what is left, and the next squads */

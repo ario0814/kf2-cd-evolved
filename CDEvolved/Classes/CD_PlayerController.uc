@@ -90,6 +90,9 @@ var config int WelcomeImageNext;            // the picture of the list shown the
 // Command bar (xUI_CommandBar)
 var config name CommandBarKey;              // the key that opens it (None: no key)
 var config array<string> RecentCommands;    // the commands sent from it or the chat, newest first
+var config bool bHideTeamPlan;              // #63: no team Dosh panel during trader time
+var config bool bShowTeamHUD;               // #64: the team panel during waves (off by default)
+var CD_AutoPurchaseHelper PlanHelper;      // #62: server only, estimates the auto-trader plan without touching the real helper
 var config bool bNoChatHistory;             // #59: no ↑/↓ history in the chat box
 var transient int ChatHistoryPos;           // #59: the line of RecentCommands in the chat box (-1: what was typed)
 var transient string ChatHistoryDraft;      // #59: what was typed before ↑
@@ -2256,6 +2259,43 @@ function bool PerformedUseAction()
 		}
 	}
 	return bResult;
+}
+
+/* #62/#63 (server): what this player's auto-trader list still costs, for the team panel. A helper of its own,
+   so the one the trader menu and the auto-trader use is left as it is. */
+function UpdatePlanEstimate()
+{
+	local CD_PlayerReplicationInfo CDPRI;
+	local CD_AutoPurchaseHelper Real;
+	local int WeaponCost, Missing, FillCost, Heavy;
+
+	CDPRI = CD_PlayerReplicationInfo(PlayerReplicationInfo);
+	if ( CDPRI == None )
+	{
+		return;
+	}
+	Real = CD_AutoPurchaseHelper(GetPurchaseHelper());
+	if ( Pawn == None || !Pawn.IsAliveAndWell() || Real == None )
+	{
+		CDPRI.PlanNeed = -1;
+		return;
+	}
+	if ( PlanHelper == None )
+	{
+		PlanHelper = new(self) class'CD_AutoPurchaseHelper';
+	}
+	PlanHelper.LoadoutList = Real.LoadoutList;
+	PlanHelper.Initialize(true);
+	if ( !PlanHelper.EstimatePlan(WeaponCost, Missing, FillCost, Heavy) )
+	{
+		CDPRI.PlanNeed = -1;
+		CDPRI.PlanMissing = 0;
+		CDPRI.bPlanHeavy = false;
+		return;
+	}
+	CDPRI.PlanNeed = WeaponCost + FillCost;
+	CDPRI.PlanMissing = Min(Missing, 255);
+	CDPRI.bPlanHeavy = Heavy != 0;
 }
 
 /* Practice HUD (ROADMAP #2): console command to turn it on / off */

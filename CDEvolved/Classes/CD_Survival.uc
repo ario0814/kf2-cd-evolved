@@ -773,6 +773,20 @@ function StartModule()
 	}
 }
 
+/* #63: each player's auto-trader plan (CD_PlayerController.UpdatePlanEstimate), every 2 seconds of trader time */
+function UpdateTeamPlans()
+{
+	local CD_PlayerController CDPC;
+
+	foreach WorldInfo.AllControllers( class'CD_PlayerController', CDPC )
+	{
+		if ( CDPC.PlayerReplicationInfo != None && !CDPC.PlayerReplicationInfo.bOnlySpectator )
+		{
+			CDPC.UpdatePlanEstimate();
+		}
+	}
+}
+
 /* !cdtemplate (#61): this match, this server's family and its templates */
 function string TemplateListText()
 {
@@ -2205,6 +2219,9 @@ State TraderOpen
 		{
 			ActiveModule.TraderOpened();
 		}
+		// #63: the team's auto-trader plans, while the trader is open
+		UpdateTeamPlans();
+		SetTimer(2.0, true, 'UpdateTeamPlans');
 		SetTimer(0.25, true, 'DecideDash');
 		SetTimer(1.f, false, 'RefreshUnglowPickup');
 		SetTimer(2.f, false, 'DisplayBriefWaveStatsInChat');
@@ -2219,6 +2236,7 @@ State TraderOpen
 			ActiveModule.TraderClosed();
 		}
 		ClearTimer('DecideDash');
+		ClearTimer('UpdateTeamPlans');
 		ModTraderDash(false);
 		SetTimer(1.f, false, 'RefreshUnglowPickup');
 	}

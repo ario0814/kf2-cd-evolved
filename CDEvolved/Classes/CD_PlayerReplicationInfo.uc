@@ -6,6 +6,10 @@ var bool bIsReadyForNextWave;
 var bool bAFK;          // !cdafk: away, does not hold up the ready check
 var bool bAFKMoved;     // moved to the spectators because of bAFK (server only)
 var float PlayTimeSeconds;
+// #62/#63: the auto-trader plan during trader time (CD_PlayerController.UpdatePlanEstimate)
+var int PlanNeed;       // Dosh for the missing weapons of the perk's list plus ammo, armor and grenades; -1: no list or not known
+var byte PlanMissing;   // weapons of the list not owned yet
+var bool bPlanHeavy;    // they do not fit without selling something
 
 /*
  * Dosh economy (#51): every change of this player's Dosh on the server, sorted for
@@ -86,11 +90,12 @@ function AddDosh( int DoshAmount, optional bool bEarned )
 replication
 {
 	if(bNetDirty)
-		DmgD, AuthorityLevel, bIsReadyForNextWave, bAFK;
+		DmgD, AuthorityLevel, bIsReadyForNextWave, bAFK, PlanNeed, PlanMissing, bPlanHeavy;
 }
 
 defaultproperties
 {	
 	bIsReadyForNextWave=false
 	AuthorityLevel=0
+	PlanNeed=-1
 }
