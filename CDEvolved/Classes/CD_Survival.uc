@@ -376,6 +376,13 @@ var array<KFPawn_Monster> CystBosses;   // Boss=cyst: the game's Cysts spawned a
 var bool bCystBossDying;                // the boss Cyst's Killed is running: BossDied ends the wave
 var int PlayerCountToRec;
 var bool bUsedEndCurrentWave, bUsedSetWave, bUsedWinMatch, bUsedEnableCheats, bUsedWaveRetry, bUsedPractice;
+// ranking rule 2 (#60): a setting that changes the challenge was changed after the first wave started
+var bool bCompetitiveChangeMidMatch;
+var string CompetitiveChangesMidMatch;
+// settings that do not change the challenge (display and comfort): changing them never takes a run off the official ranking
+var const array<string> NonCompetitiveSettings;
+// competitive settings already in a record: the option string (SearchUniqueSettings), the cycle and the meta
+var const array<string> RecordedElsewhere;
 var int PracticeWave;   // practice mode (#29): the wave played again and again, 0 when off
 var bool bShouldRecord;
 var bool bIsUTM;
@@ -2651,6 +2658,16 @@ private function DisplayDynamicSettingSummaryInChat()
 /* a setting changed: into the history (#52), and the settings are checked again a moment later (#47) */
 function NoteSettingChange( string Setting, string Before, string After )
 {
+	// ranking rule 2 (#60): a change of the challenge during the match
+	if ( WaveNum > 0 && !IsInState('MatchEnded') && IsCompetitiveSetting( Setting ) )
+	{
+		bCompetitiveChangeMidMatch = true;
+		if ( InStr( "," $ CompetitiveChangesMidMatch $ ",", "," $ Setting $ "," ) == INDEX_NONE )
+		{
+			CompetitiveChangesMidMatch $= ( CompetitiveChangesMidMatch != "" ? "," : "" ) $ Setting;
+		}
+		`cdlog("Ranking: " $ Setting $ " changed during the match, the run is off the official ranking", true);
+	}
 	if ( SettingsHistory != None )
 	{
 		SettingsHistory.Add( LastSettingBy != "" ? LastSettingBy : "WebAdmin", Setting, Before, After );
@@ -2659,6 +2676,59 @@ function NoteSettingChange( string Setting, string Before, string After )
 	{
 		SetTimer( 0.5, false, nameof(CheckSettingsAfterChange) );
 	}
+}
+
+/* Does this setting change the challenge (spawns, zeds, economy, rules)? Unknown and new settings count as yes. */
+function bool IsCompetitiveSetting( string Setting )
+{
+	return NonCompetitiveSettings.Find( Setting ) == INDEX_NONE;
+}
+
+/* The settings that change the challenge and are not at their default, other than those in the record's
+   option string (SearchUniqueSettings) and its meta (cycle, MM, difficulty): "Name:Value;Name:Value" (#60) */
+function string CompetitiveExtras()
+{
+	local int i;
+	local CD_BasicSetting BS;
+	local CD_DynamicSetting DS;
+	local string OptName, Val, Def, S;
+
+	for ( i = 0; i < AllSettings.Length; i++ )
+	{
+		OptName = AllSettings[i].GetOptionName();
+		if ( !IsCompetitiveSetting( OptName ) || RecordedElsewhere.Find( OptName ) != INDEX_NONE )
+		{
+			continue;
+		}
+		Val = AllSettings[i].GetCurrentIndicator();
+		BS = CD_BasicSetting( AllSettings[i] );
+		DS = CD_DynamicSetting( AllSettings[i] );
+		if ( BS != None )
+		{
+			Def = BS.DefaultSettingIndicator;
+		}
+		else if ( DS != None )
+		{
+			Def = string( DS.DefaultSettingValue );
+		}
+		else
+		{
+			continue;
+		}
+		if ( Val ~= Def || ( LooksNumeric( Val ) && LooksNumeric( Def ) && float( Val ) == float( Def ) ) )
+		{
+			continue;
+		}
+		// the record splits on "|" and the meta on spaces
+		Val = Repl( Repl( Repl( Repl( Val, "|", "/" ), " ", "_" ), ";", "," ), "?", "" );
+		S $= ( S != "" ? ";" : "" ) $ OptName $ ":" $ Val;
+	}
+	return S;
+}
+
+static function bool LooksNumeric( string S )
+{
+	return Len( S ) > 0 && InStr( "0123456789.-", Left( S, 1 ) ) != INDEX_NONE && InStr( S, "," ) == INDEX_NONE;
 }
 
 function CheckSettingsAfterChange()
@@ -4024,6 +4094,8 @@ function TickZedTime( float DeltaTime )
 defaultproperties
 {
 	FeatureNames=("scoreboard","deathrecap","leaderboard","badges","profilevote","replay")
+	NonCompetitiveSettings=("AutoPause","EnableReadySystem","ShareStats","RejoinRestore","RejoinHoldMinutes","DisabledFeatures","CountHeadshotsPerPellet")
+	RecordedElsewhere=("SpawnCycle","MaxMonsters","CohortSize","WaveSizeFakes","SpawnMod","SpawnPoll","ScrakeHPFakes","FleshpoundHPFakes","QuarterPoundHPFakes","TrashHPFakes","AlbinoAlphas","AlbinoCrawlers","AlbinoGorefasts","DisableRobots","FleshpoundRageSpawns","StartingWeaponTier","StartwithFullAmmo","StartwithFullArmor","StartwithFullGrenade","ZedsTeleportCloser","DifficultyMode","CycleSource","StartDifficulty","DifficultySeed","ProgressiveEndless")
 	OptInFeatureNames=("autoupdate")	
 
 // 3 times amount of LateArrivalDosh

@@ -2293,6 +2293,11 @@ function WriteJSON(bool bVictory)
 	{
 		Out.AddItem("  \"dynamicDifficulty\": " $ DifficultyController.JSON() $ ",");
 	}
+	// ranking rule 2 (#60): is this match on the official ranking, and if not why
+	if ( Leaderboard != None )
+	{
+		Out.AddItem("  \"ranking\": " $ Leaderboard.RankingJSON() $ ",");
+	}
 	AddMapShape(Out);
 	Out.AddItem("  \"teamWaves\": [");
 	for ( i = 0; i < TeamWaves.Length; i++ )

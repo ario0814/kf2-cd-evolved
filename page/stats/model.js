@@ -191,7 +191,9 @@
       deaths: typeof r.deaths === 'number' ? r.deaths : -1,
       waveTime: typeof r.waveTime === 'number' && r.waveTime > 0 ? r.waveTime : null,
       score: typeof r.score === 'number' && r.score >= 0 ? r.score : null,
-      tier: String(r.tier || ''), weekly: num(r.weekly), team: String(r.team || '')
+      tier: String(r.tier || ''), weekly: num(r.weekly), team: String(r.team || ''),
+      // ranking rule 2 (#60): the server's verdict and settings key; older servers and records have neither
+      ranked: typeof r.ranked === 'boolean' ? r.ranked : null, rule: num(r.rule), off: String(r.off || ''), key: String(r.key || '')
     }));
     return {
       source: 'server', week: num(raw.week) || null, weekFrom: raw.weekFrom || '', weekTo: raw.weekTo || '',
@@ -239,7 +241,9 @@
       when: m.time, whenText: m.timeText, map: m.map, cycle: m.cycle, mm: num(Number(m.maxMonsters)), wsf: num(Number(m.wsf)),
       diff: m.difficulty, len: m.gameLength, cs: num(Number(m.settings.cs)), players: m.players.length,
       retries: m.teamWaves.filter(w => (w.attempt || 1) > 1).length, deaths: m.players.reduce((s, p) => s + p.deaths, 0),
-      waveTime: m.duration > 0 ? m.duration : null, score: null, tier: '', weekly: 0, team: m.players.map(p => p.name).join(', ')
+      waveTime: m.duration > 0 ? m.duration : null, score: null, tier: '', weekly: 0, team: m.players.map(p => p.name).join(', '),
+      ranked: m.ranking && typeof m.ranking.eligible === 'boolean' ? m.ranking.eligible : null,
+      rule: m.ranking ? num(m.ranking.rule) : 0, off: m.ranking && Array.isArray(m.ranking.reasons) ? m.ranking.reasons.join(',') : '', key: ''
     }));
     const cycles = new Map(), wipes = new Map();
     matches.forEach(m => {
@@ -262,8 +266,9 @@
       cycles: cyclesOf(Array.from(cycles.values()), Array.from(wipes.values())) };
   }
 
-  const isRanked = r => r.retries === 0;
-  const settingsKey = r => [r.cycle.toLowerCase(), r.mm, r.wsf, r.diff, r.len].join('|');
+  const isRanked = r => (typeof r.ranked === 'boolean' ? r.ranked : r.retries === 0);
+  // rule 2 runs (#60) are compared only with each other, with all the settings that change the challenge
+  const settingsKey = r => [r.cycle.toLowerCase(), r.mm, r.wsf, r.diff, r.len].join('|') + (r.rule >= 2 ? '|2|' + r.cs + '|' + (r.key || '') : '');
 
   /* Hardest clears: ranked runs with a score, highest first */
   function hardest(runs) {
