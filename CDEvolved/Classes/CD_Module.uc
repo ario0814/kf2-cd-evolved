@@ -46,6 +46,33 @@ function bool AllowsRetry()
 {
 	return true;
 }
+/* Wave retries of the whole match, always by vote whatever RetryMode says; -1: no limit, the server's RetryMode */
+function int RetryLimit()
+{
+	return -1;
+}
+function bool AllowsTraderPause()
+{
+	return true;
+}
+/* The template has its own trader time: the server's TraderTime does not make two runs different */
+function bool SetsTraderTime()
+{
+	return false;
+}
+
+/* Deaths and returns: PlayerDied for a human, MayRespawn before each spawn, PlayerSpawned once the pawn is there */
+function PlayerDied( Controller C );
+function bool MayRespawn( Controller C )
+{
+	return true;
+}
+function PlayerSpawned( Controller C );
+/* Leaving during a wave counts as a death: CD_RejoinRestore keeps no weapons for the player then */
+function bool LeavingIsDeath()
+{
+	return false;
+}
 
 /* A player is about to die in trader time; true: the module kept them alive */
 function bool SavesPlayer( Pawn P, class<DamageType> DamageType )

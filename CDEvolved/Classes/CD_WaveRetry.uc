@@ -66,6 +66,18 @@ private function CD_Survival GetCD()
 	return CD_Survival(Owner);
 }
 
+// The mode in effect: a template with its own number of retries (Casual) always votes
+private function int Mode()
+{
+	return RetriesAllowed() >= 0 ? RETRY_VOTE : RetryMode;
+}
+
+// The template's retries for the whole match; -1: no limit
+private function int RetriesAllowed()
+{
+	return GetCD().ActiveModule != None ? GetCD().ActiveModule.RetryLimit() : -1;
+}
+
 /* ------------------------------------------------------------------------------------------------
  *	Checkpoint
  * ------------------------------------------------------------------------------------------------ */
@@ -86,7 +98,7 @@ function TakeCheckpoint(int WaveToStart)
 	bDeclined = false;
 	YesVoters.Length = 0;
 
-	if (RetryMode == RETRY_OFF)
+	if (Mode() == RETRY_OFF)
 	{
 		return;
 	}
@@ -205,8 +217,13 @@ function bool HandleTeamWipe(optional bool bForceAuto)
 	{
 		return false;
 	}
+	if (RetriesAllowed() >= 0 && RetryCount >= RetriesAllowed())
+	{
+		GetCD().BroadcastLocalizedEcho("<local>CD_Module_Casual.NoneLeftMsg</local>");
+		return false;
+	}
 	// bForceAuto: practice mode (#29) always retries, whatever RetryMode says
-	if ((!bForceAuto && (RetryMode == RETRY_OFF || bDeclined)) || Checkpoints.Length == 0
+	if ((!bForceAuto && (Mode() == RETRY_OFF || bDeclined)) || Checkpoints.Length == 0
 		|| CheckpointWave != GetCD().WaveNum || CountVoters() == 0)
 	{
 		return false;
@@ -215,7 +232,7 @@ function bool HandleTeamWipe(optional bool bForceAuto)
 	bOffering = true;
 	YesVoters.Length = 0;
 
-	if (RetryMode == RETRY_AUTO || bForceAuto)
+	if (Mode() == RETRY_AUTO || bForceAuto)
 	{
 		GetCD().BroadcastLocalizedEcho("<local>CD_WaveRetry.AutoMsg</local>");
 		SetTimer(3.f, false, nameof(StartRetry));
@@ -232,11 +249,11 @@ function bool HandleTeamWipe(optional bool bForceAuto)
 // !cdretry
 function string Vote(CD_PlayerController CDPC)
 {
-	if (RetryMode == RETRY_OFF)
+	if (Mode() == RETRY_OFF)
 	{
 		return "<local>CD_WaveRetry.DisabledMsg</local>";
 	}
-	if (!bOffering || RetryMode != RETRY_VOTE)
+	if (!bOffering || Mode() != RETRY_VOTE)
 	{
 		return "<local>CD_WaveRetry.NoRetryMsg</local>";
 	}
@@ -259,7 +276,7 @@ function string Vote(CD_PlayerController CDPC)
 // The running retry vote, for the HUD panel and the Actions page
 function bool GetVoteState(out string Subject, out int Yes, out int Needed, out int SecondsLeft, out int Serial)
 {
-	if (!bOffering || RetryMode != RETRY_VOTE)
+	if (!bOffering || Mode() != RETRY_VOTE)
 	{
 		return false;
 	}

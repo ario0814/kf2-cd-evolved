@@ -206,7 +206,7 @@ function string OffReasons( int Retries )
 	return S;
 }
 
-/* The wave retries of this match, from the team waves (-1: no stats) */
+/* The wave retries of this match, from the team waves (-1: no stats). A wipe that nothing follows ended the match: no retry */
 function int CountRetries()
 {
 	local CD_Survival G;
@@ -217,7 +217,7 @@ function int CountRetries()
 	{
 		return -1;
 	}
-	for ( i = 0; i < G.DetailStats.TeamWaves.Length; i++ )
+	for ( i = 0; i < G.DetailStats.TeamWaves.Length - 1; i++ )
 	{
 		if ( G.DetailStats.TeamWaves[i].Result == "wiped" )
 		{

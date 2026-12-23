@@ -1902,6 +1902,15 @@ function RestartPlayer(Controller P)
 {
 	local CD_Pawn_Human Player;
 
+	// a template that limits the returns (Hardcore): out of them, the player watches
+	if ( ActiveModule != None && !ActiveModule.MayRespawn(P) )
+	{
+		if ( KFPlayerController(P) != None )
+		{
+			KFPlayerController(P).StartSpectate();
+		}
+		return;
+	}
 	super.RestartPlayer(P);
 
 	Player = CD_Pawn_Human(P.Pawn);
@@ -1922,6 +1931,10 @@ function RestartPlayer(Controller P)
 	if (RejoinRestorer != None)
 	{
 		RejoinRestorer.RestoreIfPending(P);
+	}
+	if ( ActiveModule != None )
+	{
+		ActiveModule.PlayerSpawned(P);
 	}
 }
 
@@ -2206,6 +2219,10 @@ function Killed( Controller Killer, Controller KilledPlayer, Pawn KilledPawn, cl
 	if ( DetailStats != None && KFPawn_Human(KilledPawn) != None && PlayerController(KilledPlayer) != None )
 	{
 		DetailStats.TeamPlayerDied( KilledPlayer, KilledPawn, Killer );
+	}
+	if ( ActiveModule != None && KFPawn_Human(KilledPawn) != None && PlayerController(KilledPlayer) != None )
+	{
+		ActiveModule.PlayerDied( KilledPlayer );
 	}
 
 //	Large Kill Sound & Ticker
@@ -2546,7 +2563,8 @@ function WaveEnded( EWaveEndCondition WinCondition )
 	}
 	
 	// AutoPause if it's enabled and game isn't over
-	if (bAutoPause && WinCondition != WEC_TeamWipedOut && WinCondition != WEC_GameWon && !bUsedWinMatch)
+	if (bAutoPause && WinCondition != WEC_TeamWipedOut && WinCondition != WEC_GameWon && !bUsedWinMatch
+		&& (ActiveModule == None || ActiveModule.AllowsTraderPause()))
 	{
 		BroadcastLocalizedEcho( PauseTraderTime() );
 	}
@@ -3003,6 +3021,10 @@ function string PauseTraderTime()
 	{
 		return "<local>CD_Survival.TraderNotOpenString</local>";
 	}
+	if ( ActiveModule != None && !ActiveModule.AllowsTraderPause() )
+	{
+		return "<local>CD_Survival.NoPauseHereString</local>";
+	}
 
 	if ( MyKFGRI.bStopCountDown )
 	{
@@ -3129,6 +3151,10 @@ function string CompetitiveExtras()
 		if ( StageCount() > 0 && StageIgnoredSettings.Find( OptName ) != INDEX_NONE )
 		{
 			continue; // Boss Rush sets these itself: they do not make two runs different
+		}
+		if ( OptName ~= "TraderTime" && ActiveModule != None && ActiveModule.SetsTraderTime() )
+		{
+			continue;
 		}
 		Val = AllSettings[i].GetCurrentIndicator();
 		BS = CD_BasicSetting( AllSettings[i] );
@@ -4015,13 +4041,13 @@ function CD_BuyAmmo_Core(KFWeapon Weap, KFPlayerController KFPC, out int failed,
 {
 	if(Weap != none)
 	{
-		if( KFPlayerReplicationInfo(KFPC.PlayerReplicationInfo).Score >= GetPrice(Weap) )
+		if( KFPlayerReplicationInfo(KFPC.PlayerReplicationInfo).Score >= AmmoPrice(Weap) )
 		{
 		// pay
-			KFPlayerReplicationInfo(KFPC.PlayerReplicationInfo).Score -= GetPrice(Weap);
+			KFPlayerReplicationInfo(KFPC.PlayerReplicationInfo).Score -= AmmoPrice(Weap);
 
 		// total payment
-	        payment += GetPrice(Weap);
+	        payment += AmmoPrice(Weap);
 
 		// Modify Magazine Size
 			Weap.InitializeAmmoCapacity(/*optional*/, KFPC.GetPerk());
@@ -4034,6 +4060,12 @@ function CD_BuyAmmo_Core(KFWeapon Weap, KFPlayerController KFPC, out int failed,
 	    }
 	    else failed += 1;
 	}
+}
+
+/* GetPrice at this match's ammo price (Hardcore raises it) */
+function int AmmoPrice(KFWeapon W)
+{
+	return FCeil(GetPrice(W) * MyKFGRI.GameAmmoCostScale);
 }
 
 static function int GetPrice(KFWeapon W)

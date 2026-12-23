@@ -10,6 +10,7 @@ var float PlayTimeSeconds;
 var int PlanNeed;       // Dosh for the missing weapons of the perk's list plus ammo, armor and grenades; -1: no list or not known
 var byte PlanMissing;   // weapons of the list not owned yet
 var bool bPlanHeavy;    // they do not fit without selling something
+var byte ReturnsLeft;   // #71: respawns this player still has in a Hardcore match
 
 /*
  * Dosh economy (#51): every change of this player's Dosh on the server, sorted for
@@ -95,7 +96,7 @@ function AddDosh( int DoshAmount, optional bool bEarned )
 replication
 {
 	if(bNetDirty)
-		DmgD, AuthorityLevel, bIsReadyForNextWave, bAFK, PlanNeed, PlanMissing, bPlanHeavy;
+		DmgD, AuthorityLevel, bIsReadyForNextWave, bAFK, PlanNeed, PlanMissing, bPlanHeavy, ReturnsLeft;
 }
 
 defaultproperties
