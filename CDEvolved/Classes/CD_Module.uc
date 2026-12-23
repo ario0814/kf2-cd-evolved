@@ -34,6 +34,17 @@ function MatchEnded( bool bVictory );
 function PlayerJoined( PlayerController PC );
 function PlayerLeft( Controller C );
 
+/* Rules the template changes inside the game (a Classic match has no module, so none of these run) */
+function ModifyDamage( out int Damage, Pawn Injured, Controller InstigatedBy, class<DamageType> DamageType, TraceHitInfo HitInfo );
+function int ModifyEarnedDosh( Controller C, int Amount )
+{
+	return Amount;
+}
+function bool AllowsRetry()
+{
+	return true;
+}
+
 /* Puts back what the module changed for one wave */
 function RestoreWave();
 

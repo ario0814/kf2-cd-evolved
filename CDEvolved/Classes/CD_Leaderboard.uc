@@ -188,7 +188,8 @@ function string OffReasons( int Retries )
 	{
 		R.AddItem( "setting" );
 	}
-	if ( G.DifficultyController != None && G.DifficultyController.IsDynamic() )
+	// a template that fixes its own mode (Roguelite: progressive) ranks on its own board with it
+	if ( G.DifficultyController != None && G.DifficultyController.IsDynamic() && G.ForcedDifficultyMode == "" )
 	{
 		R.AddItem( "mode" );
 	}

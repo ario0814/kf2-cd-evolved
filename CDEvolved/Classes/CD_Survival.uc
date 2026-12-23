@@ -150,6 +150,7 @@ var int MatchRuleset;                          // the template's rules version, 
 var bool bMatchRanked;                         // a Labs template with its own ranking
 var string MatchNote;                          // why a requested template was not used ("" if none), as <local>
 var CD_Module ActiveModule;                    // the template's code; None in Classic
+var string ForcedDifficultyMode;               // a template's own difficulty mode (Roguelite: progressive); "" uses DifficultyMode
 var config string CycleSource;         // existing | generated
 var config string StartDifficulty;     // custom | easy | normal | hard | extreme
 var config string DifficultySeed;      // 0: a new seed each match
@@ -1898,6 +1899,11 @@ function BeginWaveRetry(int ReplayWave)
 {
 	local KFDroppedPickup Pickup;
 
+	if ( ActiveModule != None && !ActiveModule.AllowsRetry() )
+	{
+		return;
+	}
+
 	bUsedWaveRetry = true;
 	Ext_KillZeds();
 	foreach DynamicActors(class'KFDroppedPickup', Pickup)
@@ -2093,11 +2099,21 @@ function ReduceDamage(out int Damage, Pawn Injured, Controller InstigatedBy, vec
 	{
 		Damage = Max( 1, Round(Damage * ZedDamageMult) );
 	}
+	if ( ActiveModule != None )
+	{
+		ActiveModule.ModifyDamage( Damage, Injured, InstigatedBy, DamageType, HitInfo );
+	}
 	if ( Zed != None )
 	{
 		ContribHitPawn = Injured;
 		ContribHitMove = Zed.SpecialMove;
 	}
+}
+
+/* The difficulty mode of this match: the template's when it fixes one (CD_DifficultyController) */
+function string EffectiveDifficultyMode()
+{
+	return ForcedDifficultyMode != "" ? ForcedDifficultyMode : DifficultyMode;
 }
 
 /* Contribution (#23): health a player took off a zed, and stuns and knockdowns the hit caused */

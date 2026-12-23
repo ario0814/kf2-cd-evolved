@@ -143,7 +143,7 @@ static function string ModeName( EDiffMode M )
 
 function bool IsDynamic()
 {
-	return bLatched ? ( Mode != DM_Classic || bGenerated ) : ( ModeOf( DifficultyMode ) != DM_Classic || CycleSource == "generated" );
+	return bLatched ? ( Mode != DM_Classic || bGenerated ) : ( ModeOf( EffectiveDifficultyMode() ) != DM_Classic || CycleSource == "generated" );
 }
 
 /* An endless progressive match: the last wave goes back to wave 1 */
@@ -214,7 +214,7 @@ function Latch()
 	local int i, WaveCount;
 
 	bLatched = true;
-	Mode = ModeOf( DifficultyMode );
+	Mode = ModeOf( EffectiveDifficultyMode() );
 	bGenerated = ( CycleSource == "generated" );
 	bEndless = bool( ProgressiveEndless ) && Mode == DM_Progressive;
 	Preset = StartDifficulty == "" ? "custom" : StartDifficulty;
@@ -730,7 +730,7 @@ function string ProgressiveBoardText()
 	local int i, k, n;
 	local bool bPlaced;
 
-	if ( ModeOf( DifficultyMode ) != DM_Progressive )
+	if ( ModeOf( EffectiveDifficultyMode() ) != DM_Progressive )
 	{
 		return "";
 	}
@@ -800,7 +800,7 @@ function PublishHUD()
 	{
 		return;
 	}
-	CDGRI.DiffInfo.Mode = bLatched ? Mode : ModeOf( DifficultyMode );
+	CDGRI.DiffInfo.Mode = bLatched ? Mode : ModeOf( EffectiveDifficultyMode() );
 	CDGRI.DiffInfo.bGenerated = bLatched ? bGenerated : ( CycleSource == "generated" );
 	CDGRI.DiffInfo.bHide = bHideDifficultyHUD;
 	CDGRI.DiffInfo.bLatched = bLatched;
@@ -826,15 +826,15 @@ function string StatusText()
 {
 	local string S;
 
-	S = "<local>CD_DifficultyController.StatusModeText</local>" $ ModeName( bLatched ? Mode : ModeOf( DifficultyMode ) );
+	S = "<local>CD_DifficultyController.StatusModeText</local>" $ ModeName( bLatched ? Mode : ModeOf( EffectiveDifficultyMode() ) );
 	if ( bLatched ? bGenerated : CycleSource == "generated" )
 	{
 		S $= ", <local>CD_DifficultyController.GeneratedText</local>" $ ( bLatched ? " (seed " $ Seed $ ")" : "" );
 	}
 	S $= ", <local>CD_DifficultyController.StartText</local> " $ ( bLatched ? Preset : ( StartDifficulty == "" ? "custom" : StartDifficulty ) );
-	if ( bLatched && ModeName( Mode ) != DifficultyMode )
+	if ( bLatched && ModeName( Mode ) != EffectiveDifficultyMode() )
 	{
-		S $= "\n<local>CD_DifficultyController.NextMatchText</local>" $ DifficultyMode;
+		S $= "\n<local>CD_DifficultyController.NextMatchText</local>" $ EffectiveDifficultyMode();
 	}
 	if ( bLatched && Mode != DM_Classic )
 	{
@@ -872,7 +872,7 @@ function string JSON()
 	local string S, A;
 	local int i, k;
 
-	S = "{\"mode\": \"" $ ModeName( bLatched ? Mode : ModeOf( DifficultyMode ) ) $ "\", \"source\": \"" $ ( bGenerated ? "generated" : "existing" ) $ "\""
+	S = "{\"mode\": \"" $ ModeName( bLatched ? Mode : ModeOf( EffectiveDifficultyMode() ) ) $ "\", \"source\": \"" $ ( bGenerated ? "generated" : "existing" ) $ "\""
 		$ ", \"start\": \"" $ ( bLatched ? Preset : StartDifficulty ) $ "\", \"seed\": " $ ( bGenerated ? string( Seed ) : "null" )
 		$ ", \"generator\": " $ class'CD_CycleGenerator'.const.VERSION $ ", \"endless\": " $ ( bEndless ? "true" : "false" )
 		$ ", \"settingsChanged\": " $ ( bSettingsChanged ? "true" : "false" )

@@ -200,6 +200,11 @@ function bool HandleTeamWipe(optional bool bForceAuto)
 	{
 		return true;   // already waiting for votes
 	}
+	// a template without retries (Roguelite): the wipe ends the run
+	if (GetCD().ActiveModule != None && !GetCD().ActiveModule.AllowsRetry())
+	{
+		return false;
+	}
 	// bForceAuto: practice mode (#29) always retries, whatever RetryMode says
 	if ((!bForceAuto && (RetryMode == RETRY_OFF || bDeclined)) || Checkpoints.Length == 0
 		|| CheckpointWave != GetCD().WaveNum || CountVoters() == 0)

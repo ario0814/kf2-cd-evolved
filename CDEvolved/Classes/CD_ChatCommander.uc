@@ -590,6 +590,7 @@ function SetupChatCommands()
 	SetupSenderCommand("!cdcheck", "", "Check the settings for conflicts and values that will not work as set", ConfigCheckCommand);
 	SetupSenderCommand("!cdhistory", "", "Show the latest setting changes, who made them and the values before and after", HistoryCommand, "int", AdminLevel);
 	SetupSenderCommand("!cdrestore", "", "Put back the value a setting had before change n of !cdhistory", RestoreCommand, "int", AdminLevel);
+	SetupSenderCommand("!cdcard", "!cdcd", "Roguelite: show your cards and open the card window again; 1-3 picks one of this trader time's cards", CardCommand, "1|2|3");
 	SetupSenderCommand("!cdtemplate", "!cdtp", "Show this match's family and template and this server's templates; an admin publishes or hides one, or sets the default, for the next match", TemplateCommand, "publish|unpublish|default\nroguelite|chaos|bossrush|hardcore|hardcore_x|casual|director|custom|free|wave|wipe|cert|none");
 	SetupSenderCommand("!cdfeature", "!cdft", "List the CD features and whether each is on; an admin turns one on or off (name on|off)", FeatureCommand, "scoreboard|deathrecap|leaderboard|badges|profilevote|replay|chattranslate|autoupdate\non|off");
 	SetupSenderCommand("!cdhold", "", "Show the slots held for players who dropped and the join queue; 'clear' (admin) lets the held slots go", RejoinHoldCommand, "clear");
@@ -1283,6 +1284,18 @@ private function SetupSenderCommand( const string CmdName, const string SecondNa
 	}
 
 	/* !cdtemplate: this match and the server's templates; !cdtemplate publish|unpublish|default <id> (admin, next match) (#61) */
+	private function string CardCommand(const array<string> Params, CD_PlayerController CDPC)
+	{
+		local CD_Module_Roguelite M;
+
+		M = CD_Module_Roguelite(ActiveModule);
+		if ( M == None || CDPC == None )
+		{
+			return "<local>CD_Module_Roguelite.NotRogueliteMsg</local>";
+		}
+		return M.CardCommand(CDPC, Params.Length > 0 ? Params[0] : "");
+	}
+
 	private function string TemplateCommand(const array<string> Params, CD_PlayerController CDPC)
 	{
 		if ( Params.Length == 0 || Params[0] ~= "list" || Params[0] ~= "all" )
