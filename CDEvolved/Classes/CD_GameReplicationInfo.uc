@@ -74,13 +74,21 @@ struct DifficultyHUDInfo
 };
 var DifficultyHUDInfo DiffInfo;
 
+// The match's family and template (#61, CD_Survival.ResolveMatchContext) and why it is off its ranking now
+var string MatchFamily;   // classic | labs | training ("" until the server sets it: classic)
+var string MatchTemplate; // "" in Classic
+var int MatchRuleset;
+var bool bMatchRanked;    // a Labs template with its own ranking
+var string RankOff;       // CD_Leaderboard.OffReasons: "" when the match still counts
+
 replication
 {
 	if((Role == ROLE_Authority) && bNetDirty)
 		FirstCommando, FirstMedic, bEnableSolePerksSystem, CDInfoParams, CDFinalParams,
 		DamageDealer, Healer, Precision, Headpopper, ZedSlayer, LargeKiller, HuskKiller, Guardian,
 		MaxUpgrade, PracticeInfo, VoteInfo, bShareStats, FeatureOffMask, LoopCount, WeeklyInfo,
-		CycleTier, CycleScore, CycleVsHoE, DiffInfo;
+		CycleTier, CycleScore, CycleVsHoE, DiffInfo,
+		MatchFamily, MatchTemplate, MatchRuleset, bMatchRanked, RankOff;
 }
 
 simulated function bool ShouldSetBossCamOnBossSpawn()

@@ -238,6 +238,21 @@
      "view": 0
     },
     {
+     "id": "cdtemplate",
+     "names": [
+      "!cdtemplate",
+      "!cdtp"
+     ],
+     "cat": "info",
+     "params": [
+      "publish|unpublish|default",
+      "roguelite|chaos|bossrush|hardcore|hardcore_x|casual|director|custom|free|wave|wipe|cert|none"
+     ],
+     "desc": "Show this match's family and template and this server's templates; an admin publishes or hides one, or sets the default, for the next match",
+     "auth": 0,
+     "view": 1
+    },
+    {
      "id": "cdfeature",
      "names": [
       "!cdfeature",

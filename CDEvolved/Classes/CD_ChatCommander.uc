@@ -590,6 +590,7 @@ function SetupChatCommands()
 	SetupSenderCommand("!cdcheck", "", "Check the settings for conflicts and values that will not work as set", ConfigCheckCommand);
 	SetupSenderCommand("!cdhistory", "", "Show the latest setting changes, who made them and the values before and after", HistoryCommand, "int", AdminLevel);
 	SetupSenderCommand("!cdrestore", "", "Put back the value a setting had before change n of !cdhistory", RestoreCommand, "int", AdminLevel);
+	SetupSenderCommand("!cdtemplate", "!cdtp", "Show this match's family and template and this server's templates; an admin publishes or hides one, or sets the default, for the next match", TemplateCommand, "publish|unpublish|default\nroguelite|chaos|bossrush|hardcore|hardcore_x|casual|director|custom|free|wave|wipe|cert|none");
 	SetupSenderCommand("!cdfeature", "!cdft", "List the CD features and whether each is on; an admin turns one on or off (name on|off)", FeatureCommand, "scoreboard|deathrecap|leaderboard|badges|profilevote|replay|chattranslate|autoupdate\non|off");
 	SetupSenderCommand("!cdhold", "", "Show the slots held for players who dropped and the join queue; 'clear' (admin) lets the held slots go", RejoinHoldCommand, "clear");
 
@@ -640,7 +641,7 @@ function SetupChatCommands()
 	SetupSenderCommand("!cddosh", "", "Get Doshinegun or spawn Dosh Drone for fun", DoshPlayCommand, "drone");
 
 	// Who sees the line and the reply (the rest: everyone)
-	SetViewCommands("!cdversion !cdlb !cddiff !cdpi !cdinfo !cdsca !cds !rpwinfo !cdh !cdal !cdbadges !cdhealth !cdcheck !cdhistory !cdfeature !cdcode !cdprofile !cdscore", VIEW_LOOKUP);
+	SetViewCommands("!cdtemplate !cdversion !cdlb !cddiff !cdpi !cdinfo !cdsca !cds !rpwinfo !cdh !cdal !cdbadges !cdhealth !cdcheck !cdhistory !cdfeature !cdcode !cdprofile !cdscore", VIEW_LOOKUP);
 	SetViewCommands("!cdweekly !cdhold !cdmuc !cdaoc !cdrules", VIEW_LOOKUP_BARE);
 	SetViewCommands("!cdreport !cdrate !cdfs !tdd !cdat !cdms !ot !cdm !mv !mr !cdam !cdwho !cdscp !cdset !cdw !cdact !cdbar", VIEW_SELF);
 
@@ -819,7 +820,7 @@ private function SetupSenderCommand( const string CmdName, const string SecondNa
 				QuarterpoundHPFakesInt != 6 ||
 				TrashHPFakesInt != 6)
 			{
-				Result $= "\nAllHPFakes≠6";
+				Result $= "\nAllHPFakes!=6";
 			}
 		}
 
@@ -1279,6 +1280,24 @@ private function SetupSenderCommand( const string CmdName, const string SecondNa
 			return "<local>xVoteWebApp.HistoryRestoreUsage</local>";
 		}
 		return RestoreSetting( int(Params[0]), (CDPC != None && CDPC.PlayerReplicationInfo != None) ? CDPC.PlayerReplicationInfo.PlayerName : "WebAdmin" );
+	}
+
+	/* !cdtemplate: this match and the server's templates; !cdtemplate publish|unpublish|default <id> (admin, next match) (#61) */
+	private function string TemplateCommand(const array<string> Params, CD_PlayerController CDPC)
+	{
+		if ( Params.Length == 0 || Params[0] ~= "list" || Params[0] ~= "all" )
+		{
+			return TemplateListText();
+		}
+		if ( CDPC != None && !CDPC.hasAdminLevel() )
+		{
+			return "<local>CD_Features.AdminOnlyMsg</local>";
+		}
+		if ( Params.Length < 2 )
+		{
+			return "<local>CD_Templates.Usage</local>";
+		}
+		return SetTemplateState( Params[0], Params[1], (CDPC != None && CDPC.PlayerReplicationInfo != None) ? CDPC.PlayerReplicationInfo.PlayerName : "WebAdmin" );
 	}
 
 	/* !cdfeature: the list; !cdfeature <name> on|off (admin): the same switch as the admin menu and WebAdmin (CD_Features) */

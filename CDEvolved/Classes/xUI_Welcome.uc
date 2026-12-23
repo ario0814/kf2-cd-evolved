@@ -681,6 +681,7 @@ protected function float DrawOverview(CD_PlayerController PC, float X, float Y, 
 	Y = DrawRow(U("RowSpawn"), I.CS $ " / " $ I.SP, X, Y, W, YL, FS, A, false);
 	S = U("Diff" $ Clamp(GRI.GameDifficulty, 0, 3)) $ "  /  " $ U("Len" $ Clamp(GRI.GameLength, 0, 2));
 	Y = DrawRow(U("RowMatch"), S, X, Y, W, YL, FS, A, false);
+	Y = DrawRow(U("RowRules"), RulesText(GRI), X, Y, W, YL, FS, A, false);
 	for (k = 0; k < GRI.PRIArray.Length; k++)
 	{
 		if (GRI.PRIArray[k] != None && !GRI.PRIArray[k].bBot && !GRI.PRIArray[k].bOnlySpectator)
@@ -689,6 +690,28 @@ protected function float DrawOverview(CD_PlayerController PC, float X, float Y, 
 	if (!IsSolo())
 		Y = DrawRow(U("RowPlayers"), string(n) $ (GRI.MaxHumanCount > 0 ? " / " $ GRI.MaxHumanCount : ""), X, Y, W, YL, FS, A, false);
 	return Y;
+}
+
+/* #61: family, template or difficulty mode, and whether the match counts: "Classic / Standard  (official ranking)" */
+protected function string RulesText(CD_GameReplicationInfo GRI)
+{
+	local array<string> R;
+	local string S, Fam, Why;
+	local int i;
+
+	Fam = (GRI.MatchFamily != "") ? GRI.MatchFamily : "classic";
+	if (GRI.MatchTemplate != "")
+		S = U("Fam_" $ Fam) $ " / " $ class'CD_Templates'.static.DisplayName(GRI.MatchTemplate) $ " v" $ GRI.MatchRuleset;
+	else
+		S = U("Fam_classic") $ " / " $ U(GRI.DiffInfo.Mode == 1 ? "Mode_adaptive" : (GRI.DiffInfo.Mode == 2 ? "Mode_progressive" : "Mode_standard"));
+	if (GRI.RankOff != "")
+	{
+		ParseStringIntoArray(GRI.RankOff, R, ",", true);
+		for (i = 0; i < R.Length; i++)
+			Why $= (i > 0 ? ", " : "") $ U("OffR_" $ R[i]);
+		return S $ "  (" $ Repl(U("RankOff"), "%r", Why) $ ")";
+	}
+	return S $ "  (" $ U(GRI.MatchTemplate != "" ? "RankLabs" : "RankOfficial") $ ")";
 }
 
 protected function float DrawRow(string Label, string Value, float X, float Y, float W, float YL, float FS, float A, bool bStrong)

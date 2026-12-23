@@ -352,7 +352,7 @@ static function SendBoards(WebResponse R, CD_Survival CD, bool bAnonymous)
 			$ ", \"waveTime\": " $ int(All[i].WaveTime) $ ", \"score\": " $ class'CD_SpawnManager'.static.FormatFloatToTwoDecimalPlaces(All[i].Score)
 			$ ", \"tier\": \"" $ J(All[i].Tier) $ "\", \"weekly\": " $ All[i].Weekly
 			$ ", \"ranked\": " $ (class'CD_Leaderboard'.static.IsRanked(All[i]) ? "true" : "false") $ ", \"rule\": " $ All[i].Rule
-			$ ", \"off\": \"" $ J(All[i].Off) $ "\", \"key\": \"" $ (All[i].Rule >= class'CD_Leaderboard'.const.RANK_RULE ? J(class'CD_Leaderboard'.static.EntryKey(All[i])) : "") $ "\""
+			$ ", \"off\": \"" $ J(All[i].Off) $ "\", \"key\": \"" $ (All[i].Rule >= class'CD_Leaderboard'.const.RANK_RULE ? J(class'CD_Leaderboard'.static.EntryKey(All[i])) : "") $ "\", \"board\": \"" $ J(All[i].Board) $ "\""
 			$ ", \"team\": \"" $ (bAnonymous ? "" : J(All[i].Team)) $ "\"}");
 	}
 	R.SendText("], \"cycles\": [");

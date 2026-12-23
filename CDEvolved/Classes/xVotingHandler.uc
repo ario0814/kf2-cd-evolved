@@ -28,6 +28,10 @@ var int ShowMenuDelay;
 var string PendingMapURL;
 var bool bMapvoteHasEnded;
 var bool bMapVoteTimer;
+// #61: GameModes holds only the entries this server accepts (a ?Template= it would not start is left out);
+// AllGameModes is the ini's full list, written back whenever the vote saves its config
+var array<FGameModeOption> AllGameModes;
+var array<int> FullGameIndex;   // GameModes index -> AllGameModes index
 
 /* Unique */
 
@@ -159,6 +163,66 @@ function SetupConfig()
 	
 	if (ConfigChanged)
 		SaveConfig();
+	FilterGameModes();
+}
+
+/* #61: leaves out the entries whose ?Template= this server would not start (CD_Survival.AcceptsTemplateOptions) */
+function FilterGameModes()
+{
+	local CD_Survival G;
+	local int i, Last;
+
+	G = CD_Survival(WorldInfo.Game);
+	AllGameModes = GameModes;
+	FullGameIndex.Length = 0;
+	Last = LastVotedGameInfo;
+	if (G == None)
+	{
+		for (i=0; i<GameModes.Length; ++i)
+			FullGameIndex.AddItem(i);
+		return;
+	}
+	GameModes.Length = 0;
+	for (i=0; i<AllGameModes.Length; ++i)
+	{
+		if (G.AcceptsTemplateOptions(AllGameModes[i].Options))
+		{
+			GameModes.AddItem(AllGameModes[i]);
+			FullGameIndex.AddItem(i);
+		}
+		else `cdlog("Map vote: entry" @ AllGameModes[i].GameName @ "is left out (its template is not published here)");
+	}
+	if (GameModes.Length == 0)
+	{
+		// nothing left: keep the list as it is rather than a vote with no game
+		GameModes = AllGameModes;
+		FullGameIndex.Length = 0;
+		for (i=0; i<GameModes.Length; ++i)
+			FullGameIndex.AddItem(i);
+	}
+	LastVotedGameInfo = Max(FullGameIndex.Find(Last), 0);
+}
+
+/* The ini's index of an entry of GameModes */
+function int FullIndex(int GameIndex)
+{
+	return (GameIndex >= 0 && GameIndex < FullGameIndex.Length) ? FullGameIndex[GameIndex] : GameIndex;
+}
+
+/* SaveConfig with the ini's full list of game modes */
+function SaveFullConfig()
+{
+	local array<FGameModeOption> Shown;
+	local int Last;
+
+	Shown = GameModes;
+	Last = LastVotedGameInfo;
+	if (AllGameModes.Length > 0)
+		GameModes = AllGameModes;
+	LastVotedGameInfo = FullIndex(Last);
+	SaveConfig();
+	GameModes = Shown;
+	LastVotedGameInfo = Last;
 }
 
 function SetupBroadcast()
@@ -526,7 +590,7 @@ final function SwitchToLevel(int GameIndex, int MapIndex, bool bAdminForce)
 	if (bMapvoteHasEnded)
 		return;
 	
-	Default.LastVotedGameInfo = GameIndex;
+	Default.LastVotedGameInfo = FullIndex(GameIndex);
 	Class.Static.StaticSaveConfig();
 	bMapvoteHasEnded = true;
 	
@@ -580,7 +644,7 @@ final function ParseCommand(string Cmd, PlayerController PC)
 		if(Cmd != "")
 		{
 			DisableCustomStarts = bool(Cmd);
-			SaveConfig();
+			SaveFullConfig();
 		}
 		MsgToAll("<local>CD_Survival.AdminPrefix</local> DisableCustomStarts=" $ string(DisableCustomStarts), true);
 	}
@@ -792,7 +856,7 @@ function AddPlayerStart(int index, PlayerController PC)
 		s $= string(CustomStarts[i].NodeIndex[j]) $ ", ";
 	}
 
-	SaveConfig();
+	SaveFullConfig();
 	CD_PlayerController(PC).LocalizedClientMessage(s);
 }
 
@@ -807,7 +871,7 @@ function RemovePlayerStart(int index, PlayerController PC)
 	if(i != INDEX_NONE)
 	{
 		CustomStarts[i].NodeIndex.RemoveItem(index);
-		SaveConfig();
+		SaveFullConfig();
 		
 		s $= "<local>xVotingHandler.DeletedString</local>\n";
 		s $= CustomStarts[i].MapName $": ";
@@ -832,7 +896,7 @@ function ClearPlayerStart(PlayerController PC)
 	if(i != INDEX_NONE)
 	{
 		CustomStarts[i].NodeIndex.Remove(0, CustomStarts[i].NodeIndex.length);
-		SaveConfig();
+		SaveFullConfig();
 		CD_PlayerController(PC).LocalizedClientMessage("<local>xVotingHandler.ClearCustomStartsString</local>");
 	}
 	else

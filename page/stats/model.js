@@ -101,6 +101,11 @@
       wsf: settings.wsf ? Number(settings.wsf) || settings.wsf : null,
       teamWaves, players, duration,
       dynamic: raw.dynamicDifficulty && Array.isArray(raw.dynamicDifficulty.waves) ? raw.dynamicDifficulty : null,
+      // the server's ranking verdict (#60) and the match's family and template (#61); older files have none (Classic)
+      ranking: raw.ranking && typeof raw.ranking === 'object' ? raw.ranking : null,
+      family: typeof raw.family === 'string' && raw.family ? raw.family : 'classic',
+      templateId: typeof raw.templateId === 'string' ? raw.templateId : '',
+      rulesetVersion: typeof raw.rulesetVersion === 'number' ? raw.rulesetVersion : null,
       shape: shapeOf(raw.mapShape),
       hasSeries: players.some(p => p.series.length > 0),
       hasPositions: players.some(p => p.hitPositions.length > 0 || p.deathPositions.length > 0)
@@ -193,7 +198,9 @@
       score: typeof r.score === 'number' && r.score >= 0 ? r.score : null,
       tier: String(r.tier || ''), weekly: num(r.weekly), team: String(r.team || ''),
       // ranking rule 2 (#60): the server's verdict and settings key; older servers and records have neither
-      ranked: typeof r.ranked === 'boolean' ? r.ranked : null, rule: num(r.rule), off: String(r.off || ''), key: String(r.key || '')
+      ranked: typeof r.ranked === 'boolean' ? r.ranked : null, rule: num(r.rule), off: String(r.off || ''), key: String(r.key || ''),
+      // #61: '' for Classic, 'labs/<template>/<ruleset>' for a Labs board
+      board: String(r.board || '')
     }));
     return {
       source: 'server', week: num(raw.week) || null, weekFrom: raw.weekFrom || '', weekTo: raw.weekTo || '',
@@ -243,7 +250,8 @@
       retries: m.teamWaves.filter(w => (w.attempt || 1) > 1).length, deaths: m.players.reduce((s, p) => s + p.deaths, 0),
       waveTime: m.duration > 0 ? m.duration : null, score: null, tier: '', weekly: 0, team: m.players.map(p => p.name).join(', '),
       ranked: m.ranking && typeof m.ranking.eligible === 'boolean' ? m.ranking.eligible : null,
-      rule: m.ranking ? num(m.ranking.rule) : 0, off: m.ranking && Array.isArray(m.ranking.reasons) ? m.ranking.reasons.join(',') : '', key: ''
+      rule: m.ranking ? num(m.ranking.rule) : 0, off: m.ranking && Array.isArray(m.ranking.reasons) ? m.ranking.reasons.join(',') : '', key: '',
+      board: m.ranking && typeof m.ranking.board === 'string' ? m.ranking.board : ''
     }));
     const cycles = new Map(), wipes = new Map();
     matches.forEach(m => {
@@ -268,11 +276,24 @@
 
   const isRanked = r => (typeof r.ranked === 'boolean' ? r.ranked : r.retries === 0);
   // rule 2 runs (#60) are compared only with each other, with all the settings that change the challenge
-  const settingsKey = r => [r.cycle.toLowerCase(), r.mm, r.wsf, r.diff, r.len].join('|') + (r.rule >= 2 ? '|2|' + r.cs + '|' + (r.key || '') : '');
+  // each Labs board (#61) is apart from Classic and from the other templates and rules versions
+  const settingsKey = r => [r.cycle.toLowerCase(), r.mm, r.wsf, r.diff, r.len].join('|') + (r.rule >= 2 ? '|2|' + r.cs + '|' + (r.key || '') : '')
+    + (r.board ? '|b|' + r.board : '');
 
-  /* Hardest clears: ranked runs with a score, highest first */
-  function hardest(runs) {
-    return runs.filter(r => isRanked(r) && r.score !== null).sort((a, b) => b.score - a.score || (a.waveTime || 1e9) - (b.waveTime || 1e9));
+  // the official names (docs/ARCHITECTURE.md 2); the same in every language
+  const TEMPLATE_NAMES = { roguelite: 'Roguelite', chaos: 'Chaos', bossrush: 'Boss Rush', hardcore: 'Hardcore', hardcore_x: 'Extreme Hardcore',
+    casual: 'Casual', director: 'Director', custom: 'Custom Labs', cert: 'Perk Certification', selftest: 'Selftest' };
+  /* 'labs/roguelite/1' -> 'Labs · Roguelite v1'; '' for Classic */
+  function boardLabel(board) {
+    const p = String(board || '').split('/');
+    if (!board || p.length < 2) return '';
+    const fam = p[0].charAt(0).toUpperCase() + p[0].slice(1);
+    return fam + ' · ' + (TEMPLATE_NAMES[p[1]] || p[1]) + (p[2] ? ' v' + p[2] : '');
+  }
+
+  /* Hardest clears: ranked runs with a score on one board ('' = Classic), highest first */
+  function hardest(runs, board) {
+    return runs.filter(r => isRanked(r) && r.score !== null && (r.board || '') === (board || '')).sort((a, b) => b.score - a.score || (a.waveTime || 1e9) - (b.waveTime || 1e9));
   }
 
   /* Fastest clears per settings (cycle, MM, WSF, difficulty, length): groups, the most played first */
@@ -280,7 +301,7 @@
     const by = new Map();
     runs.filter(r => isRanked(r) && r.waveTime !== null).forEach(r => {
       const k = settingsKey(r);
-      if (!by.has(k)) by.set(k, { key: k, cycle: r.cycle, mm: r.mm, wsf: r.wsf, diff: r.diff, len: r.len, runs: [] });
+      if (!by.has(k)) by.set(k, { key: k, cycle: r.cycle, mm: r.mm, wsf: r.wsf, diff: r.diff, len: r.len, board: r.board || '', runs: [] });
       by.get(k).runs.push(r);
     });
     const out = Array.from(by.values());
@@ -382,6 +403,6 @@
   return {
     AXES, parseTime, parseSettings, normalize, addMatches, aggregatePlayers,
     seriesWaves, seriesFor, positions, binPositions, takenBySource, weaponName, mapName, mean,
-    normalizeBoards, boardsFromMatches, hardest, fastestGroups, weeklyRuns, weekDates, parseRecordTime
+    normalizeBoards, boardsFromMatches, hardest, fastestGroups, weeklyRuns, weekDates, parseRecordTime, boardLabel
   };
 });

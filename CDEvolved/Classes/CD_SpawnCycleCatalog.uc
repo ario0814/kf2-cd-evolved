@@ -445,6 +445,25 @@ function bool IsPresetScored(int Index)
 	return Index >= 0 && Index < PresetScored.Length && PresetScored.Length == SpawnCyclePresetList.Length && PresetScored[Index] != 0;
 }
 
+/* Every built-in cycle has its baseline score (CD_CycleStats scores them a few at a time after the map starts) */
+function bool AllPresetsScored()
+{
+	local int i;
+
+	if (PresetScored.Length != SpawnCyclePresetList.Length)
+	{
+		return SpawnCyclePresetList.Length == 0;
+	}
+	for (i = 0; i < PresetScored.Length; i++)
+	{
+		if (PresetScored[i] == 0)
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
 /* Score at the baseline (Long / HoE / WSF 12 / MM 32 / CS 6), cached. */
 function bool GetPresetScore(int Index, out CD_CycleScorer.CycleScore Out)
 {
