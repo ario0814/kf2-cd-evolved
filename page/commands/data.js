@@ -141,13 +141,14 @@
      "id": "cdh",
      "names": [
       "!cdh",
-      "!cdhelp"
+      "!cdhelp",
+      "!cdguide"
      ],
      "cat": "info",
      "params": [
       "cdr|ini"
      ],
-     "desc": "Open the CD guide; cdr explains the ready system, ini the memory settings",
+     "desc": "Open the beginner's guide; cdr explains the ready system, ini the memory settings",
      "auth": 0,
      "view": 1
     },

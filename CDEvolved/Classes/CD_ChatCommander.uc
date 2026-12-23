@@ -582,7 +582,7 @@ function SetupChatCommands()
 	SetupParamCommand("!cdsca", "!cdspawncycleanalyze", "cycle name\nwaveX\nwsfX", "Display Spawn Cycle Analysis", SCACommand);
 	SetupParamCommand("!cds", "!cdstats", "acc|dmgd|dmgt|dosh|hs|hsacc|healsg|healsr|larg|hu|shotsf|shotsh", "Display players stats", GetCDStats);
 	SetupSenderCommand("!rpwinfo", "", "Display restricions info", LogRPWInfo, "perk|skill|level|weapon");
-	SetupSenderCommand("!cdh", "!cdhelp", "Open the CD guide; cdr explains the ready system, ini the memory settings", DisplayCDHelp, "cdr|ini");
+	SetupSenderCommand("!cdh", "!cdhelp !cdguide", "Open the beginner's guide; cdr explains the ready system, ini the memory settings", DisplayCDHelp, "cdr|ini");
 	SetupSenderCommand("!cdal", "!cdauthoritylevel", "Display player's authority level", DisplayAuthorityLevel);
 	SetupSenderCommand("!cdbadges", "!cdbadge", "Show your achievement badges", ShowBadges);
 	SetupSenderCommand("!cdrate", "", "Rate the cycle of the match that just ended, 1 (bad) to 5 (great)", RateCycle, "1-5");
@@ -1060,8 +1060,8 @@ private function SetupSenderCommand( const string CmdName, const string SecondNa
 		}
 		else
 		{
-			// the CD Evolved guide: this server's /cdguide/ (or GuideURL), the published pages in a
-			// solo game, else the game's own Commands page (#57)
+			// the beginner's guide inside the game; its web version: this server's /cdguide/
+			// (or GuideURL), the published pages in a solo game
 			CDPC.ClientOpenGuide(class'CD_GuideWeb'.static.GuideLocation(CDPC.WorldInfo));
 		}
 		return "";

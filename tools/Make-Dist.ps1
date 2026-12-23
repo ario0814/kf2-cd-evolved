@@ -97,6 +97,9 @@ if (Test-Path $webSrc) {
 # the Linux setup script, next to Web (it finds the pictures there)
 New-Item -ItemType Directory -Force (Join-Path $Dist 'server') | Out-Null
 Copy-Item (Join-Path $RepoRoot 'tools\new-cdserver.sh') (Join-Path $Dist 'server\new-cdserver.sh')
+# dist\solo: double-click launcher for a solo match (map, difficulty, length from a menu)
+New-Item -ItemType Directory -Force (Join-Path $Dist 'solo') | Out-Null
+foreach ($f in 'CDEvolved-Solo.bat', 'Start-CDSolo.ps1') { Copy-Item (Join-Path $RepoRoot "tools\$f") (Join-Path $Dist "solo\$f") }
 $sourceLine = if ($SourceUrl) { $SourceUrl } else { '(not published yet)' }
 # GPL-3.0: the build must match published source, so name the commit it was built from
 $commit = (git -C $RepoRoot rev-parse HEAD).Trim()

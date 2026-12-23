@@ -181,19 +181,13 @@ function ButtonClicked(KFGUI_Button Sender)
 	switch (Sender.ID)
 	{
 		case 'Guide':
-			PC.OpenWelcomeGuide("");
+			// the guide inside the game (its web version: the URL chip, or its own button)
+			DoClose();
+			PC.OpenGuideMenu();
 			break;
 		case 'Commands':
-			if (IsSolo())
-			{
-				// offline: the game's own Commands page (the web list needs the published pages)
-				DoClose();
-				PC.GetGUIController().OpenMenu(PC.CommandsMenuClass);
-			}
-			else
-			{
-				PC.OpenWelcomeGuide("commands.html");
-			}
+			DoClose();
+			PC.GetGUIController().OpenMenu(PC.CommandsMenuClass);
 			break;
 		case 'Menu':
 			DoClose();
@@ -485,17 +479,17 @@ function DrawMenu()
 		W = RW - Pad * 2;
 		Place(GuideButton, RX + Pad, Y, W, BH);
 		GuideButton.ButtonText = U("BtnGuide");
-		GuideButton.bDisabled = !PC.HasWelcomeGuide();
+		GuideButton.bDisabled = false;
 		Y += BH + Owner.CurrentStyle.Px(6);
 		Place(CommandsButton, RX + Pad, Y, (W - Owner.CurrentStyle.Px(6)) * 0.5, BH * 0.8);
 		CommandsButton.ButtonText = U("BtnCommands");
-		CommandsButton.bDisabled = !PC.HasWelcomeGuide() && !IsSolo();
+		CommandsButton.bDisabled = false;
 		Place(MenuButton, RX + Pad + (W + Owner.CurrentStyle.Px(6)) * 0.5, Y, (W - Owner.CurrentStyle.Px(6)) * 0.5, BH * 0.8);
 		MenuButton.ButtonText = U("BtnMenu");
 		Y += BH * 0.8 + YL * 0.3;
 		Canvas.DrawColor = Fade(class'CDTheme'.default.TextDisabled, A);
 		Sc = FS * 0.8;
-		Owner.CurrentStyle.DrawTextShadow(PC.HasWelcomeGuide() ? U("WebNote") : U("NoGuide"), RX + Pad, Y, 1, Sc);
+		Owner.CurrentStyle.DrawTextShadow(PC.HasWelcomeGuide() ? U("WebNote") : "", RX + Pad, Y, 1, Sc);
 		// small "copy URL" chip at the right end of that line
 		S = (CopiedTime > 0 && PC.WorldInfo.RealTimeSeconds - CopiedTime < 2.5) ? U("Copied") : U("BtnCopyURL");
 		Canvas.Font = Owner.CurrentStyle.PickFont(BS);   // the font the button draws its text with
@@ -593,12 +587,14 @@ protected function DrawHero(CD_PlayerController PC, float X, float Y, float W, f
 	{
 		// a drawn banner: dark surface with rising "wave" bars in amber
 		Owner.CurrentStyle.FillBox(X, Y, W, H, Fade(class'CDTheme'.default.Surface, A));
-		BarW = W * 0.011;
+		// 44 bars from 42% of the width to the frame's right edge (a small margin), never past it
+		Sc = (W * 0.56) / 44.f;   // one bar and its gap
+		BarW = Sc / 1.3;
 		for (i = 0; i < 44; i++)
 		{
 			F = 0.5 + 0.5 * Sin(i * 0.9 + T * 0.8) * Cos(i * 0.37 - T * 0.5);
 			BarH = H * (0.12 + 0.55 * F * (float(i) / 44.f));
-			Owner.CurrentStyle.FillBox(X + W * 0.42 + i * BarW * 1.3, Y + H - BarH, BarW, BarH,
+			Owner.CurrentStyle.FillBox(X + W * 0.42 + i * Sc, Y + H - BarH, BarW, BarH,
 				MakeColor(245, 166, 35, byte((18 + 40 * F) * A)));
 		}
 		// a light sweeping down
