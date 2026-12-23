@@ -7,11 +7,16 @@
 // timed from the spawn to the last kill; everyone sees their own damage taken,
 // accuracy and headshots, and the time against the best of the same drill in
 // this match. A player who would die is healed instead and the drill ends.
-// A wave of the cycle can be practiced from here too (the practice mode, #29).
+// A wave of the cycle can be practiced from here too (the practice mode, #29),
+// and the moment before a team wipe (#70, CD_WipeScene): the zeds stand where
+// they stood, and the players get the places, health and weapons of that moment
+// and their own weapons back afterwards. On another map only the directions and
+// distances are kept.
 //
 // Never ranked: the family is Training, and the match is marked as practice.
 //=============================================================================
-class CD_Module_Training extends CD_Module;
+class CD_Module_Training extends CD_Module
+	DependsOn( CD_Loadout );
 
 const MAX_ZEDS = 12;
 const MAX_KINDS = 4;
@@ -27,6 +32,8 @@ struct DrillPlayer
 	var CD_PlayerController PC;
 	var int Fired, Hit, Head;  // the counters when the zeds came
 	var int Hurt;              // damage taken since
+	var SavedLoadout Own;      // a scene lends other weapons: what the player had
+	var bool bOwn;
 };
 
 var array<DrillBest> Bests;
@@ -36,6 +43,7 @@ var array<CD_PlayerController> AmmoUsers;
 
 var array<string> Kinds;   // the drill, also after it ended (again)
 var int Count, Meters;
+var CD_WipeScene Scene;    // the drill is this wipe instead of Kinds
 var CD_PlayerController Caller;
 var bool bRunning;         // zeds are out
 var bool bHeld;            // the countdown of this trader time was paused once
@@ -139,7 +147,7 @@ function string Command( CD_PlayerController PC, string Line )
 			EndDrill();
 			return "<local>CD_Module_Training.StoppedMsg</local>";
 		case "again":
-			if ( Kinds.Length == 0 )
+			if ( Kinds.Length == 0 && Scene == None )
 			{
 				return "<local>CD_Module_Training.UsageMsg</local>";
 			}
@@ -172,6 +180,9 @@ function string Command( CD_PlayerController PC, string Line )
 				PC.PlayerReplicationInfo.bForceNetUpdate = true;
 			}
 			return "<local>CD_Module_Training.DoshMsg</local>";
+		case "scene":
+		case "scenes":
+			return P.Length > 1 ? PracticeScene( PC, P[1] ) : SceneList();
 		case "wave":
 			return PracticeWave( P.Length > 1 ? int( P[1] ) : 0 );
 	}
@@ -217,6 +228,7 @@ function string NewDrill( CD_PlayerController PC, array<string> P )
 			return "<local>CD_Module_Training.UsageMsg</local>";
 		}
 	}
+	Scene = None;
 	Kinds = K;
 	Count = Clamp( P.Length > 1 ? int( P[1] ) : K.Length, 1, MAX_ZEDS );
 	Meters = Clamp( P.Length > 2 ? int( P[2] ) : 10, 3, 40 );
@@ -233,8 +245,227 @@ function string DrillName()
 {
 	local string S;
 
+	if ( Scene != None )
+	{
+		return Scene.Id;
+	}
 	JoinArray( Kinds, S, "+" );
 	return S $ " x" $ Count $ ", " $ Meters $ "m";
+}
+
+/* ---------------------------------------------------------------- wipes to practice again (#70) */
+
+/* !cdtrain scene */
+function string SceneList()
+{
+	local array<CD_WipeScene> L;
+	local string S;
+	local int i;
+
+	class'CD_WipeScene'.static.Load( L );
+	if ( L.Length == 0 )
+	{
+		return "<local>CD_Module_Training.NoScenesMsg</local>";
+	}
+	S = "<local>CD_Module_Training.SceneListMsg</local>";
+	for ( i = 0; i < L.Length; i++ )
+	{
+		S $= "\n" $ ( i + 1 ) $ ". " $ SceneLabel( L[i] );
+	}
+	return S;
+}
+
+/* "1223-1746-w3 BIOTICSLAB: SC 2 / FP 1" */
+static function string SceneLabel( CD_WipeScene S )
+{
+	return S.Id $ " " $ Repl( Caps( S.Map ), "KF-", "" ) $ ": " $ S.ZedText();
+}
+
+/* !cdtrain scene 1 (the newest), or its Id */
+function string PracticeScene( CD_PlayerController PC, string What )
+{
+	local CD_WipeScene S;
+
+	S = class'CD_WipeScene'.static.Find( What );
+	if ( S == None )
+	{
+		return "<local>CD_Module_Training.NoScenesMsg</local>";
+	}
+	EndDrill();
+	Scene = S;
+	return Prepare( PC );
+}
+
+function bool SameMap()
+{
+	return Scene.Map ~= WorldInfo.GetMapName( true );
+}
+
+/* The living players get a recorded place each: their own perk's first, then the ones left over */
+function PlaceTeam()
+{
+	local array<CD_PlayerController> Left;
+	local array<int> Free;
+	local CD_PlayerController PC;
+	local SavedLoadout L;
+	local vector Loc;
+	local string Perk;
+	local int i, k, Health, Yaw, Pass;
+
+	foreach WorldInfo.AllControllers( class'CD_PlayerController', PC )
+	{
+		if ( KFPawn_Human( PC.Pawn ) != None && PC.Pawn.IsAliveAndWell() )
+		{
+			Left.AddItem( PC );
+		}
+	}
+	for ( i = 0; i < Scene.Team.Length; i++ )
+	{
+		Free.AddItem( i );
+	}
+	for ( Pass = 0; Pass < 2; Pass++ )
+	{
+		for ( k = 0; k < Left.Length; k++ )
+		{
+			for ( i = 0; i < Free.Length; i++ )
+			{
+				if ( Scene.ReadPlayer( Free[i], Perk, Health, Loc, Yaw, L )
+					&& ( Pass == 1 || ( Left[k].GetPerk() != None && Perk ~= string( Left[k].GetPerk().Class.Name ) ) ) )
+				{
+					Lend( Left[k], Health, Loc, Yaw, L );
+					Free.Remove( i, 1 );
+					Left.Remove( k, 1 );
+					k--;
+					break;
+				}
+			}
+		}
+	}
+}
+
+function Lend( CD_PlayerController PC, int Health, vector Loc, int Yaw, SavedLoadout L )
+{
+	local KFPawn_Human P;
+	local SavedLoadout Own;
+	local rotator R;
+	local int i;
+
+	P = KFPawn_Human( PC.Pawn );
+	i = Team.Length;
+	Team.Add( 1 );
+	Team[i].PC = PC;
+	class'CD_Loadout'.static.CaptureLoadout( P, PC.PlayerReplicationInfo, Own );
+	Team[i].Own = Own;
+	Team[i].bOwn = true;
+	L.Dosh = PC.PlayerReplicationInfo.Score;
+	class'CD_Loadout'.static.ApplyLoadout( P, PC.PlayerReplicationInfo, L );
+	P.Health = Clamp( Health, 1, P.HealthMax );
+	if ( SameMap() && MoveNear( P, Loc ) )
+	{
+		R.Yaw = Yaw;
+		P.Velocity = vect(0,0,0);
+		P.SetRotation( R );
+		PC.SetRotation( R );
+		PC.ClientSetRotation( R );
+	}
+}
+
+/* Someone stood there, so it is inside the map; a little aside when it is taken */
+function bool MoveNear( Pawn P, vector Loc )
+{
+	local rotator R;
+	local int i;
+
+	Loc.Z += 5.0;
+	if ( P.SetLocation( Loc ) )
+	{
+		return true;
+	}
+	for ( i = 0; i < 8; i++ )
+	{
+		R.Yaw = i * 8192;
+		if ( FastTrace( Loc + vector( R ) * 100.0, Loc ) && P.SetLocation( Loc + vector( R ) * 100.0 ) )
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+/* The recorded weapons go back, the player's own return; the Dosh stays as it is */
+function GiveBack( int i )
+{
+	local KFPawn_Human P;
+
+	if ( !Team[i].bOwn || Team[i].PC == None )
+	{
+		return;
+	}
+	Team[i].bOwn = false;
+	P = KFPawn_Human( Team[i].PC.Pawn );
+	if ( P != None && P.IsAliveAndWell() )
+	{
+		Team[i].Own.Dosh = Team[i].PC.PlayerReplicationInfo.Score;
+		class'CD_Loadout'.static.ApplyLoadout( P, Team[i].PC.PlayerReplicationInfo, Team[i].Own );
+	}
+}
+
+function SpawnSceneZeds()
+{
+	local KFPawn_Monster Z;
+	local vector Loc, Mid, D;
+	local string Code;
+	local float Health;
+	local int i;
+	local bool bSame;
+
+	bSame = SameMap();
+	Mid.X = Scene.CX;
+	Mid.Y = Scene.CY;
+	Mid.Z = Scene.CZ;
+	for ( i = 0; i < Scene.Zeds.Length; i++ )
+	{
+		if ( !Scene.ReadZed( i, Code, Loc, Health ) )
+		{
+			continue;
+		}
+		Z = None;
+		if ( bSame )
+		{
+			Z = PlaceNear( Code, Loc );
+		}
+		if ( Z == None )
+		{
+			D = Loc - Mid;
+			D.Z = 0;
+			Z = PlaceZed( Code, 0, Caller.Rotation.Yaw + rotator( D ).Yaw - ( bSame ? Caller.Rotation.Yaw : Scene.Face ), FClamp( VSize( D ), 300.0, 4000.0 ) );
+		}
+		if ( Z != None )
+		{
+			Z.Health = Max( 1, int( Z.HealthMax * Health ) );
+			Targets.AddItem( Z );
+		}
+	}
+}
+
+/* A zed where one stood; a little aside when something is in the way */
+function KFPawn_Monster PlaceNear( string Code, vector Loc )
+{
+	local KFPawn_Monster Z;
+	local rotator R, Turn;
+	local int i;
+
+	R.Yaw = rotator( Caller.Pawn.Location - Loc ).Yaw;
+	Z = SpawnAt( Code, Loc, R );
+	for ( i = 0; i < 8 && Z == None; i++ )
+	{
+		Turn.Yaw = i * 8192;
+		if ( FastTrace( Loc + vector( Turn ) * 120.0, Loc ) )
+		{
+			Z = SpawnAt( Code, Loc + vector( Turn ) * 120.0, R );
+		}
+	}
+	return Z;
 }
 
 /* ---------------------------------------------------------------- the drill */
@@ -265,31 +496,49 @@ function SpawnDrill()
 	{
 		return;
 	}
-	for ( i = 0; i < Count; i++ )
+	Team.Length = 0;
+	if ( Scene != None )
 	{
-		Z = PlaceZed( Kinds[i % Kinds.Length], i );
-		if ( Z != None )
+		PlaceTeam();
+		SpawnSceneZeds();
+	}
+	else
+	{
+		for ( i = 0; i < Count; i++ )
 		{
-			Targets.AddItem( Z );
+			Z = PlaceZed( Kinds[i % Kinds.Length], i, Caller.Rotation.Yaw, Meters * 100.0 );
+			if ( Z != None )
+			{
+				Targets.AddItem( Z );
+			}
 		}
 	}
 	if ( Targets.Length == 0 )
 	{
+		EndDrill();
 		Caller.LocalizedClientMessage( "<local>CD_Module_Training.NoRoomMsg</local>" );
 		return;
 	}
-	if ( Targets.Length < Count )
+	if ( Scene == None && Targets.Length < Count )
 	{
 		Caller.LocalizedClientMessage( "<local>CD_Module_Training.LessRoomMsg|" $ Targets.Length $ "|" $ Count $ "</local>" );
 	}
-	Team.Length = 0;
 	foreach WorldInfo.AllControllers( class'CD_PlayerController', PC )
 	{
 		if ( PC.Pawn != None && PC.Pawn.IsAliveAndWell() && KFPawn_Human( PC.Pawn ) != None )
 		{
-			i = Team.Length;
-			Team.Add( 1 );
-			Team[i].PC = PC;
+			i = Team.Find( 'PC', PC );
+			if ( i == INDEX_NONE )
+			{
+				i = Team.Length;
+				Team.Add( 1 );
+				Team[i].PC = PC;
+			}
+			if ( Scene != None )
+			{
+				PC.LocalizedClientMessage( "<local>CD_Module_Training.SceneMadeMsg|" $ Targets.Length $ "|" $ ( Scene.Zeds.Length + Scene.More ) $ "|" $ Scene.Later
+					$ "</local>" $ ( SameMap() ? "" : "\n<local>CD_Module_Training.SceneMapMsg|" $ Scene.Map $ "</local>" ) );
+			}
 			Team[i].Fired = PC.ShotsFired;
 			Team[i].Hit = PC.ShotsHit;
 			Team[i].Head = PC.ShotsHitHeadshot;
@@ -303,15 +552,14 @@ function SpawnDrill()
 	Publish();
 }
 
-/* One zed in front of the caller: the middle first, then left and right in turn; nearer when a wall is in the way */
-function KFPawn_Monster PlaceZed( string Code, int Index )
+/* One zed Far units from the caller, towards Yaw: the middle first, then left and right in turn; nearer when a wall is in the way */
+function KFPawn_Monster PlaceZed( string Code, int Index, int Yaw, float Far )
 {
 	local class<KFPawn_Monster> C;
-	local vector Eye, Dir, Goal, HitL, HitN, Floor, Extent;
+	local KFPawn_Monster Z;
+	local vector Eye, Dir, Goal, HitL, HitN, Extent;
 	local rotator R;
-	local float H, Dist;
-	local KFPawn P;
-	local KFAIController AI;
+	local float Dist;
 	local int Try, Slot;
 
 	C = ZedClass( Code );
@@ -319,7 +567,6 @@ function KFPawn_Monster PlaceZed( string Code, int Index )
 	{
 		return None;
 	}
-	H = C.default.CylinderComponent.CollisionHeight;
 	Extent.X = C.default.CylinderComponent.CollisionRadius;
 	Extent.Y = Extent.X;
 	Extent.Z = 10;
@@ -327,9 +574,9 @@ function KFPawn_Monster PlaceZed( string Code, int Index )
 	for ( Try = 0; Try < 24; Try++ )
 	{
 		Slot = Index + Try;
-		R.Yaw = Caller.Rotation.Yaw + ( ( Slot + 1 ) / 2 ) * ( Slot % 2 == 0 ? 2000 : -2000 );
+		R.Yaw = Yaw + ( ( Slot + 1 ) / 2 ) * ( Slot % 2 == 0 ? 2000 : -2000 );
 		Dir = vector( R );
-		Goal = Eye + Dir * ( Meters * 100.0 );
+		Goal = Eye + Dir * Far;
 		if ( Trace( HitL, HitN, Goal, Eye, false, Extent ) != None )
 		{
 			Goal = HitL - Dir * 20.0;
@@ -339,30 +586,45 @@ function KFPawn_Monster PlaceZed( string Code, int Index )
 		{
 			continue;
 		}
-		// the floor under it: not a hole, not a ledge far below
-		if ( Trace( Floor, HitN, Goal - vect(0,0,500), Goal, false ) == None )
-		{
-			continue;
-		}
-		Goal.Z = Floor.Z + H + 5.0;
 		R.Yaw += 32768;
-		P = Game.LocatedSpawn( Code, C, Goal, R, Caller );
-		if ( P == None )
+		Z = SpawnAt( Code, Goal, R );
+		if ( Z != None )
 		{
-			continue;
+			return Z;
 		}
-		if ( P.Controller == None )
-		{
-			P.SpawnDefaultController();
-		}
-		AI = KFAIController( P.Controller );
-		if ( AI != None )
-		{
-			AI.SetTeam( 1 );
-		}
-		return KFPawn_Monster( P );
 	}
 	return None;
+}
+
+/* On the floor under Goal: not in a hole, not on a ledge far below */
+function KFPawn_Monster SpawnAt( string Code, vector Goal, rotator R )
+{
+	local class<KFPawn_Monster> C;
+	local vector Floor, HitN;
+	local KFPawn P;
+	local KFAIController AI;
+
+	C = ZedClass( Code );
+	if ( C == None || Trace( Floor, HitN, Goal - vect(0,0,500), Goal, false ) == None )
+	{
+		return None;
+	}
+	Goal.Z = Floor.Z + C.default.CylinderComponent.CollisionHeight + 5.0;
+	P = Game.LocatedSpawn( Code, C, Goal, R, Caller );
+	if ( P == None )
+	{
+		return None;
+	}
+	if ( P.Controller == None )
+	{
+		P.SpawnDefaultController();
+	}
+	AI = KFAIController( P.Controller );
+	if ( AI != None )
+	{
+		AI.SetTeam( 1 );
+	}
+	return KFPawn_Monster( P );
 }
 
 function int AliveCount()
@@ -411,6 +673,10 @@ function Cleared()
 	{
 		S = " <local>CD_Module_Training.NewBestMsg</local>";
 	}
+	if ( Scene != None )
+	{
+		Head = "<local>CD_Module_Training.SceneClearMsg|" $ DrillName() $ "|" $ Num( Secs ) $ "|" $ Scene.Before $ "</local>";
+	}
 	if ( bNew )
 	{
 		Bests[i].Secs = Secs;
@@ -435,6 +701,10 @@ function Failed()
 	local int i;
 
 	S = "<local>CD_Module_Training.DownMsg|" $ DrillName() $ "|" $ Num( WorldInfo.TimeSeconds - StartedAt ) $ "|" $ AliveCount() $ "</local>";
+	if ( Scene != None )
+	{
+		S = "<local>CD_Module_Training.SceneDownMsg|" $ DrillName() $ "|" $ Num( WorldInfo.TimeSeconds - StartedAt ) $ "|" $ AliveCount() $ "|" $ Scene.Before $ "</local>";
+	}
 	bRunning = false;
 	for ( i = 0; i < Team.Length; i++ )
 	{
@@ -481,6 +751,10 @@ function EndDrill()
 		}
 	}
 	Targets.Length = 0;
+	for ( i = 0; i < Team.Length; i++ )
+	{
+		GiveBack( i );
+	}
 	Team.Length = 0;
 	Publish();
 }
@@ -570,6 +844,19 @@ function Refill( CD_PlayerController PC )
 
 function SendState( CD_PlayerController PC, optional bool bOpen )
 {
+	local array<CD_WipeScene> L;
+	local string S;
+	local int i;
+
+	if ( bOpen )
+	{
+		class'CD_WipeScene'.static.Load( L );
+		for ( i = 0; i < L.Length; i++ )
+		{
+			S $= ( i > 0 ? "|" : "" ) $ Left( SceneLabel( L[i] ), 60 );
+		}
+		PC.ClientTrainScenes( S );
+	}
 	PC.ClientTrainState( bOpen, PC.bGodMode, AmmoUsers.Find( PC ) != INDEX_NONE, Game.WaveMax - 1, PC.TrainLast );
 }
 

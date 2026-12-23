@@ -1,7 +1,7 @@
 # CD Evolved のアーキテクチャ（Classic / Labs / Training）
 
 最終更新: 2026-12-23
-状態: **決定済みの方針。** Labs は Roguelite・Chaos・Boss Rush、Training は自由練習（Free Practice）の最小限の形まで作った（進み具合は ROADMAP の K 節）。
+状態: **決定済みの方針。** Labs は Roguelite・Chaos・Boss Rush、Training は自由練習（Free Practice）・Coach・全滅場面の再挑戦の最小限の形まで作った（進み具合は ROADMAP の K 節）。
 
 CD Evolved を、元の CD の価値を守ったまま、ゲーム性の拡張（Labs）、競技（Classic）、プレイヤーの育成（Training）まで持つ CD のプラットフォームにする。この文書はその土台の決めごとを書く。
 
@@ -180,5 +180,5 @@ DefaultTemplate=
 | Chaos: 大型の侵攻、速度上昇、賞金首 | 未検証 | CD のスポーンの仕組みと Zed の速度で作れる見込み |
 | Chaos: Blackout | **困難**（後回し） | クライアントの画面効果が要る |
 | Training: 任意の Zed を出す | 確認済み（ゲーム内、ソロ） | `CD_Module_Training`（#68）。トレーダーの時間は本体が人へのダメージを消すので、課題の間だけ外す |
-| 全滅場面の再現 | 未検証（近似のみ） | 2D リプレイは表示用で、ゲームの状態の保存ではない |
+| 全滅場面の再現 | 実装、ゲーム内は未検証（近似のみ） | `CD_WipeScene`（#70）。2D リプレイは表示用なので使わず、全滅の前の Zed と装備を別に控える |
 | Fleet Manager の CPU・メモリ | **困難**（UnrealScript の外） | 外部のスクリプトが要る |

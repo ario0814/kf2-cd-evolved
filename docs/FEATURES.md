@@ -2,7 +2,7 @@
 
 2026-12-23 時点（v0.9.0）で実装済みの機能のまとめです。設定やコマンドの細かい書き方は README.md（英語）と、Web の「コマンド」ページにあります。今後の予定は ROADMAP.md にあります。
 
-> **今後の拡張**：ここにある機能はすべて、今後「Classic」ファミリーとして v1.0.0 で仕上げます。そのあと、同じ mod に「Labs」（Roguelite・Chaos・Boss Rush など新しいルール）と「Training」（練習と Perk Certification）を足します。Labs は Roguelite・Chaos・Boss Rush の最小限の形（MVP）まであり、Training は自由練習（Free Practice）の最小限の形まであります。決めごとは [ARCHITECTURE.md](ARCHITECTURE.md)、ルールは [LABS-RULES.md](LABS-RULES.md)、順番は [ROADMAP.md](ROADMAP.md) の K 節。
+> **今後の拡張**：ここにある機能はすべて、今後「Classic」ファミリーとして v1.0.0 で仕上げます。そのあと、同じ mod に「Labs」（Roguelite・Chaos・Boss Rush など新しいルール）と「Training」（練習と Perk Certification）を足します。Labs は Roguelite・Chaos・Boss Rush の最小限の形（MVP）まであり、Training は自由練習（Free Practice）と、全滅の場面にもう一度挑む機能の最小限の形まであります。Web の戦績ページには、自分の試合から次の課題を出す Coach があります。決めごとは [ARCHITECTURE.md](ARCHITECTURE.md)、ルールは [LABS-RULES.md](LABS-RULES.md)、順番は [ROADMAP.md](ROADMAP.md) の K 節。
 
 - **起動**：`?Game=CDEvolved.CD_Survival`
 - **設定ファイル**：サーバーは `KFCDEvolved.ini`、各プレイヤーの PC は `KFCDEvolved_LocalData.ini`

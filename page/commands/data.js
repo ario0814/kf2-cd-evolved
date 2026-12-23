@@ -259,11 +259,11 @@
      ],
      "cat": "info",
      "params": [
-      "zeds|again|stop|god|ammo|heal|dosh|wave",
-      "int",
+      "zeds|again|stop|god|ammo|heal|dosh|wave|scene",
+      "string",
       "int"
      ],
-     "desc": "Training: open the practice window; or call zeds (sc+fp 4 15 = 4 zeds, 15 m away), again, stop, god, ammo, heal, dosh, wave N",
+     "desc": "Training: open the practice window; or call zeds (sc+fp 4 15 = 4 zeds, 15 m away), again, stop, god, ammo, heal, dosh, wave N; scene lists the kept team wipes, scene 1 plays the newest one again",
      "auth": 0,
      "view": 3
     },

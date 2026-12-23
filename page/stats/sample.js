@@ -151,7 +151,10 @@
         if (rnd() > 0.5) { events.push({ t: end - int(25, 34), key: 'KillRateDrop', args: [String(int(25, 45))] }); factors.push({ key: 'FactorKillRate', args: [] }); }
         ps.forEach((x, i) => events.push({ t: end - (ps.length - i) * int(3, 6), key: i === 0 && x.perk === 'KFPerk_FieldMedic' ? 'MedicDied' : 'PlayerDied', args: [x.p.name], killer: ['Scrake', 'Fleshpound', 'Husk', 'Gorefast'][int(0, 3)] }));
         events.sort((a, b) => a.t - b.t);
-        return { window: 75, events, factors: factors.slice(0, 3) };
+        // the moment kept for Training (#70): from the wave's own numbers, so the random stream stays the same
+        const late = Math.min(30, Math.round(end / 2)), scene = { id: time.slice(5, 7) + time.slice(8, 10) + '-' + time.slice(13, 15) + time.slice(16, 18) + '-w' + tw.wave, before: late,
+          players: ps.length, living: ps.length, zeds: { SC: 1 + tw.wave % 2, FP: 1, HU: 2, CR: 6, CY: 9 }, more: tw.wave * 2, later: 10 + tw.wave * 3 };
+        return { window: 75, events, factors: factors.slice(0, 3), scene };
       };
       const teamWaves = plan.map(pw => {
         const boss = pw.w === total + 1;

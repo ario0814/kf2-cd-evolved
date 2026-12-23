@@ -18,6 +18,10 @@
 // reads it in their own language (CD_PlayerController.LocalizeSentence); an
 // argument starting with @ is a key of the same section. The same lines go
 // into the match JSON as keys and arguments for the stats web page.
+//
+// Every SNAP_EVERY seconds the zeds near the team and the players are also kept
+// for a moment; at a wipe the one from about 25 seconds before becomes a scene
+// that can be practiced again (#70, CD_WipeScene).
 //=============================================================================
 
 class CD_WipeAnalysis extends Object
@@ -62,6 +66,17 @@ struct WFactor
 	var string Args;
 };
 
+/* #70: the zeds near the team and the living players, as the lines of CD_WipeScene */
+struct WSnap
+{
+	var float T;
+	var int Kills, Alive, More;
+	var vector Center;
+	var int Face;
+	var array<string> Team, Zeds;
+};
+
+var array<WSnap> Snaps;
 var array<WSample> Samples;
 var array<WDeath> Deaths;
 var array<float> ZTStarts;
@@ -87,6 +102,10 @@ const MAX_SAMPLES = 1800;     // half an hour of samples
 const NEAR_DIST = 1500.f;     // 15 m
 const ISOLATED_DIST = 2000.f; // 20 m
 const UU_PER_M = 100.f;
+const SNAP_EVERY = 5.f;
+const MAX_SNAPS = 9;          // 40 seconds and a little more
+const SNAP_BEFORE = 25.f;     // the scene starts at least this long before the wipe
+const SNAP_ZEDS = 32;         // the nearest ones
 
 /* ---------------------------------------------------------------- record */
 
@@ -95,6 +114,7 @@ function Begin(int LivingPlayers)
 	local int k;
 
 	Samples.Length = 0;
+	Snaps.Length = 0;
 	Deaths.Length = 0;
 	ZTStarts.Length = 0;
 	Kills = 0;
@@ -298,6 +318,118 @@ function Sample(int Alive, int MM)
 	{
 		Samples.Remove(0, 1);
 	}
+	if ( S.Living > 0 && (Snaps.Length == 0 || S.T - Snaps[Snaps.Length - 1].T >= SNAP_EVERY) )
+	{
+		TakeSnap(S.T, Center);
+	}
+}
+
+/* ----------------------------------------------------------- scenes (#70) */
+
+function TakeSnap(float T, vector Center)
+{
+	local WSnap N;
+	local KFPlayerController KFPC;
+	local KFPawn_Human P;
+	local KFPawn_Monster M;
+	local array<KFPawn_Monster> Near;
+	local array<float> Dist;
+	local float D;
+	local string Code;
+	local int i, k;
+	local byte bSpecial;
+
+	N.T = T;
+	N.Kills = Kills;
+	N.Center = Center;
+	N.Face = int(LastFaceAng * RadToUnrRot);
+	foreach WorldInfo.AllControllers(class'KFPlayerController', KFPC)
+	{
+		P = KFPawn_Human(KFPC.Pawn);
+		if ( P != None && P.IsAliveAndWell() && P.PlayerReplicationInfo != None )
+		{
+			N.Team.AddItem(class'CD_WipeScene'.static.PlayerText(P, KFPC.GetPerk() != None ? KFPC.GetPerk().Class.Name : 'None'));
+		}
+	}
+	foreach WorldInfo.AllPawns(class'KFPawn_Monster', M)
+	{
+		if ( !M.IsAliveAndWell() || KFPawn_MonsterBoss(M) != None )
+		{
+			continue;
+		}
+		N.Alive += 1;
+		D = VSizeSq(M.Location - Center);
+		for ( k = Dist.Length; k > 0 && Dist[k - 1] > D; k-- ) {}
+		if ( k < SNAP_ZEDS )
+		{
+			Dist.InsertItem(k, D);
+			Near.InsertItem(k, M);
+			if ( Near.Length > SNAP_ZEDS )
+			{
+				Dist.Length = SNAP_ZEDS;
+				Near.Length = SNAP_ZEDS;
+			}
+		}
+	}
+	for ( k = 0; k < Near.Length; k++ )
+	{
+		i = class'CD_ZedNameUtils'.static.FindZedInfo(Near[k].Class, bSpecial);
+		if ( i != INDEX_NONE )
+		{
+			Code = class'CD_ZedNameUtils'.default.ZedInfoArray[i].ZedName_Wave[1];
+			N.Zeds.AddItem((Code == "MF" ? "QP" : Code) $ "|" $ int(Near[k].Location.X) $ "|" $ int(Near[k].Location.Y)
+				$ "|" $ int(Near[k].Location.Z) $ "|" $ Clamp(Round(100.f * Near[k].Health / Max(1, Near[k].HealthMax)), 1, 100));
+		}
+	}
+	N.More = N.Alive - N.Zeds.Length;
+	Snaps.AddItem(N);
+	if ( Snaps.Length > MAX_SNAPS )
+	{
+		Snaps.Remove(0, 1);
+	}
+}
+
+/* The team wiped: keeps the moment SNAP_BEFORE seconds before it, or the first one of a short wave.
+   Returns its JSON, "" when there was nothing to keep */
+function string SaveScene(int Wave)
+{
+	local CD_WipeScene C;
+	local string Time;
+	local float Before;
+	local int k;
+
+	if ( Snaps.Length == 0 )
+	{
+		return "";
+	}
+	Before = WorldInfo.RealTimeSeconds - StartTime;
+	for ( k = Snaps.Length - 1; k > 0 && Before - Snaps[k].T < SNAP_BEFORE; k-- ) {}
+	Before -= Snaps[k].T;
+	if ( Before < 3.f || Snaps[k].Zeds.Length == 0 || Snaps[k].Team.Length == 0 )
+	{
+		return "";
+	}
+	Time = TimeStamp();
+	C = class'CD_WipeScene'.static.Slot(class'CD_WipeScene'.static.MakeId(Time, Wave));
+	C.Stamp = Time;
+	C.Id = class'CD_WipeScene'.static.MakeId(Time, Wave);
+	C.Map = WorldInfo.GetMapName(true);
+	C.SpawnCycle = SpawnCycle;
+	C.Wave = Wave;
+	C.Players = StartPlayers;
+	C.Before = Round(Before);
+	C.More = Snaps[k].More;
+	C.Later = Max(0, Kills - Snaps[k].Kills + (Samples.Length > 0 ? Samples[Samples.Length - 1].Alive : 0) - Snaps[k].Alive);
+	C.CX = int(Snaps[k].Center.X);
+	C.CY = int(Snaps[k].Center.Y);
+	C.CZ = int(Snaps[k].Center.Z);
+	C.Face = Snaps[k].Face;
+	C.Team = Snaps[k].Team;
+	C.Zeds = Snaps[k].Zeds;
+	C.SaveConfig();
+	Snaps.Length = 0;
+	LogInternal("Wipe scene " $ C.Id $ " kept: " $ C.ZedText() $ ", " $ C.Before $ " s before", 'CD');
+	return C.JSON();
 }
 
 /* --------------------------------------------------------------- analyse */

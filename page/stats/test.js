@@ -301,6 +301,97 @@ it('sample matches come with a replay of every wave', () => {
   assert.deepStrictEqual(S.replay(raw), S.replay(raw), 'the same every time');
 });
 
+/* Personal Coach (#69) */
+const K = require('./coach.js');
+/* n matches of one player, newest first; f(i) gives what is different in match i */
+function career(n, f) {
+  return Array.from({ length: n }, (_, i) => {
+    const o = f(i) || {};
+    const raw = match(Object.assign({ gameLength: 0, victory: true, time: '2026/12/' + String(28 - i).padStart(2, '0') + ' - 10:00:00' }, o.match));
+    raw.teamWaves = o.teamWaves || [{ wave: 1, result: 'cleared', largeKills: 4, duration: 60 }];
+    const p = Object.assign({}, raw.players[0], { damageTaken: [], waves: [] }, o.player);
+    p.contribution = Object.assign({ perk: 'KFPerk_Commando', clear: 1, large: 1, support: 1, survival: 1, total: 1 }, o.contribution);
+    p.totals = Object.assign({}, raw.players[0].totals, o.totals);
+    raw.players = [p];
+    const m = M.normalize(raw, 'c' + i);
+    return { match: m, p: m.players[0] };
+  });
+}
+const keys = r => r.items.map(x => x.key);
+
+it('coach: a steady player gets no advice, and few matches are not judged', () => {
+  const r = K.coach(career(12, () => ({})));
+  assert.deepStrictEqual([r.perk, r.set.length, keys(r)], ['KFPerk_Commando', 12, []]);
+  const few = K.coach(career(3, () => ({ contribution: { large: 0.2, survival: 0.2 } })));
+  assert.deepStrictEqual(keys(few), []);
+  assert.deepStrictEqual(few.missing.find(x => x.key === 'Large'), { key: 'Large', have: 3, need: 5 });
+  assert.strictEqual(K.coach([]).set.length, 0);
+});
+
+it('coach: large zeds count only in matches that had some', () => {
+  assert.deepStrictEqual(keys(K.coach(career(6, () => ({ contribution: { large: 0.5 } })))), ['Large']);
+  const none = K.coach(career(6, () => ({ contribution: { large: 0.1 }, teamWaves: [{ wave: 1, largeKills: 0, duration: 9 }] })));
+  assert.deepStrictEqual(keys(none), []);
+  assert.strictEqual(none.missing.find(x => x.key === 'Large').have, 0);
+});
+
+it('coach: the zed that hurts the most becomes the practice', () => {
+  const taken = [{ source: 'Husk', kind: 'Fire', hits: 3, health: 80, armor: 10 }, { source: 'Crawler', kind: 'Melee', hits: 5, health: 20, armor: 0 }];
+  const r = K.coach(career(6, () => ({ player: { damageTaken: taken } })));
+  assert.deepStrictEqual(r.items.map(x => [x.key, x.practice]), [['Source', 'hu 3 15']]);
+  // the same zed under Staying alive, not twice
+  const low = K.coach(career(6, () => ({ player: { damageTaken: taken }, contribution: { survival: 0.4 } })));
+  assert.deepStrictEqual(low.items.map(x => [x.key, x.practice]), [['Survival', 'hu 3 15']]);
+  assert.deepStrictEqual(['MiniFleshpound', 'Quarter Pound', 'Alpha Clot', 'Falling'].map(K.codeOf), ['qp', 'qp', 'al', '']);
+});
+
+it('coach: accuracy is compared with the own older matches of the same difficulty', () => {
+  const r = K.coach(career(12, i => ({ totals: { shotsFired: 100, shotsHit: i < 5 ? 40 : 60, headshots: i < 5 ? 20 : 30 } })));
+  assert.deepStrictEqual(keys(r), ['Accuracy']);
+  assert.deepStrictEqual([r.items[0].vars.now, r.items[0].vars.before, r.items[0].vars.m], [0.4, 0.6, 7]);
+  // the older ones on another difficulty: nothing to compare with
+  const other = K.coach(career(12, i => ({ match: { difficulty: i < 5 ? 3 : 1 }, totals: { shotsFired: 100, shotsHit: i < 5 ? 40 : 60 } })));
+  assert.deepStrictEqual(keys(other), []);
+  assert.ok(other.missing.some(x => x.key === 'Accuracy'));
+  // no aim advice for perks that do not aim that way
+  const fire = K.coach(career(12, i => ({ contribution: { perk: 'KFPerk_Firebug' }, totals: { shotsFired: 100, shotsHit: i < 5 ? 40 : 60 } })));
+  assert.ok(!keys(fire).includes('Accuracy') && !fire.missing.some(x => x.key === 'Accuracy'));
+});
+
+it('coach: damage per round and the wave with the most deaths', () => {
+  const gun = d => [{ weapon: 'KFWeapDef_SCAR', damage: d, ammoUsed: 100 }];
+  const r = K.coach(career(12, i => ({ player: { weapons: gun(i < 5 ? 3000 : 6000) } })));
+  assert.deepStrictEqual(r.items.map(x => [x.key, x.vars.weapon, x.vars.now, x.vars.before]), [['Ammo', 'KFWeapDef_SCAR', 30, 60]]);
+  const w = K.coach(career(6, i => ({ player: { waves: [{ wave: i < 4 ? 3 : 2, deaths: 1 }, { wave: 5, deaths: 0 }] } })));
+  assert.deepStrictEqual(w.items.map(x => [x.key, x.practice, x.vars.deaths, x.vars.all]), [['Wave', 'wave 3', 4, 6]]);
+});
+
+it('coach: at most three, the largest gap first; practice, Labs and Training are left out', () => {
+  const bad = () => ({ contribution: { large: 0.3, survival: 0.6 }, player: { waves: [{ wave: 2, deaths: 1 }], weapons: [{ weapon: 'x', damage: 10, ammoUsed: 1 }] } });
+  const r = K.coach(career(8, bad));
+  assert.strictEqual(r.items.length, 3);
+  assert.strictEqual(r.items[0].key, 'Large');
+  for (let i = 1; i < 3; i++) assert.ok(r.items[i - 1].score >= r.items[i].score);
+  const off = [{ family: 'training' }, { family: 'labs' }, { ranking: { reasons: ['practice'] } }, { ranking: { reasons: ['cheat'] } }];
+  assert.strictEqual(K.coach(career(4, i => ({ match: off[i] }))).set.length, 0);
+  assert.strictEqual(K.coach(career(1, () => ({ match: { ranking: { reasons: ['mode', 'setting'] } } }))).set.length, 1);
+});
+
+it('coach: every rule has its texts, and the sample has advice and wipes to play again', () => {
+  const root = {};
+  new Function('self', require('fs').readFileSync(require('path').join(__dirname, 'i18n.js'), 'utf8'))(root);
+  const T = root.CDStatsI18n.T.en;
+  ['Large', 'Survival', 'Source', 'Accuracy', 'Headshots', 'Ammo', 'Wave'].forEach(k => ['', 'Why', 'Next'].forEach(x => assert.ok(T['co' + k + x], 'co' + k + x)));
+  const S = require('./sample.js');
+  const people = M.aggregatePlayers(S.generate(60).map((r, i) => M.normalize(r, 's' + i)));
+  const all = people.map(a => K.coach(a.entries));
+  assert.ok(all.some(r => r.items.length > 0));
+  // every value a text names is there
+  all.forEach(r => r.items.forEach(it => ['Why', 'Next'].forEach(x => (T['co' + it.key + x].match(/\{(\w+)\}/g) || []).forEach(v => assert.ok(v.slice(1, -1) in it.vars, it.key + ' ' + v)))));
+  const sc = people.reduce((a, x) => a.concat(K.scenes(x.entries, 3)), []);
+  assert.ok(sc.length > 0 && sc.every(x => /^\d{4}-\d{4}-w\d+$/.test(x.scene.id)), sc.length && sc[0].scene.id);
+});
+
 it('every language has every text key', () => {
   const root = {};
   const fn = new Function('self', require('fs').readFileSync(require('path').join(__dirname, 'i18n.js'), 'utf8'));

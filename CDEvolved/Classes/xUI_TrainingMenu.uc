@@ -2,19 +2,20 @@
 // xUI_TrainingMenu (#68)
 //=============================================================================
 // The Free Practice window: which zeds, how many and how far; start, again and
-// remove; the aids (invincible, ammo, heal, Dosh); and a wave to practice.
+// remove; the aids (invincible, ammo, heal, Dosh); a wave to practice; and the
+// kept team wipes to play again (#70).
 // Every button sends the words of !cdtrain (CD_PlayerController.ServerTrain),
 // so the window and the chat do the same. !cdtrain opens it.
 //=============================================================================
 
 class xUI_TrainingMenu extends xUI_MenuBase;
 
-var protected KFGUI_ComboBox KindBox, CountBox, DistBox, WaveBox;
+var protected KFGUI_ComboBox KindBox, CountBox, DistBox, WaveBox, SceneBox;
 var protected KFGUI_Button GodButton, AmmoButton;
 var protected int WavesListed;
 
-var localized string ZedLabel, CountLabel, DistLabel, AidLabel, WaveLabel, LastLabel, NoLastText;
-var localized string StartText, AgainText, StopText, GodText, AmmoText, HealText, DoshText, WaveText, OnText, OffText;
+var localized string ZedLabel, CountLabel, DistLabel, AidLabel, WaveLabel, SceneLabel, LastLabel, NoLastText, NoSceneText;
+var localized string StartText, AgainText, StopText, GodText, AmmoText, HealText, DoshText, WaveText, SceneText, OnText, OffText;
 
 var const array<string> KindCodes;
 var const array<int> Distances;
@@ -28,6 +29,7 @@ function InitMenu()
 	CountBox = KFGUI_ComboBox(FindComponentID('Count'));
 	DistBox = KFGUI_ComboBox(FindComponentID('Dist'));
 	WaveBox = KFGUI_ComboBox(FindComponentID('Wave'));
+	SceneBox = KFGUI_ComboBox(FindComponentID('Scene'));
 	GodButton = KFGUI_Button(FindComponentID('God'));
 	AmmoButton = KFGUI_Button(FindComponentID('Ammo'));
 
@@ -47,6 +49,12 @@ function InitMenu()
 	KFGUI_Button(FindComponentID('Heal')).ButtonText = HealText;
 	KFGUI_Button(FindComponentID('Dosh')).ButtonText = DoshText;
 	KFGUI_Button(FindComponentID('StartWave')).ButtonText = WaveText;
+	KFGUI_Button(FindComponentID('StartScene')).ButtonText = SceneText;
+
+	SceneBox.Values = GetCDPC().TrainScenes;
+	if (SceneBox.Values.Length == 0)
+		SceneBox.Values.AddItem(NoSceneText);
+	SceneBox.SelectedIndex = 0;
 }
 
 /* "SC+FP" -> the game's own names, "Scrake + Fleshpound" */
@@ -87,17 +95,18 @@ function DrawMenu()
 	Canvas.Font = Owner.CurrentStyle.PickFont(FontScalar);
 	Canvas.DrawColor = class'CDTheme'.default.TextMuted;
 	Canvas.TextSize("ABC", XL, YL, FontScalar, FontScalar);
-	DrawTextShadowHLeftVCenter(ZedLabel, 0.04 * CompPos[2], 0.092 * CompPos[3], FontScalar);
-	DrawTextShadowHLeftVCenter(CountLabel, 0.52 * CompPos[2], 0.092 * CompPos[3], FontScalar);
-	DrawTextShadowHLeftVCenter(DistLabel, 0.75 * CompPos[2], 0.092 * CompPos[3], FontScalar);
-	DrawTextShadowHLeftVCenter(AidLabel, 0.04 * CompPos[2], 0.400 * CompPos[3], FontScalar);
-	DrawTextShadowHLeftVCenter(WaveLabel, 0.04 * CompPos[2], 0.590 * CompPos[3], FontScalar);
-	DrawTextShadowHLeftVCenter(LastLabel, 0.04 * CompPos[2], 0.795 * CompPos[3], FontScalar);
+	DrawTextShadowHLeftVCenter(ZedLabel, 0.04 * CompPos[2], 0.077 * CompPos[3], FontScalar);
+	DrawTextShadowHLeftVCenter(CountLabel, 0.52 * CompPos[2], 0.077 * CompPos[3], FontScalar);
+	DrawTextShadowHLeftVCenter(DistLabel, 0.75 * CompPos[2], 0.077 * CompPos[3], FontScalar);
+	DrawTextShadowHLeftVCenter(AidLabel, 0.04 * CompPos[2], 0.336 * CompPos[3], FontScalar);
+	DrawTextShadowHLeftVCenter(WaveLabel, 0.04 * CompPos[2], 0.495 * CompPos[3], FontScalar);
+	DrawTextShadowHLeftVCenter(SceneLabel, 0.04 * CompPos[2], 0.660 * CompPos[3], FontScalar);
+	DrawTextShadowHLeftVCenter(LastLabel, 0.04 * CompPos[2], 0.830 * CompPos[3], FontScalar);
 
 	Canvas.DrawColor = class'CDTheme'.default.Text;
 	ParseStringIntoArray(PC.TrainLast != "" ? PC.LocalizeSentence(PC.TrainLast) : NoLastText, L, "\n", true);
 	for (i = 0; i < L.Length; i++)
-		DrawTextShadowHLeftVCenter(L[i], 0.04 * CompPos[2], 0.855 * CompPos[3] + i * YL * 1.2, FontScalar);
+		DrawTextShadowHLeftVCenter(L[i], 0.04 * CompPos[2], 0.880 * CompPos[3] + i * YL * 1.2, FontScalar);
 }
 
 function ButtonClicked(KFGUI_Button Sender)
@@ -134,6 +143,13 @@ function ButtonClicked(KFGUI_Button Sender)
 			PC.ServerTrain("wave" @ (WaveBox.SelectedIndex + 1));
 			DoClose();
 			break;
+		case 'StartScene':
+			if (PC.TrainScenes.Length == 0)
+				break;
+			// the id, not the place in the list: a newer wipe may have come since
+			PC.ServerTrain("scene" @ Left(PC.TrainScenes[SceneBox.SelectedIndex], InStr(PC.TrainScenes[SceneBox.SelectedIndex], " ")));
+			DoClose();
+			break;
 	}
 }
 
@@ -143,9 +159,9 @@ defaultproperties
 	Version="1.0.0"
 	bHideNavigation=true
 	XPosition=0.27
-	YPosition=0.22
+	YPosition=0.18
 	XSize=0.46
-	YSize=0.52
+	YSize=0.62
 
 	KindCodes=("SC","FP","QP","SC+FP","SC+FP+QP","HU","SI","HU+SI","BL","GF","CR","ST","CY","AL","BO","BA","TR")
 	Distances=(5,10,15,20,30)
@@ -153,36 +169,36 @@ defaultproperties
 	Begin Object Class=KFGUI_ComboBox Name=KindSel
 		ID="Kind"
 		XPosition=0.04
-		YPosition=0.15
+		YPosition=0.126
 		XSize=0.45
-		YSize=0.08
+		YSize=0.067
 	End Object
 	Components.Add(KindSel)
 
 	Begin Object Class=KFGUI_ComboBox Name=CountSel
 		ID="Count"
 		XPosition=0.52
-		YPosition=0.15
+		YPosition=0.126
 		XSize=0.20
-		YSize=0.08
+		YSize=0.067
 	End Object
 	Components.Add(CountSel)
 
 	Begin Object Class=KFGUI_ComboBox Name=DistSel
 		ID="Dist"
 		XPosition=0.75
-		YPosition=0.15
+		YPosition=0.126
 		XSize=0.21
-		YSize=0.08
+		YSize=0.067
 	End Object
 	Components.Add(DistSel)
 
 	Begin Object Class=KFGUI_Button Name=StartBtn
 		ID="Start"
 		XPosition=0.04
-		YPosition=0.265
+		YPosition=0.222
 		XSize=0.36
-		YSize=0.09
+		YSize=0.076
 		OnClickLeft=ButtonClicked
 		TextColor=(R=255, G=255, B=255, A=255)
 	End Object
@@ -191,9 +207,9 @@ defaultproperties
 	Begin Object Class=KFGUI_Button Name=AgainBtn
 		ID="Again"
 		XPosition=0.42
-		YPosition=0.265
+		YPosition=0.222
 		XSize=0.26
-		YSize=0.09
+		YSize=0.076
 		OnClickLeft=ButtonClicked
 		TextColor=(R=255, G=255, B=255, A=255)
 	End Object
@@ -202,9 +218,9 @@ defaultproperties
 	Begin Object Class=KFGUI_Button Name=StopBtn
 		ID="Stop"
 		XPosition=0.70
-		YPosition=0.265
+		YPosition=0.222
 		XSize=0.26
-		YSize=0.09
+		YSize=0.076
 		OnClickLeft=ButtonClicked
 		TextColor=(R=255, G=255, B=255, A=255)
 	End Object
@@ -213,9 +229,9 @@ defaultproperties
 	Begin Object Class=KFGUI_Button Name=GodBtn
 		ID="God"
 		XPosition=0.04
-		YPosition=0.455
+		YPosition=0.382
 		XSize=0.27
-		YSize=0.09
+		YSize=0.076
 		OnClickLeft=ButtonClicked
 		TextColor=(R=255, G=255, B=255, A=255)
 	End Object
@@ -224,9 +240,9 @@ defaultproperties
 	Begin Object Class=KFGUI_Button Name=AmmoBtn
 		ID="Ammo"
 		XPosition=0.33
-		YPosition=0.455
+		YPosition=0.382
 		XSize=0.27
-		YSize=0.09
+		YSize=0.076
 		OnClickLeft=ButtonClicked
 		TextColor=(R=255, G=255, B=255, A=255)
 	End Object
@@ -235,9 +251,9 @@ defaultproperties
 	Begin Object Class=KFGUI_Button Name=HealBtn
 		ID="Heal"
 		XPosition=0.62
-		YPosition=0.455
+		YPosition=0.382
 		XSize=0.16
-		YSize=0.09
+		YSize=0.076
 		OnClickLeft=ButtonClicked
 		TextColor=(R=255, G=255, B=255, A=255)
 	End Object
@@ -246,9 +262,9 @@ defaultproperties
 	Begin Object Class=KFGUI_Button Name=DoshBtn
 		ID="Dosh"
 		XPosition=0.80
-		YPosition=0.455
+		YPosition=0.382
 		XSize=0.16
-		YSize=0.09
+		YSize=0.076
 		OnClickLeft=ButtonClicked
 		TextColor=(R=255, G=255, B=255, A=255)
 	End Object
@@ -257,20 +273,40 @@ defaultproperties
 	Begin Object Class=KFGUI_ComboBox Name=WaveSel
 		ID="Wave"
 		XPosition=0.04
-		YPosition=0.65
+		YPosition=0.545
 		XSize=0.20
-		YSize=0.08
+		YSize=0.067
 	End Object
 	Components.Add(WaveSel)
 
 	Begin Object Class=KFGUI_Button Name=WaveBtn
 		ID="StartWave"
 		XPosition=0.27
-		YPosition=0.645
+		YPosition=0.541
 		XSize=0.40
-		YSize=0.09
+		YSize=0.076
 		OnClickLeft=ButtonClicked
 		TextColor=(R=255, G=255, B=255, A=255)
 	End Object
 	Components.Add(WaveBtn)
+
+	Begin Object Class=KFGUI_ComboBox Name=SceneSel
+		ID="Scene"
+		XPosition=0.04
+		YPosition=0.710
+		XSize=0.62
+		YSize=0.067
+	End Object
+	Components.Add(SceneSel)
+
+	Begin Object Class=KFGUI_Button Name=SceneBtn
+		ID="StartScene"
+		XPosition=0.68
+		YPosition=0.706
+		XSize=0.28
+		YSize=0.076
+		OnClickLeft=ButtonClicked
+		TextColor=(R=255, G=255, B=255, A=255)
+	End Object
+	Components.Add(SceneBtn)
 }
