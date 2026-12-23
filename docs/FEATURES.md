@@ -1,6 +1,8 @@
 # CD Evolved の主な機能
 
-2026-12-17 時点で実装済みの機能のまとめです。設定やコマンドの細かい書き方は README.md（英語）と、Web の「コマンド」ページにあります。今後の予定は ROADMAP.md にあります。
+2026-12-23 時点（v0.9.0）で実装済みの機能のまとめです。設定やコマンドの細かい書き方は README.md（英語）と、Web の「コマンド」ページにあります。今後の予定は ROADMAP.md にあります。
+
+> **今後の拡張**：ここにある機能はすべて、今後「Classic」ファミリーとして v1.0.0 で仕上げます。そのあと、同じ mod に「Labs」（Roguelite・Chaos・Boss Rush など新しいルール）と「Training」（練習と Perk Certification）を足します。Labs と Training はまだ作っていません。決めごとは [ARCHITECTURE.md](ARCHITECTURE.md)、ルールは [LABS-RULES.md](LABS-RULES.md)、順番は [ROADMAP.md](ROADMAP.md) の K 節。
 
 - **起動**：`?Game=CDEvolved.CD_Survival`
 - **設定ファイル**：サーバーは `KFCDEvolved.ini`、各プレイヤーの PC は `KFCDEvolved_LocalData.ini`
@@ -153,7 +155,7 @@
 - **表示のタイミング**：サーバーに入ると表示される。`!cdw` でもう一度開ける。「このサーバーでは次から表示しない」も選べる。
 - **表示する内容**：画像、サーバー名、主な設定、サイクルの難易度、サーバーからのメッセージ
 - **ボタン**：
-  - 初心者ガイド、コマンド一覧（Steam オーバーレイで開く）
+  - 初心者ガイド（ゲーム内の画面。`!cdh` / `!cdguide` でも開く。文は Web 版のガイドから作る）、コマンド一覧（サーバーでは Steam オーバーレイで Web を、ソロではゲーム内のコマンド画面を開く）
   - 「URLをコピー」（自分のブラウザやスマホで見たい人向け）
   - CD メニュー
   - 管理者が設定する追加リンク（Discord など）
@@ -243,6 +245,7 @@
 | `tools/new-cdserver.sh`（Linux / VPS） | 上と同じことに加え、SteamCMD でのインストール、バニラ KF2 サーバーの作成、systemd での自動起動、ポートの開放 |
 | `tools/Make-Dist.ps1` | Workshop にアップロードする一式（パッケージ、翻訳、説明文、プレビュー画像、ライセンス、ソースの場所）を作る |
 | `tools/Run-Checks.ps1` | ビルド、翻訳チェック、Web のテストを一括で実行する |
+| `tools/CDEvolved-Solo.bat`（配布物では `solo/`） | ソロで遊ぶ。ダブルクリックしてマップ・難易度・長さを選ぶと、CD のソロが始まる（コンソール不要、前回の選択を覚える） |
 
 ---
 

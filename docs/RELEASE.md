@@ -17,7 +17,13 @@ CD Evolved は、ほかのスクリプト mod と同じく Steam Workshop で配
 ## バージョン
 - 形式は `MAJOR.MINOR.PATCH`。不具合の修正は PATCH、機能の追加は MINOR、ini や試合 JSON の互換を壊す変更は MAJOR を上げる。テスト用サーバーに入れる版は `1.3.0-beta.1` のように印を付ける。
 - 予定：`v0.9.0` は Classic / Labs / Training の拡張に入る前の基準点（2026-12-23）。`v1.0.0` は複数人のテストを通った Workshop の初公開版。拡張は `v1.1.0`（共通基盤）から MINOR を上げていく。
-- mod の版とは別に、試合 JSON の `version`（キーを足すだけなら上げない）と、Labs のテンプレートごとのルールの版（`roguelite-r1` など）を持つ。ルールの版が違う記録は混ぜて集計しない。
+- **版は3つに分ける**（2026-12-23 決定）。
+  | 版 | 場所 | 上げるとき |
+  |---|---|---|
+  | mod の版 | `CD_BuildInfo.uci` の `CD_VERSION`、git のタグ `vX.Y.Z` | リリースごと |
+  | 試合 JSON の版 | 試合 JSON の `version`（今は 2） | キーの意味や形を変えるとき。キーを足すだけなら上げない |
+  | ゲームルールの版 | Labs のテンプレートごと（`roguelite-r1` など）。Classic のランキングの判定はルール版 `rk`（v1.0.0 から 2） | 数値やルールを変えるとき。版が違う記録は混ぜて集計しない |
+- 開発の順番：Classic を v1.0.0 として仕上げ（複数人での検証、安定性と負荷の確認）、そのあと Labs と Training を段階的に足す（[ROADMAP.md](ROADMAP.md) の K 節、[ARCHITECTURE.md](ARCHITECTURE.md)）。**Workshop への正式な公開は、最終確認のあとに行う。**
 - 前の版に戻すときは `git checkout v0.9.0`（タグ）。
 
 ## 2. 配布物を作る
