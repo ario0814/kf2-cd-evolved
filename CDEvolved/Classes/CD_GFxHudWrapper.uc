@@ -54,6 +54,7 @@ var localized string DirState1, DirState2, DirState3, DirState4, DirPaceString, 
 var localized string ModeReturnsString, ModeNoReturnString, ModeRetryString;
 var localized string RushTitle, RushStageString, RushNextString, RushTimeString;
 var localized string TrainTitle, TrainHintString, TrainLeftString, TrainTimeString;
+var localized string CertHintString, CertStageString, CertDiffString; // #75
 var localized string ChaosTitle, ChaosWarnString, ChaosLeftString, ChaosMarkString;
 var localized string TeamHUDTitle, TeamHUDDeadString;
 var localized string PracticeHUDTitle, PracticeAliveString, PracticeLargeString, PracticeRemainingString;
@@ -753,6 +754,22 @@ function DrawTraining()
 {
 	local string Body;
 
+	if (CDGRI.TrainInfo.bCert)
+	{
+		if (CDGRI.TrainInfo.Stages == 0)
+			Body = CertHintString;
+		else
+		{
+			Body = CDGRI.TrainInfo.What
+				$ "\n" $ Repl(Repl(CertStageString, "%n", string(CDGRI.TrainInfo.Stage)), "%m", string(CDGRI.TrainInfo.Stages))
+				$ "\n" $ TrainLeftString $ ": " $ CDGRI.TrainInfo.Alive $ " / " $ CDGRI.TrainInfo.Total
+				$ "\n" $ TrainTimeString $ ": " $ class'CD_Module_BossRush'.static.TimeText(CDGRI.TrainInfo.Secs);
+			if (CDGRI.TrainInfo.bDiff)
+				Body $= "\n" $ Repl(CertDiffString, "%n", class'CD_Module_Cert'.static.DiffText(CDGRI.TrainInfo.Diff));
+		}
+		DrawContainer(class'CD_Templates'.static.DisplayName("cert"), Body, Canvas.ClipX * 0.023, Canvas.ClipY * 0.36);
+		return;
+	}
 	if (CDGRI.TrainInfo.Total == 0)
 		Body = TrainHintString;
 	else

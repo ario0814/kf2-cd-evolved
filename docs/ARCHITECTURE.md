@@ -1,7 +1,7 @@
 # CD Evolved のアーキテクチャ（Classic / Labs / Training）
 
 最終更新: 2026-12-23
-状態: **決定済みの方針。** Labs は Roguelite・Chaos・Boss Rush・Hardcore・Casual・Director・Custom Labs、Training は自由練習（Free Practice）・Coach・全滅場面の再挑戦の最小限の形まで作った（進み具合は ROADMAP の K 節）。
+状態: **決定済みの方針。** Labs は Roguelite・Chaos・Boss Rush・Hardcore・Casual・Director・Custom Labs、Training は自由練習（Free Practice）・Coach・全滅場面の再挑戦・Perk Certification の最小限の形まで作った。Web の戦績ページにはゴーストとマップ攻略がある（進み具合は ROADMAP の K 節）。
 
 CD Evolved を、元の CD の価値を守ったまま、ゲーム性の拡張（Labs）、競技（Classic）、プレイヤーの育成（Training）まで持つ CD のプラットフォームにする。この文書はその土台の決めごとを書く。
 
@@ -92,7 +92,7 @@ CD_Survival（ゲームモード。1つだけ）
 - 各 Phase で、同じ条件の Classic の基準試合と比べて、サーバーの tick、メモリ、RPC の数、試合 JSON の大きさ、クライアントの FPS を測る（[LABS-BALANCE-TEST.md](LABS-BALANCE-TEST.md)）。
 
 ## 6. サーバーごとの固定設定と公開・非公開
-`KFCDEvolved.ini` の `[CDEvolved.CD_Survival]` に足した（Phase 1 で実装、2026-12-23。名前はこのとおりに確定）。テンプレートの一覧は `CD_Templates`（Labs: roguelite・chaos・bossrush・hardcore・hardcore_x・casual・director・custom、Training: free・wave・wipe・cert。使えるのは roguelite・chaos・bossrush・hardcore・hardcore_x・casual・director・custom・free。残りは「開発中」で受け付けない。ほかに、何も変えずに入口の呼び出しを数える `selftest`）。
+`KFCDEvolved.ini` の `[CDEvolved.CD_Survival]` に足した（Phase 1 で実装、2026-12-23。名前はこのとおりに確定）。テンプレートの一覧は `CD_Templates`（Labs: roguelite・chaos・bossrush・hardcore・hardcore_x・casual・director・custom、Training: free・wave・wipe・cert。使えるのは roguelite・chaos・bossrush・hardcore・hardcore_x・casual・director・custom・free・cert。残りは「開発中」で受け付けない。ほかに、何も変えずに入口の呼び出しを数える `selftest`）。
 
 ```ini
 ; このサーバーのファミリー。空なら Classic（今の動き）
@@ -157,7 +157,7 @@ CustomMixes=hardcore+director
 | 大型 Zed の処理練習 | ○ | | |
 | 武器性能の検証 | △ | ○ | 距離と的を決めて測るには、専用マップのほうがよい |
 | 全滅場面の近似再現 | ○（近似） | | 位置と AI の状態は完全には戻せない。再現の精度を表示する |
-| Perk Certification | △ | ○ | 公平にするには、決まった地形が要る |
+| Perk Certification | ○（MVP） | あると公平 | 今のマップの開始地点から、広くて平らな場所を1つ決めて使う。記録はマップごとに分けて比べる。マップをまたいで公平に比べるには専用マップが要る |
 | 自由練習 | ○ | | 無敵、無限弾、Dosh などは Training のサーバーだけ |
 
 - 今ある下書き（`CD_Training*.uc`、リポジトリに入れていない）は、専用マップ `KF-CDTrainingCenter` を前提にしている。今のマップで動く部分（敵の出し方、記録の止め方）を取り出して使い、専用マップ前提の部分は「専用マップ」の機能として別に作る。

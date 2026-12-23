@@ -222,3 +222,6 @@ footer.page-foot { color: var(--disabled); font-size: 12px; padding: 16px; text-
 .scene-head { margin-top: 14px; }
 .practice { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .practice code { font-family: var(--mono); }
+/* #75: a long match name must not push the page wider than a phone */
+.group-pick { max-width: 100%; }
+.hint + .tiles { margin: 10px 0; }

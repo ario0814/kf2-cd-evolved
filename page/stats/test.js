@@ -228,6 +228,44 @@ it('keeps each Labs board apart from Classic (#61)', () => {
   assert.strictEqual(M.boardsFromMatches([lab]).runs[0].board, 'labs/roguelite/1', 'the board comes from the match file');
 });
 
+it('ghost: only the same conditions are a fair comparison, and the sums stop where one did not clear', () => {
+  const S = require('./sample.js');
+  const raw = S.generate(20).find(r => r.victory);
+  const a = M.normalize(raw), b = M.normalize(S.rematch(raw));
+  const other = M.normalize(Object.assign(S.rematch(raw), { time: '2026/01/01 - 00:00:00', difficulty: raw.difficulty + 1 }));
+  const labs = M.normalize(Object.assign(S.rematch(raw), { time: '2026/01/02 - 00:00:00', family: 'labs', templateId: 'chaos', rulesetVersion: 1 }));
+  const G = M.ghostsFor([a, b, other, labs], a);
+  assert.deepStrictEqual(G.same.map(x => x.id), [b.id]);
+  assert.strictEqual(G.near.length, 2, 'another difficulty and another family are only a reference');
+  const rows = M.ghostRows(a, b);
+  const sum = rows.reduce((s, r) => s + r.diff, 0);
+  assert.ok(Math.abs(rows[rows.length - 1].total - sum) < 1e-6);
+  const lost = M.normalize(Object.assign(S.rematch(raw), { teamWaves: S.rematch(raw).teamWaves.map((w, i) => (i === 1 ? Object.assign({}, w, { result: 'wiped' }) : w)).slice(0, 2) }));
+  const r2 = M.ghostRows(a, lost);
+  assert.ok(r2[0].total !== null && r2.slice(1).every(r => r.total === null && r.diff === null));
+});
+
+it('map mastery: ranked Classic clears only, the hardest Tier is the rank', () => {
+  const run = (map, tier, x) => Object.assign({ map, tier, players: 1, retries: 0, ranked: true, board: '' }, x);
+  const runs = [run('KF-A', 'B'), run('KF-A', 'D', { players: 4 }), run('kf-a', 'S', { ranked: false }), run('KF-A', 'S', { board: 'labs/chaos/1' }), run('KF-B', ''), run('KF-C', 'S')];
+  const R = M.mastery(runs, [{ map: 'KF-D', family: 'classic', players: [1] }, { map: 'KF-E', family: 'training', players: [1] }], 'all');
+  const by = k => R.rows.find(r => r.map === k);
+  assert.strictEqual(by('KF-A').rank, 'B');
+  assert.strictEqual(by('KF-A').next, 'A');
+  assert.strictEqual(by('KF-B').rank, '');
+  assert.strictEqual(by('KF-B').unknown, 1);
+  assert.strictEqual(by('KF-C').next, '');
+  assert.strictEqual(by('KF-E'), undefined, 'Training never counts');
+  assert.deepStrictEqual(R.next.map(r => r.map), ['KF-D', 'KF-A'], 'not judged and finished maps are no candidates');
+  assert.strictEqual(M.mastery(runs, [], 'team').rows.find(r => r.map === 'KF-A').rank, 'D');
+});
+
+it('the challenge score in a match file gives the run its Tier', () => {
+  const S = require('./sample.js');
+  const raw = Object.assign({}, S.generate(20).find(r => r.victory), { challenge: { score: 61.1, tier: 'A' } });
+  assert.strictEqual(M.boardsFromMatches([M.normalize(raw)]).runs[0].tier, 'A');
+});
+
 it('makes boards from match files and from the sample', () => {
   const S = require('./sample.js');
   const raws = S.generate(100);

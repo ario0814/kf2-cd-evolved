@@ -229,8 +229,10 @@
 
   function loadSample() {
     const use = () => {
+      const raws = window.CDStatsSample.generate(SAMPLE_MATCHES);
+      raws.push(window.CDStatsSample.rematch(raws[raws.length - 1]));   // something for the Ghost tab to compare
       state.matches = [];
-      M.addMatches(state.matches, window.CDStatsSample.generate(SAMPLE_MATCHES).map(raw => M.normalize(raw)));
+      M.addMatches(state.matches, raws.map(raw => M.normalize(raw)));
       state.source = 'sample';
       state.status = '';
       state.boards = null;
@@ -291,7 +293,7 @@
     bar.appendChild(h('div', 'brand', 'CD EVOLVED'));
     const nav = h('nav', 'tabs');
     [['matches', t('navMatches'), '#/matches'], ['players', t('navPlayers'), '#/players'], ['leaderboard', t('navLeaderboard'), '#/leaderboard'],
-      ['weekly', t('navWeekly'), '#/weekly'], ['cycles', t('navCycles'), '#/cycles']].forEach(([k, label, href]) => {
+      ['weekly', t('navWeekly'), '#/weekly'], ['cycles', t('navCycles'), '#/cycles'], ['mastery', t('navMastery'), '#/mastery']].forEach(([k, label, href]) => {
       const a = link(label, href, 'tab' + (active === k ? ' selected' : ''));
       nav.appendChild(a);
     });
@@ -387,8 +389,8 @@
 
   /* ---------- match detail ---------- */
   const TABS = [['overview', 'tabOverview'], ['waves', 'tabWaves'], ['timeline', 'tabTimeline'],
-    ['contribution', 'tabContribution'], ['taken', 'tabTaken'], ['heatmap', 'tabHeatmap'], ['replay', 'tabReplay']];
-  const matchState = { wave: null, taken: null, heat: '', rp: { match: '', wave: null, speed: 1, follow: '', t: 0 } };
+    ['contribution', 'tabContribution'], ['taken', 'tabTaken'], ['heatmap', 'tabHeatmap'], ['replay', 'tabReplay'], ['ghost', 'tabGhost']];
+  const matchState = { wave: null, taken: null, heat: '', ghost: '', rp: { match: '', wave: null, speed: 1, follow: '', t: 0 } };
 
   function viewMatch(main, id, tab) {
     const m = state.matches.find(x => x.id === id);
@@ -422,7 +424,7 @@
 
     const body = h('div');
     main.appendChild(body);
-    ({ overview: tabOverview, waves: tabWaves, timeline: tabTimeline, contribution: tabContribution, taken: tabTaken, heatmap: tabHeatmap, replay: tabReplay })[tab](body, m);
+    ({ overview: tabOverview, waves: tabWaves, timeline: tabTimeline, contribution: tabContribution, taken: tabTaken, heatmap: tabHeatmap, replay: tabReplay, ghost: tabGhost })[tab](body, m);
   }
 
   function tabOverview(body, m) {
@@ -829,6 +831,74 @@
   }
 
   /* ---------- players ---------- */
+  /* Ghost (#75): this match against another one, wave by wave */
+  const signed = v => (v === null ? t('noValue') : h('span', v < -0.05 ? 'res-win' : v > 0.05 ? 'res-loss' : null, (v < 0 ? '−' : '+') + n1(Math.abs(v)) + 's'));
+  function tabGhost(body, m) {
+    const G = M.ghostsFor(state.matches, m);
+    const all = G.same.concat(G.near);
+    if (!all.length) { body.appendChild(panel(t('ghostHead'), h('p', 'muted', t('ghostNone')))); return; }
+    const g = all.find(x => x.id === matchState.ghost) || all[0];
+    const same = G.same.includes(g);
+    const pick = h('select', 'group-pick');
+    pick.setAttribute('aria-label', t('ghostPick'));
+    const group = (label, list) => {
+      if (!list.length) return;
+      const og = h('optgroup');
+      og.label = label;
+      list.forEach(x => {
+        const o = h('option', null, when(x.time) + ' · ' + resultText(x) + ' · ' + dur(x.duration) + ' · ' + x.players.map(p => p.name).join(', '));
+        o.value = x.id;
+        if (x === g) o.selected = true;
+        og.appendChild(o);
+      });
+      pick.appendChild(og);
+    };
+    group(t('ghostSame'), G.same);
+    group(t('ghostNear'), G.near);
+    pick.onchange = () => { matchState.ghost = pick.value; route(); };
+    const rows = M.ghostRows(m, g);
+    const last = rows.filter(r => r.total !== null).pop();
+    const kids = [el('div', 'filters', [h('span', 'muted', t('ghostPick')), pick]), h('p', 'hint', t(same ? 'ghostNote' : 'ghostNearNote'))];
+    if (last) kids.push(el('div', 'tiles', [tile(t('ghostTotal', { w: waveName(last.wave) }), (last.total < 0 ? '−' : '+') + n1(Math.abs(last.total)) + 's'),
+      tile(t('colLarge'), n0(last.large) + ' / ' + n0(last.ghostLarge))]));
+    kids.push(sortTable([
+      { label: t('colWave'), sort: r => r.wave.index, cell: r => waveName(r.wave) },
+      { label: t('colResult'), sort: r => r.wave.result, cell: r => waveResult(r.wave.result) },
+      { label: t('colDuration'), num: true, sort: r => r.time, cell: r => dur(r.time) },
+      { label: t('ghostTime'), num: true, sort: r => r.ghostTime, cell: r => (r.ghostTime === null ? t('noValue') : dur(r.ghostTime)) },
+      { label: t('ghostDiff'), num: true, sort: r => r.diff, cell: r => signed(r.diff) },
+      { label: t('ghostSum'), num: true, sort: r => r.total, cell: r => signed(r.total) },
+      { label: t('ghostLarge'), num: true, sort: r => r.large, cell: r => (r.large === null ? t('noValue') : n0(r.large) + ' / ' + n0(r.ghostLarge)) }
+    ], rows, { sortIdx: 0, asc: true }));
+    body.appendChild(panel(t('ghostHead'), kids));
+  }
+
+  /* Map mastery (#75): the hardest Tier cleared on each map, and what to try next */
+  const masteryState = { who: 'all' };
+  function viewMastery(main) {
+    if (boardsMissing(main)) return;
+    const B = boards();
+    const R1 = M.mastery(B ? B.runs : [], state.matches, masteryState.who);
+    const tools = el('div', 'filters', [chips(['all', 'solo', 'team'].map(v => ({ value: v, label: t('ms_' + v) })), masteryState.who, v => { masteryState.who = v; route(); })]);
+    const kids = [tools, h('p', 'hint', t('msNote'))];
+    if (!R1.rows.length) kids.push(h('p', 'muted', t('msEmpty')));
+    else {
+      kids.push(h('p', null, t('msCount', { n: R1.ranked, m: R1.rows.length })));
+      kids.push(sortTable([
+        { label: t('colMap'), sort: r => M.mapName(r.map), cell: r => M.mapName(r.map) },
+        { label: t('msRank'), sort: r => M.TIERS.indexOf(r.rank), num: true, cell: r => (r.rank ? tierTag(r.rank) : r.unknown ? t('msUnknown') : t('noValue')) }
+      ].concat(M.TIERS.map(v => ({ label: 'Tier ' + v, num: true, sort: r => r.cells[v], cell: r => (r.cells[v] ? '✓ ' + n0(r.cells[v]) : t('noValue')) })), [
+        { label: t('msNoTier'), num: true, sort: r => r.unknown, cell: r => (r.unknown ? n0(r.unknown) : t('noValue')) }
+      ]), R1.rows));
+    }
+    main.appendChild(panel(t('navMastery'), kids));
+    if (R1.next.length) {
+      const ul = h('ul');
+      R1.next.forEach(r => ul.appendChild(h('li', null, t(r.rank ? 'msNextTier' : 'msNextFirst', { map: M.mapName(r.map), tier: r.next }))));
+      main.appendChild(panel(t('msNext'), ul));
+    }
+  }
+
   function viewPlayers(main) {
     if (!state.matches.length) { viewMatches(main); return; }
     const players = M.aggregatePlayers(state.matches);
@@ -965,7 +1035,7 @@
 
     // hardest clears
     const hard = M.hardest(B.runs).slice(0, 50);
-    if (B.source === 'matches') {
+    if (B.source === 'matches' && !hard.length) {
       main.appendChild(panel(t('lbHardest'), h('p', 'muted', t('lbNoScore'))));
     } else {
       main.appendChild(panel(t('lbHardest'), [h('p', 'hint', t('lbHardestNote')), sortTable([
@@ -1085,6 +1155,7 @@
     else if (view === 'leaderboard') viewLeaderboard(main);
     else if (view === 'weekly') viewWeekly(main);
     else if (view === 'cycles') viewCycles(main);
+    else if (view === 'mastery') viewMastery(main);
     else viewMatches(main);
     app.appendChild(h('footer', 'page-foot', t(document.body.dataset.api ? 'footerServer' : 'footer')));
   }

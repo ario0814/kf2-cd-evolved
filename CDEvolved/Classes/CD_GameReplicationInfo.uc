@@ -101,6 +101,12 @@ struct TrainHUDInfo
 	var byte Total;    // the zeds of the running drill, 0: none runs
 	var int Secs;
 	var string What;   // "SC+FP x4, 15m"
+	// a Perk Certification trial (#75)
+	var bool bCert;
+	var bool bDiff;
+	var byte Stage;
+	var byte Stages;   // 0: no trial runs
+	var int Diff;      // tenths of a second against the own best at the last stage's end
 };
 var TrainHUDInfo TrainInfo;
 

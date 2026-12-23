@@ -2307,6 +2307,7 @@ function WriteJSON(bool bVictory)
 	if ( Leaderboard != None )
 	{
 		Out.AddItem("  \"ranking\": " $ Leaderboard.RankingJSON() $ ",");
+		Out.AddItem("  \"challenge\": " $ Leaderboard.ChallengeJSON() $ ",");
 	}
 	// the match's family and template (#61, docs/ARCHITECTURE.md 8); Classic: "classic", null, null
 	Out.AddItem("  \"family\": \"" $ Esc(MatchFamily) $ "\", \"templateId\": " $ (MatchTemplate != "" ? "\"" $ Esc(MatchTemplate) $ "\"" : "null")

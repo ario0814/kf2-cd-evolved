@@ -106,6 +106,9 @@
       family: typeof raw.family === 'string' && raw.family ? raw.family : 'classic',
       templateId: typeof raw.templateId === 'string' ? raw.templateId : '',
       rulesetVersion: typeof raw.rulesetVersion === 'number' ? raw.rulesetVersion : null,
+      mix: typeof raw.mix === 'string' ? raw.mix : '',
+      // #75: the challenge score of the match's own settings; older files have none
+      challenge: raw.challenge && typeof raw.challenge.score === 'number' ? { score: raw.challenge.score, tier: String(raw.challenge.tier || '') } : null,
       shape: shapeOf(raw.mapShape),
       hasSeries: players.some(p => p.series.length > 0),
       hasPositions: players.some(p => p.hitPositions.length > 0 || p.deathPositions.length > 0)
@@ -248,7 +251,7 @@
       when: m.time, whenText: m.timeText, map: m.map, cycle: m.cycle, mm: num(Number(m.maxMonsters)), wsf: num(Number(m.wsf)),
       diff: m.difficulty, len: m.gameLength, cs: num(Number(m.settings.cs)), players: m.players.length,
       retries: m.teamWaves.filter(w => (w.attempt || 1) > 1).length, deaths: m.players.reduce((s, p) => s + p.deaths, 0),
-      waveTime: m.duration > 0 ? m.duration : null, score: null, tier: '', weekly: 0, team: m.players.map(p => p.name).join(', '),
+      waveTime: m.duration > 0 ? m.duration : null, score: m.challenge ? m.challenge.score : null, tier: m.challenge ? m.challenge.tier : '', weekly: 0, team: m.players.map(p => p.name).join(', '),
       ranked: m.ranking && typeof m.ranking.eligible === 'boolean' ? m.ranking.eligible : null,
       rule: m.ranking ? num(m.ranking.rule) : 0, off: m.ranking && Array.isArray(m.ranking.reasons) ? m.ranking.reasons.join(',') : '', key: '',
       board: m.ranking && typeof m.ranking.board === 'string' ? m.ranking.board : ''
@@ -318,6 +321,80 @@
     });
     return Array.from(by.entries()).sort((a, b) => b[0] - a[0])
       .map(([week, list]) => ({ week, runs: list.sort((a, b) => a.waveTime - b.waveTime) }));
+  }
+
+  /* ---------- ghost: two matches with the same conditions, wave by wave (#75) ---------- */
+
+  const ghostKey = m => [m.map.toLowerCase(), m.cycle.toLowerCase(), m.difficulty, m.gameLength, m.players.length, m.family, m.templateId,
+    m.rulesetVersion || 0, m.mix, m.settingsCode, m.ranking ? num(m.ranking.rule) : 0].join('|');
+
+  /* The other matches to compare with: the same conditions (best first), and the same map and cycle under others (newest first) */
+  function ghostsFor(matches, m) {
+    const key = ghostKey(m);
+    const others = matches.filter(x => x !== m && x.id !== m.id && x.teamWaves.length);
+    const at = x => (x.time ? x.time.getTime() : 0);
+    const same = others.filter(x => ghostKey(x) === key)
+      .sort((a, b) => (b.victory - a.victory) || (a.victory ? a.duration - b.duration : b.waveReached - a.waveReached) || at(b) - at(a));
+    const near = others.filter(x => ghostKey(x) !== key && x.map.toLowerCase() === m.map.toLowerCase() && x.cycle.toLowerCase() === m.cycle.toLowerCase())
+      .sort((a, b) => at(b) - at(a)).slice(0, 10);
+    return { same, near };
+  }
+
+  /* The last attempt of each wave, in order */
+  function lastAttempts(m) {
+    const by = new Map();
+    m.teamWaves.forEach(w => by.set(w.loop + '|' + w.wave, w));
+    return by;
+  }
+
+  /* One row per wave of the match. Wave time only: trader time is not in it. The sums stop at the first wave
+     one of the two has not cleared, so a difference is never made from different waves. */
+  function ghostRows(m, g) {
+    const A = lastAttempts(m), B = lastAttempts(g);
+    let ta = 0, tb = 0, la = 0, lb = 0, open = true;
+    return Array.from(A.entries()).map(([k, a]) => {
+      const b = B.get(k) || null;
+      open = open && !!b && a.result === 'cleared' && b.result === 'cleared';
+      const row = { wave: a, ghost: b, time: num(a.duration), ghostTime: b ? num(b.duration) : null, diff: null, total: null, large: null, ghostLarge: null };
+      if (open) {
+        ta += num(a.duration); tb += num(b.duration); la += num(a.largeKills); lb += num(b.largeKills);
+        Object.assign(row, { diff: num(a.duration) - num(b.duration), total: ta - tb, large: la, ghostLarge: lb });
+      }
+      return row;
+    });
+  }
+
+  /* ---------- map mastery: the hardest Tier cleared on each map (#75) ---------- */
+
+  const TIERS = ['D', 'C', 'B', 'A', 'S'];
+
+  /* runs: a board's runs; matches: the loaded ones, for the maps played without a clear. Classic and ranked clears only.
+     who: all | solo | team */
+  function mastery(runs, matches, who) {
+    const fits = n => who === 'solo' ? n === 1 : who === 'team' ? n > 1 : true;
+    const by = new Map();
+    const row = map => {
+      const k = map.toLowerCase();
+      if (!by.has(k)) by.set(k, { map, clears: 0, cells: { D: 0, C: 0, B: 0, A: 0, S: 0 }, unknown: 0, rank: '', next: '' });
+      return by.get(k);
+    };
+    (matches || []).forEach(m => { if (m.map && m.family === 'classic' && fits(m.players.length)) row(m.map); });
+    runs.forEach(r => {
+      if (!r.map || r.board || !isRanked(r) || !fits(r.players)) return;
+      const x = row(r.map);
+      x.clears++;
+      if (TIERS.includes(r.tier)) x.cells[r.tier]++; else x.unknown++;
+    });
+    const rows = Array.from(by.values());
+    rows.forEach(x => {
+      x.rank = TIERS.filter(v => x.cells[v] > 0).pop() || '';
+      x.next = x.rank === 'S' ? '' : TIERS[TIERS.indexOf(x.rank) + 1];
+    });
+    const lvl = x => TIERS.indexOf(x.rank);
+    rows.sort((a, b) => lvl(b) - lvl(a) || b.clears - a.clears || a.map.localeCompare(b.map));
+    // a map whose clears have no Tier is not judged, so it is no candidate
+    const next = rows.filter(x => x.next && !(x.rank === '' && x.unknown > 0)).sort((a, b) => lvl(a) - lvl(b) || b.clears - a.clears || a.map.localeCompare(b.map)).slice(0, 5);
+    return { rows, next, ranked: rows.filter(x => x.rank).length };
   }
 
   /* The dates of week number n (weeks start on Monday; CD_Leaderboard.WeekIndex) */
@@ -403,6 +480,7 @@
   return {
     AXES, parseTime, parseSettings, normalize, addMatches, aggregatePlayers,
     seriesWaves, seriesFor, positions, binPositions, takenBySource, weaponName, mapName, mean,
-    normalizeBoards, boardsFromMatches, hardest, fastestGroups, weeklyRuns, weekDates, parseRecordTime, boardLabel
+    normalizeBoards, boardsFromMatches, hardest, fastestGroups, weeklyRuns, weekDates, parseRecordTime, boardLabel,
+    ghostsFor, ghostRows, mastery, TIERS
   };
 });
