@@ -2268,6 +2268,16 @@ function CheckWaveEnd( optional bool bForceWaveEnd = false )
 
 State TraderOpen
 {
+	/* Training (#68): nobody dies while practicing in trader time */
+	function bool PreventDeath(Pawn Killed, Controller Killer, class<DamageType> damageType, vector HitLocation)
+	{
+		if ( ActiveModule != None && ActiveModule.SavesPlayer( Killed, damageType ) )
+		{
+			return true;
+		}
+		return super.PreventDeath(Killed, Killer, damageType, HitLocation);
+	}
+
 	function BeginState( Name PreviousStateName )
 	{
 		super.BeginState( PreviousStateName );

@@ -47,6 +47,18 @@ function bool AllowsRetry()
 	return true;
 }
 
+/* A player is about to die in trader time; true: the module kept them alive */
+function bool SavesPlayer( Pawn P, class<DamageType> DamageType )
+{
+	return false;
+}
+
+/* The game cancels all damage to players in trader time; true: not now (a Training drill) */
+function bool HurtsInTrader()
+{
+	return false;
+}
+
 /* Boss stages (Boss Rush): every wave of the match is a boss wave. 0 stages: the waves are as usual */
 function int StageCount()
 {

@@ -114,6 +114,26 @@ function CD_PlayerController GetCDPC()
     return CD_PlayerController(Controller);
 }
 
+/* Training (#68): KFPawn_Human cancels all damage while the trader is open; a drill needs it.
+   The flag is back before anything is replicated. */
+function AdjustDamage(out int InDamage, out vector Momentum, Controller InstigatedBy, vector HitLocation, class<DamageType> DamageType, TraceHitInfo HitInfo, Actor DamageCauser)
+{
+	local CD_Survival CD;
+	local bool bLift;
+
+	CD = CD_Survival(WorldInfo.Game);
+	bLift = CD != None && CD.ActiveModule != None && CD.MyKFGRI.bTraderIsOpen && CD.ActiveModule.HurtsInTrader();
+	if(bLift)
+	{
+		CD.MyKFGRI.bTraderIsOpen = false;
+	}
+	super.AdjustDamage(InDamage, Momentum, InstigatedBy, HitLocation, DamageType, HitInfo, DamageCauser);
+	if(bLift)
+	{
+		CD.MyKFGRI.bTraderIsOpen = true;
+	}
+}
+
 function ModifyInventory(bool bAmmo, bool bNade, bool bArmor, int WeapTier)
 {
     local KFWeapon KFW;

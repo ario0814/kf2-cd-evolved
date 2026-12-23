@@ -51,6 +51,7 @@ var localized array<string> CDTips;
 // Practice HUD (ROADMAP #2) and death recap (ROADMAP #3)
 var localized string TeamPlanTitle, TeamPlanNeedString, TeamPlanSpareString, TeamPlanNoneString, TeamPlanWeaponsString, TeamPlanHeavyString, TeamPlanHint;
 var localized string RushTitle, RushStageString, RushNextString, RushTimeString;
+var localized string TrainTitle, TrainHintString, TrainLeftString, TrainTimeString;
 var localized string ChaosTitle, ChaosWarnString, ChaosLeftString, ChaosMarkString;
 var localized string TeamHUDTitle, TeamHUDDeadString;
 var localized string PracticeHUDTitle, PracticeAliveString, PracticeLargeString, PracticeRemainingString;
@@ -158,6 +159,9 @@ function PostRender()
 
 			if(CDGRI.RushInfo.Stages != 0 && CDGRI.RushInfo.Stage != 0 && !CDGRI.bMatchIsOver)
 				DrawBossRush();
+
+			if(CDGRI.TrainInfo.bOn && CDGRI.bTraderIsOpen && !CDGRI.bMatchIsOver)
+				DrawTraining();
 
 			if(CDGRI.bTraderIsOpen && !CDGRI.bMatchIsOver && !CDPC.bHideTeamPlan)
 				DrawTeamPlan();
@@ -688,6 +692,20 @@ function DrawBossRush()
 		$ "\n" $ class'CD_Module_BossRush'.static.BossOf(CDGRI.RushInfo.Stage).static.GetLocalizedName()
 		$ "\n" $ RushTimeString $ ": " $ class'CD_Module_BossRush'.static.TimeText(CDGRI.RushInfo.Secs);
 	DrawContainer(RushTitle, Body, Canvas.ClipX * 0.023, Canvas.ClipY * 0.36);
+}
+
+/* Training (#68): the running drill, or how to open the window. In the practice HUD's place, which trader time never shows. */
+function DrawTraining()
+{
+	local string Body;
+
+	if (CDGRI.TrainInfo.Total == 0)
+		Body = TrainHintString;
+	else
+		Body = CDGRI.TrainInfo.What
+			$ "\n" $ TrainLeftString $ ": " $ CDGRI.TrainInfo.Alive $ " / " $ CDGRI.TrainInfo.Total
+			$ "\n" $ TrainTimeString $ ": " $ class'CD_Module_BossRush'.static.TimeText(CDGRI.TrainInfo.Secs);
+	DrawContainer(TrainTitle, Body, Canvas.ClipX * 0.023, Canvas.ClipY * 0.36);
 }
 
 /* The players in the game (not spectators), as the scoreboard has them */
