@@ -1843,6 +1843,11 @@ function SetMonsterDefaults( KFPawn_Monster P )
 	`log("SprintSpeedMod: " @TotalSpeedMod @" Final Sprint Speed = " @P.SprintSpeed, bLogAIDefaults);
 	`log("DamageMod: " @DamageMod @" Final Melee Damage = " @P.MeleeAttackHelper.BaseDamage * DamageMod, bLogAIDefaults);
 	//`log("bCanSprint: " @P.bCanSprint @ " from SprintChance: " @SprintChance, bLogAIDefaults);
+
+	if ( ActiveModule != None )
+	{
+		ActiveModule.ZedSpawned( P );
+	}
 }
 
 /* --------------------------------------------------------------------------------------------------------------------------------- */
@@ -2162,6 +2167,10 @@ function Killed( Controller Killer, Controller KilledPlayer, Pawn KilledPawn, cl
 	if ( DetailStats != None && KFPM != None && MyKFGRI.bWaveIsActive )
 	{
 		DetailStats.TeamZedKilled( KFPM );
+	}
+	if ( ActiveModule != None && KFPM != None )
+	{
+		ActiveModule.ZedKilled( Killer, KFPM );
 	}
 	if ( DetailStats != None && KFPawn_Human(KilledPawn) != None && PlayerController(KilledPlayer) != None )
 	{
