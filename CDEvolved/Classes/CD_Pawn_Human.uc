@@ -120,6 +120,7 @@ function AdjustDamage(out int InDamage, out vector Momentum, Controller Instigat
 {
 	local CD_Survival CD;
 	local bool bLift;
+	local int OldArmor;
 
 	CD = CD_Survival(WorldInfo.Game);
 	bLift = CD != None && CD.ActiveModule != None && CD.MyKFGRI.bTraderIsOpen && CD.ActiveModule.HurtsInTrader();
@@ -127,10 +128,15 @@ function AdjustDamage(out int InDamage, out vector Momentum, Controller Instigat
 	{
 		CD.MyKFGRI.bTraderIsOpen = false;
 	}
+	OldArmor = Armor;
 	super.AdjustDamage(InDamage, Momentum, InstigatedBy, HitLocation, DamageType, HitInfo, DamageCauser);
 	if(bLift)
 	{
 		CD.MyKFGRI.bTraderIsOpen = true;
+	}
+	if(CD != None && CD.ActiveModule != None && (InDamage > 0 || Armor < OldArmor))
+	{
+		CD.ActiveModule.PlayerHurt(self, Min(Max(InDamage, 0), Health) + Max(OldArmor - Armor, 0));
 	}
 }
 

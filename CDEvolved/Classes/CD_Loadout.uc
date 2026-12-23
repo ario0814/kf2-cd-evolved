@@ -100,6 +100,12 @@ static function ApplyLoadout(KFPawn_Human KFP, PlayerReplicationInfo PRI, SavedL
 	KFIM.GrenadeCount = CP.Grenades;
 	KFIM.bNetDirty = true;
 	KFIM.SwitchToBestWeapon(true);
+
+	// the syringe that showed "heal yourself" is gone, so nothing would hide it; the new one shows it again when needed
+	if (PlayerController(KFP.Controller) != None)
+	{
+		PlayerController(KFP.Controller).ReceiveLocalizedMessage(class'KFLocalMessage_Interaction', IMT_None);
+	}
 }
 
 defaultproperties

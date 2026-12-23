@@ -31,7 +31,7 @@ struct DrillPlayer
 {
 	var CD_PlayerController PC;
 	var int Fired, Hit, Head;  // the counters when the zeds came
-	var int Hurt;              // damage taken since
+	var int Hurt;              // health and armor lost since
 	var SavedLoadout Own;      // a scene lends other weapons: what the player had
 	var bool bOwn;
 };
@@ -761,18 +761,18 @@ function EndDrill()
 
 /* ---------------------------------------------------------------- rules */
 
-function ModifyDamage( out int Damage, Pawn Injured, Controller InstigatedBy, class<DamageType> DamageType, TraceHitInfo HitInfo )
+function PlayerHurt( Pawn P, int Amount )
 {
 	local int i;
 
-	if ( !bRunning || Injured == None || Damage <= 0 || KFPawn_Human( Injured ) == None )
+	if ( !bRunning )
 	{
 		return;
 	}
-	i = Team.Find( 'PC', CD_PlayerController( Injured.Controller ) );
+	i = Team.Find( 'PC', CD_PlayerController( P.Controller ) );
 	if ( i != INDEX_NONE )
 	{
-		Team[i].Hurt += Damage;
+		Team[i].Hurt += Amount;
 	}
 }
 

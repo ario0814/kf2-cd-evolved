@@ -53,6 +53,9 @@ function bool SavesPlayer( Pawn P, class<DamageType> DamageType )
 	return false;
 }
 
+/* What a hit will really take from this player: health and armor, after the perk's and the armor's share */
+function PlayerHurt( Pawn P, int Amount );
+
 /* The game cancels all damage to players in trader time; true: not now (a Training drill) */
 function bool HurtsInTrader()
 {
