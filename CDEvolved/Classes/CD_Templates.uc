@@ -238,7 +238,7 @@ defaultproperties
 	Defs.Add((Id="free",Family="training",Ruleset=1,ModuleClass="CDEvolved.CD_Module_Training",bReady=true))
 	Defs.Add((Id="wave",Family="training",Ruleset=1))
 	Defs.Add((Id="wipe",Family="training",Ruleset=1))
-	Defs.Add((Id="cert",Family="training",Ruleset=1))
+	Defs.Add((Id="cert",Family="training",Ruleset=1,ModuleClass="CDEvolved.CD_Module_Cert",bReady=true))
 	// changes nothing; counts the module calls (!cdtemplate shows them) to check a labs or training server end to end
 	Defs.Add((Id="selftest",Family="any",Ruleset=1,ModuleClass="CDEvolved.CD_Module_SelfTest",bReady=true,bHidden=true))
 

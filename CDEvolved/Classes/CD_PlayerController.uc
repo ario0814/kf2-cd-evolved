@@ -94,6 +94,7 @@ var config array<string> RecentCommands;    // the commands sent from it or the 
 var bool bTrainGod, bTrainAmmo;
 var int TrainWaves;
 var string TrainLast;
+var array<string> CertRows;      // #75: per trial "best time;grade;tries", for xUI_CertMenu
 var array<string> TrainScenes;   // #70: the wipes that can be played again, "id map: zeds"
 
 // #65 Roguelite: the cards offered this trader time (client)
@@ -2208,6 +2209,16 @@ reliable client function ClientTrainState(bool bOpen, bool bGod, bool bAmmo, int
 	TrainLast = Last;
 	if (bOpen)
 		GetGUIController().OpenMenu(class'xUI_TrainingMenu');
+}
+
+/* Perk Certification (#75): the bests and the last result, for xUI_CertMenu */
+reliable client function ClientCertState(bool bOpen, string Rows, string Last)
+{
+	CertRows.Length = 0;
+	ParseStringIntoArray(Rows, CertRows, "|", true);
+	TrainLast = Last;
+	if (bOpen)
+		GetGUIController().OpenMenu(class'xUI_CertMenu');
 }
 
 reliable client function ClientTrainScenes(string S)

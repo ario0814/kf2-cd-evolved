@@ -16,7 +16,7 @@
 // Never ranked: the family is Training, and the match is marked as practice.
 //=============================================================================
 class CD_Module_Training extends CD_Module
-	DependsOn( CD_Loadout );
+	DependsOn( CD_Loadout, CD_GameReplicationInfo );
 
 const MAX_ZEDS = 12;
 const MAX_KINDS = 4;
@@ -49,6 +49,11 @@ var bool bRunning;         // zeds are out
 var bool bHeld;            // the countdown of this trader time was paused once
 var float StartedAt;
 var int Drills, Clears;
+
+// a trial (CD_Module_Cert) puts its zeds around one place, at the full distance or not at all
+var bool bFixedEye;
+var vector FixedEye;
+var int FixedYaw;
 
 function ModuleStarted()
 {
@@ -570,7 +575,7 @@ function KFPawn_Monster PlaceZed( string Code, int Index, int Yaw, float Far )
 	Extent.X = C.default.CylinderComponent.CollisionRadius;
 	Extent.Y = Extent.X;
 	Extent.Z = 10;
-	Eye = Caller.Pawn.Location;
+	Eye = bFixedEye ? FixedEye : Caller.Pawn.Location;
 	for ( Try = 0; Try < 24; Try++ )
 	{
 		Slot = Index + Try;
@@ -582,7 +587,7 @@ function KFPawn_Monster PlaceZed( string Code, int Index, int Yaw, float Far )
 			Goal = HitL - Dir * 20.0;
 		}
 		Dist = VSize2D( Goal - Eye );
-		if ( Dist < 250.0 )
+		if ( Dist < ( bFixedEye ? Far * 0.8 : 250.0 ) )
 		{
 			continue;
 		}
@@ -871,6 +876,9 @@ static function string Pct( int Part, int Whole )
 	return Whole <= 0 ? "-" : Min( 100, Round( 100.0 * Part / Whole ) ) $ "%";
 }
 
+/* What a trial adds to the HUD (CD_Module_Cert) */
+function AddHUDInfo( out TrainHUDInfo Info );
+
 /* What the HUD shows (CD_GFxHudWrapper.DrawTraining) */
 function Publish()
 {
@@ -890,6 +898,7 @@ function Publish()
 		Info.Secs = int( WorldInfo.TimeSeconds - StartedAt );
 		Info.What = DrillName();
 	}
+	AddHUDInfo( Info );
 	if ( Info != CDGRI.TrainInfo )
 	{
 		CDGRI.TrainInfo = Info;

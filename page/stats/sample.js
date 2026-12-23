@@ -460,5 +460,16 @@
       types: types.map(([name, size]) => ({ name, size })), players, waves };
   }
 
-  return { generate, boards, replay, ROSTER };
+  /* The same match an hour earlier and a little faster or slower in each wave, for the ghost comparison (#75) */
+  function rematch(raw) {
+    const c = JSON.parse(JSON.stringify(raw));
+    const m = /^(\d{4})\/(\d+)\/(\d+)\D+(\d+):(\d+):(\d+)/.exec(raw.time);
+    const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4] - 1, +m[5], +m[6]);
+    const p2 = v => String(v).padStart(2, '0');
+    c.time = d.getFullYear() + '/' + p2(d.getMonth() + 1) + '/' + p2(d.getDate()) + ' - ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds());
+    c.teamWaves.forEach((w, i) => { w.duration = Math.round(w.duration * (0.9 + ((i * 7) % 5) * 0.06) * 10) / 10; });
+    return c;
+  }
+
+  return { generate, boards, replay, rematch, ROSTER };
 }));

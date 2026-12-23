@@ -85,13 +85,45 @@ final function CD_Survival Game()
 
 /* --------------------------------------------------------------- records */
 
+/* The challenge score and Tier of this match: its cycle at the difficulty, length, WSF, MM and CS it is played with */
+function bool MatchScore( out CD_CycleScorer.CycleScore S )
+{
+	local CD_Survival G;
+	local CD_CycleScorer.ScoreCondition Cond;
+	local int Idx;
+
+	G = Game();
+	if ( G.SpawnCycleCatalog == None )
+	{
+		return false;
+	}
+	Idx = G.SpawnCycleCatalog.FindPresetIndex( G.RecordCycle() );
+	if ( Idx == INDEX_NONE )
+	{
+		return false;
+	}
+	Cond.GameLength = G.GameLength;
+	Cond.Difficulty = int( G.GameDifficulty );
+	Cond.WSF = G.WaveSizeFakesInt;
+	Cond.MM = G.MaxMonstersInt;
+	Cond.CS = G.CohortSizeInt;
+	return G.SpawnCycleCatalog.ScorePreset( Idx, Cond, S );
+}
+
+/* The "challenge" object of the match JSON (#75, map mastery), "null" when the cycle has no score */
+function string ChallengeJSON()
+{
+	local CD_CycleScorer.CycleScore S;
+
+	return MatchScore( S ) ? "{\"score\": " $ class'CD_CycleScorer'.static.FormatScore( S.Score ) $ ", \"tier\": \"" $ S.Tier $ "\"}" : "null";
+}
+
 /* The extra field of a new record (CD_Survival.CDRecord) */
 function string BuildMeta()
 {
 	local CD_Survival G;
-	local CD_CycleScorer.ScoreCondition Cond;
 	local CD_CycleScorer.CycleScore S;
-	local int i, Idx, Retries, Deaths;
+	local int i, Retries, Deaths;
 	local float WaveTime;
 	local string Score, Tier, Off, Extra;
 
@@ -120,22 +152,10 @@ function string BuildMeta()
 	}
 
 	Score = "-1";
-	if ( G.SpawnCycleCatalog != None )
+	if ( MatchScore( S ) )
 	{
-		Idx = G.SpawnCycleCatalog.FindPresetIndex( G.RecordCycle() );
-		if ( Idx != INDEX_NONE )
-		{
-			Cond.GameLength = G.GameLength;
-			Cond.Difficulty = int( G.GameDifficulty );
-			Cond.WSF = G.WaveSizeFakesInt;
-			Cond.MM = G.MaxMonstersInt;
-			Cond.CS = G.CohortSizeInt;
-			if ( G.SpawnCycleCatalog.ScorePreset( Idx, Cond, S ) )
-			{
-				Score = class'CD_CycleScorer'.static.FormatScore( S.Score );
-				Tier = S.Tier;
-			}
-		}
+		Score = class'CD_CycleScorer'.static.FormatScore( S.Score );
+		Tier = S.Tier;
 	}
 
 	Off = OffReasons( Retries );
