@@ -132,6 +132,16 @@ function Api(WebAdminQuery q, string ApiName)
 			SendCycles(q, CD);
 			return;
 
+		case "schedule":
+			if ( bPost )
+			{
+				SaveSchedule(q, CD);
+				SendNotes(q);
+				return;
+			}
+			SendSchedule(q, CD);
+			return;
+
 		case "welcome":
 			if ( bPost )
 			{
@@ -745,6 +755,63 @@ static function bool IsWelcomeLang(string Code)
 		}
 	}
 	return false;
+}
+
+/* ---------------------------------------------------------------------------
+   the weekly schedule (CD_Schedule, #76)
+   --------------------------------------------------------------------------- */
+
+function SendSchedule(WebAdminQuery q, CD_Survival CD)
+{
+	local array<CD_Templates.TemplateDef> L;
+	local string S, Fam;
+	local int i;
+
+	S = "{\"running\":true,\"state\":" $ class'CD_Schedule'.static.JSON(CD) $ ",\"max\":" $ class'CD_Schedule'.const.MAX_RULES $ ",\"rules\":[";
+	for ( i = 0; i < class'CD_Schedule'.default.Rules.Length; i++ )
+	{
+		S $= (i > 0 ? "," : "") $ "{\"rule\":" $ JS(class'CD_Schedule'.default.Rules[i]) $ ",\"bad\":" $ JS(class'CD_Schedule'.static.RuleProblem(CD, class'CD_Schedule'.default.Rules[i])) $ "}";
+	}
+	S $= "],\"profiles\":[";
+	for ( i = 0; CD.ProfileVote != None && i < CD.ProfileVote.Profiles.Length; i++ )
+	{
+		S $= (i > 0 ? "," : "") $ JS(CD.ProfileVote.Profiles[i].Name);
+	}
+	// the templates a rule can name: published, and none on a Classic server
+	S $= "],\"templates\":[";
+	Fam = class'CD_Templates'.static.NormFamily(CD.ServerFamily);
+	if ( Fam != "" && Fam != "classic" )
+	{
+		L = class'CD_Templates'.default.Defs;
+		for ( i = 0; i < L.Length; i++ )
+		{
+			if ( L[i].bReady && !L[i].bHidden && class'CD_Templates'.static.InFamily(L[i], Fam) && CD.IsTemplatePublished(L[i].Id) )
+			{
+				S $= (Right(S, 1) == "[" ? "" : ",") $ JS(L[i].Id);
+			}
+		}
+	}
+	q.response.SendText(S $ "]}", true);
+}
+
+/* on, n and r0, r1...: all of it, or nothing when a rule is wrong */
+function SaveSchedule(WebAdminQuery q, CD_Survival CD)
+{
+	local array<string> L;
+	local string Why;
+	local int i, n;
+
+	n = Clamp(int(Arg(q, "n", "0")), 0, class'CD_Schedule'.const.MAX_RULES);
+	for ( i = 0; i < n; i++ )
+	{
+		L.AddItem(Arg(q, "r" $ i));
+	}
+	if ( !class'CD_Schedule'.static.SetRules(CD, L, "WebAdmin", i, Why) )
+	{
+		App.Note(class'CD_ConfigCheck'.static.Fill(App.T("V.SchBad"), i $ "|" $ App.T("V.SchWhy_" $ Why)), true);
+		return;
+	}
+	class'CD_Schedule'.static.SetEnabled(CD, Arg(q, "on") == "1", "WebAdmin");
 }
 
 /* ---------------------------------------------------------------------------

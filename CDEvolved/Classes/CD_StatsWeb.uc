@@ -14,6 +14,8 @@ class CD_StatsWeb extends Object
 	config( CDEvolved )
 	abstract;
 
+`include(CD_BuildInfo.uci)
+
 var config bool bPublicStats;   // serve /cdstats to anyone
 var config int MaxMatches;      // matches kept for the pages (0 or missing: 20, below 0: none)
 // Status API (#48): /cdstats/api/status?token=<StatusToken> sends the match, players,
@@ -268,6 +270,10 @@ static function SendStatus(WebResponse R, CD_Survival CD)
 		$ ", \"wave\": " $ CD.MyKFGRI.WaveNum $ ", \"waveMax\": " $ CD.MyKFGRI.WaveMax
 		$ ", \"trader\": " $ (CD.MyKFGRI.bTraderIsOpen ? "true" : "false") $ ", \"zedsRemaining\": " $ CD.MyKFGRI.AIRemaining
 		$ ", \"difficulty\": " $ Round(CD.GameDifficulty) $ ", \"length\": " $ CD.GameLength;
+	// for the fleet page (#76): which server, build, family and template, and the schedule
+	S $= ", \"server\": " $ class'CD_AdminV2'.static.JS(CD.WorldInfo.GRI != None ? CD.WorldInfo.GRI.ServerName : "") $ ", \"mod\": \"CD Evolved " $ `CD_VERSION
+		$ "\", \"family\": " $ JS(CD.MatchFamily) $ ", \"template\": " $ JS(CD.MatchTemplate) $ ", \"maxPlayers\": " $ CD.MaxPlayers
+		$ ", \"schedule\": " $ class'CD_Schedule'.static.JSON(CD);
 	foreach CD.WorldInfo.AllControllers(class'Controller', C)
 	{
 		PRI = C.PlayerReplicationInfo;

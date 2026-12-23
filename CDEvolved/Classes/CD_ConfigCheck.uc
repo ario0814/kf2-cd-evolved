@@ -36,6 +36,7 @@ function Run()
 {
 	local CD_SpawnCycle_Preset SCP;
 	local array<string> Defs;
+	local int i;
 
 	Lines.Length = 0;
 
@@ -97,6 +98,16 @@ function Run()
 	if ( bDisableBoss && BossCountInt > 1 )
 	{
 		Add(0, "BossCountIgnored", string(BossCountInt));
+	}
+	if ( class'CD_Schedule'.default.bEnabled )
+	{
+		for ( i = 0; i < class'CD_Schedule'.default.Rules.Length; i++ )
+		{
+			if ( class'CD_Schedule'.static.RuleProblem(Outer, class'CD_Schedule'.default.Rules[i]) != "" )
+			{
+				Add(1, "SchedRule", string(i + 1));
+			}
+		}
 	}
 }
 

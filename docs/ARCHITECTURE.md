@@ -1,7 +1,7 @@
 # CD Evolved のアーキテクチャ（Classic / Labs / Training）
 
 最終更新: 2026-12-23
-状態: **決定済みの方針。** Labs は Roguelite・Chaos・Boss Rush・Hardcore・Casual・Director・Custom Labs、Training は自由練習（Free Practice）・Coach・全滅場面の再挑戦・Perk Certification の最小限の形まで作った。Web の戦績ページにはゴーストとマップ攻略がある（進み具合は ROADMAP の K 節）。
+状態: **決定済みの方針。** Labs は Roguelite・Chaos・Boss Rush・Hardcore・Casual・Director・Custom Labs、Training は自由練習（Free Practice）・Coach・全滅場面の再挑戦・Perk Certification の最小限の形まで作った。Web の戦績ページにはゴーストとマップ攻略がある。運用では、曜日と時間のスケジューラーと、複数サーバーを見る Fleet の画面がある（進み具合は ROADMAP の K 節）。
 
 CD Evolved を、元の CD の価値を守ったまま、ゲーム性の拡張（Labs）、競技（Classic）、プレイヤーの育成（Training）まで持つ CD のプラットフォームにする。この文書はその土台の決めごとを書く。
 
@@ -188,4 +188,4 @@ CustomMixes=hardcore+director
 | Chaos: Blackout | **困難**（後回し） | クライアントの画面効果が要る |
 | Training: 任意の Zed を出す | 確認済み（ゲーム内、ソロ） | `CD_Module_Training`（#68）。トレーダーの時間は本体が人へのダメージを消すので、課題の間だけ外す |
 | 全滅場面の再現 | 実装、ソロで確認済み（近似のみ）、複数人は未検証 | `CD_WipeScene`（#70）。2D リプレイは表示用なので使わず、全滅の前の Zed と装備を別に控える |
-| Fleet Manager の CPU・メモリ | **困難**（UnrealScript の外） | 外部のスクリプトが要る |
+| Fleet Manager の CPU・メモリ | 実装、確認済み（同じ PC のサーバーだけ） | UnrealScript では取れないので、`tools/Start-CDFleet.ps1` がプロセスから読む。別の PC のサーバーでは出ない |

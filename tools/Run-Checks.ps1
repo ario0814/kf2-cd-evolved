@@ -8,7 +8,7 @@
   3. Runs the web tests: the cycle parser (page/test.js), the tier list
      scoring (page/tierlist/test.js), the cycle editor (page/editor/test.js), the
      stats pages (page/stats/test.js) and the command list and guide
-     (page/commands/test.js).
+     (page/commands/test.js), and the fleet page's (tools/fleet/test.js).
   4. With -Scores, compares the in-game cycle scores with the web tier list
      (tools/Check-CycleScores.ps1; starts the game once).
   5. With -Log, counts the warnings from CD Evolved's own classes in the last
@@ -62,6 +62,7 @@ Invoke-Step 'Web: stats pages' { & node (Join-Path $root 'page/stats/test.js') }
 Invoke-Step 'Web: page frame' { & node (Join-Path $root 'page/shell/test.js') }
 Invoke-Step 'Web: commands and guide' { & node (Join-Path $root 'page/commands/test.js') }
 Invoke-Step 'Web: translation review' { & node (Join-Path $root 'page/l10n/test.js') }
+Invoke-Step 'Fleet page' { & node (Join-Path $root 'tools/fleet/test.js') }
 if ($Scores) {
   Invoke-Step 'Cycle scores (game vs web)' { & pwsh -NoProfile -File (Join-Path $root 'tools/Check-CycleScores.ps1') }
 }
