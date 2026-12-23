@@ -50,6 +50,7 @@ var localized array<string> CDTips;
 
 // Practice HUD (ROADMAP #2) and death recap (ROADMAP #3)
 var localized string TeamPlanTitle, TeamPlanNeedString, TeamPlanSpareString, TeamPlanNoneString, TeamPlanWeaponsString, TeamPlanHeavyString, TeamPlanHint;
+var localized string ChaosTitle, ChaosWarnString, ChaosLeftString, ChaosMarkString;
 var localized string TeamHUDTitle, TeamHUDDeadString;
 var localized string PracticeHUDTitle, PracticeAliveString, PracticeLargeString, PracticeRemainingString;
 var localized string PracticeSpawnedString, PracticeNextString, PracticeRandomString, PracticeLeftoverString;
@@ -150,6 +151,9 @@ function PostRender()
 
 			if(CDGRI.DiffInfo.bLatched && !CDGRI.DiffInfo.bHide && (CDGRI.DiffInfo.Mode != 0 || CDGRI.DiffInfo.bGenerated) && !CDGRI.bMatchIsOver)
 				DrawDifficultyHUD(CDPC.ShowPracticeHUD && CDGRI.PracticeInfo.bActive);
+
+			if(CDGRI.ChaosInfo.Phase != 0)
+				DrawChaos();
 
 			if(CDGRI.bTraderIsOpen && !CDGRI.bMatchIsOver && !CDPC.bHideTeamPlan)
 				DrawTeamPlan();
@@ -643,6 +647,31 @@ function DrawWaveInfo()
 	// And the text
 	C.SetDrawColor(255, 255, 255, 255);
 	GUIStyle.DrawTextShadow(WaveInfoText, WaveInfoLoc.X + (0.04 * WaveInfoSize.X), WaveInfoLoc.Y + TextOffsetY, 1, FontScale);
+}
+
+/* #66 Labs Chaos: the event announced or running, and a mark over the bounty */
+function DrawChaos()
+{
+	local string Body, Key;
+	local vector P;
+	local float Sc, XL, YL;
+
+	Key = string(CDGRI.ChaosInfo.Kind);
+	Body = Localize("CD_Module_Chaos", "Name_" $ Key, "CDEvolved") $ "  "
+		$ Repl(CDGRI.ChaosInfo.Phase == 1 ? ChaosWarnString : ChaosLeftString, "%n", string(CDGRI.ChaosInfo.Secs))
+		$ "\n" $ Localize("CD_Module_Chaos", "Effect_" $ Key, "CDEvolved");
+	if (CDGRI.ChaosInfo.Target != None)
+		Body $= "\n" $ ChaosMarkString $ ": " $ CDGRI.ChaosInfo.Target.static.GetLocalizedName();
+	DrawContainer(ChaosTitle, Body, Canvas.ClipX * 0.42, Canvas.ClipY * 0.05);
+
+	if (CDGRI.ChaosInfo.Target != None && CDGRI.ChaosInfo.Target.IsAliveAndWell()
+		&& InDrawRange(CDGRI.ChaosInfo.Target, P, vect(0,0,1) * (CDGRI.ChaosInfo.Target.GetCollisionHeight() + 30)))
+	{
+		Canvas.Font = GUIStyle.PickFont(Sc);
+		Canvas.TextSize(ChaosMarkString, XL, YL, Sc, Sc);
+		Canvas.DrawColor = class'CDTheme'.default.Accent;
+		GUIStyle.DrawTextShadow(ChaosMarkString, P.X - XL * 0.5, P.Y - YL, 1, Sc);
+	}
 }
 
 /* The players in the game (not spectators), as the scoreboard has them */

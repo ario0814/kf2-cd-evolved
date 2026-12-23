@@ -74,6 +74,16 @@ struct DifficultyHUDInfo
 };
 var DifficultyHUDInfo DiffInfo;
 
+// Labs Chaos (#66), filled by CD_Module_Chaos.Publish
+struct ChaosHUDInfo
+{
+	var byte Phase;            // 0 none, 1 announced, 2 running
+	var byte Kind;             // 1 invasion, 2 speed, 3 bounty
+	var byte Secs;
+	var KFPawn_Monster Target; // the bounty (None on a client that is too far to have it)
+};
+var ChaosHUDInfo ChaosInfo;
+
 // The match's family and template (#61, CD_Survival.ResolveMatchContext) and why it is off its ranking now
 var string MatchFamily;   // classic | labs | training ("" until the server sets it: classic)
 var string MatchTemplate; // "" in Classic
@@ -88,7 +98,7 @@ replication
 		DamageDealer, Healer, Precision, Headpopper, ZedSlayer, LargeKiller, HuskKiller, Guardian,
 		MaxUpgrade, PracticeInfo, VoteInfo, bShareStats, FeatureOffMask, LoopCount, WeeklyInfo,
 		CycleTier, CycleScore, CycleVsHoE, DiffInfo,
-		MatchFamily, MatchTemplate, MatchRuleset, bMatchRanked, RankOff;
+		MatchFamily, MatchTemplate, MatchRuleset, bMatchRanked, RankOff, ChaosInfo;
 }
 
 simulated function bool ShouldSetBossCamOnBossSpawn()

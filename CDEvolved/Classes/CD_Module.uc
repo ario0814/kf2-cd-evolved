@@ -33,6 +33,8 @@ function TraderClosed();
 function MatchEnded( bool bVictory );
 function PlayerJoined( PlayerController PC );
 function PlayerLeft( Controller C );
+function ZedSpawned( KFPawn_Monster P );                      // its speed and health are set
+function ZedKilled( Controller Killer, KFPawn_Monster P );
 
 /* Rules the template changes inside the game (a Classic match has no module, so none of these run) */
 function ModifyDamage( out int Damage, Pawn Injured, Controller InstigatedBy, class<DamageType> DamageType, TraceHitInfo HitInfo );
