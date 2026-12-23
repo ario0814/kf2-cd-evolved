@@ -22,6 +22,7 @@ var KFGUI_CheckBox PracticeHUDBox;
 var KFGUI_CheckBox DeathRecapBox;
 var KFGUI_CheckBox ChatTranslationBox;
 var KFGUI_CheckBox ChatHistoryBox;
+var KFGUI_CheckBox TeamPlanBox, TeamHUDBox;
 
 var KFGUI_Button PlayPlayerDeathSoundButton;
 var KFGUI_Button PlayLargeKillSoundButton;
@@ -33,6 +34,7 @@ var editinline export KFGUI_TextLabel VolumeTextLabel_0, VolumeTextLabel_1;
 var KFGUI_ComboBox ScoreboardSortComboBox;
 var KFGUI_ComboBox ZedHatTypeComboBox;
 
+var localized string TeamPlanString, TeamPlanToolTip, TeamHUDString, TeamHUDToolTip;
 var localized string SamplePlayButtonText;
 var localized string SamplePlayToolTip;
 var localized string VolumeString;
@@ -202,6 +204,16 @@ function DrawMenu()
 	ChatHistoryBox.bChecked = !CDPC.bNoChatHistory;
 	ChatHistoryBox.ToolTip=ChatHistoryToolTip;
 	DrawBoxDescription(ChatHistoryString, ChatHistoryBox, 0.4);
+
+	TeamPlanBox = KFGUI_CheckBox(FindComponentID('TeamPlan'));
+	TeamPlanBox.bChecked = !CDPC.bHideTeamPlan;
+	TeamPlanBox.ToolTip=TeamPlanToolTip;
+	DrawBoxDescription(TeamPlanString, TeamPlanBox, 0.4);
+
+	TeamHUDBox = KFGUI_CheckBox(FindComponentID('TeamHUD'));
+	TeamHUDBox.bChecked = CDPC.bShowTeamHUD;
+	TeamHUDBox.ToolTip=TeamHUDToolTip;
+	DrawBoxDescription(TeamHUDString, TeamHUDBox, 0.4);
 }
 
 function ToggleCheckBox(KFGUI_CheckBox Sender)
@@ -261,6 +273,12 @@ function ToggleCheckBox(KFGUI_CheckBox Sender)
 			break;
 		case 'ChatHistory':
 			CDPC.bNoChatHistory = !Sender.bChecked;
+			break;
+		case 'TeamPlan':
+			CDPC.bHideTeamPlan = !Sender.bChecked;
+			break;
+		case 'TeamHUD':
+			CDPC.bShowTeamHUD = Sender.bChecked;
 			break;
 		default:
 			`cdlog("xUI_ClientMenu_Others: ToggleCheckBox: Unknown Sender ID: " @ Sender.ID);
@@ -548,6 +566,22 @@ defaultproperties
 		OnCheckChange=ToggleCheckBox
 	End Object
 	Components.Add(ChatHistory)
+
+	Begin Object Class=KFGUI_CheckBox Name=TeamPlan
+		XPosition=0.05
+		YPosition=0.60
+		ID="TeamPlan"
+		OnCheckChange=ToggleCheckBox
+	End Object
+	Components.Add(TeamPlan)
+
+	Begin Object Class=KFGUI_CheckBox Name=TeamHUD
+		XPosition=0.05
+		YPosition=0.65
+		ID="TeamHUD"
+		OnCheckChange=ToggleCheckBox
+	End Object
+	Components.Add(TeamHUD)
 
 	Begin Object Class=KFGUI_ComboBox Name=ScoreboardSort
 		XPosition=0.55

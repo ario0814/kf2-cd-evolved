@@ -138,6 +138,54 @@ function DoAutoPurchase()
 	Outer.ShowMessageBar('Game', ClientMessage, , true);
 }
 
+/* #62: what the perk's auto-trader list still costs, without buying anything. Weapons already owned (or the
+   other half of a single/dual pair) are skipped, like DoAutoPurchase does. FillCost is ammo, armor and grenades
+   for what is owned now. bHeavy: the missing weapons do not fit without selling. false: no list for this perk. */
+function bool EstimatePlan(out int WeaponCost, out int Missing, out int FillCost, out int bHeavy)
+{
+	local int LoadoutIndex, ItemIndex, i, Blocks;
+	local STraderItem Item;
+
+	WeaponCost = 0;
+	Missing = 0;
+	FillCost = 0;
+	bHeavy = 0;
+	if ( CurrentPerk == None || MyKFIM == None )
+	{
+		return false;
+	}
+	LoadoutIndex = LoadoutList.Find('Perk', CurrentPerk.GetPerkClass());
+	if ( LoadoutIndex == INDEX_NONE || LoadoutList[LoadoutIndex].WeapDef.Length == 0 )
+	{
+		return false;
+	}
+	GetTraderItems();
+	Blocks = TotalBlocks;
+	for ( i = 0; i < LoadoutList[LoadoutIndex].WeapDef.Length; i++ )
+	{
+		if ( LoadoutList[LoadoutIndex].WeapDef[i] == None || !Outer.IsAllowedWeapon(LoadoutList[LoadoutIndex].WeapDef[i], false, false) )
+		{
+			continue;
+		}
+		ItemIndex = TraderItems.SaleItems.Find('WeaponDef', LoadoutList[LoadoutIndex].WeapDef[i]);
+		if ( ItemIndex == INDEX_NONE )
+		{
+			continue;
+		}
+		Item = TraderItems.SaleItems[ItemIndex];
+		if ( DoIOwnThisWeapon(Item) || IsInOwnedItemList(Item.DualClassName) || IsInOwnedItemList(Item.SingleClassName) )
+		{
+			continue;
+		}
+		WeaponCost += GetAdjustedBuyPriceFor(Item);
+		Blocks += MyKFIM.GetDisplayedBlocksRequiredFor(Item);
+		Missing++;
+	}
+	FillCost = GetAutoFillCost();
+	bHeavy = ( Blocks > MaxBlocks ) ? 1 : 0;
+	return true;
+}
+
 /* Loadout Registoration */
 function ServerReceiveLoadoutList(class<KFPerk> Perk, class<KFWeaponDefinition> WeapDef, bool bInit, int Priority, int DefLen)
 {
