@@ -50,6 +50,7 @@ var localized array<string> CDTips;
 
 // Practice HUD (ROADMAP #2) and death recap (ROADMAP #3)
 var localized string TeamPlanTitle, TeamPlanNeedString, TeamPlanSpareString, TeamPlanNoneString, TeamPlanWeaponsString, TeamPlanHeavyString, TeamPlanHint;
+var localized string RushTitle, RushStageString, RushNextString, RushTimeString;
 var localized string ChaosTitle, ChaosWarnString, ChaosLeftString, ChaosMarkString;
 var localized string TeamHUDTitle, TeamHUDDeadString;
 var localized string PracticeHUDTitle, PracticeAliveString, PracticeLargeString, PracticeRemainingString;
@@ -154,6 +155,9 @@ function PostRender()
 
 			if(CDGRI.ChaosInfo.Phase != 0)
 				DrawChaos();
+
+			if(CDGRI.RushInfo.Stages != 0 && CDGRI.RushInfo.Stage != 0 && !CDGRI.bMatchIsOver)
+				DrawBossRush();
 
 			if(CDGRI.bTraderIsOpen && !CDGRI.bMatchIsOver && !CDPC.bHideTeamPlan)
 				DrawTeamPlan();
@@ -672,6 +676,18 @@ function DrawChaos()
 		Canvas.DrawColor = class'CDTheme'.default.Accent;
 		GUIStyle.DrawTextShadow(ChaosMarkString, P.X - XL * 0.5, P.Y - YL, 1, Sc);
 	}
+}
+
+/* Labs Boss Rush (#67): the stage and its boss (the next one while the trader is open), and the fight time.
+   In the practice HUD's place, which a boss wave never shows; the game's boss bar is at the top. */
+function DrawBossRush()
+{
+	local string Body;
+
+	Body = Repl(Repl(CDGRI.bTraderIsOpen ? RushNextString : RushStageString, "%n", string(CDGRI.RushInfo.Stage)), "%m", string(CDGRI.RushInfo.Stages))
+		$ "\n" $ class'CD_Module_BossRush'.static.BossOf(CDGRI.RushInfo.Stage).static.GetLocalizedName()
+		$ "\n" $ RushTimeString $ ": " $ class'CD_Module_BossRush'.static.TimeText(CDGRI.RushInfo.Secs);
+	DrawContainer(RushTitle, Body, Canvas.ClipX * 0.023, Canvas.ClipY * 0.36);
 }
 
 /* The players in the game (not spectators), as the scoreboard has them */

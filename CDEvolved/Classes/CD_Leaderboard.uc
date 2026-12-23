@@ -122,7 +122,7 @@ function string BuildMeta()
 	Score = "-1";
 	if ( G.SpawnCycleCatalog != None )
 	{
-		Idx = G.SpawnCycleCatalog.FindPresetIndex( G.SpawnCycle );
+		Idx = G.SpawnCycleCatalog.FindPresetIndex( G.RecordCycle() );
 		if ( Idx != INDEX_NONE )
 		{
 			Cond.GameLength = G.GameLength;
@@ -580,9 +580,9 @@ function string ChatText()
 	GetEntries( All );
 	Diff = int( G.GameDifficulty );
 
-	S = "<local>CD_Leaderboard.FastTitle</local>\n" $ G.SpawnCycle $ " / MM " $ G.MaxMonstersInt $ " / WSF " $ G.WaveSizeFakesInt
+	S = "<local>CD_Leaderboard.FastTitle</local>\n" $ G.RecordCycle() $ " / MM " $ G.MaxMonstersInt $ " / WSF " $ G.WaveSizeFakesInt
 		$ " / " $ DiffTag( Diff ) $ " / " $ LenTag( G.GameLength );
-	FastList( All, G.SpawnCycle, G.MaxMonstersInt, G.WaveSizeFakesInt, Diff, G.GameLength, L, CurrentKey() );
+	FastList( All, G.RecordCycle(), G.MaxMonstersInt, G.WaveSizeFakesInt, Diff, G.GameLength, L, CurrentKey() );
 	for ( i = 0; i < Min( L.Length, LIST_SIZE ); i++ )
 	{
 		S $= "\n " $ ( i + 1 ) $ ". " $ FormatTime( L[i].WaveTime ) $ "  " $ L[i].Team $ "  [" $ L[i].Map $ ", " $ L[i].When $ "]" $ OldMark( L[i] );
@@ -733,7 +733,7 @@ function bool IsWeeklyRun()
 	local int MM, WSF;
 
 	WeeklyPreset( WeekIndex(), Cycle, MM, WSF );
-	return Cycle != "" && Game().SpawnCycle ~= Cycle && Game().MaxMonstersInt == MM && Game().WaveSizeFakesInt == WSF;
+	return Cycle != "" && Game().RecordCycle() ~= Cycle && Game().MaxMonstersInt == MM && Game().WaveSizeFakesInt == WSF;
 }
 
 function string WeeklyText()

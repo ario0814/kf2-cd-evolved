@@ -254,7 +254,11 @@ function SetupNextWave(byte NextWaveIndex, int TimeToNextWaveBuffer = 0)
 	LatestSpawnTimestamp = -1.f;
 	SpawnEventsThisWave = 0;
 
-	if (MyKFGRI.IsBossWave() && BossEnum == CDBOSS_ALL){
+	if ( Outer.StageCount() > 0 )
+	{
+		WaveTotalAI = 1; // Boss Rush (#67): one boss per stage
+	}
+	else if (MyKFGRI.IsBossWave() && BossEnum == CDBOSS_ALL){
 		WaveTotalAI = 5;
 	}
 	else if ( MyKFGRI.IsBossWave() && BossCountInt > 1 )
@@ -712,7 +716,12 @@ function GetAvailableSquads(byte MyWaveIndex, optional bool bNeedsSpecialSquad=f
 {
 	local CD_AIWaveInfo wi;
 
-	if ( 0 < Outer.SpawnCycleWaveInfos.length && MyWaveIndex < Outer.SpawnCycleWaveInfos.length )
+	if ( Outer.StageCount() > 0 )
+	{
+		// Boss Rush (#67): the game's boss wave in every stage, never the cycle
+		super.GetAvailableSquads(WaveSettings.Waves.Length - 1, bNeedsSpecialSquad);
+	}
+	else if ( 0 < Outer.SpawnCycleWaveInfos.length && MyWaveIndex < Outer.SpawnCycleWaveInfos.length )
 	{
 		wi = Outer.SpawnCycleWaveInfos[MyWaveIndex];
 		wi.CopySquads( AvailableSquads );
@@ -1160,7 +1169,7 @@ function GetSpawnListFromSquad(byte SquadIdx, out array< KFAISpawnSquad > Squads
 	LargestMonsterSquadType = EST_Crawler;
 
 	waveIndex = MyKFGRI.WaveNum - 1;
-	UsingCustomSquads = 0 < Outer.SpawnCycleWaveInfos.length && waveIndex < Outer.SpawnCycleWaveInfos.length;
+	UsingCustomSquads = Outer.StageCount() == 0 && 0 < Outer.SpawnCycleWaveInfos.length && waveIndex < Outer.SpawnCycleWaveInfos.length;
 
 	if ( UsingCustomSquads )
 	{
@@ -1185,7 +1194,11 @@ function GetSpawnListFromSquad(byte SquadIdx, out array< KFAISpawnSquad > Squads
 				AIType = SquadElements[i].Type;
 				if( AIType == AT_BossRandom )
 				{
-					if ( BossEnum == CDBOSS_VOLTER )
+					if ( Outer.StageCount() > 0 )
+					{
+						TempSpawnList.AddItem(Outer.ActiveModule.StageBoss(MyKFGRI.WaveNum));
+					}
+					else if ( BossEnum == CDBOSS_VOLTER )
 					{
 						`cdlog("Spawning Hans Volter (config: Boss="$Outer.BossEnum$")", bLogControlledDifficulty);
 						TempSpawnList.AddItem(AIBossClassList[BAT_Hans]);
