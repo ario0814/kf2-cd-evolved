@@ -104,12 +104,13 @@ struct TrainHUDInfo
 };
 var TrainHUDInfo TrainInfo;
 
-// Labs Hardcore and Casual (#71, #72), filled by their modules
+// Labs Hardcore, Casual and Director (#71 to #73), filled by their modules
 struct ModeHUDInfo
 {
-	var byte Kind;     // 0 none, 1 hardcore, 2 extreme hardcore, 3 casual
-	var byte Left;     // casual: the team's retries left (hardcore: CD_PlayerReplicationInfo.ReturnsLeft)
-	var byte Max;
+	var byte Kind;     // 0 none, 1 hardcore, 2 extreme hardcore, 3 casual, 4 director
+	var byte Left;     // casual: the team's retries left (hardcore: CD_PlayerReplicationInfo.ReturnsLeft); director: the state 1 to 4
+	var byte Max;      // director: the spawn interval in percent
+	var byte Room;     // director: the team's room 0 to 100, 255 not measured yet
 };
 var ModeHUDInfo ModeInfo;
 

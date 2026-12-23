@@ -675,6 +675,10 @@ static function int GetWaveSize(int WaveIdx, int PlayerCount, int GameLength, in
 {
 	local float WaveSizeMulti, BaseZedNum, DifficultyMod;
 
+	if ( WaveIdx < 0 || WaveIdx >= default.BZNumArray[GameLength].Num.Length )
+	{
+		return 0; // the boss wave has no size of its own
+	}
 	WaveSizeMulti = (PlayerCount <= 6)
 		? default.WSMulti[PlayerCount-1]
 		: Lerp(default.WSMulti[5], 10.f, float(PlayerCount - 6) / 26.f); // same as GetNumPlayersModifier

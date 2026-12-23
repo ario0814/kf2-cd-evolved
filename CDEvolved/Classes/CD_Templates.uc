@@ -107,7 +107,7 @@ defaultproperties
 	Defs.Add((Id="hardcore",Family="labs",Ruleset=1,ModuleClass="CDEvolved.CD_Module_Hardcore",bReady=true,bRanked=true))
 	Defs.Add((Id="hardcore_x",Family="labs",Ruleset=1,ModuleClass="CDEvolved.CD_Module_Hardcore",bReady=true,bRanked=true))
 	Defs.Add((Id="casual",Family="labs",Ruleset=1,ModuleClass="CDEvolved.CD_Module_Casual",bReady=true))
-	Defs.Add((Id="director",Family="labs",Ruleset=1,bRanked=true))
+	Defs.Add((Id="director",Family="labs",Ruleset=1,ModuleClass="CDEvolved.CD_Module_Director",bReady=true,bRanked=true))
 	Defs.Add((Id="custom",Family="labs",Ruleset=1))
 	Defs.Add((Id="free",Family="training",Ruleset=1,ModuleClass="CDEvolved.CD_Module_Training",bReady=true))
 	Defs.Add((Id="wave",Family="training",Ruleset=1))
