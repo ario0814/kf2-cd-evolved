@@ -808,7 +808,7 @@
 
   /* ================================================================ welcome screen */
 
-  var WEB_TO_WELCOME = { INT: 'en', JPN: 'ja', CHN: 'zh-CN', CHT: 'zh-TW', KOR: 'ko', RUS: 'ru' };
+  var WEB_TO_WELCOME = { INT: 'en', JPN: 'ja', CHN: 'zh-CN', CHT: 'zh-TW', KOR: 'ko', RUS: 'ru', PTB: 'pt-BR', THA: 'th' };
 
   PAGES.welcome = function () {
     var main, W = null, saved = '', tab = 'all';

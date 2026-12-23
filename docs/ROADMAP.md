@@ -549,6 +549,7 @@ modは `Localize()` でゲーム本体の言語設定に従うため、KF2が公
 - 「このサーバーでは次から表示しない」をクライアントに保存（サーバーのアドレスごと）。`!cdwelcome` でいつでも開ける。
 - 画像の指示書：`docs/WELCOME-IMAGE.md`（Gemini 向けのプロンプト3案、構図の安全範囲、置き場所）。
 - 確認：1人プレイで表示、6言語の切り替え（日本語・韓国語・ロシア語の文字）、「次から表示しない」、プレイで閉じる。
+- 8言語化（2026-12-23）：ウェルカム画面の言語ボタンと、ゲーム内・Web の初心者ガイドに、ポルトガル語（ブラジル）とタイ語を追加。Web の他のツールは、この2言語では英語で出す。ガイドを単独で開いたときに `?lang=` が枠に渡らず英語になっていたのも直した。ゲーム内でボタンが8つ並び、タイ語の文字が出ることを確認（押して切り替えるところは未確認）。
 - 画像のローテーション：ログインするたびに次の1枚（表示中には切り替えない）。既定は3枚の画像（`config/web/images/cdevolved/welcome-1.png`〜`3.png`、Gemini で作成、1024×512）と、自前で描く動く波形（`banner`）の4通り。クライアントが次の番号を `WelcomeImageNext` に保存（`ImageOrder=random` で無作為）。`!cdwelcome` で開き直しても同じ1枚。画像が届くまでは波形を描き、届いたらフェードで画像に替える。`ImageURLs` で枚数・名前・外部 URL を変えられる。`Make-Dist.ps1` が `dist\server\Web` に、`New-CDServer.ps1` がサーバーの `KFGame\Web` にコピーする（Workshop には Web のファイルを入れられないため）。
 - 画像の配信：KF2 標準の `/images/`（ImageServer）は `Content-Length` を返さず、ゲームの画像ダウンロード（`KFHTTPImageDownloader`）は "HTTP error" で失敗していた。CD がサーバー内の画像を `/cdguide/img/<images 以下のパス>` で配信し、`IncludeBinaryFile` の中身を `SendBinary` で数えるだけの `CD_WebFileCounter` でサイズを求めて `Content-Length` を付ける。`bHideGuide` でもこの道は残す。
 - KF2 標準のウェルカム画面（ロビーの Flash のポップアップ。見た目はゲーム本体の Flash で変えられず、中身は `BannerLink`・`ServerMOTD`・`ClanMotto`・`WebsiteLink`）：`KFPopup=cd`（既定）で、その回の画像と、サーバーのメッセージ＋「!cdwelcome でサーバー情報と初心者ガイド、!cdm で CD メニュー」の1行（ウェルカム画面で選んだ言語、7言語）を出す。波形の回は次の画像。サーバーはバナーを空で送り（`CD_Survival.ReplicateWelcomeScreen`）、ポップアップが勝手に開いて Tripwire の既定の画像と競合しないようにして、クライアントが中身を入れて開く（`CD_PlayerController.ShowKFWelcomePopup`）。`kf2` で KF2 のまま、`off` で出さない。

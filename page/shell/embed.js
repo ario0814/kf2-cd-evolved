@@ -15,7 +15,9 @@
 
   if (!embedded) {
     if (tool && !root.hasAttribute('data-standalone') && !/[?&]standalone\b/.test(location.search)) {
-      location.replace('index.html#' + tool + (location.hash ? ':' + location.hash.slice(1) : ''));
+      // keep ?lang= (the game's welcome screen links with it): the frame reads it
+      const lang = /[?&]lang=([\w-]+)/i.exec(location.search);
+      location.replace('index.html' + (lang ? '?lang=' + lang[1] : '') + '#' + tool + (location.hash ? ':' + location.hash.slice(1) : ''));
     }
     return;
   }

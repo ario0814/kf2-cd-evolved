@@ -96,8 +96,18 @@ it('the examples and who-overrides name real commands', () => {
   Object.keys(C.SETTING_EXAMPLES).forEach((o) => assert.ok(D.settings.some((s) => s.option === o), 'SETTING_EXAMPLES ' + o));
 });
 
+it('the guide is in Brazilian Portuguese and Thai too, every key with the same markup', () => {
+  const keys = Object.keys(G.dict.en);
+  const tags = (s) => (String(s).match(/<[^>]+>/g) || []).join('');
+  I.EXTRA.map((x) => x[0]).forEach((l) => {
+    assert.ok(G.dict[l], l + ' missing');
+    assert.deepStrictEqual(keys.filter((k) => !(k in G.dict[l])), [], l + ' is missing keys');
+    keys.forEach((k) => assert.strictEqual(tags(G.dict[l][k]), tags(G.dict.en[k]), `${l} ${k}: markup differs`));
+  });
+});
+
 it('the guide links and lists only real commands and settings', () => {
-  LANGS.forEach((l) => Object.entries(G.dict[l]).forEach(([k, v]) => {
+  I.ALL_CODES.forEach((l) => Object.entries(G.dict[l]).forEach(([k, v]) => {
     const re = /<code(?![^>]*plain)[^>]*>(![\w]+)/g;
     let m;
     while ((m = re.exec(v))) assert.ok(allNames.has(m[1].toLowerCase()), `${l} ${k}: ${m[1]}`);
