@@ -1580,6 +1580,7 @@ function TeamZedKilled(KFPawn_Monster Zed)
 function TeamWaveEnd(EWaveEndCondition WinCondition, int LivingPlayers, int Spawned, optional string Result)
 {
 	local KFPlayerController KFPC;
+	local string SceneJSON;
 	local float Now;
 	local int i;
 
@@ -1618,6 +1619,15 @@ function TeamWaveEnd(EWaveEndCondition WinCondition, int LivingPlayers, int Spaw
 		{
 			Wipe.Analyze(CurTeam.Wave, CurTeam.Attempt);
 			CurTeam.WipeJSON = Wipe.LastJSON;
+			// the moment before it, to practice again (#70); a boss would end the practice match, and practice is not kept
+			if ( !CurTeam.bBoss && MatchFamily != "training" )
+			{
+				SceneJSON = Wipe.SaveScene(CurTeam.Wave);
+				if ( SceneJSON != "" )
+				{
+					CurTeam.WipeJSON = Left(CurTeam.WipeJSON, Len(CurTeam.WipeJSON) - 1) $ ", \"scene\": " $ SceneJSON $ "}";
+				}
+			}
 			LastWipeRows = Wipe.LastRows;
 			if ( Wipe.LastChat != "" )
 			{

@@ -94,6 +94,7 @@ var config array<string> RecentCommands;    // the commands sent from it or the 
 var bool bTrainGod, bTrainAmmo;
 var int TrainWaves;
 var string TrainLast;
+var array<string> TrainScenes;   // #70: the wipes that can be played again, "id map: zeds"
 
 // #65 Roguelite: the cards offered this trader time (client)
 var int RogueWave;
@@ -2207,6 +2208,11 @@ reliable client function ClientTrainState(bool bOpen, bool bGod, bool bAmmo, int
 	TrainLast = Last;
 	if (bOpen)
 		GetGUIController().OpenMenu(class'xUI_TrainingMenu');
+}
+
+reliable client function ClientTrainScenes(string S)
+{
+	ParseStringIntoArray(S, TrainScenes, "|", true);
 }
 
 /* From xUI_TrainingMenu: the words of !cdtrain */

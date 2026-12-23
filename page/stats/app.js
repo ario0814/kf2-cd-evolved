@@ -8,6 +8,7 @@
   const I = window.CDStatsI18n;
   const C = window.CDStatsCharts;
   const R = window.CDStatsReplay;
+  const K = window.CDStatsCoach;
   const t = I.t;
   const h = C.h;
   const COLORS = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23'];
@@ -547,7 +548,63 @@
     });
     const f = (w.wipe.factors || []).map(x => I.wipe(x.key, x.args));
     const causes = h('p', 'wipe-causes', I.wipe('Factors') + (f.length ? f.join(' / ') : I.wipe('FactorNone')));
-    return panel(head, [list, causes]);
+    return panel(head, [list, causes].concat(w.wipe.scene && w.wipe.scene.id ? [h('h3', 'scene-head', t('scHead'))].concat(sceneBody(w.wipe.scene)) : []));
+  }
+
+  /* A practice command with its copy button */
+  function command(text) {
+    const box = h('span', 'practice');
+    box.appendChild(h('code', null, '!cdtrain ' + text));
+    const b = h('button', 'btn', t('copy'));
+    b.onclick = () => copyText('!cdtrain ' + text).then(() => { b.textContent = t('copied'); setTimeout(() => { b.textContent = t('copy'); }, 1500); });
+    box.appendChild(b);
+    return box;
+  }
+
+  /* A wipe that can be played again in Training (#70): what it was, the command and what it leaves out */
+  function sceneBody(s) {
+    const zeds = Object.keys(s.zeds || {}).map(k => k + ' ' + s.zeds[k]).join(' / ');
+    return [
+      h('p', null, t('scWhat', { s: n0(s.before), zeds: zeds || t('noValue'), living: n0(s.living), players: n0(s.players) })),
+      el('p', null, [command('scene ' + s.id)]),
+      h('p', 'muted', t('scLimits', { later: n0(s.later), more: n0(s.more) })),
+      h('p', 'muted', t('scWhere'))
+    ];
+  }
+
+  /* Personal Coach (#69): up to three things to work on, from coach.js */
+  function coachPanel(a) {
+    const body = h('div', 'coach');
+    const TEXT = { v: n2, calm: pct, deaths: n1, share: pct, source: x => x || t('noValue'), weapon: M.weaponName };
+    const draw = wanted => {
+      body.replaceChildren();
+      const c = K.coach(a.entries, wanted);
+      if (!c.set.length) { body.appendChild(h('p', 'muted', t('coachEmpty'))); return; }
+      if (c.perks.length > 1) body.appendChild(chips(c.perks.map(x => ({ value: x.perk, label: I.perk(x.perk) + ' · ' + x.count })), c.perk, draw));
+      body.appendChild(h('p', 'muted', t('coachSet', { n: c.set.length, perk: I.perk(c.perk), from: when(c.set[c.set.length - 1].match.time), to: when(c.set[0].match.time) })));
+      const list = h('div', 'coach-items');
+      c.items.forEach(it => {
+        const vars = {};
+        Object.keys(it.vars).forEach(k => {
+          const f = k === 'now' || k === 'before' ? (it.key === 'Ammo' ? n1 : pct) : k === 'deaths' && it.key === 'Wave' ? n0 : TEXT[k] || n0;
+          vars[k] = f(it.vars[k]);
+        });
+        list.appendChild(el('section', 'coach-item', [
+          h('h3', null, t('co' + it.key)),
+          h('p', null, t('co' + it.key + 'Why', vars)),
+          el('p', null, [h('span', 'coach-k', t('coachPractice')), command(it.practice)]),
+          el('p', null, [h('span', 'coach-k', t('coachNext')), h('span', null, t('co' + it.key + 'Next', vars))])
+        ]));
+      });
+      if (c.items.length) { body.appendChild(list); body.appendChild(h('p', 'muted', t('coachWhere'))); }
+      else if (c.missing.length < 4) body.appendChild(h('p', null, t('coachNone')));
+      if (c.missing.length) {
+        body.appendChild(h('p', 'muted', t('coachMissing', { list: c.missing.map(x => t('coachHave', { name: t('co' + x.key), have: x.have, need: x.need })).join(', ') })));
+      }
+      body.appendChild(h('p', 'muted', t('coachNote')));
+    };
+    draw('');
+    return panel(t('coachHead'), body);
   }
 
   /* Dynamic difficulty (#39): each wave's team margin and the load it gave the next wave */
@@ -806,6 +863,14 @@
       tile(t('colAcc'), pct(a.accuracy)),
       tile(t('avgContribution'), n2(a.avgTotal))
     ]));
+    main.appendChild(coachPanel(a));
+    const again = K.scenes(a.entries, 3);
+    if (again.length) {
+      main.appendChild(panel(t('coachScenes'), again.map(x => el('div', 'scene', [
+        el('p', null, [link(when(x.match.time) + ' · ' + M.mapName(x.match.map) + ' · ' + waveName(x.wave), '#/match/' + encodeURIComponent(x.match.id) + '/waves')]),
+        ...sceneBody(x.scene).slice(0, 2)
+      ])).concat([h('p', 'muted', t('scWhere'))])));
+    }
 
     const grid = h('div', 'section-grid');
     const axes = [['clear', 'axClear'], ['large', 'axLarge'], ['support', 'axSupport'], ['survival', 'axSurvival']];

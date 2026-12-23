@@ -211,3 +211,14 @@ footer.page-foot { color: var(--disabled); font-size: 12px; padding: 16px; text-
 .rp-events { max-height: 260px; overflow-y: auto; }
 .rp-events tr { cursor: pointer; }
 .rp-events tr:hover td, .rp-events tr:focus td { background: var(--raised); }
+
+/* Personal Coach (#69) and the wipes to play again (#70) */
+.coach > p, .scene > p { margin: 8px 0; }
+.coach-items { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin: 10px 0; }
+.coach-item { border: 1px solid var(--border); padding: 10px 12px; }
+.coach-item h3, .scene-head { margin: 0 0 6px; font-size: 15px; }
+.coach-item p { margin: 6px 0; }
+.coach-k { display: block; color: var(--muted); font-size: 12px; }
+.scene-head { margin-top: 14px; }
+.practice { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.practice code { font-family: var(--mono); }
