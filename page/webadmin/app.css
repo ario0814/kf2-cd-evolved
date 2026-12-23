@@ -103,6 +103,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
 .in:focus { border-color: var(--accent); outline: none; }
 textarea.in { height: auto; padding: 8px 10px; resize: vertical; line-height: 1.5; }
 select.in { padding-right: 6px; }
+.in[type="time"] { color-scheme: dark; }
 .in.mono { font-family: var(--mono); font-size: 13px; }
 .in.changed { border-color: var(--accent); }
 .fld { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }

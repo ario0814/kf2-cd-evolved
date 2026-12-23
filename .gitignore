@@ -9,3 +9,6 @@ __pycache__/
 
 # solo launcher: last choice
 tools/CDEvolved-Solo.json
+
+# fleet page: servers and tokens
+CDEvolved-Fleet.json

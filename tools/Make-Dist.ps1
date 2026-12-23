@@ -97,6 +97,11 @@ if (Test-Path $webSrc) {
 # the Linux setup script, next to Web (it finds the pictures there)
 New-Item -ItemType Directory -Force (Join-Path $Dist 'server') | Out-Null
 Copy-Item (Join-Path $RepoRoot 'tools\new-cdserver.sh') (Join-Path $Dist 'server\new-cdserver.sh')
+# dist\server\Fleet: the page that watches several servers from the admin's own PC (#76)
+$fleetTo = Join-Path $Dist 'server\Fleet'
+New-Item -ItemType Directory -Force (Join-Path $fleetTo 'fleet') | Out-Null
+Copy-Item (Join-Path $RepoRoot 'tools\Start-CDFleet.ps1') $fleetTo
+foreach ($f in 'index.html', 'fleet.js', 'fleet.css') { Copy-Item (Join-Path $RepoRoot "tools\fleet\$f") (Join-Path $fleetTo "fleet\$f") }
 # dist\solo: double-click launcher for a solo match (map, difficulty, length from a menu)
 New-Item -ItemType Directory -Force (Join-Path $Dist 'solo') | Out-Null
 foreach ($f in 'CDEvolved-Solo.bat', 'Start-CDSolo.ps1') { Copy-Item (Join-Path $RepoRoot "tools\$f") (Join-Path $Dist "solo\$f") }

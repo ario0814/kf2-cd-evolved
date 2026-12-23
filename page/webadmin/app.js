@@ -117,6 +117,7 @@
     settings: '<path d="M2 4h8M12 4h2M2 12h3M7 12h7M10 2v4M5 10v4"/>',
     cycles: '<path d="M3 13V8M7 13V3M11 13V6M14 13H2"/>',
     profiles: '<path d="M3 3h10v3H3zM3 10h10v3H3z"/>',
+    schedule: '<circle cx="8" cy="8" r="6"/><path d="M8 4v4l3 2"/>',
     mapvote: '<path d="M2 4l4-2 4 2 4-2v10l-4 2-4-2-4 2z"/>',
     players: '<circle cx="8" cy="5" r="3"/><path d="M2 14c1-3 3.5-4 6-4s5 1 6 4"/>',
     chat: '<path d="M2 3h12v8H6l-3 3v-3H2z"/>',
@@ -129,7 +130,7 @@
   };
   var NAV = [
     { items: [['dashboard', 'NavDashboard']] },
-    { g: 'NavGroupMatch', items: [['settings', 'NavSettings'], ['cycles', 'NavCycles'], ['profiles', 'NavProfiles'], ['mapvote', 'NavMapVote', 'mapvote']] },
+    { g: 'NavGroupMatch', items: [['settings', 'NavSettings'], ['cycles', 'NavCycles'], ['profiles', 'NavProfiles'], ['schedule', 'NavSchedule'], ['mapvote', 'NavMapVote', 'mapvote']] },
     { g: 'NavGroupPlayers', items: [['players', 'NavPlayers', 'chat'], ['chat', 'NavChat', 'chat']] },
     { g: 'NavGroupRecords', items: [['records', 'NavRecords', 'records'], ['ranking', 'NavRanking', 'ranking']] },
     { g: 'NavGroupServer', items: [['features', 'NavFeatures'], ['welcome', 'NavWelcome'], ['services', 'NavServices', 'chat'], ['health', 'NavHealth']] }
@@ -765,6 +766,120 @@
     };
   };
 
+  /* ================================================================ weekly schedule (CD_Schedule, #76) */
+
+  var DAY_IDS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+
+  PAGES.schedule = function () {
+    var main, D = null, R = [], on = false, saved = '';
+    function snap() { return JSON.stringify([on, R]); }
+    function read(line) {
+      var f = line.split('|'), d = (f[0] || '').toLowerCase().replace(/ /g, '').split(',');
+      return { days: DAY_IDS.map(function (x) { return d.indexOf('all') >= 0 || d.indexOf(x) >= 0; }), from: time(f[1]), to: time(f[2]), profile: f[3] || '', template: (f[4] || '').toLowerCase() };
+    }
+    function time(s) { s = String(s || ''); if (s === '24:00') { s = '00:00'; } return /^\d:/.test(s) ? '0' + s : s; }
+    function write(r) {
+      var d = DAY_IDS.filter(function (x, i) { return r.days[i]; });
+      return (d.length === 7 ? 'all' : d.join(',')) + '|' + r.from + '|' + r.to + '|' + r.profile + '|' + r.template;
+    }
+    function when(x) { return tx('SchDay' + x.day) + ' ' + x.time; }
+    function what(x) { return [x.profile, x.template].filter(Boolean).join(' + '); }
+    function state() {
+      var s = D.state, html = '<p style="margin:0">' + t('SchClock', when(s)) + '</p>';
+      if (!s.on) { return html + '<p class="muted" style="margin:0">' + t('SchOff') + '</p>'; }
+      html += '<p style="margin:0">' + (s.now ? t('SchNow', what(s.now)) + (s.now.loaded ? '' : ' <span class="chip out">' + t('SchWaiting') + '</span>') : t('SchNowNone')) + '</p>';
+      if (s.next) { html += '<p class="muted" style="margin:0">' + (s.next.rule ? t('SchNext', when(s.next), what(s.next)) : t('SchNextNone', when(s.next))) + '</p>'; }
+      return html;
+    }
+    function options(list, v) {
+      var l = list.slice();
+      if (v && l.map(function (x) { return x.toLowerCase(); }).indexOf(v.toLowerCase()) < 0) { l.push(v); }
+      return '<option value="">-</option>' + l.map(function (x) { return '<option value="' + esc(x) + '"' + (x.toLowerCase() === v.toLowerCase() ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('');
+    }
+    function rules() {
+      $('#sN', main).textContent = R.length + ' / ' + D.max;
+      $('#sAdd', main).disabled = R.length >= D.max;
+      $('#sList', main).innerHTML = R.length ? R.map(function (r, i) {
+        var bad = D.rules[i] && D.rules[i].bad && D.rules[i].rule === write(r) ? D.rules[i].bad : '';
+        return '<div class="sec"><div class="row"><b>' + (i + 1) + '</b>' + DAY_IDS.map(function (d, k) {
+          return '<label class="chk"><input type="checkbox" data-r="' + i + '" data-d="' + k + '"' + (r.days[k] ? ' checked' : '') + '> ' + t('SchDay' + k) + '</label>';
+        }).join('') + '<span style="flex:1"></span>' +
+          '<button class="btn sm ghost" type="button" data-up="' + i + '" title="' + esc(tx('WelUp')) + '"' + (i ? '' : ' disabled') + '>&uarr;</button>' +
+          '<button class="btn sm ghost" type="button" data-down="' + i + '" title="' + esc(tx('WelDown')) + '"' + (i < R.length - 1 ? '' : ' disabled') + '>&darr;</button>' +
+          '<button class="btn sm danger" type="button" data-del="' + i + '">' + t('WelDelete') + '</button></div>' +
+          '<div class="row"><label class="fld">' + t('SchFrom') + '<input class="in" type="time" data-r="' + i + '" data-f="from" value="' + esc(r.from) + '"></label>' +
+          '<label class="fld">' + t('SchTo') + '<input class="in" type="time" data-r="' + i + '" data-f="to" value="' + esc(r.to) + '"></label>' +
+          '<label class="fld">' + t('SchProfile') + '<select class="in" data-r="' + i + '" data-f="profile">' + options(D.profiles, r.profile) + '</select></label>' +
+          (D.templates.length || r.template ? '<label class="fld">' + t('SchTemplate') + '<select class="in" data-r="' + i + '" data-f="template">' + options(D.templates, r.template) + '</select></label>' : '') + '</div>' +
+          (bad ? '<div class="neg">' + t('SchWhy_' + bad) + '</div>' : '') + '</div>';
+      }).join('') : '<div class="empty">' + t('SchNoRules') + '</div>';
+    }
+    function draw() {
+      main.innerHTML = head('NavSchedule', t('SchSub')) + '<div class="col"><section class="card"><div class="hd"><h2>' + t('SchUse') + '</h2>' + sw(on, 'id="sOn" aria-label="' + esc(tx('SchUse')) + '"') + '</div><div class="col" style="gap:6px">' + state() + '</div></section>' +
+        '<section class="card"><div class="hd"><h2>' + t('SchRules') + ' <span class="n" id="sN"></span></h2><button class="btn sm" type="button" id="sAdd">' + t('SchAdd') + '</button></div><p class="muted" style="margin:0">' + t('SchHelp') + '</p>' +
+        (D.profiles.length ? '' : '<p class="neg" style="margin:0">' + t('NoProfiles') + '</p>') + '<div class="col" id="sList" style="gap:10px"></div></section></div>';
+      rules();
+      bar();
+    }
+    function bar() {
+      var el = $('.pend');
+      if (snap() === saved) { if (el) { el.remove(); } return; }
+      if (el) { return; }
+      el = h('div', { 'class': 'pend' }, '<div><div class="t"><b>' + t('SchSaveNote') + '</b></div><button class="btn" type="button" id="sUndo">' + t('Undo') + '</button><button class="btn pri" type="button" id="sSave">' + t('Save') + '</button></div>');
+      document.body.appendChild(el);
+      $('#sUndo').onclick = function () { var o = JSON.parse(saved); on = o[0]; R = o[1]; el.remove(); draw(); };
+      $('#sSave').onclick = save;
+    }
+    function save() {
+      var btn = $('#sSave'), d = { on: on ? '1' : '0', n: R.length };
+      R.forEach(function (r, i) { d['r' + i] = write(r); });
+      btn.disabled = true;
+      post('schedule', d, true).then(notes).then(function (r) {
+        if ((r.notes || []).some(function (n) { return n.warn; })) { btn.disabled = false; return; }
+        toast(t('Saved'));
+        $$('.pend').forEach(function (e) { e.remove(); });
+        return load();
+      }).catch(function (e) { btn.disabled = false; fail(e); });
+    }
+    function load() {
+      return get('schedule').then(function (d) {
+        if (!d.running) { main.innerHTML = head('NavSchedule'); notRunning(main); return; }
+        D = d;
+        on = d.state.on;
+        R = d.rules.map(function (x) { return read(x.rule); });
+        saved = snap();
+        draw();
+      });
+    }
+    return {
+      dirty: function () { return D && snap() !== saved; },
+      leave: function () { $$('.pend').forEach(function (e) { e.remove(); }); },
+      render: function (m) {
+        main = m;
+        m.innerHTML = head('NavSchedule', t('SchSub')) + '<div class="empty">' + t('Loading') + '</div>';
+        m.onclick = function (e) {
+          var b = e.target.closest('button'), a, x;
+          if (!b || !D) { return; }
+          if (b.id === 'sOn') { on = !on; b.setAttribute('aria-checked', on ? 'true' : 'false'); }
+          else if (b.id === 'sAdd') { R.push({ days: [0, 0, 0, 0, 0, 1, 1].map(Boolean), from: '20:00', to: '23:00', profile: D.profiles[0] || '', template: '' }); rules(); }
+          else if ((a = b.getAttribute('data-del')) != null) { R.splice(+a, 1); rules(); }
+          else if ((a = b.getAttribute('data-up')) != null) { x = R.splice(+a, 1)[0]; R.splice(+a - 1, 0, x); rules(); }
+          else if ((a = b.getAttribute('data-down')) != null) { x = R.splice(+a, 1)[0]; R.splice(+a + 1, 0, x); rules(); }
+          else { return; }
+          bar();
+        };
+        m.onchange = function (e) {
+          var r = R[+e.target.getAttribute('data-r')];
+          if (!D || e.target.getAttribute('data-r') == null || !r) { return; }
+          if (e.target.hasAttribute('data-d')) { r.days[+e.target.getAttribute('data-d')] = e.target.checked; }
+          else { r[e.target.getAttribute('data-f')] = e.target.value; }
+          bar();
+        };
+        load().catch(fail);
+      }
+    };
+  };
+
   /* ================================================================ status and history */
 
   PAGES.health = function () {
@@ -800,7 +915,7 @@
         $('#hHist', main).innerHTML = s.history.length ? '<div class="tbl-w"><table class="tbl"><thead><tr><th class="num">#</th><th>' + t('ColWhen') + '</th><th>' + t('ColWho') + '</th><th>' + t('ColSetting') + '</th><th>' + t('ColBefore') + '</th><th>' + t('ColAfter') + '</th><th></th></tr></thead><tbody>' +
           s.history.map(function (x) {
             return '<tr><td class="num">' + x.n + '</td><td class="mono">' + esc(x.when) + '</td><td>' + esc(x.who) + '</td><td class="mono">' + esc(x.setting) + '</td><td class="mono">' + esc(x.before) + '</td><td class="mono">' + esc(x.after) +
-              '</td><td><button class="btn sm" type="button" data-restore="' + x.n + '">' + t('Restore') + '</button></td></tr>';
+              '</td><td>' + (x.setting === 'Schedule' ? '' : '<button class="btn sm" type="button" data-restore="' + x.n + '">' + t('Restore') + '</button>') + '</td></tr>';
           }).join('') + '</tbody></table></div>' : '<div class="empty">' + t('NoChanges') + '</div>';
       }
     };

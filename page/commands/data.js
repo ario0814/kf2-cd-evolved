@@ -283,6 +283,25 @@
      "view": 1
     },
     {
+     "id": "cdschedule",
+     "names": [
+      "!cdschedule",
+      "!cdsch"
+     ],
+     "cat": "info",
+     "params": [
+      "on|off|add|remove",
+      "mon|tue|wed|thu|fri|sat|sun|all",
+      "20:00",
+      "23:00",
+      "profile",
+      "template"
+     ],
+     "desc": "Show the server's weekly schedule: the rule of now, the next change and all rules; an admin turns it on or off, or adds or removes a rule",
+     "auth": 0,
+     "view": 0
+    },
+    {
      "id": "cdfeature",
      "names": [
       "!cdfeature",

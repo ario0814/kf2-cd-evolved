@@ -356,6 +356,7 @@ var config CDSettings DefaultCDSettings;
 
 var CD_AuthorityHandler AuthorityHandler;
 var CD_ProfileVote ProfileVote;
+var CD_Schedule Schedule;       // weekly rules: a profile or a template by day and time (#76)
 var CD_WaveRetry WaveRetry;
 var CD_RejoinRestore RejoinRestorer;
 
@@ -613,6 +614,7 @@ event InitGame( string Options, out string ErrorMessage )
 	{
 		AuthorityHandler = Spawn(class'CD_AuthorityHandler', self);
 		ProfileVote = Spawn(class'CD_ProfileVote', self);
+		Schedule = Spawn(class'CD_Schedule', self);
 		WaveRetry = Spawn(class'CD_WaveRetry', self);
 		RejoinRestorer = Spawn(class'CD_RejoinRestore', self);
 		Recorder = Spawn(class'CD_Recorder', self);
@@ -670,7 +672,9 @@ function ResolveMatchContext( string Options )
 	Req = Locs( ParseOption( Options, "Template" ) );
 	if ( Req == "" )
 	{
-		Req = Locs( DefaultTemplate );
+		// the schedule's template of now (#76), else the default
+		Req = class'CD_Schedule'.static.TemplateNow( WorldInfo );
+		Req = ( Req != "" ) ? Req : Locs( DefaultTemplate );
 	}
 	if ( Fam == "" )
 	{

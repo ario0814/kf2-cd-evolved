@@ -1,0 +1,37 @@
+/* The colours of the in-game CD menu (CDTheme) */
+:root { --bg: #101318; --surface: #191E26; --line: #2E3643; --accent: #F5A623; --text: #E8EBEF; --muted: #96A0AD; --pos: #58C878; --neg: #F0776C; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 "Segoe UI", "Noto Sans JP", "Yu Gothic UI", Meiryo, system-ui, sans-serif; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 14px 20px; border-bottom: 1px solid var(--line); }
+h1 { margin: 0; font-size: 16px; letter-spacing: .08em; }
+h1 span { color: var(--accent); }
+header p { margin: 0; flex: 1 1 200px; color: var(--muted); }
+select { background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; font: inherit; }
+main { padding: 16px 20px 40px; max-width: 1500px; margin: 0 auto; }
+h2 { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+.muted { color: var(--muted); }
+.neg { color: var(--neg); }
+#alerts { border: 1px solid var(--accent); border-radius: 10px; padding: 10px 16px; margin-bottom: 16px; }
+#alerts ul { margin: 4px 0 0; padding-left: 18px; }
+#cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-width: 0; }
+.card.off { border-color: var(--neg); }
+.hd { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.chip { border: 1px solid var(--line); border-radius: 4px; padding: 0 8px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.chip.on { color: var(--pos); border-color: var(--pos); }
+.chip.off { color: var(--neg); border-color: var(--neg); }
+dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 14px; margin: 10px 0; }
+dt { color: var(--muted); }
+dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+svg { display: block; width: 100%; height: 30px; }
+svg polyline { fill: none; stroke: var(--accent); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+details { margin-top: 8px; }
+summary { cursor: pointer; color: var(--muted); }
+pre { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
+#diff { margin-top: 24px; }
+.tw { overflow-x: auto; margin-top: 8px; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 5px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { color: var(--muted); font-weight: 600; }
+.card td, .card th { padding: 3px 8px 3px 0; }

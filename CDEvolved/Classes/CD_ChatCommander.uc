@@ -128,6 +128,20 @@ function int LoadSettingsCodeAsWebAdmin( string Code, out int Bad )
 	return Loaded;
 }
 
+/* The same without a chat line per setting, as Who in the settings history (the schedule, #76) */
+function int LoadSettingsCodeQuietly( string Code, string Who, out int Bad )
+{
+	local int Loaded;
+
+	Outer.SettingByOverride = Who;
+	bCaptureReply = true;
+	Loaded = LoadSettingsCodeAsWebAdmin( Code, Bad );
+	bCaptureReply = false;
+	CapturedReply = "";
+	Outer.SettingByOverride = "";
+	return Loaded;
+}
+
 function RunCDChatCommandIfAuthorized( Actor Sender, string CommandString, optional bool bSkipAuth )
 {
 	local CD_PlayerController CDPC;
@@ -593,6 +607,7 @@ function SetupChatCommands()
 	SetupSenderCommand("!cdcard", "!cdcd", "Roguelite: show your cards and open the card window again; 1-3 picks one of this trader time's cards", CardCommand, "1|2|3");
 	SetupSenderCommand("!cdtrain", "!cdtr", "Training: open the practice window; or call zeds (sc+fp 4 15 = 4 zeds, 15 m away), again, stop, god, ammo, heal, dosh, wave N; scene lists the kept team wipes, scene 1 plays the newest one again; Perk Certification: gunslinger, sharpshooter or swat starts a trial, results lists your bests", TrainCommand, "zeds|again|stop|god|ammo|heal|dosh|wave|scene|gunslinger|sharpshooter|swat|results\nstring\nint");
 	SetupSenderCommand("!cdtemplate", "!cdtp", "Show this match's family and template and this server's templates; an admin publishes or hides one, or sets the default, for the next match", TemplateCommand, "publish|unpublish|default|mix|unmix\nroguelite|chaos|bossrush|hardcore|hardcore_x|casual|director|custom|free|wave|wipe|cert|none|chaos+hardcore|chaos+hardcore_x|hardcore+director|hardcore_x+director");
+	SetupSenderCommand("!cdschedule", "!cdsch", "Show the server's weekly schedule: the rule of now, the next change and all rules; an admin turns it on or off, or adds or removes a rule", ScheduleCommand, "on|off|add|remove\nmon|tue|wed|thu|fri|sat|sun|all\n20:00\n23:00\nprofile\ntemplate");
 	SetupSenderCommand("!cdfeature", "!cdft", "List the CD features and whether each is on; an admin turns one on or off (name on|off)", FeatureCommand, "scoreboard|deathrecap|leaderboard|badges|profilevote|replay|chattranslate|autoupdate\non|off");
 	SetupSenderCommand("!cdhold", "", "Show the slots held for players who dropped and the join queue; 'clear' (admin) lets the held slots go", RejoinHoldCommand, "clear");
 
@@ -1332,6 +1347,18 @@ private function SetupSenderCommand( const string CmdName, const string SecondNa
 	}
 
 	/* !cdfeature: the list; !cdfeature <name> on|off (admin): the same switch as the admin menu and WebAdmin (CD_Features) */
+	private function string ScheduleCommand(const array<string> Params, CD_PlayerController CDPC)
+	{
+		if ( Params.Length == 0 )
+		{
+			return class'CD_Schedule'.static.Text( Outer );
+		}
+		if ( CDPC != None && !CDPC.hasAdminLevel() )
+		{
+			return "<local>CD_Features.AdminOnlyMsg</local>";
+		}
+		return class'CD_Schedule'.static.Command( Outer, Params, (CDPC != None && CDPC.PlayerReplicationInfo != None) ? CDPC.PlayerReplicationInfo.PlayerName : "WebAdmin" );
+	}
 	private function string FeatureCommand(const array<string> Params, CD_PlayerController CDPC)
 	{
 		local bool bOn;
