@@ -142,6 +142,9 @@ Get-ChildItem (Join-Path $RepoRoot 'Localization') -Directory | ForEach-Object {
 & (Join-Path $PSScriptRoot 'Make-AdminWeb.ps1') -RepoRoot $RepoRoot
 # The guide and the command list (page\guide.html, page\commands.html) served at /cdguide.
 & (Join-Path $PSScriptRoot 'Make-GuideWeb.ps1') -RepoRoot $RepoRoot
+# The beginner's guide inside the game (xUI_GuideMenu) from the same text (CD_GuideText.uc).
+& node (Join-Path $RepoRoot 'page\guide\build-game.js')
+if ($LASTEXITCODE -ne 0) { throw 'page\guide\build-game.js failed' }
 
 # --- 4. Compile --------------------------------------------------------------
 $makeArgs = @('make', '-useunpublished')

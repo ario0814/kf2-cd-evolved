@@ -8,11 +8,17 @@ CD Evolved は、ほかのスクリプト mod と同じく Steam Workshop で配
   - 配布物は、コミットして push した状態から作る。`SOURCE.txt` にビルド元のコミット（とその URL）が入る。未コミットの変更があるとき、コミットが push されていないときは `Make-Dist.ps1` が警告する。
   - リリースごとにタグを付けて push する（例：`git tag v0.1.0` → `git push origin v0.1.0`）。
   - 配布物には `LICENSE.txt`（GPL-3.0 本文）、`NOTICE.txt`（著作権者、変更した旨と日付、ほかの人の素材）、`SOURCE.txt` が入る。中身は [NOTICE.md](../NOTICE.md)。
-- [ ] **バージョン**：`CDEvolved/CD_BuildInfo.uci` の `CD_VERSION`（今は 0.1.0）と `CD_AUTHOR_TIMESTAMP`。
+- [ ] **バージョン**：`CDEvolved/CD_BuildInfo.uci` の `CD_VERSION`（今は 0.9.0。版の付け方は下の「バージョン」）と `CD_AUTHOR_TIMESTAMP`。
 - [ ] **説明文**：`config/workshop/description.txt`（BBCode）。ダブルクォート `"` は使えない（アップロードツールが `"` で区切って読むため）。`{{VERSION}}` と `{{SOURCE_URL}}` は自動で埋まる。
 - [ ] **プレビュー画像**：`config/workshop/preview.png`（512×512、1MB 未満）。作り直すときは `python tools/Make-WorkshopPreview.py config/workshop/preview.png`。
 - [ ] **翻訳**：韓国語・繁体字中国語・ロシア語は AI の下訳。説明文にもそう書いてある。
 - [ ] **複数人でのテスト**：ROADMAP の「未確認」を参照。
+
+## バージョン
+- 形式は `MAJOR.MINOR.PATCH`。不具合の修正は PATCH、機能の追加は MINOR、ini や試合 JSON の互換を壊す変更は MAJOR を上げる。テスト用サーバーに入れる版は `1.3.0-beta.1` のように印を付ける。
+- 予定：`v0.9.0` は Classic / Labs / Training の拡張に入る前の基準点（2026-12-23）。`v1.0.0` は複数人のテストを通った Workshop の初公開版。拡張は `v1.1.0`（共通基盤）から MINOR を上げていく。
+- mod の版とは別に、試合 JSON の `version`（キーを足すだけなら上げない）と、Labs のテンプレートごとのルールの版（`roguelite-r1` など）を持つ。ルールの版が違う記録は混ぜて集計しない。
+- 前の版に戻すときは `git checkout v0.9.0`（タグ）。
 
 ## 2. 配布物を作る
 ```powershell

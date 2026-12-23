@@ -6,3 +6,6 @@ dist
 /translation-review/
 __pycache__/
 /_local-backup/
+
+# solo launcher: last choice
+tools/CDEvolved-Solo.json

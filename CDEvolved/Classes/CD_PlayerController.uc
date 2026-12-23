@@ -1642,15 +1642,18 @@ simulated function bool HasWelcomeGuide()
 /* !cdh (#57): the guide where the server says it is ("" = no guide: the game's own Commands page) */
 reliable client simulated function ClientOpenGuide(string GuideAt)
 {
+	// the guide inside the game; where its web version is (for its button)
 	if (GuideAt != "")
 	{
 		WelcomeGuide = GuideAt;
-		OpenWelcomeGuide("");
 	}
-	else
-	{
-		GetGUIController().OpenMenu(CommandsMenuClass);
-	}
+	OpenGuideMenu();
+}
+
+/* The beginner's guide inside the game (xUI_GuideMenu) */
+simulated function OpenGuideMenu()
+{
+	GetGUIController().OpenMenu(class'xUI_GuideMenu');
 }
 
 /* Page: "" for the guide, "commands.html" for the command list */
