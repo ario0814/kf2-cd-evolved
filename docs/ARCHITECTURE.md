@@ -1,7 +1,7 @@
 # CD Evolved のアーキテクチャ（Classic / Labs / Training）
 
 最終更新: 2026-12-23
-状態: **決定済みの方針。** Labs は Roguelite・Chaos・Boss Rush、Training は自由練習（Free Practice）・Coach・全滅場面の再挑戦の最小限の形まで作った（進み具合は ROADMAP の K 節）。
+状態: **決定済みの方針。** Labs は Roguelite・Chaos・Boss Rush・Hardcore・Casual、Training は自由練習（Free Practice）・Coach・全滅場面の再挑戦の最小限の形まで作った（進み具合は ROADMAP の K 節）。
 
 CD Evolved を、元の CD の価値を守ったまま、ゲーム性の拡張（Labs）、競技（Classic）、プレイヤーの育成（Training）まで持つ CD のプラットフォームにする。この文書はその土台の決めごとを書く。
 
@@ -92,7 +92,7 @@ CD_Survival（ゲームモード。1つだけ）
 - 各 Phase で、同じ条件の Classic の基準試合と比べて、サーバーの tick、メモリ、RPC の数、試合 JSON の大きさ、クライアントの FPS を測る（[LABS-BALANCE-TEST.md](LABS-BALANCE-TEST.md)）。
 
 ## 6. サーバーごとの固定設定と公開・非公開
-`KFCDEvolved.ini` の `[CDEvolved.CD_Survival]` に足した（Phase 1 で実装、2026-12-23。名前はこのとおりに確定）。テンプレートの一覧は `CD_Templates`（Labs: roguelite・chaos・bossrush・hardcore・hardcore_x・casual・director・custom、Training: free・wave・wipe・cert。使えるのは roguelite・chaos・bossrush・free。残りは「開発中」で受け付けない。ほかに、何も変えずに入口の呼び出しを数える `selftest`）。
+`KFCDEvolved.ini` の `[CDEvolved.CD_Survival]` に足した（Phase 1 で実装、2026-12-23。名前はこのとおりに確定）。テンプレートの一覧は `CD_Templates`（Labs: roguelite・chaos・bossrush・hardcore・hardcore_x・casual・director・custom、Training: free・wave・wipe・cert。使えるのは roguelite・chaos・bossrush・hardcore・hardcore_x・casual・free。残りは「開発中」で受け付けない。ほかに、何も変えずに入口の呼び出しを数える `selftest`）。
 
 ```ini
 ; このサーバーのファミリー。空なら Classic（今の動き）
@@ -177,6 +177,9 @@ DefaultTemplate=
 | チーム HUD: 味方の残弾、アーマー | 未検証 | サーバーは分かる。全員に送る仕組みが新しく要る |
 | Dosh の受け渡し | 確認済み（今の操作） | KF2 の Dosh を投げる操作（`ServerThrowMoney`）。直接の送金は未検証 |
 | Boss Rush: ボスを順に1体ずつ | 確認済み（ゲーム内、ソロ） | 全ステージを本体のボスの Wave として扱い、最後のステージだけ勝利にする（#67） |
+| Hardcore: 弾薬の値段 | 確認済み（ゲーム内、ソロ） | 本体の `GameAmmoCostScale`。サーバーの購入の確認も同じ値を使う（#71） |
+| Hardcore: アーマーの値段 | **困難** | `ArmorPrice` が整数の 3 で、全試合で共有する値。細かく変えられず、変えると参加者側に残る恐れがある |
+| Hardcore: 復帰の回数 | 確認済み（ゲーム内、ソロ）、切断と複数人は未検証 | `RestartPlayer` の前で止めて観戦にする（#71） |
 | Chaos: 大型の侵攻、速度上昇、賞金首 | 未検証 | CD のスポーンの仕組みと Zed の速度で作れる見込み |
 | Chaos: Blackout | **困難**（後回し） | クライアントの画面効果が要る |
 | Training: 任意の Zed を出す | 確認済み（ゲーム内、ソロ） | `CD_Module_Training`（#68）。トレーダーの時間は本体が人へのダメージを消すので、課題の間だけ外す |

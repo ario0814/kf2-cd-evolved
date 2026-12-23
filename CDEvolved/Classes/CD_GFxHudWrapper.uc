@@ -50,6 +50,7 @@ var localized array<string> CDTips;
 
 // Practice HUD (ROADMAP #2) and death recap (ROADMAP #3)
 var localized string TeamPlanTitle, TeamPlanNeedString, TeamPlanSpareString, TeamPlanNoneString, TeamPlanWeaponsString, TeamPlanHeavyString, TeamPlanHint;
+var localized string ModeReturnsString, ModeNoReturnString, ModeRetryString;
 var localized string RushTitle, RushStageString, RushNextString, RushTimeString;
 var localized string TrainTitle, TrainHintString, TrainLeftString, TrainTimeString;
 var localized string ChaosTitle, ChaosWarnString, ChaosLeftString, ChaosMarkString;
@@ -159,6 +160,9 @@ function PostRender()
 
 			if(CDGRI.RushInfo.Stages != 0 && CDGRI.RushInfo.Stage != 0 && !CDGRI.bMatchIsOver)
 				DrawBossRush();
+
+			if(CDGRI.ModeInfo.Kind != 0 && !CDGRI.bMatchIsOver)
+				DrawModeInfo();
 
 			if(CDGRI.TrainInfo.bOn && CDGRI.bTraderIsOpen && !CDGRI.bMatchIsOver)
 				DrawTraining();
@@ -684,6 +688,27 @@ function DrawChaos()
 
 /* Labs Boss Rush (#67): the stage and its boss (the next one while the trader is open), and the fight time.
    In the practice HUD's place, which a boss wave never shows; the game's boss bar is at the top. */
+/* Labs Hardcore (own returns) and Casual (the team's retries) */
+function DrawModeInfo()
+{
+	local string Body;
+	local float X, Y;
+
+	X = 0.023;
+	Y = 0.36;
+	if (CDPC.ShowPracticeHUD && CDGRI.PracticeInfo.bActive)
+		Y += 0.17;
+	if (CDGRI.DiffInfo.bLatched && !CDGRI.DiffInfo.bHide && (CDGRI.DiffInfo.Mode != 0 || CDGRI.DiffInfo.bGenerated))
+		X = 0.2; // beside the difficulty panel: a third one below would cover the chat
+	if (CDGRI.ModeInfo.Kind == 3)
+		Body = Repl(Repl(ModeRetryString, "%n", string(CDGRI.ModeInfo.Left)), "%m", string(CDGRI.ModeInfo.Max));
+	else if (CDGRI.ModeInfo.Max == 0 || CD_PlayerReplicationInfo(CDPC.PlayerReplicationInfo) == None)
+		Body = ModeNoReturnString;
+	else
+		Body = Repl(Repl(ModeReturnsString, "%n", string(CD_PlayerReplicationInfo(CDPC.PlayerReplicationInfo).ReturnsLeft)), "%m", string(CDGRI.ModeInfo.Max));
+	DrawContainer(class'CD_Templates'.static.DisplayName(CDGRI.MatchTemplate), Body, Canvas.ClipX * X, Canvas.ClipY * Y);
+}
+
 function DrawBossRush()
 {
 	local string Body;

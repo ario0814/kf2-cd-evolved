@@ -169,7 +169,8 @@ function SavePlayer(Controller Exiting)
 	E.bMidWave = CD.MyKFGRI.bWaveIsActive;
 	E.LeftAt = WorldInfo.TimeSeconds;
 	KFP = KFPawn_Human(CDPC.Pawn);
-	if (KFP != None && KFP.IsAliveAndWell())
+	if (KFP != None && KFP.IsAliveAndWell()
+		&& !(E.bMidWave && CD.ActiveModule != None && CD.ActiveModule.LeavingIsDeath()))
 	{
 		class'CD_Loadout'.static.CaptureLoadout(KFP, PRI, E.CP);
 		E.bHadPawn = true;

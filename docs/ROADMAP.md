@@ -896,12 +896,23 @@ KF2 の標準では、切断して入り直すと初期装備と開始時の Dos
 | 68 | Training の基盤と自由練習（今のマップで動く部分から） | **MVP 実装（2026-12-23）** | 確認済み（課題・結果・手助け・Wave 練習）、未検証（複数人、ほかのマップ） | 大 |
 | 69 | Personal Coach（F10。Web、ルールベース） | **MVP 実装（2026-12-23）** | 確認済み（Web、サンプルデータ）、未検証（実際の試合での妥当さ） | 中 |
 | 70 | 全滅場面の再挑戦（F09。近似の再現と精度の表示） | **MVP 実装（2026-12-23）** | 確認済み（ソロでの保存と再現、Web の表示）、未検証（複数人） | 大 |
-| 71 | Labs Hardcore / Extreme Hardcore | 未着手 | 未検証（価格の変更） | 中 |
-| 72 | Labs Casual（チーム共有の有限 Wave Retry から） | 未着手 | 既存の Wave Retry | 中 |
+| 71 | Labs Hardcore / Extreme Hardcore | **MVP 実装（2026-12-23）** | 確認済み（ソロ）、未検証（複数人・切断）、困難（アーマーの値段） | 中 |
+| 72 | Labs Casual（チーム共有の有限 Wave Retry から） | **MVP 実装（2026-12-23）** | 確認済み（ソロ）、未検証（複数人） | 中 |
 | 73 | Labs Director（スポーン間隔だけ。Adaptive・Progressive と併用禁止） | 未着手 | 確認済み（スポーン間隔） | 中 |
 | 74 | Custom Labs（許可リスト方式） | 未着手 | — | 大 |
 | 75 | Ghost、Perk Certification、Map Mastery | 未着手 | 未検証、Certification は専用マップが要る見込み | 大 |
 | 76 | Fleet Manager、スケジューラー | 未着手 | 困難（CPU・メモリは外部のスクリプト） | 大 |
+
+#### 71・72. Labs Hardcore / Casual（Phase 8、MVP）
+
+- **ルールと数字**: [LABS-RULES.md](LABS-RULES.md) の 6 と 7（ルール版 1）。
+- **作り**: `CD_Module_Hardcore`（`hardcore` と `hardcore_x` の両方）と `CD_Module_Casual`。`CD_Module` に足した入口は `PlayerDied`・`MayRespawn`・`PlayerSpawned`・`LeavingIsDeath`・`AllowsTraderPause`・`SetsTraderTime`・`RetryLimit`。Classic では呼ばれない。
+- **表示**: 画面の左に、自分の残りの復帰（Hardcore）か、チームの残りの再挑戦（Casual）。Wave 1 の始めに、チャットでルールと数字を出す。8言語。
+- **チャットの弾薬購入**（`!cdfs`）も、上がった値段で払う。
+- **確認（2026-12-23、ソロ、Biotics Lab）**: Trader 45秒と30秒、`!cdpt` を断る、弾薬の値段（3→4、2→3）、Extreme の強化の上限 0 と Dosh（100→75、上限の手前で 10）、復帰 2→1→0 で観戦になる、Extreme は1回で観戦、全滅で敗北。Casual は投票で再挑戦 2→1→0、3回目は敗北、支援 100→1,000 Dosh が1回だけ。テンプレートを変えると値段と上限が元に戻る。ソロでは倒れると試合が終わるので、復帰と支援は一時的なテスト用コマンドで死亡を記録して確かめた。
+- **見つけて直した不具合**: 負けた試合の記録で、最後の全滅まで「再挑戦を使用」と数えていた（Phase 0 から。直したあとの記録は見ていない）。
+- **未確認**: 複数人での死亡と復帰、Wave 中の切断と入り直し、実際に遊んだときの難しさと Dosh の過不足、トレーダーの画面での値段の表示。
+- **後回し**: 緊急の弾薬補給、Trader の延長、ダウン・救助、アーマーの値段、試合 JSON に復帰と再挑戦の回数を書くこと。
 
 #### 70. 全滅場面の再挑戦（Phase 7、MVP）
 

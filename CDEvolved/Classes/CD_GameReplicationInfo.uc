@@ -104,6 +104,15 @@ struct TrainHUDInfo
 };
 var TrainHUDInfo TrainInfo;
 
+// Labs Hardcore and Casual (#71, #72), filled by their modules
+struct ModeHUDInfo
+{
+	var byte Kind;     // 0 none, 1 hardcore, 2 extreme hardcore, 3 casual
+	var byte Left;     // casual: the team's retries left (hardcore: CD_PlayerReplicationInfo.ReturnsLeft)
+	var byte Max;
+};
+var ModeHUDInfo ModeInfo;
+
 // The match's family and template (#61, CD_Survival.ResolveMatchContext) and why it is off its ranking now
 var string MatchFamily;   // classic | labs | training ("" until the server sets it: classic)
 var string MatchTemplate; // "" in Classic
@@ -118,7 +127,7 @@ replication
 		DamageDealer, Healer, Precision, Headpopper, ZedSlayer, LargeKiller, HuskKiller, Guardian,
 		MaxUpgrade, PracticeInfo, VoteInfo, bShareStats, FeatureOffMask, LoopCount, WeeklyInfo,
 		CycleTier, CycleScore, CycleVsHoE, DiffInfo,
-		MatchFamily, MatchTemplate, MatchRuleset, bMatchRanked, RankOff, ChaosInfo, RushInfo, TrainInfo;
+		MatchFamily, MatchTemplate, MatchRuleset, bMatchRanked, RankOff, ChaosInfo, RushInfo, TrainInfo, ModeInfo;
 }
 
 /* Boss Rush (#67): every stage is a boss wave, the trader time between them is not */
