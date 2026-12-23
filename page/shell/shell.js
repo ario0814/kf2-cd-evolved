@@ -101,7 +101,7 @@
 
   // the language: one switch for every tool, always at the top right
   const langSel = document.getElementById('shell-lang');
-  I.LANGS.forEach(([code, label]) => {
+  I.ALL_LANGS.forEach(([code, label]) => {
     const o = document.createElement('option');
     o.value = code;
     o.textContent = label;

@@ -4,6 +4,8 @@
    and the frame tells its tools when it changes (postMessage {cde:true, lang}),
    so they redraw in place. Korean, Traditional Chinese and Russian are
    machine-assisted drafts, like the rest of the mod's text in those languages.
+   Brazilian Portuguese and Thai (EXTRA) are offered too: the guide is translated,
+   the other tools show English there.
 
    Markup:  data-i18n="key"             text of the element
             data-i18n-html="key"        inner HTML (only for our own dictionary text)
@@ -19,24 +21,29 @@
     ['en', 'English'], ['ja', '日本語'], ['zh-CN', '简体中文'], ['zh-TW', '繁體中文'], ['ko', '한국어'], ['ru', 'Русский']
   ];
   const CODES = LANGS.map((l) => l[0]);
+  // languages only some tools translate (the guide); the rest of a page shows English
+  const EXTRA = [['pt-BR', 'Português (BR)'], ['th', 'ไทย']];
+  const ALL_LANGS = LANGS.concat(EXTRA);
+  const ALL_CODES = ALL_LANGS.map((l) => l[0]);
   const KEY = 'cde.lang';
   const DICT = {};
-  CODES.forEach((c) => { DICT[c] = {}; });
+  ALL_CODES.forEach((c) => { DICT[c] = {}; });
   const listeners = [];
 
   // ?lang=xx in the address (the game's welcome screen links with it) comes
   // first and is kept as the choice; the KF2 folder names (INT, JPN…) also work
-  const ALIAS = { int: 'en', jpn: 'ja', chn: 'zh-CN', cht: 'zh-TW', kor: 'ko', rus: 'ru' };
+  const ALIAS = { int: 'en', jpn: 'ja', chn: 'zh-CN', cht: 'zh-TW', kor: 'ko', rus: 'ru', ptb: 'pt-BR', pt: 'pt-BR', tha: 'th' };
   function fromAddress() {
     try {
       const m = /[?&]lang=([\w-]+)/i.exec((win && win.location && win.location.search) || '');
       if (!m) return '';
       const v = m[1].toLowerCase();
-      const exact = CODES.find((c) => c.toLowerCase() === v);
+      const exact = ALL_CODES.find((c) => c.toLowerCase() === v);
       if (exact) return exact;
       if (ALIAS[v]) return ALIAS[v];
       if (v.startsWith('zh')) return /tw|hk|mo|hant/.test(v) ? 'zh-TW' : 'zh-CN';
-      return CODES.find((c) => c === v.slice(0, 2)) || '';
+      if (v.startsWith('pt')) return 'pt-BR';
+      return ALL_CODES.find((c) => c === v.slice(0, 2)) || '';
     } catch (e) { return ''; }
   }
 
@@ -109,7 +116,7 @@
   }
 
   const api = {
-    LANGS, CODES, DICT, add, t, has, apply, setLang, onChange, fromAddress,
+    LANGS, CODES, EXTRA, ALL_LANGS, ALL_CODES, DICT, add, t, has, apply, setLang, onChange, fromAddress,
     get lang() { return lang; }
   };
 
@@ -120,7 +127,9 @@
     'zh-CN': { 'shell.tools': '工具', 'shell.stats': '战绩', 'shell.tierlist': 'Tier 列表', 'shell.analyzer': '分析器', 'shell.editor': '刷怪循环编辑器', 'shell.commands': '命令', 'shell.guide': '指南', 'shell.l10n': '翻译', 'shell.language': '语言' },
     'zh-TW': { 'shell.tools': '工具', 'shell.stats': '戰績', 'shell.tierlist': 'Tier 列表', 'shell.analyzer': '分析器', 'shell.editor': '刷怪循環編輯器', 'shell.commands': '指令', 'shell.guide': '指南', 'shell.l10n': '翻譯', 'shell.language': '語言' },
     ko: { 'shell.tools': '도구', 'shell.stats': '전적', 'shell.tierlist': '티어 리스트', 'shell.analyzer': '분석기', 'shell.editor': '사이클 편집기', 'shell.commands': '명령어', 'shell.guide': '가이드', 'shell.l10n': '번역', 'shell.language': '언어' },
-    ru: { 'shell.tools': 'Инструменты', 'shell.stats': 'Статистика', 'shell.tierlist': 'Тир-лист', 'shell.analyzer': 'Анализатор', 'shell.editor': 'Редактор циклов', 'shell.commands': 'Команды', 'shell.guide': 'Руководство', 'shell.l10n': 'Переводы', 'shell.language': 'Язык' }
+    ru: { 'shell.tools': 'Инструменты', 'shell.stats': 'Статистика', 'shell.tierlist': 'Тир-лист', 'shell.analyzer': 'Анализатор', 'shell.editor': 'Редактор циклов', 'shell.commands': 'Команды', 'shell.guide': 'Руководство', 'shell.l10n': 'Переводы', 'shell.language': 'Язык' },
+    'pt-BR': { 'shell.tools': 'Ferramentas', 'shell.stats': 'Estatísticas', 'shell.tierlist': 'Lista de Tiers', 'shell.analyzer': 'Analisador', 'shell.editor': 'Editor de ciclos', 'shell.commands': 'Comandos', 'shell.guide': 'Guia', 'shell.l10n': 'Traduções', 'shell.language': 'Idioma' },
+    th: { 'shell.tools': 'เครื่องมือ', 'shell.stats': 'สถิติ', 'shell.tierlist': 'รายการ Tier', 'shell.analyzer': 'ตัววิเคราะห์', 'shell.editor': 'ตัวแก้ไขไซเคิล', 'shell.commands': 'คำสั่ง', 'shell.guide': 'คู่มือ', 'shell.l10n': 'การแปล', 'shell.language': 'ภาษา' }
   });
   return api;
 });

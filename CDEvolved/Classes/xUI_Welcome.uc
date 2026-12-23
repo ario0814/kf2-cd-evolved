@@ -17,7 +17,7 @@
 //=============================================================================
 class xUI_Welcome extends KFGUI_Page;
 
-var protected KFGUI_Button LangButtons[6];
+var protected KFGUI_Button LangButtons[8];
 var protected KFGUI_Button GuideButton, CommandsButton, MenuButton, PlayButton, HideButton;
 var protected KFGUI_Button LinkButtons[6];
 var protected array<string> LinkURLs;  // of the buttons shown, in order
@@ -46,9 +46,9 @@ struct WrapEntry
 };
 var protected transient array<WrapEntry> WrapCache;
 
-var const string LangCodes[6];
-var const string LangFolders[6];
-var const string LangNames[6];
+var const string LangCodes[8];
+var const string LangFolders[8];
+var const string LangNames[8];
 
 function InitMenu()
 {
@@ -400,8 +400,13 @@ function DrawMenu()
 
 	DrawHero(PC, PX, PY, PW, HH, T, A, FS, YL);
 
-	// language chips, top right of the picture
-	CW = YL * 4.2;
+	// language chips, top right of the picture: as wide as the longest name
+	CW = YL * 3.6;
+	for (i = 0; i < ArrayCount(LangButtons); i++)
+	{
+		Canvas.TextSize(LangButtons[i].ButtonText, TW, H, FS, FS);
+		CW = FMax(CW, TW + YL * 1.2);
+	}
 	for (i = 0; i < ArrayCount(LangButtons); i++)
 	{
 		Place(LangButtons[i], PX + PW - Pad - (ArrayCount(LangButtons) - i) * (CW + Owner.CurrentStyle.Px(4)), PY + Pad * 0.8, CW, YL * 1.35);
@@ -904,16 +909,22 @@ defaultproperties
 	LangCodes(3)="zh-TW"
 	LangCodes(4)="ko"
 	LangCodes(5)="ru"
+	LangCodes(6)="pt-BR"
+	LangCodes(7)="th"
 	LangFolders(0)="INT"
 	LangFolders(1)="JPN"
 	LangFolders(2)="CHN"
 	LangFolders(3)="CHT"
 	LangFolders(4)="KOR"
 	LangFolders(5)="RUS"
+	LangFolders(6)="PTB"
+	LangFolders(7)="THA"
 	LangNames(0)="English"
 	LangNames(1)="%u65E5%u672C%u8A9E"
 	LangNames(2)="%u7B80%u4F53%u4E2D%u6587"
 	LangNames(3)="%u7E41%u9AD4%u4E2D%u6587"
 	LangNames(4)="%uD55C%uAD6D%uC5B4"
 	LangNames(5)="%u0420%u0443%u0441%u0441%u043A%u0438%u0439"
+	LangNames(6)="Portugu%u00EAs"
+	LangNames(7)="%u0E44%u0E17%u0E22"
 }

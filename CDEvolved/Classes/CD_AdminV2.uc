@@ -609,6 +609,8 @@ static function string WebLang(string Code)
 		case "zh-TW": return "CHT";
 		case "ko":    return "KOR";
 		case "ru":    return "RUS";
+		case "pt-BR": return "PTB";
+		case "th":    return "THA";
 	}
 	return "INT";
 }

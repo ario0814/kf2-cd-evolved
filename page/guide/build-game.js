@@ -18,7 +18,7 @@ const G = require('./i18n.js');
 const D = require('../commands/data.js');
 
 // page language -> Localization folder (the game falls back to INT)
-const LANGS = [['en', 'INT'], ['ja', 'JPN'], ['zh-CN', 'CHN'], ['zh-TW', 'CHT'], ['ko', 'KOR'], ['ru', 'RUS']];
+const LANGS = [['en', 'INT'], ['ja', 'JPN'], ['zh-CN', 'CHN'], ['zh-TW', 'CHT'], ['ko', 'KOR'], ['ru', 'RUS'], ['pt-BR', 'PTB'], ['th', 'THA']];
 // the sections of the game's guide, in order
 const SECTIONS = ['what', 'start', 'keys', 'useful', 'settings', 'tier', 'stats', 'rules'];
 const HI = '#{F5A623}';   // CDTheme.Accent

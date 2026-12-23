@@ -54,6 +54,8 @@ protected function string GuideLang()
 		case "zh-TW": return "CHT";
 		case "ko":    return "KOR";
 		case "ru":    return "RUS";
+		case "pt-BR": return "PTB";
+		case "th":    return "THA";
 		case "en":    return "INT";
 	}
 	L = Caps(GetLanguage());
@@ -64,6 +66,8 @@ protected function string GuideLang()
 		case "CHT":
 		case "KOR":
 		case "RUS":
+		case "PTB":
+		case "THA":
 			return L;
 	}
 	return "INT";

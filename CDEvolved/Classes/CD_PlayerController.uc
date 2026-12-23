@@ -81,7 +81,7 @@ var config bool ShowDeathRecap;
 var string DeathRecapText;
 var string RecommendedCycles;  // from the server (CD_CycleStats.Recommend, #25)
 // Welcome screen (xUI_Welcome, sent by CD_Welcome)
-var config string WelcomeLang;              // its language: en ja zh-CN zh-TW ko ru ("" = en)
+var config string WelcomeLang;              // its language: en ja zh-CN zh-TW ko ru pt-BR th ("" = en)
 var config bool bHideChatTranslation;       // CD_ChatTranslator: do not show me translations
 var string ChatLang;                        // server: the player's game language (GetLanguage)
 var bool bChatTranslate;                    // server: the player wants translations

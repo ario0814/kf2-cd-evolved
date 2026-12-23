@@ -36,6 +36,11 @@ it('the languages are the six of the stats page, English first', () => {
   assert.deepStrictEqual(root.CDStatsI18n.LANGS.map((x) => x[1]), I.LANGS.map((x) => x[1]));
 });
 
+it('Brazilian Portuguese and Thai are offered as extra languages', () => {
+  assert.deepStrictEqual(I.ALL_CODES, [...I.CODES, 'pt-BR', 'th']);
+  I.EXTRA.forEach(([l]) => assert.ok(I.DICT[l]['shell.guide'], l + ' shell.guide'));
+});
+
 Object.entries(DICTS).forEach(([name, d]) => {
   it(`${name}: every language has every key, and the same {placeholders}`, () => {
     const keys = Object.keys(d.en);
