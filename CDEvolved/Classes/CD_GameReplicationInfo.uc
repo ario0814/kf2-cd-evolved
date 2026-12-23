@@ -113,10 +113,12 @@ struct ModeHUDInfo
 	var byte Room;     // director: the team's room 0 to 100, 255 not measured yet
 };
 var ModeHUDInfo ModeInfo;
+var ModeHUDInfo DirInfo;   // the Director's own: it can run beside Hardcore (Custom Labs)
 
 // The match's family and template (#61, CD_Survival.ResolveMatchContext) and why it is off its ranking now
 var string MatchFamily;   // classic | labs | training ("" until the server sets it: classic)
 var string MatchTemplate; // "" in Classic
+var string MatchMix;      // Custom Labs: "chaos+hardcore"
 var int MatchRuleset;
 var bool bMatchRanked;    // a Labs template with its own ranking
 var string RankOff;       // CD_Leaderboard.OffReasons: "" when the match still counts
@@ -128,7 +130,7 @@ replication
 		DamageDealer, Healer, Precision, Headpopper, ZedSlayer, LargeKiller, HuskKiller, Guardian,
 		MaxUpgrade, PracticeInfo, VoteInfo, bShareStats, FeatureOffMask, LoopCount, WeeklyInfo,
 		CycleTier, CycleScore, CycleVsHoE, DiffInfo,
-		MatchFamily, MatchTemplate, MatchRuleset, bMatchRanked, RankOff, ChaosInfo, RushInfo, TrainInfo, ModeInfo;
+		MatchFamily, MatchTemplate, MatchRuleset, bMatchRanked, RankOff, ChaosInfo, RushInfo, TrainInfo, ModeInfo, DirInfo, MatchMix;
 }
 
 /* Boss Rush (#67): every stage is a boss wave, the trader time between them is not */

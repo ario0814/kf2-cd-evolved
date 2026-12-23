@@ -144,8 +144,10 @@ var config string DifficultyMode;      // classic | adaptive | progressive
 // the family and template of the match (#61, docs/ARCHITECTURE.md 6, CD_Templates). Fixed in InitGame.
 var config string ServerFamily;                // classic (or empty) | labs | training
 var config array<string> PublishedTemplates;   // the templates players can get (map URL ?Template=, vote entries)
+var config array<string> CustomMixes;          // Custom Labs (#74): the mixes players can get, "chaos+hardcore"; the first is the default (map URL ?Mix=)
 var config string DefaultTemplate;             // the template when the URL names none
 var string MatchFamily;                        // classic | labs | training
+var string MatchMix;                           // Custom Labs: the parts, "chaos+hardcore"
 var string MatchTemplate;                      // "" in Classic
 var int MatchRuleset;                          // the template's rules version, 0 in Classic
 var bool bMatchRanked;                         // a Labs template with its own ranking
@@ -655,8 +657,9 @@ event InitGame( string Options, out string ErrorMessage )
 function ResolveMatchContext( string Options )
 {
 	local CD_Templates.TemplateDef T;
-	local string Fam, Req;
+	local string Fam, Req, Mix, MixWhy;
 
+	MatchMix = "";
 	MatchFamily = "classic";
 	MatchTemplate = "";
 	MatchRuleset = 0;
@@ -700,19 +703,92 @@ function ResolveMatchContext( string Options )
 	{
 		MatchNote = "<local>CD_Templates.NotReady|" $ Req $ "</local>" $ " <local>CD_Templates.RunsClassic</local>";
 	}
+	else if ( T.Id == "custom" && !PickMix( ParseOption( Options, "Mix" ), Mix, MixWhy ) )
+	{
+		MatchNote = MixWhy $ " <local>CD_Templates.RunsClassic</local>";
+	}
 	else
 	{
+		MatchMix = Mix;
 		MatchFamily = Fam;
 		MatchTemplate = T.Id;
 		MatchRuleset = T.Ruleset;
 		bMatchRanked = T.bRanked;
 	}
-	`cdlog( "Match context: family=" $ MatchFamily $ " template=" $ MatchTemplate $ " ruleset=" $ MatchRuleset
+	`cdlog( "Match context: family=" $ MatchFamily $ " template=" $ MatchTemplate $ ( MatchMix != "" ? " mix=" $ MatchMix : "" ) $ " ruleset=" $ MatchRuleset
 		$ ( MatchNote != "" ? " (" $ MatchNote $ ")" : "" ) );
 	if ( MatchNote != "" )
 	{
 		LogInternal( "CD Evolved: template not used: " $ MatchNote, 'CD' );
 	}
+}
+
+/* Custom Labs (#74): the mix a match gets, from ?Mix= or the first of CustomMixes. false and the reason when there is none
+   the admin allows, or the code does not approve it (an ini edited by hand is checked too) */
+function bool PickMix( string Req, out string Mix, out string Why )
+{
+	local int i;
+
+	Mix = "";
+	if ( CustomMixes.Length == 0 )
+	{
+		Why = "<local>CD_Templates.MixNone</local>";
+		return false;
+	}
+	Mix = class'CD_Templates'.static.CanonMix( Req != "" ? Req : CustomMixes[0] );
+	for ( i = 0; i < CustomMixes.Length; i++ )
+	{
+		if ( class'CD_Templates'.static.CanonMix( CustomMixes[i] ) == Mix )
+		{
+			Why = class'CD_Templates'.static.MixProblem( Mix );
+			return Why == "";
+		}
+	}
+	Why = "<local>CD_Templates.MixNotListed|" $ Repl( Mix, "|", "" ) $ "</local>";
+	return false;
+}
+
+/* !cdtemplate mix|unmix <a+b> (admin) */
+function string SetMix( bool bAdd, string Mix, string Who )
+{
+	local string Before, After, Why;
+	local int i;
+
+	Mix = class'CD_Templates'.static.CanonMix( Repl( Mix, "|", "" ) );
+	if ( bAdd )
+	{
+		Why = class'CD_Templates'.static.MixProblem( Mix );
+		if ( Why != "" )
+		{
+			return Why $ "\n<local>CD_Templates.MixApproved|" $ class'CD_Templates'.static.ApprovedMixes() $ "</local>";
+		}
+	}
+	JoinArray( CustomMixes, Before, "," );
+	for ( i = CustomMixes.Length - 1; i >= 0; i-- )
+	{
+		if ( class'CD_Templates'.static.CanonMix( CustomMixes[i] ) == Mix )
+		{
+			if ( bAdd )
+			{
+				return "<local>CD_Templates.MixAdded|" $ Mix $ "</local>";
+			}
+			CustomMixes.Remove( i, 1 );
+		}
+	}
+	if ( bAdd )
+	{
+		CustomMixes.AddItem( Mix );
+	}
+	JoinArray( CustomMixes, After, "," );
+	if ( After == Before )
+	{
+		return "<local>CD_Templates.MixNotListed|" $ Mix $ "</local>";
+	}
+	SaveConfig();
+	LastSettingBy = Who;
+	NoteSettingChange( "CustomMixes", Before == "" ? "none" : Before, After == "" ? "none" : After );
+	return "<local>CD_Templates." $ ( bAdd ? "MixAdded" : "MixRemoved" ) $ "|" $ Mix $ "</local>"
+		$ ( ( bAdd && !IsTemplatePublished( "custom" ) ) ? "\n<local>CD_Templates.Unpublished|custom</local>" : "" );
 }
 
 function bool IsTemplatePublished( string Id )
@@ -733,7 +809,7 @@ function bool IsTemplatePublished( string Id )
 function bool AcceptsTemplateOptions( string Options )
 {
 	local CD_Templates.TemplateDef T;
-	local string Req, Fam;
+	local string Req, Fam, Mix, Why;
 	local int p;
 
 	p = InStr( Locs( Options ), "template=" );
@@ -749,7 +825,8 @@ function bool AcceptsTemplateOptions( string Options )
 	}
 	Fam = class'CD_Templates'.static.NormFamily( ServerFamily );
 	return Fam != "" && Fam != "classic" && class'CD_Templates'.static.Find( Req, T )
-		&& class'CD_Templates'.static.InFamily( T, Fam ) && IsTemplatePublished( T.Id ) && T.bReady;
+		&& class'CD_Templates'.static.InFamily( T, Fam ) && IsTemplatePublished( T.Id ) && T.bReady
+		&& ( T.Id != "custom" || PickMix( ParseOption( "?" $ Options, "Mix" ), Mix, Why ) );
 }
 
 /* The template's module, after everything else is set up. Classic: none. */
@@ -816,6 +893,11 @@ function string TemplateListText()
 			$ ( L[i].bReady ? "" : "  <local>CD_Templates.StPlanned</local>" ) $ ( DefaultTemplate ~= L[i].Id ? "  <local>CD_Templates.StDefault</local>" : "" );
 		S $= Line;
 	}
+	if ( CustomMixes.Length > 0 )
+	{
+		JoinArray( CustomMixes, Line, ", " );
+		S $= "\n<local>CD_Templates.MixTitle</local>" $ Line;
+	}
 	if ( ActiveModule != None && ActiveModule.StatusText() != "" )
 	{
 		S $= "\n" $ MatchTemplate $ ": " $ ActiveModule.StatusText();
@@ -830,7 +912,7 @@ function string MatchLabel()
 
 	if ( MatchTemplate != "" )
 	{
-		return "<local>CD_Templates.Fam_" $ MatchFamily $ "</local> / " $ class'CD_Templates'.static.DisplayName( MatchTemplate ) $ " v" $ MatchRuleset;
+		return "<local>CD_Templates.Fam_" $ MatchFamily $ "</local> / " $ class'CD_Templates'.static.MatchName( MatchTemplate, MatchMix, MatchRuleset );
 	}
 	Mode = Locs( DifficultyMode );
 	if ( Mode != "adaptive" && Mode != "progressive" )
@@ -849,6 +931,10 @@ function string SetTemplateState( string Op, string Id, string Who )
 
 	Op = Locs( Op );
 	Id = Locs( Id );
+	if ( Op == "mix" || Op == "unmix" )
+	{
+		return SetMix( Op == "mix", Id, Who );
+	}
 	if ( Op == "default" && ( Id == "none" || Id == "-" ) )
 	{
 		Before = DefaultTemplate;
@@ -909,6 +995,7 @@ function PublishMatchContext()
 	{
 		CDGRI.MatchFamily = MatchFamily;
 		CDGRI.MatchTemplate = MatchTemplate;
+		CDGRI.MatchMix = MatchMix;
 		CDGRI.MatchRuleset = MatchRuleset;
 		CDGRI.bMatchRanked = bMatchRanked;
 	}
@@ -4581,7 +4668,7 @@ defaultproperties
 {
 	SpawnPace=1.0
 	FeatureNames=("scoreboard","deathrecap","leaderboard","badges","profilevote","replay")
-	NonCompetitiveSettings=("AutoPause","EnableReadySystem","ShareStats","RejoinRestore","RejoinHoldMinutes","DisabledFeatures","EnabledFeatures","ChatTranslation","CountHeadshotsPerPellet","PublishedTemplates","DefaultTemplate")
+	NonCompetitiveSettings=("AutoPause","EnableReadySystem","ShareStats","RejoinRestore","RejoinHoldMinutes","DisabledFeatures","EnabledFeatures","ChatTranslation","CountHeadshotsPerPellet","PublishedTemplates","DefaultTemplate","CustomMixes")
 	RecordedElsewhere=("SpawnCycle","MaxMonsters","CohortSize","WaveSizeFakes","SpawnMod","SpawnPoll","ScrakeHPFakes","FleshpoundHPFakes","QuarterPoundHPFakes","TrashHPFakes","AlbinoAlphas","AlbinoCrawlers","AlbinoGorefasts","DisableRobots","FleshpoundRageSpawns","StartingWeaponTier","StartwithFullAmmo","StartwithFullArmor","StartwithFullGrenade","ZedsTeleportCloser","DifficultyMode","CycleSource","StartDifficulty","DifficultySeed","ProgressiveEndless")
 	StageIgnoredSettings=("Boss","BossCount","DisableBoss","TraderTime","LoopWaves")
 	OptInFeatureNames=("autoupdate")	

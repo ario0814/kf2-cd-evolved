@@ -701,7 +701,7 @@ protected function string RulesText(CD_GameReplicationInfo GRI)
 
 	Fam = (GRI.MatchFamily != "") ? GRI.MatchFamily : "classic";
 	if (GRI.MatchTemplate != "")
-		S = U("Fam_" $ Fam) $ " / " $ class'CD_Templates'.static.DisplayName(GRI.MatchTemplate) $ " v" $ GRI.MatchRuleset;
+		S = U("Fam_" $ Fam) $ " / " $ class'CD_Templates'.static.MatchName(GRI.MatchTemplate, GRI.MatchMix, GRI.MatchRuleset);
 	else
 		S = U("Fam_classic") $ " / " $ U(GRI.DiffInfo.Mode == 1 ? "Mode_adaptive" : (GRI.DiffInfo.Mode == 2 ? "Mode_progressive" : "Mode_standard"));
 	if (GRI.RankOff != "")
@@ -716,19 +716,21 @@ protected function string RulesText(CD_GameReplicationInfo GRI)
 
 protected function float DrawRow(string Label, string Value, float X, float Y, float W, float YL, float FS, float A, bool bStrong)
 {
-	local float XL, TL, Sc;
+	local float XL, TL, Sc, Room;
 
 	if (!Shown(Y, YL * 1.25))
 		return Y + YL * 1.4;
 	Canvas.DrawColor = Fade(class'CDTheme'.default.TextMuted, A);
 	Owner.CurrentStyle.DrawTextShadow(Label, X + W * 0.01, Y, 1, FS * 0.92);
+	Canvas.TextSize(Label, XL, TL, FS * 0.92, FS * 0.92);
+	Room = FMax(W * 0.5, W * 0.95 - XL);   // a long value may use all that the label leaves
 	Sc = bStrong ? FS * 1.05 : FS * 0.95;
 	if (Value == "")
 		Value = "-";
 	Canvas.TextSize(Value, XL, TL, Sc, Sc);
-	if (XL > W * 0.5)
+	if (XL > Room)
 	{
-		Sc *= (W * 0.5) / XL;
+		Sc *= Room / XL;
 		Canvas.TextSize(Value, XL, TL, Sc, Sc);
 	}
 	Canvas.DrawColor = Fade(bStrong ? class'CDTheme'.default.Text : class'CDTheme'.default.TextMuted, A);

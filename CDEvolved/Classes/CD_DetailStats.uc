@@ -2310,7 +2310,8 @@ function WriteJSON(bool bVictory)
 	}
 	// the match's family and template (#61, docs/ARCHITECTURE.md 8); Classic: "classic", null, null
 	Out.AddItem("  \"family\": \"" $ Esc(MatchFamily) $ "\", \"templateId\": " $ (MatchTemplate != "" ? "\"" $ Esc(MatchTemplate) $ "\"" : "null")
-		$ ", \"rulesetVersion\": " $ (MatchTemplate != "" ? string(MatchRuleset) : "null") $ ",");
+		$ ", \"rulesetVersion\": " $ (MatchTemplate != "" ? string(MatchRuleset) : "null")
+		$ (MatchMix != "" ? ", \"mix\": \"" $ Esc(MatchMix) $ "\"" : "") $ ",");
 	AddMapShape(Out);
 	Out.AddItem("  \"teamWaves\": [");
 	for ( i = 0; i < TeamWaves.Length; i++ )
