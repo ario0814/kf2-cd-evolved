@@ -20,12 +20,13 @@ ServerSubscribedWorkshopItems=<this item's ID>
 Players download it from the Workshop when they join.
 
 [h1]Solo[/h1]
-It works offline too. The guide's [url=https://ario0814.github.io/kf2-cd-evolved/page/guide.html#solo]Play solo[/url] section makes a Steam link that starts a solo CD match, no console needed. In game, [b]!mv[/b] changes the map and the length.
+It works offline too. [b]CDEvolved-Solo.bat[/b] (in the source's tools folder) or the guide's [url=https://ario0814.github.io/kf2-cd-evolved/page/guide.html#solo]Play solo[/url] link starts a solo CD match, no console needed. In game, [b]!mv[/b] changes the map and the length.
 
 [h1]Getting started in game[/h1]
 [list]
 [*] A [b]welcome screen[/b] opens when you join: the server's settings, how hard its cycle is, and buttons for the guide and the CD menu ([b]!cdw[/b] opens it again).
-[*] [b]!cdm[/b] opens the CD menu. Press [b]/[/b] for the command bar, or type [b]!cdh[/b] for help.
+[*] [b]!cdm[/b] opens the CD menu, [b]/[/b] the command bar, [b]!cdh[/b] the beginner's guide (in game, offline too).
+[*] Up and Down in chat and the command bar bring back what you typed, also in later matches.
 [/list]
 
 [h1]What is new[/h1]
@@ -55,6 +56,7 @@ It works offline too. The guide's [url=https://ario0814.github.io/kf2-cd-evolved
 [*] Result screen tabs: damage taken by source, large zed handling, per-wave numbers, a graph of each wave, and a contribution rating on four axes adjusted for each perk.
 [*] Perk details: ZED time extensions for Commando, healing and buffs for Field Medic, large zeds for Sharpshooter, Gunslinger and Demolitionist, and more. Your averages over your last 20 matches.
 [*] [b]Leaderboard[/b] ([b]!cdlb[/b]), [b]Weekly CD[/b] ([b]!cdweekly[/b]) and [b]badges[/b] ([b]!cdbadges[/b]). Other players' stats can be hidden with [b]ShareStats[/b].
+[*] Only clean runs rank: a wave retry, cheats, practice or a game setting changed mid-match keeps a run off the board, and the reason is shown. Runs rank against the same settings.
 [/list]
 
 [h2]Dynamic difficulty (off by default)[/h2]
@@ -64,6 +66,7 @@ It works offline too. The guide's [url=https://ario0814.github.io/kf2-cd-evolved
 [list]
 [*] [b]Rejoin restore[/b]: a player who drops and comes back to the same match gets their dosh, weapons, grenades and armor back. Their slot is held for a few minutes, and players who arrive meanwhile wait in a queue as spectators.
 [*] [b]Chat log[/b] with Steam IDs, a WebAdmin page to search it, word filters with auto mute, and mute, kick and ban. Players can report ([b]!cdreport[/b]), read the rules ([b]!cdrules[/b]) and go AFK ([b]!cdafk[/b]).
+[*] [b]Chat translation[/b] (off by default): each player reads others' lines in their own game language, through MyMemory, Google or Azure.
 [*] [b]Room options[/b]: headshot only, no ZED time, zed speed and damage, several bosses, zed replacement, single-zed waves, looping waves, spawn volume weights, and turning off single features.
 [/list]
 
@@ -77,21 +80,22 @@ It works offline too. The guide's [url=https://ario0814.github.io/kf2-cd-evolved
 [h2]Fixes[/h2]
 [list]
 [*] [b]Crash on map change[/b] fixed: players' games could crash in the first wave after a map change (the Cyst boss too).
-[*] Nothing is sent to any outside server. Match stats are written as JSON on the server.
+[*] Nothing is sent to an outside server unless the admin turns on chat translation or Discord posts. Match stats are written as JSON on the server.
 [/list]
 
 [h1]Languages[/h1]
-English and Japanese. Simplified and Traditional Chinese, Korean, Russian, Brazilian Portuguese and Thai are machine-assisted drafts (Thai: in the web pages, and in game with the language set to THA). Corrections are welcome.
+English and Japanese. Simplified and Traditional Chinese, Korean, Russian, Brazilian Portuguese and Thai are machine-assisted drafts (Thai: in game with the language set to THA). The welcome screen and the beginner's guide offer all eight. Corrections are welcome.
 
 [h1]日本語[/h1]
 元祖 Controlled Difficulty（Blackout 氏）と Combined Edition（asapi 氏）の機能を引き継いで作った CD サーバー mod です。チャットコマンドを使わずに操作できるメニュー、練習用の機能、スポーンサイクルの Tier 表、詳しい戦績、多言語対応を加えています。
 [list]
 [*] 起動は [b]?Game=CDEvolved.CD_Survival[/b]、設定ファイルは KFCDEvolved.ini です。Combined Edition の設定は引き継がれません。
-[*] ソロでも遊べます。ガイドの[url=https://ario0814.github.io/kf2-cd-evolved/page/guide.html?lang=ja#solo]「ソロで遊ぶ」[/url]で、Steam からソロの CD を直接始めるリンクを作れます。
-[*] 入室するとウェルカム画面が開きます。[b]!cdm[/b] で CD メニュー、[b]/[/b] キーでコマンドバー（入力の候補が出ます）、[b]!cdh[/b] でヘルプです。
+[*] ソロでも遊べます。ソースの tools にある CDEvolved-Solo.bat か、ガイドの[url=https://ario0814.github.io/kf2-cd-evolved/page/guide.html?lang=ja#solo]「ソロで遊ぶ」[/url]のリンクから、コンソールなしでソロの CD を始められます。
+[*] 入室するとウェルカム画面が開きます。[b]!cdm[/b] で CD メニュー、[b]/[/b] キーでコマンドバー（入力の候補が出ます）、[b]!cdh[/b] でゲーム内の初心者ガイドです。
 [*] 部屋の設定で、チームの出来に合わせて次の Wave の湧き方を変える動的難易度（adaptive・progressive）と、シードから分隊を作る自動生成サイクルも選べます（既定はオフ）。
 [*] マップ変更後の最初の Wave でゲームが落ちる問題を直しています。
-[*] 外部のサーバーには何も送りません。
+[*] 公式ランキングに載るのは、Wave のやり直し・チート・練習・試合中の設定変更のない試合だけです。
+[*] 管理者がチャット翻訳や Discord への投稿を有効にしない限り、外部のサーバーには何も送りません。
 [/list]
 元祖を作った Blackout 氏、Combined Edition を育ててきた asapi 氏と協力者の皆さん、スポーンサイクルを作った CD コミュニティの皆さんに、心から感謝します。
 
