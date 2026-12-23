@@ -50,6 +50,7 @@ var localized array<string> CDTips;
 
 // Practice HUD (ROADMAP #2) and death recap (ROADMAP #3)
 var localized string TeamPlanTitle, TeamPlanNeedString, TeamPlanSpareString, TeamPlanNoneString, TeamPlanWeaponsString, TeamPlanHeavyString, TeamPlanHint;
+var localized string DirState1, DirState2, DirState3, DirState4, DirPaceString, DirRoomString;
 var localized string ModeReturnsString, ModeNoReturnString, ModeRetryString;
 var localized string RushTitle, RushStageString, RushNextString, RushTimeString;
 var localized string TrainTitle, TrainHintString, TrainLeftString, TrainTimeString;
@@ -688,7 +689,7 @@ function DrawChaos()
 
 /* Labs Boss Rush (#67): the stage and its boss (the next one while the trader is open), and the fight time.
    In the practice HUD's place, which a boss wave never shows; the game's boss bar is at the top. */
-/* Labs Hardcore (own returns) and Casual (the team's retries) */
+/* Labs Hardcore (own returns), Casual (the team's retries) and Director (the state of the wave) */
 function DrawModeInfo()
 {
 	local string Body;
@@ -700,7 +701,20 @@ function DrawModeInfo()
 		Y += 0.17;
 	if (CDGRI.DiffInfo.bLatched && !CDGRI.DiffInfo.bHide && (CDGRI.DiffInfo.Mode != 0 || CDGRI.DiffInfo.bGenerated))
 		X = 0.2; // beside the difficulty panel: a third one below would cover the chat
-	if (CDGRI.ModeInfo.Kind == 3)
+	if (CDGRI.ModeInfo.Kind == 4)
+	{
+		switch (CDGRI.ModeInfo.Left)
+		{
+			case 1:  Body = DirState1; break;
+			case 2:  Body = DirState2; break;
+			case 3:  Body = DirState3; break;
+			default: Body = DirState4; break;
+		}
+		Body $= "\n" $ Repl(DirPaceString, "%n", class'CD_SpawnManager'.static.FormatFloatToOneDecimalPlace(CDGRI.ModeInfo.Max / 100.f));
+		if (CDGRI.ModeInfo.Room != 255)
+			Body $= "\n" $ Repl(DirRoomString, "%n", string(CDGRI.ModeInfo.Room));
+	}
+	else if (CDGRI.ModeInfo.Kind == 3)
 		Body = Repl(Repl(ModeRetryString, "%n", string(CDGRI.ModeInfo.Left)), "%m", string(CDGRI.ModeInfo.Max));
 	else if (CDGRI.ModeInfo.Max == 0 || CD_PlayerReplicationInfo(CDPC.PlayerReplicationInfo) == None)
 		Body = ModeNoReturnString;

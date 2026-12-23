@@ -76,8 +76,8 @@ function Update()
 		return;
 	}
 
-	TotalWavesActiveTime += SpawnPollFloat;
-	TimeUntilNextSpawn -= SpawnPollFloat;
+	TotalWavesActiveTime += SpawnPollFloat * SpawnPace;
+	TimeUntilNextSpawn -= SpawnPollFloat * SpawnPace;
 
 	CohortZedsSpawned = 0;
 	CohortSquadsSpawned = 0;
@@ -122,7 +122,7 @@ function Update()
 	// 2. update the various bits of state related to spawnrate tracking
 	if ( 0 < CohortZedsSpawned )
 	{
-		TimeUntilNextSpawn = CalcNextGroupSpawnTime();
+		TimeUntilNextSpawn = CalcNextGroupSpawnTime() * SpawnPace;
 
 		SpawnEventsThisWave += 1;
 

@@ -545,14 +545,31 @@ static function float StepFor( float S )
 }
 
 /* Team margin 0-100 of a wave, with its axes and confidence in E */
+/* Ammo left in the player's weapons, 0 to 1 (the mean of the weapons that use spare ammo) */
+static function float AmmoShare( KFPawn_Human P )
+{
+	local KFWeapon KFW;
+	local float Sum;
+	local int Weapons;
+
+	foreach P.InvManager.InventoryActors( class'KFWeapon', KFW )
+	{
+		if ( KFW.SpareAmmoCapacity[0] > 0 && KFW.GetMaxAmmoAmount( 0 ) > 0 )
+		{
+			Sum += FClamp( float( KFW.AmmoCount[0] + KFW.SpareAmmoCount[0] ) / KFW.GetMaxAmmoAmount( 0 ), 0.f, 1.f );
+			Weapons++;
+		}
+	}
+	return Weapons > 0 ? Sum / Weapons : 1.f;
+}
+
 function float Evaluate( const out CD_DetailStats.TeamWaveRec R, out WaveEval E )
 {
 	local float P, Dur, AvgAlive, AtMM, Reach, Wait, Ammo, Dosh, Sum, W;
-	local int i, Humans, Living, Weapons;
-	local float AmmoSum, PlayerAmmo, DoshSum;
+	local int i, Humans, Living;
+	local float AmmoSum, DoshSum;
 	local KFPlayerController KFPC;
 	local KFPawn_Human KFPH;
-	local KFWeapon KFW;
 
 	for ( i = 0; i < AXES; i++ )
 	{
@@ -600,17 +617,7 @@ function float Evaluate( const out CD_DetailStats.TeamWaveRec R, out WaveEval E 
 		}
 		Living++;
 		DoshSum += KFPC.PlayerReplicationInfo.Score;
-		PlayerAmmo = 0.f;
-		Weapons = 0;
-		foreach KFPH.InvManager.InventoryActors( class'KFWeapon', KFW )
-		{
-			if ( KFW.SpareAmmoCapacity[0] > 0 && KFW.GetMaxAmmoAmount( 0 ) > 0 )
-			{
-				PlayerAmmo += FClamp( float( KFW.AmmoCount[0] + KFW.SpareAmmoCount[0] ) / KFW.GetMaxAmmoAmount( 0 ), 0.f, 1.f );
-				Weapons++;
-			}
-		}
-		AmmoSum += Weapons > 0 ? PlayerAmmo / Weapons : 1.f;
+		AmmoSum += AmmoShare( KFPH );
 	}
 	if ( Living > 0 )
 	{

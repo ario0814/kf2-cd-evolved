@@ -65,6 +65,7 @@ var float SpawnModFloat;
 var config string SpawnPoll;
 var config const array<string> SpawnPollDefs; 
 var float SpawnPollFloat;
+var float SpawnPace;     // a template's factor on the spawn interval (SetSpawnPace); 1.0 in Classic
 
 var config string ZTSpawnMode;
 var ECDZTSpawnMode ZTSpawnModeEnum;
@@ -1259,8 +1260,27 @@ function SetSpawnManagerTimer( const optional bool ForceReset = true )
 	if ( ForceReset || !IsTimerActive('SpawnManagerWakeup') )
 	{
 		// Timer does not exist, set it
-		`cdlog("Setting independent SpawnManagerWakeup timer (" $ SpawnPollFloat $")", bLogControlledDifficulty);
-		SetTimer(SpawnPollFloat, true, 'SpawnManagerWakeup');
+		`cdlog("Setting independent SpawnManagerWakeup timer (" $ SpawnPollFloat * SpawnPace $")", bLogControlledDifficulty);
+		SetTimer(SpawnPollFloat * SpawnPace, true, 'SpawnManagerWakeup');
+	}
+}
+
+/* A template's factor on the spawn interval (Labs Director). The SpawnPoll and SpawnMod settings stay as they are */
+function SetSpawnPace( float NewPace )
+{
+	NewPace = FClamp( NewPace, 0.8f, 1.3f );
+	if ( NewPace == SpawnPace )
+	{
+		return;
+	}
+	SpawnPace = NewPace;
+	if ( IsTimerActive('SpawnManagerWakeup') )
+	{
+		SetSpawnManagerTimer();
+		if ( ZTSpawnModeEnum == ZTSM_CLOCKWORK )
+		{
+			TuneSpawnManagerTimer();
+		}
 	}
 }
 
@@ -4559,6 +4579,7 @@ function TickZedTime( float DeltaTime )
 
 defaultproperties
 {
+	SpawnPace=1.0
 	FeatureNames=("scoreboard","deathrecap","leaderboard","badges","profilevote","replay")
 	NonCompetitiveSettings=("AutoPause","EnableReadySystem","ShareStats","RejoinRestore","RejoinHoldMinutes","DisabledFeatures","EnabledFeatures","ChatTranslation","CountHeadshotsPerPellet","PublishedTemplates","DefaultTemplate")
 	RecordedElsewhere=("SpawnCycle","MaxMonsters","CohortSize","WaveSizeFakes","SpawnMod","SpawnPoll","ScrakeHPFakes","FleshpoundHPFakes","QuarterPoundHPFakes","TrashHPFakes","AlbinoAlphas","AlbinoCrawlers","AlbinoGorefasts","DisableRobots","FleshpoundRageSpawns","StartingWeaponTier","StartwithFullAmmo","StartwithFullArmor","StartwithFullGrenade","ZedsTeleportCloser","DifficultyMode","CycleSource","StartDifficulty","DifficultySeed","ProgressiveEndless")
