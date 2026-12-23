@@ -251,10 +251,10 @@ function Publish()
 	CDGRI = CD_GameReplicationInfo( Game.GameReplicationInfo );
 	if ( CDGRI != None )
 	{
-		CDGRI.ModeInfo.Kind = byte( Phase == ST_NONE ? 0 : 4 );
-		CDGRI.ModeInfo.Left = byte( Phase );
-		CDGRI.ModeInfo.Max = byte( Round( Pace[Phase] * 100.f ) );
-		CDGRI.ModeInfo.Room = byte( Room < 0.f ? 255 : Clamp( Round( Room ), 0, 100 ) );
+		CDGRI.DirInfo.Kind = byte( Phase == ST_NONE ? 0 : 4 );
+		CDGRI.DirInfo.Left = byte( Phase );
+		CDGRI.DirInfo.Max = byte( Round( Pace[Phase] * 100.f ) );
+		CDGRI.DirInfo.Room = byte( Room < 0.f ? 255 : Clamp( Round( Room ), 0, 100 ) );
 	}
 }
 

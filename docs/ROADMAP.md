@@ -899,9 +899,21 @@ KF2 の標準では、切断して入り直すと初期装備と開始時の Dos
 | 71 | Labs Hardcore / Extreme Hardcore | **MVP 実装（2026-12-23）** | 確認済み（ソロ）、未検証（複数人・切断）、困難（アーマーの値段） | 中 |
 | 72 | Labs Casual（チーム共有の有限 Wave Retry から） | **MVP 実装（2026-12-23）** | 確認済み（ソロ）、未検証（複数人） | 中 |
 | 73 | Labs Director（スポーン間隔だけ。Adaptive・Progressive と併用禁止） | **MVP 実装（2026-12-23）** | 確認済み（ソロ）、未検証（複数人、余力のしきい値） | 中 |
-| 74 | Custom Labs（許可リスト方式） | 未着手 | — | 大 |
+| 74 | Custom Labs（許可リスト方式） | **MVP 実装（2026-12-23）** | 確認済み（ソロ）、未検証（複数人、難しさ） | 大 |
 | 75 | Ghost、Perk Certification、Map Mastery | 未着手 | 未検証、Certification は専用マップが要る見込み | 大 |
 | 76 | Fleet Manager、スケジューラー | 未着手 | 困難（CPU・メモリは外部のスクリプト） | 大 |
+
+#### 74. Custom Labs（Phase 10、MVP）
+
+- **ルール**: [LABS-RULES.md](LABS-RULES.md) の 8（ルール版 1）。使えるのは Chaos + Hardcore（Extreme も）と、Hardcore（Extreme も）+ Director の4つ。
+- **選び方**: `CustomMixes`（ini）か、管理者の `!cdtemplate mix|unmix chaos+hardcore`。試合は `?Template=custom?Mix=chaos+hardcore`（`Mix` がなければ先頭）。マップ投票の項目の Options にも書ける。書く順番と大文字・小文字は問わない。
+- **作り**: `CD_Templates.MixProblem` がすべての2つ組を調べ、理由を返す。`CD_Module_Custom` が部品のモジュールを起動して、入口の呼び出しを渡す。許可（再挑戦、トレーダーの一時停止、復帰）は、全部の部品が許すときだけ。Roguelite などを探す所は `CD_Module.Part` を使う。
+- **表示**: ウェルカム画面のルールの行に「Labs / Custom Labs (Chaos + Hardcore) v1」。部品ごとのパネルをそのまま出し、Hardcore と Director は横に並べる（Director の表示用の値を `DirInfo` に分けた）。8言語。
+- **記録**: ランキングの対象外。試合 JSON に `mix` を書く。Chaos のシードはログに出る。
+- **ついでに直したもの**: ウェルカム画面の設定の行で、長い値が必要以上に小さくなっていた。空いている幅を使うようにした。
+- **確認（2026-12-23、ソロ、Biotics Lab）**: ini に手で書いた `roguelite+chaos` は、理由を出して Classic で始まる。`!cdtemplate mix chaos+director` は理由と使える組み合わせを出して断る。`mix`・`unmix` は ini に残る。Chaos + Hardcore で、トレーダー45秒、`!cdpt` を断る、Wave 2 で大型の侵攻が起き、両方のパネルが出る。Hardcore + Director で、2つのパネル、間隔 1.2 → 1.0、全滅で敗北、試合 JSON に `"mix": "hardcore+director"` と理由 `unranked`。
+- **未確認**: 複数人、実際に遊んだときの難しさ、賞金首の Dosh に Hardcore の倍率が掛かるところ、Extreme Hardcore との組み合わせの試合、マップ投票からの開始。確認には無敵のチートを使った。
+- **後回し**: Roguelite + Chaos、投票の画面での組み合わせの選択、Web の試合ページに組み合わせを出すこと。
 
 #### 73. Labs Director（Phase 9、MVP）
 

@@ -27,6 +27,15 @@ struct TemplateDef
 
 var const array<TemplateDef> Defs;
 
+/* Custom Labs (#74): what two templates do together. Why "": approved; else the reason (MixWhy_<Why>) it is refused.
+   A pair that is not listed is refused as untested. */
+struct MixPair
+{
+	var string A, B;
+	var string Why;
+};
+var const array<MixPair> MixPairs;
+
 /* classic, labs or training for a value of ServerFamily ("" and unknown values: "") */
 static function string NormFamily( string F )
 {
@@ -79,6 +88,123 @@ static function string DisplayName( string Id )
 	return Id;
 }
 
+/* "Hardcore, chaos" -> "chaos+hardcore": lower case, in the order of Defs; unknown names stay, at the end */
+static function string CanonMix( string Mix )
+{
+	local array<string> Ids;
+	local string S;
+	local int i, k;
+
+	Mix = Repl( Repl( Locs( Mix ), " ", "" ), ",", "+" );
+	ParseStringIntoArray( Mix, Ids, "+", true );
+	for ( k = 0; k < default.Defs.Length; k++ )
+	{
+		for ( i = 0; i < Ids.Length; i++ )
+		{
+			if ( Ids[i] == default.Defs[k].Id )
+			{
+				S $= ( S != "" ? "+" : "" ) $ Ids[i];
+				Ids[i] = "";
+			}
+		}
+	}
+	for ( i = 0; i < Ids.Length; i++ )
+	{
+		if ( Ids[i] != "" )
+		{
+			S $= ( S != "" ? "+" : "" ) $ Ids[i];
+		}
+	}
+	return S;
+}
+
+/* Why a mix (from CanonMix) is refused, "" when every pair of its parts is approved */
+static function string MixProblem( string Mix )
+{
+	local TemplateDef T;
+	local array<string> Ids;
+	local string Why;
+	local int i, k, n;
+
+	ParseStringIntoArray( Mix, Ids, "+", true );
+	if ( Ids.Length < 2 )
+	{
+		return "<local>CD_Templates.MixFew</local>";
+	}
+	for ( i = 0; i < Ids.Length; i++ )
+	{
+		if ( !Find( Ids[i], T ) || T.Family != "labs" || !T.bReady || T.Id == "custom" )
+		{
+			return "<local>CD_Templates.MixPart|" $ Ids[i] $ "</local>";
+		}
+	}
+	for ( i = 0; i < Ids.Length; i++ )
+	{
+		for ( k = i + 1; k < Ids.Length; k++ )
+		{
+			Why = "untested";
+			if ( Ids[i] == Ids[k] )
+			{
+				Why = "same";
+			}
+			else if ( Ids[i] == "bossrush" || Ids[k] == "bossrush" )
+			{
+				Why = "boss";
+			}
+			for ( n = 0; n < default.MixPairs.Length; n++ )
+			{
+				if ( ( default.MixPairs[n].A == Ids[i] && default.MixPairs[n].B == Ids[k] )
+					|| ( default.MixPairs[n].A == Ids[k] && default.MixPairs[n].B == Ids[i] ) )
+				{
+					Why = default.MixPairs[n].Why;
+				}
+			}
+			if ( Why != "" )
+			{
+				return "<local>CD_Templates.MixBad|" $ DisplayName( Ids[i] ) $ "|" $ DisplayName( Ids[k] ) $ "|@MixWhy_" $ Why $ "</local>";
+			}
+		}
+	}
+	return "";
+}
+
+/* "chaos+hardcore" -> "Chaos + Hardcore" */
+static function string MixName( string Mix )
+{
+	local array<string> Ids;
+	local string S;
+	local int i;
+
+	ParseStringIntoArray( Mix, Ids, "+", true );
+	for ( i = 0; i < Ids.Length; i++ )
+	{
+		S $= ( i > 0 ? " + " : "" ) $ DisplayName( Ids[i] );
+	}
+	return S;
+}
+
+/* The approved pairs, for the admin's list */
+static function string ApprovedMixes()
+{
+	local string S;
+	local int i;
+
+	for ( i = 0; i < default.MixPairs.Length; i++ )
+	{
+		if ( default.MixPairs[i].Why == "" )
+		{
+			S $= ( S != "" ? ", " : "" ) $ default.MixPairs[i].A $ "+" $ default.MixPairs[i].B;
+		}
+	}
+	return S;
+}
+
+/* The name of a match's template: "Roguelite v1", "Custom Labs (Chaos + Hardcore) v1" */
+static function string MatchName( string Id, string Mix, int Rules )
+{
+	return DisplayName( Id ) $ ( Mix != "" ? " (" $ MixName( Mix ) $ ")" : "" ) $ " v" $ Rules;
+}
+
 static function bool InFamily( const out TemplateDef T, string Family )
 {
 	return T.Family == Family || ( T.Family == "any" && Family != "classic" );
@@ -108,11 +234,28 @@ defaultproperties
 	Defs.Add((Id="hardcore_x",Family="labs",Ruleset=1,ModuleClass="CDEvolved.CD_Module_Hardcore",bReady=true,bRanked=true))
 	Defs.Add((Id="casual",Family="labs",Ruleset=1,ModuleClass="CDEvolved.CD_Module_Casual",bReady=true))
 	Defs.Add((Id="director",Family="labs",Ruleset=1,ModuleClass="CDEvolved.CD_Module_Director",bReady=true,bRanked=true))
-	Defs.Add((Id="custom",Family="labs",Ruleset=1))
+	Defs.Add((Id="custom",Family="labs",Ruleset=1,ModuleClass="CDEvolved.CD_Module_Custom",bReady=true))
 	Defs.Add((Id="free",Family="training",Ruleset=1,ModuleClass="CDEvolved.CD_Module_Training",bReady=true))
 	Defs.Add((Id="wave",Family="training",Ruleset=1))
 	Defs.Add((Id="wipe",Family="training",Ruleset=1))
 	Defs.Add((Id="cert",Family="training",Ruleset=1))
 	// changes nothing; counts the module calls (!cdtemplate shows them) to check a labs or training server end to end
 	Defs.Add((Id="selftest",Family="any",Ruleset=1,ModuleClass="CDEvolved.CD_Module_SelfTest",bReady=true,bHidden=true))
+
+	// approved: no value is changed by both (the bounty's Dosh goes through the Hardcore Dosh rule once)
+	MixPairs.Add((A="chaos",B="hardcore"))
+	MixPairs.Add((A="chaos",B="hardcore_x"))
+	MixPairs.Add((A="hardcore",B="director"))
+	MixPairs.Add((A="hardcore_x",B="director"))
+	// refused; roguelite+chaos is the goal of docs/LABS-RULES.md 8.2, opened last with its own ruleset
+	MixPairs.Add((A="roguelite",B="chaos",Why="tune"))
+	MixPairs.Add((A="roguelite",B="hardcore",Why="mode"))
+	MixPairs.Add((A="roguelite",B="hardcore_x",Why="mode"))
+	MixPairs.Add((A="roguelite",B="director",Why="mode"))
+	MixPairs.Add((A="casual",B="director",Why="mode"))
+	MixPairs.Add((A="chaos",B="director",Why="spawn"))
+	MixPairs.Add((A="roguelite",B="casual",Why="life"))
+	MixPairs.Add((A="hardcore",B="casual",Why="life"))
+	MixPairs.Add((A="hardcore_x",B="casual",Why="life"))
+	MixPairs.Add((A="hardcore",B="hardcore_x",Why="same"))
 }

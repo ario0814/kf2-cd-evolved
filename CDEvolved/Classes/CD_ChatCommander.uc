@@ -592,7 +592,7 @@ function SetupChatCommands()
 	SetupSenderCommand("!cdrestore", "", "Put back the value a setting had before change n of !cdhistory", RestoreCommand, "int", AdminLevel);
 	SetupSenderCommand("!cdcard", "!cdcd", "Roguelite: show your cards and open the card window again; 1-3 picks one of this trader time's cards", CardCommand, "1|2|3");
 	SetupSenderCommand("!cdtrain", "!cdtr", "Training: open the practice window; or call zeds (sc+fp 4 15 = 4 zeds, 15 m away), again, stop, god, ammo, heal, dosh, wave N; scene lists the kept team wipes, scene 1 plays the newest one again", TrainCommand, "zeds|again|stop|god|ammo|heal|dosh|wave|scene\nstring\nint");
-	SetupSenderCommand("!cdtemplate", "!cdtp", "Show this match's family and template and this server's templates; an admin publishes or hides one, or sets the default, for the next match", TemplateCommand, "publish|unpublish|default\nroguelite|chaos|bossrush|hardcore|hardcore_x|casual|director|custom|free|wave|wipe|cert|none");
+	SetupSenderCommand("!cdtemplate", "!cdtp", "Show this match's family and template and this server's templates; an admin publishes or hides one, or sets the default, for the next match", TemplateCommand, "publish|unpublish|default|mix|unmix\nroguelite|chaos|bossrush|hardcore|hardcore_x|casual|director|custom|free|wave|wipe|cert|none|chaos+hardcore|chaos+hardcore_x|hardcore+director|hardcore_x+director");
 	SetupSenderCommand("!cdfeature", "!cdft", "List the CD features and whether each is on; an admin turns one on or off (name on|off)", FeatureCommand, "scoreboard|deathrecap|leaderboard|badges|profilevote|replay|chattranslate|autoupdate\non|off");
 	SetupSenderCommand("!cdhold", "", "Show the slots held for players who dropped and the join queue; 'clear' (admin) lets the held slots go", RejoinHoldCommand, "clear");
 
@@ -1284,12 +1284,12 @@ private function SetupSenderCommand( const string CmdName, const string SecondNa
 		return RestoreSetting( int(Params[0]), (CDPC != None && CDPC.PlayerReplicationInfo != None) ? CDPC.PlayerReplicationInfo.PlayerName : "WebAdmin" );
 	}
 
-	/* !cdtemplate: this match and the server's templates; !cdtemplate publish|unpublish|default <id> (admin, next match) (#61) */
+	/* !cdtemplate: this match and the server's templates; !cdtemplate publish|unpublish|default <id> and mix|unmix <a+b> (admin, next match) (#61, #74) */
 	private function string CardCommand(const array<string> Params, CD_PlayerController CDPC)
 	{
 		local CD_Module_Roguelite M;
 
-		M = CD_Module_Roguelite(ActiveModule);
+		M = (ActiveModule != None) ? CD_Module_Roguelite(ActiveModule.Part(class'CD_Module_Roguelite')) : None;
 		if ( M == None || CDPC == None )
 		{
 			return "<local>CD_Module_Roguelite.NotRogueliteMsg</local>";
@@ -1304,7 +1304,7 @@ private function SetupSenderCommand( const string CmdName, const string SecondNa
 		local array<string> P;
 		local string Line;
 
-		M = CD_Module_Training(ActiveModule);
+		M = (ActiveModule != None) ? CD_Module_Training(ActiveModule.Part(class'CD_Module_Training')) : None;
 		if ( M == None || CDPC == None )
 		{
 			return "<local>CD_Module_Training.NotTrainingMsg</local>";

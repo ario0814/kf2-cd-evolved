@@ -275,8 +275,8 @@
      ],
      "cat": "info",
      "params": [
-      "publish|unpublish|default",
-      "roguelite|chaos|bossrush|hardcore|hardcore_x|casual|director|custom|free|wave|wipe|cert|none"
+      "publish|unpublish|default|mix|unmix",
+      "roguelite|chaos|bossrush|hardcore|hardcore_x|casual|director|custom|free|wave|wipe|cert|none|chaos+hardcore|chaos+hardcore_x|hardcore+director|hardcore_x+director"
      ],
      "desc": "Show this match's family and template and this server's templates; an admin publishes or hides one, or sets the default, for the next match",
      "auth": 0,

@@ -23,6 +23,12 @@ function Begin( CD_Survival G, string Id, int Rules )
 	ModuleStarted();
 }
 
+/* This module as C, or the part of a Custom Labs mix that is one; None when there is none */
+function CD_Module Part( class<CD_Module> C )
+{
+	return ClassIsChildOf( Class, C ) ? self : None;
+}
+
 /* ---------------------------------------------------------------- the entry points (override what is needed) */
 
 function ModuleStarted();

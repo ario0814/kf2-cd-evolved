@@ -2194,7 +2194,7 @@ reliable server function ServerRogueChoose(int Wave, int Idx)
 	local CD_Module_Roguelite M;
 
 	CD = CD_Survival(WorldInfo.Game);
-	M = (CD != None) ? CD_Module_Roguelite(CD.ActiveModule) : None;
+	M = (CD != None && CD.ActiveModule != None) ? CD_Module_Roguelite(CD.ActiveModule.Part(class'CD_Module_Roguelite')) : None;
 	if (M != None)
 		LocalizedClientMessage(M.Choose(self, Wave, Idx));
 }
@@ -2223,7 +2223,7 @@ reliable server function ServerTrain(string Line)
 	local string S;
 
 	CD = CD_Survival(WorldInfo.Game);
-	M = (CD != None) ? CD_Module_Training(CD.ActiveModule) : None;
+	M = (CD != None && CD.ActiveModule != None) ? CD_Module_Training(CD.ActiveModule.Part(class'CD_Module_Training')) : None;
 	if (M == None)
 		return;
 	S = M.Command(self, Left(Line, 60));

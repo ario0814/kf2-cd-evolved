@@ -1,7 +1,7 @@
 # CD Evolved のアーキテクチャ（Classic / Labs / Training）
 
 最終更新: 2026-12-23
-状態: **決定済みの方針。** Labs は Roguelite・Chaos・Boss Rush・Hardcore・Casual・Director、Training は自由練習（Free Practice）・Coach・全滅場面の再挑戦の最小限の形まで作った（進み具合は ROADMAP の K 節）。
+状態: **決定済みの方針。** Labs は Roguelite・Chaos・Boss Rush・Hardcore・Casual・Director・Custom Labs、Training は自由練習（Free Practice）・Coach・全滅場面の再挑戦の最小限の形まで作った（進み具合は ROADMAP の K 節）。
 
 CD Evolved を、元の CD の価値を守ったまま、ゲーム性の拡張（Labs）、競技（Classic）、プレイヤーの育成（Training）まで持つ CD のプラットフォームにする。この文書はその土台の決めごとを書く。
 
@@ -92,7 +92,7 @@ CD_Survival（ゲームモード。1つだけ）
 - 各 Phase で、同じ条件の Classic の基準試合と比べて、サーバーの tick、メモリ、RPC の数、試合 JSON の大きさ、クライアントの FPS を測る（[LABS-BALANCE-TEST.md](LABS-BALANCE-TEST.md)）。
 
 ## 6. サーバーごとの固定設定と公開・非公開
-`KFCDEvolved.ini` の `[CDEvolved.CD_Survival]` に足した（Phase 1 で実装、2026-12-23。名前はこのとおりに確定）。テンプレートの一覧は `CD_Templates`（Labs: roguelite・chaos・bossrush・hardcore・hardcore_x・casual・director・custom、Training: free・wave・wipe・cert。使えるのは roguelite・chaos・bossrush・hardcore・hardcore_x・casual・director・free。残りは「開発中」で受け付けない。ほかに、何も変えずに入口の呼び出しを数える `selftest`）。
+`KFCDEvolved.ini` の `[CDEvolved.CD_Survival]` に足した（Phase 1 で実装、2026-12-23。名前はこのとおりに確定）。テンプレートの一覧は `CD_Templates`（Labs: roguelite・chaos・bossrush・hardcore・hardcore_x・casual・director・custom、Training: free・wave・wipe・cert。使えるのは roguelite・chaos・bossrush・hardcore・hardcore_x・casual・director・custom・free。残りは「開発中」で受け付けない。ほかに、何も変えずに入口の呼び出しを数える `selftest`）。
 
 ```ini
 ; このサーバーのファミリー。空なら Classic（今の動き）
@@ -102,6 +102,9 @@ PublishedTemplates=roguelite
 PublishedTemplates=chaos
 ; 何も指定がないときのテンプレート
 DefaultTemplate=
+; Custom Labs（custom）で出す組み合わせ。先頭が既定。URL の ?Mix=chaos+hardcore で選ぶ
+CustomMixes=chaos+hardcore
+CustomMixes=hardcore+director
 ```
 
 | 運用 | 設定 |
@@ -173,6 +176,7 @@ DefaultTemplate=
 | Roguelite: リロード速度 | **困難** | 武器とパークの中で決まる。ゲームモードから変える入口がない |
 | Roguelite: 予備弾薬 | 未検証 | 武器ごとの `SpareAmmoCapacity`。変えたあとの同期を確かめる必要がある |
 | Director: スポーン間隔 | 確認済み（ゲーム内、ソロ） | CD 自身のタイマー（`SpawnManagerWakeup`）と `CalcNextGroupSpawnTime` に、別に持つ倍率 `SpawnPace` を掛ける（#73）。`SpawnPollFloat` は変えない |
+| Custom Labs: テンプレートを重ねる | 確認済み（ゲーム内、ソロ） | `CD_Module_Custom` が部品のモジュールを起動し、入口の呼び出しを順に渡す（#74）。使える組は `CD_Templates.MixPairs` で決める |
 | チーム HUD: 味方の HP、パーク | 確認済み | KF2 本体が `PlayerHealthPercent` と `CurrentPerkClass` を全員に送っている |
 | チーム HUD: 味方の残弾、アーマー | 未検証 | サーバーは分かる。全員に送る仕組みが新しく要る |
 | Dosh の受け渡し | 確認済み（今の操作） | KF2 の Dosh を投げる操作（`ServerThrowMoney`）。直接の送金は未検証 |

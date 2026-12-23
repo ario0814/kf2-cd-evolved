@@ -162,8 +162,8 @@ function PostRender()
 			if(CDGRI.RushInfo.Stages != 0 && CDGRI.RushInfo.Stage != 0 && !CDGRI.bMatchIsOver)
 				DrawBossRush();
 
-			if(CDGRI.ModeInfo.Kind != 0 && !CDGRI.bMatchIsOver)
-				DrawModeInfo();
+			if((CDGRI.ModeInfo.Kind != 0 || CDGRI.DirInfo.Kind != 0) && !CDGRI.bMatchIsOver)
+				DrawModePanels();
 
 			if(CDGRI.TrainInfo.bOn && CDGRI.bTraderIsOpen && !CDGRI.bMatchIsOver)
 				DrawTraining();
@@ -690,9 +690,8 @@ function DrawChaos()
 /* Labs Boss Rush (#67): the stage and its boss (the next one while the trader is open), and the fight time.
    In the practice HUD's place, which a boss wave never shows; the game's boss bar is at the top. */
 /* Labs Hardcore (own returns), Casual (the team's retries) and Director (the state of the wave) */
-function DrawModeInfo()
+function DrawModePanels()
 {
-	local string Body;
 	local float X, Y;
 
 	X = 0.023;
@@ -701,26 +700,42 @@ function DrawModeInfo()
 		Y += 0.17;
 	if (CDGRI.DiffInfo.bLatched && !CDGRI.DiffInfo.bHide && (CDGRI.DiffInfo.Mode != 0 || CDGRI.DiffInfo.bGenerated))
 		X = 0.2; // beside the difficulty panel: a third one below would cover the chat
-	if (CDGRI.ModeInfo.Kind == 4)
+	if (CDGRI.ModeInfo.Kind != 0)
 	{
-		switch (CDGRI.ModeInfo.Left)
+		DrawModeInfo(CDGRI.ModeInfo, X, Y);
+		X += 0.15;
+	}
+	if (CDGRI.DirInfo.Kind != 0)
+		DrawModeInfo(CDGRI.DirInfo, X, Y);
+}
+
+function DrawModeInfo(CD_GameReplicationInfo.ModeHUDInfo Info, float X, float Y)
+{
+	local string Body, Id;
+
+	Id = "director";
+	if (Info.Kind == 4)
+	{
+		switch (Info.Left)
 		{
 			case 1:  Body = DirState1; break;
 			case 2:  Body = DirState2; break;
 			case 3:  Body = DirState3; break;
 			default: Body = DirState4; break;
 		}
-		Body $= "\n" $ Repl(DirPaceString, "%n", class'CD_SpawnManager'.static.FormatFloatToOneDecimalPlace(CDGRI.ModeInfo.Max / 100.f));
-		if (CDGRI.ModeInfo.Room != 255)
-			Body $= "\n" $ Repl(DirRoomString, "%n", string(CDGRI.ModeInfo.Room));
+		Body $= "\n" $ Repl(DirPaceString, "%n", class'CD_SpawnManager'.static.FormatFloatToOneDecimalPlace(Info.Max / 100.f));
+		if (Info.Room != 255)
+			Body $= "\n" $ Repl(DirRoomString, "%n", string(Info.Room));
 	}
-	else if (CDGRI.ModeInfo.Kind == 3)
-		Body = Repl(Repl(ModeRetryString, "%n", string(CDGRI.ModeInfo.Left)), "%m", string(CDGRI.ModeInfo.Max));
-	else if (CDGRI.ModeInfo.Max == 0 || CD_PlayerReplicationInfo(CDPC.PlayerReplicationInfo) == None)
+	else if (Info.Kind == 3)
+		Body = Repl(Repl(ModeRetryString, "%n", string(Info.Left)), "%m", string(Info.Max));
+	else if (Info.Max == 0 || CD_PlayerReplicationInfo(CDPC.PlayerReplicationInfo) == None)
 		Body = ModeNoReturnString;
 	else
-		Body = Repl(Repl(ModeReturnsString, "%n", string(CD_PlayerReplicationInfo(CDPC.PlayerReplicationInfo).ReturnsLeft)), "%m", string(CDGRI.ModeInfo.Max));
-	DrawContainer(class'CD_Templates'.static.DisplayName(CDGRI.MatchTemplate), Body, Canvas.ClipX * X, Canvas.ClipY * Y);
+		Body = Repl(Repl(ModeReturnsString, "%n", string(CD_PlayerReplicationInfo(CDPC.PlayerReplicationInfo).ReturnsLeft)), "%m", string(Info.Max));
+	if (Info.Kind != 4)
+		Id = Info.Kind == 3 ? "casual" : (Info.Kind == 2 ? "hardcore_x" : "hardcore");
+	DrawContainer(class'CD_Templates'.static.DisplayName(Id), Body, Canvas.ClipX * X, Canvas.ClipY * Y);
 }
 
 function DrawBossRush()

@@ -31,6 +31,7 @@ Labs の7テンプレートのルールの基準。全体の決めごとは [ARC
 | Hardcore・Extreme Hardcore: 復帰の回数、Dosh、弾薬価格、強化の上限、Trader 時間 | MVP として実装（#71）。ゲーム内（ソロ）で確認済み。難しさと、複数人・切断は未確認 |
 | Hardcore: アーマー価格 +25% | 困難（本体の値が整数の 3。4 にすると +33%）。MVP では標準のまま |
 | Casual: チーム共有の Wave Retry、倒れた人の支援 | MVP として実装（#72）。ゲーム内（ソロ）で確認済み。複数人は未確認 |
+| Custom Labs: 許可した組み合わせだけを同時に動かす | MVP として実装（#74）。Chaos + Hardcore と Hardcore + Director をゲーム内（ソロ）で確認済み。難しさと複数人は未確認 |
 
 ## 1. ゲーム性・提供方法
 
@@ -354,6 +355,23 @@ MVPは既存フックを確認できる少数イベントから。視覚演出�
 ## 8. Custom Labs
 
 ![組合せ互換性](expansion/images/28_custom_compatibility.png)
+
+> **ルール版 1（MVP、2026-12-23、#74）。**
+>
+> | 組み合わせ | 扱い | 理由 |
+> |---|---|---|
+> | Chaos + Hardcore、Chaos + Extreme Hardcore | **使える** | 同じ値を両方が変えない。賞金首の Dosh には Hardcore の倍率が1回だけ掛かる |
+> | Hardcore + Director、Extreme Hardcore + Director | **使える** | どちらも Standard。片方は復帰と経済、片方は出現の間隔だけ |
+> | Roguelite + Chaos | 拒否 | 強さの調整がまだ（8.2 の目標。最後に専用のルール版で開放する） |
+> | Roguelite + Hardcore / Extreme Hardcore / Director、Casual + Director | 拒否 | 必要な難易度モードが違う |
+> | Chaos + Director | 拒否 | どちらも Zed の出方を変える |
+> | Roguelite + Casual、Hardcore / Extreme Hardcore + Casual | 拒否 | 復帰と再挑戦の決まりがぶつかる |
+> | Boss Rush と何か | 拒否 | Boss Rush は Wave の進み方を置き換える |
+> | 表にない組（Chaos + Casual） | 拒否 | まだ確かめていない |
+>
+> - 3つ以上の組み合わせは、すべての2つ組が使えるときだけ。今の表では、3つの組み合わせはできない。
+> - 管理者が `CustomMixes` に書いた組み合わせだけを出す。表で拒否される組は、ini に手で書いても動かない。拒否したときは、理由を出して Classic で始める（一部だけ動くことはない）。
+> - どの組み合わせも、ランキングの対象外。
 
 固定テンプレートから独立した、**検証済み機能だけの組合せ**。単なる全フラグ同時ON画面にはしない。
 
