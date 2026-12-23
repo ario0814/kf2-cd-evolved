@@ -54,9 +54,15 @@ struct LBEntry
 	var string Team;         // "Name (Perk), ..."
 	var int Weekly;          // the week number of a Weekly CD run (#12), 0 otherwise
 	var string Dyn;          // dynamic difficulty (#39): adaptive, progressive, or "generated"; empty for classic runs
+	var int Rule;            // ranking rule (#60): 0 for older records, RANK_RULE from v1.0.0
+	var string Off;          // rule 2: why the run is off the official ranking (retry,cheat,practice,setting,mode), empty if not
+	var string Opts;         // the record's option string (CD_Survival.SearchUniqueSettings)
+	var string Extra;        // rule 2: other settings that change the challenge and are not at their default (CompetitiveExtras)
 };
 
 const META = "#cde2";
+// the ranking rule written in new records (#60, docs/ARCHITECTURE.md 7). Older records keep the old rule.
+const RANK_RULE = 2;
 const LIST_SIZE = 5;
 
 function PostBeginPlay()
@@ -86,7 +92,7 @@ function string BuildMeta()
 	local CD_CycleScorer.CycleScore S;
 	local int i, Idx, Retries, Deaths;
 	local float WaveTime;
-	local string Score, Tier;
+	local string Score, Tier, Off, Extra;
 
 	G = Game();
 	WaveTime = -1.f;
@@ -131,11 +137,97 @@ function string BuildMeta()
 		}
 	}
 
+	Off = OffReasons( Retries );
+	Extra = G.CompetitiveExtras();
 	return META $ " d=" $ int( G.GameDifficulty ) $ " l=" $ G.GameLength $ " w=" $ G.WaveSizeFakesInt $ " c=" $ G.CohortSizeInt
 		$ " p=" $ G.PlayerCountToRec $ " t=" $ class'CD_SpawnManager'.static.FormatFloatToOneDecimalPlace( WaveTime )
 		$ " r=" $ Retries $ " x=" $ Deaths $ " s=" $ Score $ ( Tier != "" ? " k=" $ Tier : "" )
 		$ ( IsWeeklyRun() ? " e=" $ WeekIndex() : "" )
-		$ ( G.DifficultyController != None ? G.DifficultyController.MetaTag() : "" );
+		$ ( G.DifficultyController != None ? G.DifficultyController.MetaTag() : "" )
+		$ " rk=" $ RANK_RULE $ ( Off != "" ? " q=" $ Off : "" ) $ ( Extra != "" ? " u=" $ Extra : "" );
+}
+
+/* Ranking rule 2 (#60): why this match is off the official ranking, "" if it is not.
+   retry: a wave was retried; cheat: EndCurrentWave, SetWave, WinMatch or EnableCheats; practice: the practice wave;
+   setting: a setting that changes the challenge was changed during the match; mode: adaptive / progressive / generated */
+function string OffReasons( int Retries )
+{
+	local CD_Survival G;
+	local array<string> R;
+	local string S;
+
+	G = Game();
+	if ( Retries > 0 || G.bUsedWaveRetry )
+	{
+		R.AddItem( "retry" );
+	}
+	if ( G.bUsedEndCurrentWave || G.bUsedSetWave || G.bUsedWinMatch || G.bUsedEnableCheats )
+	{
+		R.AddItem( "cheat" );
+	}
+	if ( G.bUsedPractice )
+	{
+		R.AddItem( "practice" );
+	}
+	if ( G.bCompetitiveChangeMidMatch )
+	{
+		R.AddItem( "setting" );
+	}
+	if ( G.DifficultyController != None && G.DifficultyController.IsDynamic() )
+	{
+		R.AddItem( "mode" );
+	}
+	JoinArray( R, S, "," );
+	return S;
+}
+
+/* The wave retries of this match, from the team waves (-1: no stats) */
+function int CountRetries()
+{
+	local CD_Survival G;
+	local int i, Retries;
+
+	G = Game();
+	if ( G.DetailStats == None )
+	{
+		return -1;
+	}
+	for ( i = 0; i < G.DetailStats.TeamWaves.Length; i++ )
+	{
+		if ( G.DetailStats.TeamWaves[i].Result == "wiped" )
+		{
+			Retries++;
+		}
+	}
+	return Retries;
+}
+
+/* The "ranking" object of the match JSON (#60) */
+function string RankingJSON()
+{
+	local array<string> R;
+	local string Off, S;
+	local int i;
+
+	Off = OffReasons( CountRetries() );
+	ParseStringIntoArray( Off, R, ",", true );
+	for ( i = 0; i < R.Length; i++ )
+	{
+		S $= ( i > 0 ? ", " : "" ) $ "\"" $ R[i] $ "\"";
+	}
+	return "{\"rule\": " $ RANK_RULE $ ", \"eligible\": " $ ( Off == "" ? "true" : "false" ) $ ", \"reasons\": [" $ S $ "]}";
+}
+
+/* The settings key of a run: the same key means the same challenge (rule 2 only) */
+static function string EntryKey( const out LBEntry E )
+{
+	return E.Opts $ "#" $ E.Extra;
+}
+
+/* The settings key of the current room, as EntryKey of a record made now */
+function string CurrentKey()
+{
+	return Game().SearchUniqueSettings() $ "#" $ Game().CompetitiveExtras();
 }
 
 /* One record of CD_Recorder.CDRecords: "time|map|cycle|MM|?options?|ID : Perk : Name|...|#cde2 k=v ...|" */
@@ -168,6 +260,10 @@ static function bool ParseRecord( string Record, int RecIndex, out LBEntry E )
 	E.Tier = "";
 	E.Team = "";
 	E.Dyn = "";
+	E.Rule = 0;
+	E.Off = "";
+	E.Opts = Opts;
+	E.Extra = "";
 
 	for ( i = 5; i < F.Length; i++ )
 	{
@@ -197,6 +293,9 @@ static function bool ParseRecord( string Record, int RecIndex, out LBEntry E )
 					case "e": E.Weekly = int( Val ); break;
 					case "m": if ( Val != "classic" ) E.Dyn = Val; break;
 					case "g": if ( E.Dyn == "" ) E.Dyn = "generated"; break;
+					case "rk": E.Rule = int( Val ); break;
+					case "q": E.Off = Val; break;
+					case "u": E.Extra = Val; break;
 				}
 			}
 			continue;
@@ -265,13 +364,28 @@ function GetEntries( out array<LBEntry> All )
 
 static function bool IsRanked( const out LBEntry E )
 {
-	// dynamic difficulty runs (#39) have their own records
+	// rule 2 (#60): no retry, cheat, practice, mid-match change of the challenge, or dynamic difficulty
+	if ( E.Rule >= RANK_RULE )
+	{
+		return E.Off == "" && E.Retries == 0 && E.Dyn == "";
+	}
+	// older records: dynamic difficulty runs (#39) have their own records
 	return E.Retries == 0 && E.Dyn == "";
 }
 
+/* Runs ranked against each other. Rule 2 runs are compared only with rule 2 runs, with all the settings
+   that change the challenge; older records keep the old comparison among themselves. */
 static function bool SameSettings( const out LBEntry A, const out LBEntry B )
 {
-	return A.Cycle ~= B.Cycle && A.MM == B.MM && A.WSF == B.WSF && A.Diff == B.Diff && A.Len == B.Len;
+	if ( ( A.Rule >= RANK_RULE ) != ( B.Rule >= RANK_RULE ) )
+	{
+		return false;
+	}
+	if ( !( A.Cycle ~= B.Cycle && A.MM == B.MM && A.WSF == B.WSF && A.Diff == B.Diff && A.Len == B.Len ) )
+	{
+		return false;
+	}
+	return A.Rule < RANK_RULE || ( A.CS == B.CS && EntryKey( A ) == EntryKey( B ) );
 }
 
 /* Rank of E among ranked runs with the same settings, by wave time (0: not ranked) */
@@ -328,15 +442,16 @@ static function int HardRank( const out array<LBEntry> All, const out LBEntry E,
 }
 
 /* The ranked runs with the given settings, fastest first */
-function FastList( const out array<LBEntry> All, string Cycle, int MM, int WSF, int Diff, int Length, out array<LBEntry> Out )
+function FastList( const out array<LBEntry> All, string Cycle, int MM, int WSF, int Diff, int Length, out array<LBEntry> Out, optional string Key )
 {
 	local int i;
 
 	Out.Length = 0;
 	for ( i = 0; i < All.Length; i++ )
 	{
+		// with a settings key (#60), rule 2 runs must have all the same settings
 		if ( IsRanked( All[i] ) && All[i].WaveTime >= 0.f && All[i].Cycle ~= Cycle && All[i].MM == MM && All[i].WSF == WSF
-			&& All[i].Diff == Diff && All[i].Len == Length )
+			&& All[i].Diff == Diff && All[i].Len == Length && ( Key == "" || All[i].Rule < RANK_RULE || EntryKey( All[i] ) == Key ) )
 		{
 			Out.AddItem( All[i] );
 		}
@@ -438,10 +553,10 @@ function string ChatText()
 
 	S = "<local>CD_Leaderboard.FastTitle</local>\n" $ G.SpawnCycle $ " / MM " $ G.MaxMonstersInt $ " / WSF " $ G.WaveSizeFakesInt
 		$ " / " $ DiffTag( Diff ) $ " / " $ LenTag( G.GameLength );
-	FastList( All, G.SpawnCycle, G.MaxMonstersInt, G.WaveSizeFakesInt, Diff, G.GameLength, L );
+	FastList( All, G.SpawnCycle, G.MaxMonstersInt, G.WaveSizeFakesInt, Diff, G.GameLength, L, CurrentKey() );
 	for ( i = 0; i < Min( L.Length, LIST_SIZE ); i++ )
 	{
-		S $= "\n " $ ( i + 1 ) $ ". " $ FormatTime( L[i].WaveTime ) $ "  " $ L[i].Team $ "  [" $ L[i].Map $ ", " $ L[i].When $ "]";
+		S $= "\n " $ ( i + 1 ) $ ". " $ FormatTime( L[i].WaveTime ) $ "  " $ L[i].Team $ "  [" $ L[i].Map $ ", " $ L[i].When $ "]" $ OldMark( L[i] );
 	}
 	if ( L.Length == 0 )
 	{
@@ -453,7 +568,7 @@ function string ChatText()
 	for ( i = 0; i < Min( L.Length, LIST_SIZE ); i++ )
 	{
 		S $= "\n " $ ( i + 1 ) $ ". " $ ScoreText( L[i] ) $ "  " $ L[i].Cycle $ " / MM " $ L[i].MM $ " / WSF " $ L[i].WSF
-			$ " / " $ DiffTag( L[i].Diff ) $ " / " $ LenTag( L[i].Len ) $ "  " $ FormatTime( L[i].WaveTime ) $ "  " $ L[i].Team;
+			$ " / " $ DiffTag( L[i].Diff ) $ " / " $ LenTag( L[i].Len ) $ "  " $ FormatTime( L[i].WaveTime ) $ "  " $ L[i].Team $ OldMark( L[i] );
 	}
 	if ( L.Length == 0 )
 	{
@@ -649,7 +764,7 @@ function NewRecord( int RecIndex )
 	}
 	if ( !IsRanked( E ) )
 	{
-		S $= "\n<local>CD_Leaderboard.NotRankedText</local>";
+		S $= "\n<local>CD_Leaderboard.NotRankedText</local>" $ OffText( E );
 	}
 	else
 	{
@@ -712,7 +827,7 @@ function string DiscordBody( const out LBEntry E, int FastPos, int FastCount, in
 
 	if ( !IsRanked( E ) )
 	{
-		Ranks = "Not ranked (wave retried " $ E.Retries $ " time" $ ( E.Retries == 1 ? "" : "s" ) $ ")";
+		Ranks = "Not ranked (" $ ( E.Off != "" ? Repl( E.Off, ",", ", " ) : "wave retried " $ E.Retries $ " time" $ ( E.Retries == 1 ? "" : "s" ) ) $ ")";
 	}
 	else
 	{
@@ -780,6 +895,32 @@ function DiscordDone( HttpRequestInterface OriginalRequest, HttpResponseInterfac
 {
 	LogInternal( "Leaderboard: Discord answered " $ ( Response != None ? string( Response.GetResponseCode() ) : "nothing" )
 		$ ( bDidSucceed ? "" : " (failed)" ), 'CD' );
+}
+
+
+/* " (old rule)" after a record made before ranking rule 2 (#60) */
+static function string OldMark( const out LBEntry E )
+{
+	return E.Rule < RANK_RULE ? " <local>CD_Leaderboard.OldRuleMark</local>" : "";
+}
+
+/* The reasons a rule 2 run is off the official ranking, in the reader's language (#60) */
+static function string OffText( const out LBEntry E )
+{
+	local array<string> R;
+	local string S;
+	local int i;
+
+	if ( E.Off == "" )
+	{
+		return "";
+	}
+	ParseStringIntoArray( E.Off, R, ",", true );
+	for ( i = 0; i < R.Length; i++ )
+	{
+		S $= ( i > 0 ? ", " : " " ) $ "<local>CD_Leaderboard.Off_" $ R[i] $ "</local>";
+	}
+	return S;
 }
 
 defaultproperties

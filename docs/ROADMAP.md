@@ -911,6 +911,9 @@ KF2 の標準では、切断して入り直すと初期装備と開始時の Dos
   4. 複数人での検証（ROADMAP の「未確認」の項目）。VPS が決まってから。
   5. 初心者ガイドの8言語化、Workshop の説明文の更新、v1.0.0 のタグ。
 - **公開**: Workshop への正式な公開は、最終確認のあとに行う。
+- **進み具合**
+  - 2026-12-23：1 と 2 を実装した。`CD_Leaderboard` の `RANK_RULE = 2`、`OffReasons`（retry・cheat・practice・setting・mode）、`SameSettings` と `FastList` の鍵、`!cdlb` と新記録のチャットに理由と「（旧判定）」、Discord に理由。`CD_Survival.NoteSettingChange` で試合中の競技性の変更を記録、`CompetitiveExtras` で既定値から変えた設定を記録に残す。試合 JSON に `ranking`、`/cdstats/api/boards` に `ranked`・`rule`・`off`・`key`。Web の戦績ページはサーバーの判定を使い、ルール版 2 の記録をすべての設定で分ける（`page/stats/test.js` にテスト）。文言は8言語。ビルド（エラー0・警告0）と全チェックは通った。
+  - 未確認：ゲーム内で、新しい記録に `rk=2` と理由が付くこと、チャットの表示（ソロで試合を最後までクリアする必要がある）。複数人での確認。
 
 ## 実装フェーズ
 

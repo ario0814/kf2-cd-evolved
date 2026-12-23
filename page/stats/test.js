@@ -186,6 +186,24 @@ it('reads the boards the server sends and ranks them', () => {
   assert.throws(() => M.normalizeBoards({}));
 });
 
+it('ranks rule 2 runs with the server verdict and all the settings (#60)', () => {
+  const run = (o) => Object.assign({ when: '2026/12/24 - 20:00:00', map: 'KF-NUKED', cycle: 'asp_v3', mm: 40, wsf: 12, diff: 3, len: 2, cs: 8,
+    players: 6, retries: 0, deaths: 0, waveTime: 1500, score: 600, tier: 'A', weekly: 0, team: 'A', ranked: true, rule: 2, off: '', key: '?#' }, o);
+  const B = M.normalizeBoards({ runs: [
+    run({ waveTime: 1500 }),
+    run({ waveTime: 1300, ranked: false, off: 'cheat' }),
+    run({ waveTime: 1400, key: '?SpawnPoll=0.5?#' }),
+    run({ waveTime: 1450, ranked: undefined, rule: undefined, key: undefined, off: undefined }),
+    run({ waveTime: 1350, cs: 6 })
+  ], cycles: [], wipes: [] });
+  assert.strictEqual(B.runs[1].ranked, false);
+  assert.strictEqual(B.runs[3].ranked, null, 'an older record has no verdict');
+  assert.ok(!M.hardest(B.runs).some(r => r.off === 'cheat'), 'a run with a cheat is off the official ranking');
+  const g = M.fastestGroups(B.runs);
+  assert.strictEqual(g.length, 4, 'other SpawnPoll, other CohortSize and the older rule are separate boards');
+  assert.ok(g.every(x => x.runs.length === 1));
+});
+
 it('makes boards from match files and from the sample', () => {
   const S = require('./sample.js');
   const raws = S.generate(100);

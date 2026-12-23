@@ -1932,6 +1932,7 @@ private function SetupSenderCommand( const string CmdName, const string SecondNa
 			BroadcastLocalizedEcho(CDPRI.PlayerName $ "<local>CD_Survival.AFKBackString</local>");
 			if ( CDPRI.bAFKMoved && CDPRI.bOnlySpectator )
 			{
+				NoParams.Length = 0;
 				S = SwitchRole(NoParams, CDPC);
 				if ( S != "" )
 				{
@@ -1992,6 +1993,7 @@ private function SetupSenderCommand( const string CmdName, const string SecondNa
 			{
 				return;
 			}
+			NoParams.Length = 0;
 			SwitchRole(NoParams, Away[i]);
 			if ( Away[i].PlayerReplicationInfo.bOnlySpectator )
 			{
