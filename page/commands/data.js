@@ -252,6 +252,22 @@
      "view": 0
     },
     {
+     "id": "cdtrain",
+     "names": [
+      "!cdtrain",
+      "!cdtr"
+     ],
+     "cat": "info",
+     "params": [
+      "zeds|again|stop|god|ammo|heal|dosh|wave",
+      "int",
+      "int"
+     ],
+     "desc": "Training: open the practice window; or call zeds (sc+fp 4 15 = 4 zeds, 15 m away), again, stop, god, ammo, heal, dosh, wave N",
+     "auth": 0,
+     "view": 3
+    },
+    {
      "id": "cdtemplate",
      "names": [
       "!cdtemplate",

@@ -71,6 +71,8 @@ static function string DisplayName( string Id )
 		case "casual":     return "Casual";
 		case "director":   return "Director";
 		case "custom":     return "Custom Labs";
+		case "free":       return "Free Practice";
+		case "wave":       return "Wave Practice";
 		case "cert":       return "Perk Certification";
 		case "selftest":   return "Selftest";
 	}
@@ -107,7 +109,7 @@ defaultproperties
 	Defs.Add((Id="casual",Family="labs",Ruleset=1,bRanked=true))
 	Defs.Add((Id="director",Family="labs",Ruleset=1,bRanked=true))
 	Defs.Add((Id="custom",Family="labs",Ruleset=1))
-	Defs.Add((Id="free",Family="training",Ruleset=1))
+	Defs.Add((Id="free",Family="training",Ruleset=1,ModuleClass="CDEvolved.CD_Module_Training",bReady=true))
 	Defs.Add((Id="wave",Family="training",Ruleset=1))
 	Defs.Add((Id="wipe",Family="training",Ruleset=1))
 	Defs.Add((Id="cert",Family="training",Ruleset=1))

@@ -93,6 +93,17 @@ struct RushHUDInfo
 };
 var RushHUDInfo RushInfo;
 
+// Training (#68), filled by CD_Module_Training.Publish
+struct TrainHUDInfo
+{
+	var bool bOn;
+	var byte Alive;
+	var byte Total;    // the zeds of the running drill, 0: none runs
+	var int Secs;
+	var string What;   // "SC+FP x4, 15m"
+};
+var TrainHUDInfo TrainInfo;
+
 // The match's family and template (#61, CD_Survival.ResolveMatchContext) and why it is off its ranking now
 var string MatchFamily;   // classic | labs | training ("" until the server sets it: classic)
 var string MatchTemplate; // "" in Classic
@@ -107,7 +118,7 @@ replication
 		DamageDealer, Healer, Precision, Headpopper, ZedSlayer, LargeKiller, HuskKiller, Guardian,
 		MaxUpgrade, PracticeInfo, VoteInfo, bShareStats, FeatureOffMask, LoopCount, WeeklyInfo,
 		CycleTier, CycleScore, CycleVsHoE, DiffInfo,
-		MatchFamily, MatchTemplate, MatchRuleset, bMatchRanked, RankOff, ChaosInfo, RushInfo;
+		MatchFamily, MatchTemplate, MatchRuleset, bMatchRanked, RankOff, ChaosInfo, RushInfo, TrainInfo;
 }
 
 /* Boss Rush (#67): every stage is a boss wave, the trader time between them is not */

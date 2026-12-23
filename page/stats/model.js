@@ -282,7 +282,7 @@
 
   // the official names (docs/ARCHITECTURE.md 2); the same in every language
   const TEMPLATE_NAMES = { roguelite: 'Roguelite', chaos: 'Chaos', bossrush: 'Boss Rush', hardcore: 'Hardcore', hardcore_x: 'Extreme Hardcore',
-    casual: 'Casual', director: 'Director', custom: 'Custom Labs', cert: 'Perk Certification', selftest: 'Selftest' };
+    casual: 'Casual', director: 'Director', custom: 'Custom Labs', free: 'Free Practice', wave: 'Wave Practice', cert: 'Perk Certification', selftest: 'Selftest' };
   /* 'labs/roguelite/1' -> 'Labs · Roguelite v1'; '' for Classic */
   function boardLabel(board) {
     const p = String(board || '').split('/');

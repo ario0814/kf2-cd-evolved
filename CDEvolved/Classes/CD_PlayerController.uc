@@ -90,6 +90,11 @@ var config int WelcomeImageNext;            // the picture of the list shown the
 // Command bar (xUI_CommandBar)
 var config name CommandBarKey;              // the key that opens it (None: no key)
 var config array<string> RecentCommands;    // the commands sent from it or the chat, newest first
+// #68 Training: what xUI_TrainingMenu shows (TrainLast on the server too)
+var bool bTrainGod, bTrainAmmo;
+var int TrainWaves;
+var string TrainLast;
+
 // #65 Roguelite: the cards offered this trader time (client)
 var int RogueWave;
 var array<int> RogueOffer;
@@ -1166,9 +1171,15 @@ function DoAutoTrader()
 	ServerSetEnablePurchases(false);
 }
 
+/* In a wave, and in a Training drill (#68) */
+function bool CountsShots()
+{
+	return GetCDGRI().bWaveIsActive || GetCDGRI().TrainInfo.Total != 0;
+}
+
 function AddShotsFired( int AddedShots )
 {
-	if(GetCDGRI().bWaveIsActive)
+	if(CountsShots())
 	{
 		super.AddShotsFired(AddedShots);
 	}
@@ -1176,7 +1187,7 @@ function AddShotsFired( int AddedShots )
 
 function AddShotsHit( int AddedHits )
 {
-	if(GetCDGRI().bWaveIsActive)
+	if(CountsShots())
 	{
 		super.AddShotsHit(AddedHits);
 	}
@@ -1184,7 +1195,7 @@ function AddShotsHit( int AddedHits )
 
 function AddHeadHit( int AddedHits )
 {
-	if(GetCDGRI().bWaveIsActive)
+	if(CountsShots())
 	{
 		super.AddHeadHit(AddedHits);
 	}
@@ -2185,6 +2196,33 @@ reliable server function ServerRogueChoose(int Wave, int Idx)
 	M = (CD != None) ? CD_Module_Roguelite(CD.ActiveModule) : None;
 	if (M != None)
 		LocalizedClientMessage(M.Choose(self, Wave, Idx));
+}
+
+/* Training (#68): this player's aids, the waves that can be practiced and the last result, for xUI_TrainingMenu */
+reliable client function ClientTrainState(bool bOpen, bool bGod, bool bAmmo, int Waves, string Last)
+{
+	bTrainGod = bGod;
+	bTrainAmmo = bAmmo;
+	TrainWaves = Waves;
+	TrainLast = Last;
+	if (bOpen)
+		GetGUIController().OpenMenu(class'xUI_TrainingMenu');
+}
+
+/* From xUI_TrainingMenu: the words of !cdtrain */
+reliable server function ServerTrain(string Line)
+{
+	local CD_Survival CD;
+	local CD_Module_Training M;
+	local string S;
+
+	CD = CD_Survival(WorldInfo.Game);
+	M = (CD != None) ? CD_Module_Training(CD.ActiveModule) : None;
+	if (M == None)
+		return;
+	S = M.Command(self, Left(Line, 60));
+	if (S != "")
+		LocalizedClientMessage(S);
 }
 
 reliable client function ClientShowDeathRecap(string Body, string ChatLine)
