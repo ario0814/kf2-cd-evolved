@@ -58,6 +58,7 @@ struct LBEntry
 	var string Off;          // rule 2: why the run is off the official ranking (retry,cheat,practice,setting,mode), empty if not
 	var string Opts;         // the record's option string (CD_Survival.SearchUniqueSettings)
 	var string Extra;        // rule 2: other settings that change the challenge and are not at their default (CompetitiveExtras)
+	var string Board;        // #61: "" for Classic; "labs/<template>/<ruleset>" (or training/...) for the other families
 };
 
 const META = "#cde2";
@@ -144,7 +145,21 @@ function string BuildMeta()
 		$ " r=" $ Retries $ " x=" $ Deaths $ " s=" $ Score $ ( Tier != "" ? " k=" $ Tier : "" )
 		$ ( IsWeeklyRun() ? " e=" $ WeekIndex() : "" )
 		$ ( G.DifficultyController != None ? G.DifficultyController.MetaTag() : "" )
-		$ " rk=" $ RANK_RULE $ ( Off != "" ? " q=" $ Off : "" ) $ ( Extra != "" ? " u=" $ Extra : "" );
+		$ " rk=" $ RANK_RULE $ ( Off != "" ? " q=" $ Off : "" ) $ ( Extra != "" ? " u=" $ Extra : "" )
+		$ ( CurrentBoard() != "" ? " b=" $ CurrentBoard() : "" );
+}
+
+/* The board of this match (#61): "" in Classic, "<family>/<template>/<ruleset>" otherwise */
+function string CurrentBoard()
+{
+	local CD_Survival G;
+
+	G = Game();
+	if ( G.MatchTemplate == "" )
+	{
+		return "";
+	}
+	return G.MatchFamily $ "/" $ G.MatchTemplate $ "/" $ G.MatchRuleset;
 }
 
 /* Ranking rule 2 (#60): why this match is off the official ranking, "" if it is not.
@@ -176,6 +191,15 @@ function string OffReasons( int Retries )
 	if ( G.DifficultyController != None && G.DifficultyController.IsDynamic() )
 	{
 		R.AddItem( "mode" );
+	}
+	// #61: Training runs are practice; Custom Labs and the selftest have no ranking
+	if ( G.MatchFamily == "training" )
+	{
+		R.AddItem( "training" );
+	}
+	else if ( G.MatchTemplate != "" && !G.bMatchRanked )
+	{
+		R.AddItem( "unranked" );
 	}
 	JoinArray( R, S, "," );
 	return S;
@@ -215,19 +239,21 @@ function string RankingJSON()
 	{
 		S $= ( i > 0 ? ", " : "" ) $ "\"" $ R[i] $ "\"";
 	}
-	return "{\"rule\": " $ RANK_RULE $ ", \"eligible\": " $ ( Off == "" ? "true" : "false" ) $ ", \"reasons\": [" $ S $ "]}";
+	return "{\"rule\": " $ RANK_RULE $ ", \"eligible\": " $ ( Off == "" ? "true" : "false" ) $ ", \"reasons\": [" $ S $ "]"
+		$ ", \"board\": " $ ( CurrentBoard() != "" ? "\"" $ CurrentBoard() $ "\"" : "null" ) $ "}";
 }
 
 /* The settings key of a run: the same key means the same challenge (rule 2 only) */
 static function string EntryKey( const out LBEntry E )
 {
-	return E.Opts $ "#" $ E.Extra;
+	// Classic keeps the key of v1.0.0; each Labs board (#61) is apart
+	return E.Opts $ "#" $ E.Extra $ ( E.Board != "" ? "#" $ E.Board : "" );
 }
 
 /* The settings key of the current room, as EntryKey of a record made now */
 function string CurrentKey()
 {
-	return Game().SearchUniqueSettings() $ "#" $ Game().CompetitiveExtras();
+	return Game().SearchUniqueSettings() $ "#" $ Game().CompetitiveExtras() $ ( CurrentBoard() != "" ? "#" $ CurrentBoard() : "" );
 }
 
 /* One record of CD_Recorder.CDRecords: "time|map|cycle|MM|?options?|ID : Perk : Name|...|#cde2 k=v ...|" */
@@ -264,6 +290,7 @@ static function bool ParseRecord( string Record, int RecIndex, out LBEntry E )
 	E.Off = "";
 	E.Opts = Opts;
 	E.Extra = "";
+	E.Board = "";
 
 	for ( i = 5; i < F.Length; i++ )
 	{
@@ -296,6 +323,7 @@ static function bool ParseRecord( string Record, int RecIndex, out LBEntry E )
 					case "rk": E.Rule = int( Val ); break;
 					case "q": E.Off = Val; break;
 					case "u": E.Extra = Val; break;
+					case "b": E.Board = Val; break;
 				}
 			}
 			continue;
@@ -385,7 +413,7 @@ static function bool SameSettings( const out LBEntry A, const out LBEntry B )
 	{
 		return false;
 	}
-	return A.Rule < RANK_RULE || ( A.CS == B.CS && EntryKey( A ) == EntryKey( B ) );
+	return A.Board == B.Board && ( A.Rule < RANK_RULE || ( A.CS == B.CS && EntryKey( A ) == EntryKey( B ) ) );
 }
 
 /* Rank of E among ranked runs with the same settings, by wave time (0: not ranked) */
@@ -427,7 +455,7 @@ static function int HardRank( const out array<LBEntry> All, const out LBEntry E,
 	Rank = 1;
 	for ( i = 0; i < All.Length; i++ )
 	{
-		if ( !IsRanked( All[i] ) || All[i].Score < 0.f )
+		if ( !IsRanked( All[i] ) || All[i].Score < 0.f || All[i].Board != E.Board )
 		{
 			continue;
 		}
@@ -459,15 +487,15 @@ function FastList( const out array<LBEntry> All, string Cycle, int MM, int WSF, 
 	Out.Sort( ByTime );
 }
 
-/* The ranked runs with a score, hardest first */
-function HardList( const out array<LBEntry> All, out array<LBEntry> Out )
+/* The ranked runs with a score on one board (#61, "" = Classic), hardest first */
+function HardList( const out array<LBEntry> All, out array<LBEntry> Out, optional string Board )
 {
 	local int i;
 
 	Out.Length = 0;
 	for ( i = 0; i < All.Length; i++ )
 	{
-		if ( IsRanked( All[i] ) && All[i].Score >= 0.f )
+		if ( IsRanked( All[i] ) && All[i].Score >= 0.f && All[i].Board == Board )
 		{
 			Out.AddItem( All[i] );
 		}
@@ -564,7 +592,7 @@ function string ChatText()
 	}
 
 	S $= "\n\n<local>CD_Leaderboard.HardTitle</local>";
-	HardList( All, L );
+	HardList( All, L, CurrentBoard() );
 	for ( i = 0; i < Min( L.Length, LIST_SIZE ); i++ )
 	{
 		S $= "\n " $ ( i + 1 ) $ ". " $ ScoreText( L[i] ) $ "  " $ L[i].Cycle $ " / MM " $ L[i].MM $ " / WSF " $ L[i].WSF
@@ -646,6 +674,14 @@ function WeeklyPreset( int Week, out string Cycle, out int MM, out int WSF )
 
 	Cat = Game().SpawnCycleCatalog;
 	Cycle = "";
+	MM = 32 + 8 * (Week % 3);
+	WSF = 12;
+	// the pick needs every cycle's Tier: until the background scoring is done there is no Weekly cycle yet.
+	// Scoring the rest here, in one script call, passes the engine's loop limit and crashes the game.
+	if ( Cat != None && !Cat.AllPresetsScored() )
+	{
+		return;
+	}
 	for ( Pass = 0; Pass < 2 && Names.Length == 0; Pass++ )
 	{
 		for ( i = 0; Cat != None && i < Cat.SpawnCyclePresetList.Length; i++ )
@@ -680,7 +716,7 @@ function PublishWeekly()
 	local string Cycle;
 	local int MM, WSF;
 
-	if ( Game().CDGRI == None )
+	if ( Game().CDGRI == None || ( Game().SpawnCycleCatalog != None && !Game().SpawnCycleCatalog.AllPresetsScored() ) )
 	{
 		SetTimer( 1.f, false, 'PublishWeekly' );
 		return;

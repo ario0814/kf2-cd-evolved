@@ -879,7 +879,7 @@
     s.dataset.t = tier;
     return s;
   }
-  const settingsText = r => [r.cycle, I.diff(r.diff), I.length(r.len), 'MM ' + r.mm, 'WSF ' + r.wsf].join(' · ');
+  const settingsText = r => (r.board ? '[' + M.boardLabel(r.board) + '] ' : '') + [r.cycle, I.diff(r.diff), I.length(r.len), 'MM ' + r.mm, 'WSF ' + r.wsf].join(' · ');
 
   function boardsMissing(main) {
     if (state.source === 'server') {

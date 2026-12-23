@@ -204,6 +204,30 @@ it('ranks rule 2 runs with the server verdict and all the settings (#60)', () =>
   assert.ok(g.every(x => x.runs.length === 1));
 });
 
+it('keeps each Labs board apart from Classic (#61)', () => {
+  const run = (o) => Object.assign({ when: '2026/12/24 - 20:00:00', map: 'KF-NUKED', cycle: 'asp_v3', mm: 40, wsf: 12, diff: 3, len: 2, cs: 8,
+    players: 6, retries: 0, deaths: 0, waveTime: 1500, score: 600, tier: 'A', weekly: 0, team: 'A', ranked: true, rule: 2, off: '', key: '?#' }, o);
+  const B = M.normalizeBoards({ runs: [
+    run({}), run({ board: 'labs/roguelite/1', key: '?##labs/roguelite/1', score: 900 }), run({ board: 'labs/roguelite/2', key: '?##labs/roguelite/2' }),
+    run({ board: 'training/free/1', ranked: false, off: 'training' })
+  ], cycles: [], wipes: [] });
+  assert.strictEqual(B.runs[1].board, 'labs/roguelite/1');
+  assert.strictEqual(B.runs[0].board, '', 'a Classic run, also from an older server');
+  assert.deepStrictEqual(M.hardest(B.runs).map(r => r.score), [600], 'the Classic hardest list has no Labs run');
+  assert.deepStrictEqual(M.hardest(B.runs, 'labs/roguelite/1').map(r => r.score), [900]);
+  const g = M.fastestGroups(B.runs);
+  assert.strictEqual(g.length, 3, 'Classic, Roguelite v1 and Roguelite v2 are separate; Training is not ranked');
+  assert.strictEqual(M.boardLabel('labs/hardcore_x/1'), 'Labs · Extreme Hardcore v1');
+  assert.strictEqual(M.boardLabel(''), '');
+  const S = require('./sample.js');
+  const raw = S.generate(3).find(r => r.victory) || S.generate(20).find(r => r.victory);
+  const lab = M.normalize(Object.assign({}, raw, { family: 'labs', templateId: 'roguelite', rulesetVersion: 1,
+    ranking: { rule: 2, eligible: true, reasons: [], board: 'labs/roguelite/1' } }));
+  assert.strictEqual(lab.family, 'labs');
+  assert.strictEqual(M.normalize(raw).family, 'classic', 'a file without the keys is Classic');
+  assert.strictEqual(M.boardsFromMatches([lab]).runs[0].board, 'labs/roguelite/1', 'the board comes from the match file');
+});
+
 it('makes boards from match files and from the sample', () => {
   const S = require('./sample.js');
   const raws = S.generate(100);

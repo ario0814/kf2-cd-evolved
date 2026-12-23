@@ -886,7 +886,7 @@ KF2 の標準では、切断して入り直すと初期装備と開始時の Dos
 | # | 内容 | 今の状態 | 技術の確認 | 規模 |
 |---|---|---|---|---|
 | 60 | Classic v1.0.0: 複数人での検証、安定性と負荷の基準、ランキングの資格（ルール版 2）、リリース準備 | **作業中（2026-12-23〜）** | — | 中 |
-| 61 | 共通基盤: MatchContext、RankingPolicy、モジュールの入口、試合 JSON のキー、ロビー・結果画面の表示 | 未着手 | 設計済み | 中 |
+| 61 | 共通基盤: MatchContext、RankingPolicy、モジュールの入口、試合 JSON のキー、ロビー・結果画面の表示 | **一部実装（2026-12-23）** | 確認済み（ソロ） | 中 |
 | 62 | 装備計画の見積もり（F07。今の自動トレーダーを使う） | 未着手 | 未検証 | 小〜中 |
 | 63 | チームの Dosh の見える化（F06。受け渡しは今の Dosh を投げる操作） | 未着手 | 確認済み（読み取り） | 中 |
 | 64 | チーム HUD（F05。最初は HP・パーク・死亡） | 未着手 | 確認済み（HP・パーク）、未検証（残弾・アーマー） | 中 |
@@ -902,6 +902,26 @@ KF2 の標準では、切断して入り直すと初期装備と開始時の Dos
 | 74 | Custom Labs（許可リスト方式） | 未着手 | — | 大 |
 | 75 | Ghost、Perk Certification、Map Mastery | 未着手 | 未検証、Certification は専用マップが要る見込み | 大 |
 | 76 | Fleet Manager、スケジューラー | 未着手 | 困難（CPU・メモリは外部のスクリプト） | 大 |
+
+#### 61. 共通基盤（Phase 1）
+
+- **方針の変更（2026-12-23）**: VPS が申し込めない（各社の新規受付の停止）ため、Phase 0 の複数人での検証と v1.0.0 のタグは、VPS が借りられるまで後に回し、Phase 1 から先の開発を先に進める。複数人での検証は、借りられた時点でまとめて行う。
+- **実装したもの**
+  - `CD_Templates`（ファミリーとテンプレートの一覧、正式名）、`CD_Module`（入口と後片付けの土台）、`CD_Module_SelfTest`（何も変えず、呼ばれた回数をログと `!cdtemplate` に出す）。
+  - `CD_Survival`: 設定 `ServerFamily`・`PublishedTemplates`・`DefaultTemplate`。`ResolveMatchContext` で試合の開始時に1回だけ決め、使えない指定は理由を出して Classic で始める。モジュールは、そのテンプレートのときだけ作る。入口は Wave の開始・終了（Wave Retry の投票中も1回だけ）、トレーダーの開始・終了、試合の終了、参加・退出。Wave の終わりと試合の終わりに後片付け（`RestoreWave`・`RestoreAll`）、マップの移動では `Destroyed` から。
+  - ランキング: 記録に `b=<ファミリー>/<テンプレート>/<ルールの版>`。Labs は板ごとに別の順位（最速・最難とも）。Training と、ランキングのないテンプレート（Custom Labs、selftest）は対象外（理由 `training`・`unranked`）。Classic の記録と鍵は今までと同じ。
+  - 試合 JSON に `family`・`templateId`・`rulesetVersion`・`ranking.board`。`/cdstats/api/boards` に `board`。Web の戦績ページは板ごとに分けて、`[Labs · Roguelite v1]` のように名前を付ける。最難の一覧は Classic だけ（`page/stats/test.js` にテスト）。
+  - マップ投票: 受け付けない `?Template=` の項目を一覧から外す。
+  - `!cdtemplate`（`!cdtp`）: 今の試合と、サーバーのテンプレートの一覧。管理者は publish・unpublish・default（次の試合から、設定の履歴に残る）。
+  - ウェルカム画面に「ルール」の行（例:「Classic / Standard（公式ランキングの対象）」「Labs / Selftest v1（記録の対象外：このテンプレートはランキングなし）」）。今の試合で対象外になったら、理由に変わる（2秒ごと）。
+  - 文言は8言語。名前（Classic・Labs・Training・Standard・テンプレート名）は全言語で英語のまま。
+- **ついでに直したもの**
+  - 起動の直後に落ちることがあった不具合（Weekly CD の選び方が、まだ点数の付いていないサイクルを1回の処理で全部採点し、エンジンのループの上限を超えていた）。全サイクルの採点が終わるまで、Weekly の表示を待つようにした。サイクルの収集で数が増えてから起きやすくなっていた。
+  - 設定の分類で、`EnabledFeatures` と `ChatTranslation`（機能の ON/OFF・チャット翻訳）を「表示・利便性」に入れた（試合中に切り替えても、公式ランキングから外れない）。
+  - Web の戦績ページが、試合ファイルの `ranking` を読んでいなかった（試合ファイルから作った板で、サーバーの判定が使われていなかった）。
+  - チャットの `AllHPFakes≠6` が文字化けしていた（UnrealScript のソースの文字列は ASCII にする）。
+- **確認したこと（ソロ）**: ビルド（エラー0・警告0）と全チェック。Classic のサーバーに `?Template=roguelite` → ログとチャットに理由、Classic で開始。`ServerFamily=labs`・`PublishedTemplates=selftest` で `?Template=selftest` → モジュールが起動、ウェルカム画面の表示。Classic のウェルカム画面の表示。
+- **未確認・まだのもの**: Wave・トレーダー・試合の終了での入口の呼び出し（ゲーム内で試合を進める必要がある）。複数人。結果画面と試合中の HUD の表示、WebAdmin の画面。
 
 #### 60. Classic v1.0.0 のリリース準備
 

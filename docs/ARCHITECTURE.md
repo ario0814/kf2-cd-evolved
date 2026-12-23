@@ -92,7 +92,7 @@ CD_Survival（ゲームモード。1つだけ）
 - 各 Phase で、同じ条件の Classic の基準試合と比べて、サーバーの tick、メモリ、RPC の数、試合 JSON の大きさ、クライアントの FPS を測る（[LABS-BALANCE-TEST.md](LABS-BALANCE-TEST.md)）。
 
 ## 6. サーバーごとの固定設定と公開・非公開
-`KFCDEvolved.ini` の `[CDEvolved.CD_Survival]` に足す（案。名前は Phase 1 で確定する）。
+`KFCDEvolved.ini` の `[CDEvolved.CD_Survival]` に足した（Phase 1 で実装、2026-12-23。名前はこのとおりに確定）。テンプレートの一覧は `CD_Templates`（Labs: roguelite・chaos・bossrush・hardcore・hardcore_x・casual・director・custom、Training: free・wave・wipe・cert。今は全部「開発中」で受け付けない。ほかに、何も変えずに入口の呼び出しを数える `selftest`）。
 
 ```ini
 ; このサーバーのファミリー。空なら Classic（今の動き）
@@ -112,6 +112,7 @@ DefaultTemplate=
 
 - 管理者は、WebAdmin とチャットコマンドで、テンプレートの公開・非公開を切り替えられる（変更は次の試合から。変更履歴に残す）。
 - 非公開のテンプレートは、投票にも URL にも出ない。
+- **実装（Phase 1）**: 決めるのは `CD_Survival.ResolveMatchContext`（InitGame の1回）。使えない指定（知らない名前・別のファミリー・非公開・開発中、Classic のサーバーでのテンプレート、ファミリーの書き間違い、テンプレートの指定なし）は、理由（`MatchNote`）をログに書き、参加した人のチャットに出して Classic で始める。マップ投票（`xVotingHandler.FilterGameModes`）は、受け付けない `?Template=` を持つ項目を一覧から外す（ini の一覧は消さない。投票が設定を保存するときは元の一覧のまま書く）。管理者は `!cdtemplate publish|unpublish|default <id>` で切り替える（次の試合から、設定の履歴に残る）。WebAdmin の画面はまだない。
 
 ## 7. ランキングの資格
 
@@ -141,7 +142,8 @@ DefaultTemplate=
 - Labs の専用ランキングは、テンプレートとルールの版ごとに分ける。ルールの版が違う記録は混ぜない。
 
 ## 8. 試合 JSON に足すキー（すべて任意）
-`family`、`templateId`、`rulesetVersion`、`difficultyMode`、`cycleSource`、`seed`、`ranking`（`rule`、`eligible`、`reasons`）、`labsEvents`（カードの提示・選択、イベント、ボスのステージなど）。取れない値は null にし、0 として集計しない。名前は Phase 1 で確定する。
+`family`、`templateId`、`rulesetVersion`、`difficultyMode`、`cycleSource`、`seed`、`ranking`（`rule`、`eligible`、`reasons`）、`labsEvents`（カードの提示・選択、イベント、ボスのステージなど）。取れない値は null にし、0 として集計しない。
+- **実装済み（Phase 1）**: `family`（`classic`・`labs`・`training`）、`templateId`・`rulesetVersion`（Classic では null）、`ranking.board`（Classic では null、Labs では `labs/<テンプレート>/<ルールの版>`）。キーのない古い JSON は Classic として読む。`difficultyMode`・`cycleSource`・`seed` は今までどおり `dynamicDifficulty` の中にある。
 
 ## 9. Training: 今のマップでできること・専用マップが要ること
 | 機能 | 今のマップ | 専用マップ | 備考 |

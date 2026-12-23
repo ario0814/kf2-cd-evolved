@@ -2298,6 +2298,9 @@ function WriteJSON(bool bVictory)
 	{
 		Out.AddItem("  \"ranking\": " $ Leaderboard.RankingJSON() $ ",");
 	}
+	// the match's family and template (#61, docs/ARCHITECTURE.md 8); Classic: "classic", null, null
+	Out.AddItem("  \"family\": \"" $ Esc(MatchFamily) $ "\", \"templateId\": " $ (MatchTemplate != "" ? "\"" $ Esc(MatchTemplate) $ "\"" : "null")
+		$ ", \"rulesetVersion\": " $ (MatchTemplate != "" ? string(MatchRuleset) : "null") $ ",");
 	AddMapShape(Out);
 	Out.AddItem("  \"teamWaves\": [");
 	for ( i = 0; i < TeamWaves.Length; i++ )

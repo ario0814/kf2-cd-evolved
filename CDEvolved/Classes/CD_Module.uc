@@ -1,0 +1,61 @@
+//=============================================================================
+// The base of a Labs or Training template's code (#61, docs/ARCHITECTURE.md 3.2).
+//
+// CD_Survival spawns one only when the match's template has a ModuleClass;
+// a Classic match has none, and each entry point in CD_Survival is a single
+// "if ( ActiveModule != None )". A module puts back every value it changed:
+// RestoreWave after each wave (cleared or wiped), RestoreAll at the end of the
+// match and when it is destroyed (map change, server quit), whatever happened.
+//=============================================================================
+class CD_Module extends Info
+	abstract;
+
+var CD_Survival Game;
+var string TemplateId;
+var int Ruleset;
+var bool bRestoredAll;
+
+function Begin( CD_Survival G, string Id, int Rules )
+{
+	Game = G;
+	TemplateId = Id;
+	Ruleset = Rules;
+	ModuleStarted();
+}
+
+/* ---------------------------------------------------------------- the entry points (override what is needed) */
+
+function ModuleStarted();
+function WaveStarted( int Wave );
+function WaveEnded( int Wave, bool bCleared );
+function TraderOpened();
+function TraderClosed();
+function MatchEnded( bool bVictory );
+function PlayerJoined( PlayerController PC );
+function PlayerLeft( Controller C );
+
+/* Puts back what the module changed for one wave */
+function RestoreWave();
+
+/* Puts back everything the module changed; runs once */
+function RestoreAll()
+{
+	if ( bRestoredAll )
+	{
+		return;
+	}
+	bRestoredAll = true;
+	RestoreWave();
+}
+
+/* One line for !cdtemplate (the module's state), "" for none */
+function string StatusText()
+{
+	return "";
+}
+
+event Destroyed()
+{
+	RestoreAll();
+	super.Destroyed();
+}

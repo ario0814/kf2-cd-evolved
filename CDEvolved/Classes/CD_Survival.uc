@@ -6,7 +6,7 @@
 
 class CD_Survival extends KFGameInfo_Survival
 	config( CDEvolved )
-	DependsOn(CD_Domain, CD_GameReplicationInfo);
+	DependsOn(CD_Domain, CD_GameReplicationInfo, CD_Templates);
 
 `include(CD_BuildInfo.uci)
 `include(CD_Log.uci)
@@ -140,6 +140,16 @@ var private string LoginId;            // the player Login is letting in (AtCapa
 // dynamic difficulty (ROADMAP #39, CD_DifficultyController); the mode and source in
 // effect are fixed when the match starts
 var config string DifficultyMode;      // classic | adaptive | progressive
+// the family and template of the match (#61, docs/ARCHITECTURE.md 6, CD_Templates). Fixed in InitGame.
+var config string ServerFamily;                // classic (or empty) | labs | training
+var config array<string> PublishedTemplates;   // the templates players can get (map URL ?Template=, vote entries)
+var config string DefaultTemplate;             // the template when the URL names none
+var string MatchFamily;                        // classic | labs | training
+var string MatchTemplate;                      // "" in Classic
+var int MatchRuleset;                          // the template's rules version, 0 in Classic
+var bool bMatchRanked;                         // a Labs template with its own ranking
+var string MatchNote;                          // why a requested template was not used ("" if none), as <local>
+var CD_Module ActiveModule;                    // the template's code; None in Classic
 var config string CycleSource;         // existing | generated
 var config string StartDifficulty;     // custom | easy | normal | hard | extreme
 var config string DifficultySeed;      // 0: a new seed each match
@@ -568,6 +578,7 @@ event InitGame( string Options, out string ErrorMessage )
 
 	SetTimer( 0.5, true, nameof(UpdatePracticeInfo) );
 	SetTimer( 0.25, true, nameof(UpdateVoteInfo) );
+	SetTimer( 2.0, true, nameof(UpdateRankInfo) );
 	
 	InitConfig();
 	SaveConfig();
@@ -578,6 +589,7 @@ event InitGame( string Options, out string ErrorMessage )
 	SetupGRI();
 
 	ParseCDGameOptions( Options );
+	ResolveMatchContext( Options );
 	if(ParseOption(Options, "EnableLog") != "1"){
 		DisableLogging();
 	}
@@ -628,6 +640,276 @@ event InitGame( string Options, out string ErrorMessage )
 
 	RefleshWebInfo();
 	SetTimer(5.0, false, 'CheckMapInfo');
+	StartModule();
+}
+
+/* ------------------------------------------------------------ the match's family and template (#61) */
+
+/* Fixes MatchFamily / MatchTemplate once, from ServerFamily, the URL (?Template=) and DefaultTemplate.
+   A template that is unknown, of another family, unpublished or not built yet is not used:
+   the match runs as Classic and MatchNote says why (log, and chat to each player who joins). */
+function ResolveMatchContext( string Options )
+{
+	local CD_Templates.TemplateDef T;
+	local string Fam, Req;
+
+	MatchFamily = "classic";
+	MatchTemplate = "";
+	MatchRuleset = 0;
+	bMatchRanked = false;
+	MatchNote = "";
+
+	Fam = class'CD_Templates'.static.NormFamily( ServerFamily );
+	Req = Locs( ParseOption( Options, "Template" ) );
+	if ( Req == "" )
+	{
+		Req = Locs( DefaultTemplate );
+	}
+	if ( Fam == "" )
+	{
+		MatchNote = "<local>CD_Templates.BadFamily|" $ ServerFamily $ "</local>";
+	}
+	else if ( Fam == "classic" )
+	{
+		if ( Req != "" && Req != "classic" && Req != "standard" )
+		{
+			MatchNote = "<local>CD_Templates.ClassicServer|" $ Req $ "</local>";
+		}
+	}
+	else if ( Req == "" )
+	{
+		MatchNote = "<local>CD_Templates.NoTemplate|@Fam_" $ Fam $ "</local>";
+	}
+	else if ( !class'CD_Templates'.static.Find( Req, T ) )
+	{
+		MatchNote = "<local>CD_Templates.Unknown|" $ Req $ "</local>" $ " <local>CD_Templates.RunsClassic</local>";
+	}
+	else if ( !class'CD_Templates'.static.InFamily( T, Fam ) )
+	{
+		MatchNote = "<local>CD_Templates.OtherFamily|" $ Req $ "|@Fam_" $ Fam $ "</local>" $ " <local>CD_Templates.RunsClassic</local>";
+	}
+	else if ( !IsTemplatePublished( T.Id ) )
+	{
+		MatchNote = "<local>CD_Templates.Unpublished|" $ Req $ "</local>" $ " <local>CD_Templates.RunsClassic</local>";
+	}
+	else if ( !T.bReady )
+	{
+		MatchNote = "<local>CD_Templates.NotReady|" $ Req $ "</local>" $ " <local>CD_Templates.RunsClassic</local>";
+	}
+	else
+	{
+		MatchFamily = Fam;
+		MatchTemplate = T.Id;
+		MatchRuleset = T.Ruleset;
+		bMatchRanked = T.bRanked;
+	}
+	`cdlog( "Match context: family=" $ MatchFamily $ " template=" $ MatchTemplate $ " ruleset=" $ MatchRuleset
+		$ ( MatchNote != "" ? " (" $ MatchNote $ ")" : "" ) );
+	if ( MatchNote != "" )
+	{
+		LogInternal( "CD Evolved: template not used: " $ MatchNote, 'CD' );
+	}
+}
+
+function bool IsTemplatePublished( string Id )
+{
+	local int i;
+
+	for ( i = 0; i < PublishedTemplates.Length; i++ )
+	{
+		if ( PublishedTemplates[i] ~= Id )
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+/* Would a map-vote entry or URL with these options start its template here (no Template= is always fine) */
+function bool AcceptsTemplateOptions( string Options )
+{
+	local CD_Templates.TemplateDef T;
+	local string Req, Fam;
+	local int p;
+
+	p = InStr( Locs( Options ), "template=" );
+	if ( p == INDEX_NONE )
+	{
+		return true;
+	}
+	Req = Mid( Options, p + 9 );
+	p = InStr( Req, "?" );
+	if ( p != INDEX_NONE )
+	{
+		Req = Left( Req, p );
+	}
+	Fam = class'CD_Templates'.static.NormFamily( ServerFamily );
+	return Fam != "" && Fam != "classic" && class'CD_Templates'.static.Find( Req, T )
+		&& class'CD_Templates'.static.InFamily( T, Fam ) && IsTemplatePublished( T.Id ) && T.bReady;
+}
+
+/* The template's module, after everything else is set up. Classic: none. */
+function StartModule()
+{
+	local CD_Templates.TemplateDef T;
+	local class<CD_Module> MC;
+
+	if ( WorldInfo.NetMode == NM_Client || MatchTemplate == "" || !class'CD_Templates'.static.Find( MatchTemplate, T ) || T.ModuleClass == "" )
+	{
+		return;
+	}
+	MC = class<CD_Module>( DynamicLoadObject( T.ModuleClass, class'Class' ) );
+	if ( MC != None )
+	{
+		ActiveModule = Spawn( MC, self );
+	}
+	if ( ActiveModule != None )
+	{
+		ActiveModule.Begin( self, MatchTemplate, MatchRuleset );
+	}
+	else
+	{
+		LogInternal( "CD Evolved: the module " $ T.ModuleClass $ " of template " $ MatchTemplate $ " could not start", 'CD' );
+	}
+}
+
+/* !cdtemplate (#61): this match, this server's family and its templates */
+function string TemplateListText()
+{
+	local array<CD_Templates.TemplateDef> L;
+	local string S, Fam, Line;
+	local int i;
+
+	S = "<local>CD_Templates.NowTitle</local> " $ MatchLabel();
+	if ( MatchNote != "" )
+	{
+		S $= "\n" $ MatchNote;
+	}
+	Fam = class'CD_Templates'.static.NormFamily( ServerFamily );
+	if ( Fam == "" || Fam == "classic" )
+	{
+		return S $ "\n<local>CD_Templates.ClassicOnly</local>";
+	}
+	S $= "\n<local>CD_Templates.ListTitle|@Fam_" $ Fam $ "</local>";
+	class'CD_Templates'.static.FamilyTemplates( Fam, L, IsTemplatePublished( "selftest" ) );
+	for ( i = 0; i < L.Length; i++ )
+	{
+		Line = "\n " $ L[i].Id $ "  " $ ( IsTemplatePublished( L[i].Id ) ? "<local>CD_Templates.StPublished</local>" : "<local>CD_Templates.StHidden</local>" )
+			$ ( L[i].bReady ? "" : "  <local>CD_Templates.StPlanned</local>" ) $ ( DefaultTemplate ~= L[i].Id ? "  <local>CD_Templates.StDefault</local>" : "" );
+		S $= Line;
+	}
+	if ( ActiveModule != None && ActiveModule.StatusText() != "" )
+	{
+		S $= "\n" $ MatchTemplate $ ": " $ ActiveModule.StatusText();
+	}
+	return S $ "\n<local>CD_Templates.NextMatchNote</local>";
+}
+
+/* "Classic / Standard", "Labs / Roguelite v1", ... (the official names are English in every language) */
+function string MatchLabel()
+{
+	local string Mode;
+
+	if ( MatchTemplate != "" )
+	{
+		return "<local>CD_Templates.Fam_" $ MatchFamily $ "</local> / " $ class'CD_Templates'.static.DisplayName( MatchTemplate ) $ " v" $ MatchRuleset;
+	}
+	Mode = Locs( DifficultyMode );
+	if ( Mode != "adaptive" && Mode != "progressive" )
+	{
+		Mode = "standard";
+	}
+	return "<local>CD_Templates.Fam_classic</local> / <local>CD_Templates.Mode_" $ Mode $ "</local>";
+}
+
+/* !cdtemplate publish|unpublish|default <id> (admin): for the next match; saved to KFCDEvolved.ini and the settings history */
+function string SetTemplateState( string Op, string Id, string Who )
+{
+	local CD_Templates.TemplateDef T;
+	local string Before, After;
+	local int i;
+
+	Op = Locs( Op );
+	Id = Locs( Id );
+	if ( Op == "default" && ( Id == "none" || Id == "-" ) )
+	{
+		Before = DefaultTemplate;
+		DefaultTemplate = "";
+		SaveConfig();
+		LastSettingBy = Who;
+		NoteSettingChange( "DefaultTemplate", Before == "" ? "none" : Before, "none" );
+		return "<local>CD_Templates.DefaultCleared</local>";
+	}
+	if ( !class'CD_Templates'.static.Find( Id, T ) )
+	{
+		return "<local>CD_Templates.Unknown|" $ Id $ "</local>";
+	}
+	JoinArray( PublishedTemplates, Before, "," );
+	switch ( Op )
+	{
+		case "publish":
+			if ( !IsTemplatePublished( T.Id ) )
+			{
+				PublishedTemplates.AddItem( T.Id );
+			}
+			break;
+		case "unpublish":
+			for ( i = PublishedTemplates.Length - 1; i >= 0; i-- )
+			{
+				if ( PublishedTemplates[i] ~= T.Id )
+				{
+					PublishedTemplates.Remove( i, 1 );
+				}
+			}
+			break;
+		case "default":
+			Before = DefaultTemplate;
+			DefaultTemplate = T.Id;
+			SaveConfig();
+			LastSettingBy = Who;
+			NoteSettingChange( "DefaultTemplate", Before == "" ? "none" : Before, T.Id );
+			return "<local>CD_Templates.DefaultSet|" $ T.Id $ "</local>" $ ( IsTemplatePublished( T.Id ) ? "" : "\n<local>CD_Templates.Unpublished|" $ T.Id $ "</local>" );
+		default:
+			return "<local>CD_Templates.Usage</local>";
+	}
+	JoinArray( PublishedTemplates, After, "," );
+	if ( After != Before )
+	{
+		SaveConfig();
+		LastSettingBy = Who;
+		NoteSettingChange( "PublishedTemplates", Before == "" ? "none" : Before, After == "" ? "none" : After );
+	}
+	`cdlog( "Templates: " $ Op $ " " $ T.Id $ " by " $ Who $ " (PublishedTemplates=" $ After $ ")" );
+	return "<local>CD_Templates." $ ( Op == "publish" ? "PublishedMsg" : "UnpublishedMsg" ) $ "|" $ T.Id $ "</local>"
+		$ ( T.bReady ? "" : "\n<local>CD_Templates.NotReady|" $ T.Id $ "</local>" );
+}
+
+/* The family / template / ruleset of the match for the clients */
+function PublishMatchContext()
+{
+	if ( CDGRI != None )
+	{
+		CDGRI.MatchFamily = MatchFamily;
+		CDGRI.MatchTemplate = MatchTemplate;
+		CDGRI.MatchRuleset = MatchRuleset;
+		CDGRI.bMatchRanked = bMatchRanked;
+	}
+}
+
+/* Why the match is off its ranking now, for the clients (CD_Leaderboard.OffReasons); every 2 seconds */
+function UpdateRankInfo()
+{
+	local string Off;
+
+	if ( CDGRI == None || Leaderboard == None )
+	{
+		return;
+	}
+	Off = Leaderboard.OffReasons( Leaderboard.CountRetries() );
+	if ( Off != CDGRI.RankOff )
+	{
+		CDGRI.RankOff = Off;
+	}
 }
 
 function InitConfig()
@@ -876,6 +1158,7 @@ function SetupGRI()
 		CDGRI.FeatureOffMask = FeatureMask();
 		CDGRI.MaxUpgrade = MaxUpgrade;
 		CDGRI.bEnableSolePerksSystem = bSolePerksSystem;
+		PublishMatchContext();
 	}
 }
 
@@ -1281,6 +1564,14 @@ event PostLogin( PlayerController NewPlayer )
 	{
 		CD_PlayerController(NewPlayer).ClientReportChatLang(ChatTranslator.ServiceName());
 	}
+	if ( MatchNote != "" && CD_PlayerController(NewPlayer) != None )
+	{
+		CD_PlayerController(NewPlayer).LocalizedClientMessage( MatchNote, 'CDEcho' );
+	}
+	if ( ActiveModule != None )
+	{
+		ActiveModule.PlayerJoined( NewPlayer );
+	}
 }
 
 function Logout( Controller Exiting )
@@ -1297,6 +1588,10 @@ function Logout( Controller Exiting )
 	{
 		RejoinRestorer.SavePlayer(Exiting);
 		RejoinRestorer.PlayerLeft(Exiting);
+	}
+	if ( ActiveModule != None )
+	{
+		ActiveModule.PlayerLeft( Exiting );
 	}
 	if(PlayerController(Exiting) != none)
 	{
@@ -1906,6 +2201,10 @@ State TraderOpen
 	function BeginState( Name PreviousStateName )
 	{
 		super.BeginState( PreviousStateName );
+		if ( ActiveModule != None )
+		{
+			ActiveModule.TraderOpened();
+		}
 		SetTimer(0.25, true, 'DecideDash');
 		SetTimer(1.f, false, 'RefreshUnglowPickup');
 		SetTimer(2.f, false, 'DisplayBriefWaveStatsInChat');
@@ -1915,6 +2214,10 @@ State TraderOpen
 	{
 		Ext_KillZeds();
 		super.EndState( NextStateName );
+		if ( ActiveModule != None )
+		{
+			ActiveModule.TraderClosed();
+		}
 		ClearTimer('DecideDash');
 		ModTraderDash(false);
 		SetTimer(1.f, false, 'RefreshUnglowPickup');
@@ -1992,6 +2295,11 @@ function EndOfMatch(bool bVictory)
 
 	super.EndOfMatch(bVictory);
 
+	if ( ActiveModule != None )
+	{
+		ActiveModule.MatchEnded( bVictory );
+		ActiveModule.RestoreAll();
+	}
 	if ( HealthLog != None )
 	{
 		HealthLog.Note( "End of match: " $ (bVictory ? "victory" : "defeat") $ " at wave " $ WaveNum );
@@ -2031,6 +2339,12 @@ function WaveEnded( EWaveEndCondition WinCondition )
 	if ( DifficultyController != None )
 	{
 		DifficultyController.RestoreBase();
+	}
+	// the template's module (#61): once per wave, also while a retry vote is open
+	if ( ActiveModule != None && !(WinCondition == WEC_TeamWipedOut && WaveRetry != None && WaveRetry.IsOffering()) )
+	{
+		ActiveModule.WaveEnded( WaveNum, WinCondition == WEC_WaveWon );
+		ActiveModule.RestoreWave();
 	}
 
 	// While a retry vote is open the base game calls this again every second; note it once.
@@ -2215,6 +2529,10 @@ function StartWave()
 	super.StartWave();
 
 	PlayerCountToRec = GetLivingPlayerCount();
+	if ( ActiveModule != None )
+	{
+		ActiveModule.WaveStarted( WaveNum );
+	}
 
 	if ( DetailStats != None && CD_SpawnManager( SpawnManager ) != None )
 	{
@@ -4094,7 +4412,7 @@ function TickZedTime( float DeltaTime )
 defaultproperties
 {
 	FeatureNames=("scoreboard","deathrecap","leaderboard","badges","profilevote","replay")
-	NonCompetitiveSettings=("AutoPause","EnableReadySystem","ShareStats","RejoinRestore","RejoinHoldMinutes","DisabledFeatures","CountHeadshotsPerPellet")
+	NonCompetitiveSettings=("AutoPause","EnableReadySystem","ShareStats","RejoinRestore","RejoinHoldMinutes","DisabledFeatures","EnabledFeatures","ChatTranslation","CountHeadshotsPerPellet","PublishedTemplates","DefaultTemplate")
 	RecordedElsewhere=("SpawnCycle","MaxMonsters","CohortSize","WaveSizeFakes","SpawnMod","SpawnPoll","ScrakeHPFakes","FleshpoundHPFakes","QuarterPoundHPFakes","TrashHPFakes","AlbinoAlphas","AlbinoCrawlers","AlbinoGorefasts","DisableRobots","FleshpoundRageSpawns","StartingWeaponTier","StartwithFullAmmo","StartwithFullArmor","StartwithFullGrenade","ZedsTeleportCloser","DifficultyMode","CycleSource","StartDifficulty","DifficultySeed","ProgressiveEndless")
 	OptInFeatureNames=("autoupdate")	
 
