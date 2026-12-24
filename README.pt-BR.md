@@ -6,7 +6,7 @@
 
 Um mod de servidor Controlled Difficulty (CD) para **Killing Floor 2**. Ele dá continuidade ao [CD - Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition), de asapi, que por sua vez se baseia no [Controlled Difficulty](https://github.com/notblackout/kf2-controlled-difficulty) original, de Blackout, e acrescenta menus para o que antes exigia comandos de chat, ferramentas de treino, uma Tier list dos ciclos de spawn, estatísticas detalhadas e traduções. Ele se apoia no trabalho dos desenvolvedores que criaram e continuaram o CD: veja os [agradecimentos](#credits).
 
-> **Situação: 0.9.0, beta.** Funciona no modo solo e em um servidor de teste, mas ainda não foi testado com uma equipe completa.
+> **Situação: 0.9.1, beta.** Funciona no modo solo e em um servidor de teste, mas ainda não foi testado com uma equipe completa.
 
 ![A tela de boas-vindas, que abre ao entrar no servidor](docs/images/welcome.jpg)
 *A tela de boas-vindas, que abre ao entrar no servidor*

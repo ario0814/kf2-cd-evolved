@@ -4,7 +4,7 @@
 
 **Killing Floor 2** の Controlled Difficulty（CD）サーバー mod です。asapi 氏の [CD - Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition) の機能を引き継いでいます。その元になったのは、Blackout 氏の元祖 [Controlled Difficulty](https://github.com/notblackout/kf2-controlled-difficulty) です。そこに、コマンドを打たずに操作できるメニュー、練習用の機能、スポーンサイクルの Tier 表、詳しい戦績、多言語対応を加えました。CD を作り、受け継いできた開発者の皆さんの仕事の上に成り立っています（[前任の開発者への感謝](#credits)）。
 
-> **今の状態：0.9.0（ベータ版）。** ソロとテスト用サーバーでは動いていますが、フルパーティーではまだ試していません。
+> **今の状態：0.9.1（ベータ版）。** ソロとテスト用サーバーでは動いていますが、フルパーティーではまだ試していません。
 
 ![ウェルカム画面](docs/images/welcome-ja.jpg)
 *参加すると開くウェルカム画面*
