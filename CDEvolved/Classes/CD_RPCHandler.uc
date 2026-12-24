@@ -85,6 +85,10 @@ public reliable server simulated function GotoPathNode(int NodeIndex)
 {
 	local KFPathnode PathNode;
 
+	if ( !GetCDPC().AdminCall() )
+	{
+		return;
+	}
 	PathNode = FindPathNodeByIndex(NodeIndex);
 
 	if (PathNode != None)
@@ -98,6 +102,10 @@ public reliable server simulated function RequestEveryoneGotoPathNode(int NodeIn
 	local KFPathnode PathNode;
 	local CD_PlayerController Player;
 
+	if ( !GetCDPC().AdminCall() )
+	{
+		return;
+	}
 	PathNode = FindPathNodeByIndex(NodeIndex);
 
 	if (PathNode == None)
@@ -158,6 +166,10 @@ private reliable client simulated function ReceiveDisableCustomStarts(bool bDisa
 
 public reliable server simulated function SetDisableCustomStarts(bool bDisable)
 {
+	if ( !GetCDPC().AdminCall() )
+	{
+		return;
+	}
 	GetCD().xMut.DisableCustomStarts = bDisable;
 	GetCD().xMut.SaveConfig();
 }
@@ -236,7 +248,9 @@ public reliable server simulated function RequestSellSpareWeapon(int PickupIndex
 
 	foreach GetCD().PickupTracker.WeaponPickupRegistry(Registry)
 	{
-		if (class'CD_ClassNameUtils'.static.ExtractIndexFromInstance(Registry.KFDP, "CD_DroppedPickup") == PickupIndex)
+		// only the player's own weapons, like the list in the menu
+		if (Registry.OrigOwnerPRI == GetCDPC().PlayerReplicationInfo &&
+			class'CD_ClassNameUtils'.static.ExtractIndexFromInstance(Registry.KFDP, "CD_DroppedPickup") == PickupIndex)
 		{
 			Pickup = Registry.KFDP;
 			break;
@@ -247,7 +261,7 @@ public reliable server simulated function RequestSellSpareWeapon(int PickupIndex
 
 	if (Pickup == None)
 	{
-		`cdlog("CD_RPCHandler.RequestSellSpareWeapon: Pickup not found for index " $ PickupIndex);
+		`cdlog("CD_RPCHandler.RequestSellSpareWeapon: No pickup of this player for index " $ PickupIndex);
 		return;
 	}
 
@@ -271,7 +285,8 @@ public reliable server simulated function RequestSellAllSpareWeapons(string Weap
 	}
 }
 
-protected reliable server simulated function SellSpareWeapon(CD_DroppedPickup Pickup)
+// Not a server function: a client must not name a pickup here (it may be another player's).
+protected function SellSpareWeapon(CD_DroppedPickup Pickup)
 {
 	local STraderItem SaleItem;
 
@@ -279,7 +294,7 @@ protected reliable server simulated function SellSpareWeapon(CD_DroppedPickup Pi
 	{
 		if (SaleItem.ClassName == Pickup.InventoryClass.name)
 		{
-			GetCDPC().ForceToSellWeap(SaleItem, Weapon(Pickup.Inventory));
+			GetCDPC().SellWeapFor(SaleItem, Weapon(Pickup.Inventory));
 			Pickup.Destroy();
 			return;
 		}
@@ -297,7 +312,9 @@ public reliable server simulated function RequestTeleportSpareWeapon(int PickupI
 
 	foreach GetCD().PickupTracker.WeaponPickupRegistry(Registry)
 	{
-		if (class'CD_ClassNameUtils'.static.ExtractIndexFromInstance(Registry.KFDP, "CD_DroppedPickup") == PickupIndex)
+		// only the player's own weapons, like the list in the menu
+		if (Registry.OrigOwnerPRI == GetCDPC().PlayerReplicationInfo &&
+			class'CD_ClassNameUtils'.static.ExtractIndexFromInstance(Registry.KFDP, "CD_DroppedPickup") == PickupIndex)
 		{
 			Pickup = Registry.KFDP;
 			break;
@@ -308,7 +325,7 @@ public reliable server simulated function RequestTeleportSpareWeapon(int PickupI
 
 	if (Pickup == None)
 	{
-		`cdlog("CD_RPCHandler.RequestSellSpareWeapon: Pickup not found for index " $ PickupIndex);
+		`cdlog("CD_RPCHandler.RequestSellSpareWeapon: No pickup of this player for index " $ PickupIndex);
 		return;
 	}
 
@@ -405,6 +422,10 @@ protected reliable client simulated function ReceiveDisableCDRecordOnline(bool b
 
 public reliable server simulated function SetDisableCDRecordOnline(bool bDisable)
 {
+	if ( !GetCDPC().AdminCall() )
+	{
+		return;
+	}
 	GetCD().bDisableCDRecordOnline = bDisable;
 	GetCD().SaveConfig();
 }
@@ -433,6 +454,10 @@ protected reliable client simulated function ReceiveDisableCustomPostGameMenu(bo
 
 public reliable server simulated function SetDisableCustomPostGameMenu(bool bDisable)
 {
+	if ( !GetCDPC().AdminCall() )
+	{
+		return;
+	}
 	GetCD().bDisableCustomPostGameMenu = bDisable;
 	GetCD().SaveConfig();
 }
