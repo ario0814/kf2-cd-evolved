@@ -199,6 +199,7 @@ var float SubTestScale;
 var string PendingTitle, PendingBody;
 
 var localized string HelpHintMsg;
+var localized string WelcomeHintMsg;
 var localized string UniqueSettingsNotify;
 var localized string SeeConsoleString;
 var localized string LevelRestrictionMsg;
@@ -453,6 +454,7 @@ reliable client function ClientCustomCycleWave( string Cycle, string Author, str
 reliable client function ShowHelpHint()
 {
 	ClientMessage(HelpHintMsg, 'CDEcho');
+	ClientMessage(WelcomeHintMsg, 'CDEcho');
 }
 
 reliable server function SynchSettings()

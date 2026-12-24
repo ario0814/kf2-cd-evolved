@@ -992,6 +992,93 @@ function string SetTemplateState( string Op, string Id, string Who )
 		$ ( T.bReady ? "" : "\n<local>CD_Templates.NotReady|" $ T.Id $ "</local>" );
 }
 
+/* The WebAdmin's template screen: family, published templates, default and Custom Labs mixes at once, for the next match.
+   All of it is checked first; false and Why (a TplWhy_ key) with its argument when something is refused, and nothing is saved then. */
+function bool SaveTemplates( string Fam, const out array<string> Published, string Def, const out array<string> Mixes, string Who, out string Why, out string WhyArg )
+{
+	local CD_Templates.TemplateDef T;
+	local array<string> NewPub, NewMix;
+	local string Before, After, Mix;
+	local int i;
+
+	Fam = Locs( Fam );
+	Def = Locs( Def );
+	WhyArg = Fam;
+	Why = "family";
+	if ( Fam == "" || class'CD_Templates'.static.NormFamily( Fam ) == "" )
+	{
+		return false;
+	}
+	for ( i = 0; i < Published.Length; i++ )
+	{
+		WhyArg = Published[i];
+		Why = "template";
+		if ( !class'CD_Templates'.static.Find( Published[i], T ) )
+		{
+			return false;
+		}
+		if ( NewPub.Find( T.Id ) == INDEX_NONE )
+		{
+			NewPub.AddItem( T.Id );
+		}
+	}
+	if ( Def != "" )
+	{
+		WhyArg = Def;
+		Why = "default";
+		if ( Fam == "classic" || !class'CD_Templates'.static.Find( Def, T ) || !class'CD_Templates'.static.InFamily( T, Fam ) || !T.bReady || NewPub.Find( Def ) == INDEX_NONE )
+		{
+			return false;
+		}
+	}
+	for ( i = 0; i < Mixes.Length; i++ )
+	{
+		Mix = class'CD_Templates'.static.CanonMix( Repl( Mixes[i], "|", "" ) );
+		WhyArg = Mix;
+		Why = "mix";
+		if ( class'CD_Templates'.static.MixProblem( Mix ) != "" )
+		{
+			return false;
+		}
+		if ( NewMix.Find( Mix ) == INDEX_NONE )
+		{
+			NewMix.AddItem( Mix );
+		}
+	}
+	Why = "";
+	WhyArg = "";
+
+	LastSettingBy = Who;
+	Before = ( ServerFamily == "" ) ? "classic" : ServerFamily;
+	if ( !( Before ~= Fam ) )
+	{
+		ServerFamily = Fam;
+		NoteSettingChange( "ServerFamily", Before, Fam );
+	}
+	JoinArray( PublishedTemplates, Before, "," );
+	JoinArray( NewPub, After, "," );
+	if ( !( Before ~= After ) )
+	{
+		PublishedTemplates = NewPub;
+		NoteSettingChange( "PublishedTemplates", Before == "" ? "none" : Before, After == "" ? "none" : After );
+	}
+	if ( !( DefaultTemplate ~= Def ) )
+	{
+		Before = DefaultTemplate;
+		DefaultTemplate = Def;
+		NoteSettingChange( "DefaultTemplate", Before == "" ? "none" : Before, Def == "" ? "none" : Def );
+	}
+	JoinArray( CustomMixes, Before, "," );
+	JoinArray( NewMix, After, "," );
+	if ( !( Before ~= After ) )
+	{
+		CustomMixes = NewMix;
+		NoteSettingChange( "CustomMixes", Before == "" ? "none" : Before, After == "" ? "none" : After );
+	}
+	SaveConfig();
+	return true;
+}
+
 /* The family / template / ruleset of the match for the clients */
 function PublishMatchContext()
 {
@@ -4672,7 +4759,7 @@ defaultproperties
 {
 	SpawnPace=1.0
 	FeatureNames=("scoreboard","deathrecap","leaderboard","badges","profilevote","replay")
-	NonCompetitiveSettings=("AutoPause","EnableReadySystem","ShareStats","RejoinRestore","RejoinHoldMinutes","DisabledFeatures","EnabledFeatures","ChatTranslation","CountHeadshotsPerPellet","PublishedTemplates","DefaultTemplate","CustomMixes")
+	NonCompetitiveSettings=("AutoPause","EnableReadySystem","ShareStats","RejoinRestore","RejoinHoldMinutes","DisabledFeatures","EnabledFeatures","ChatTranslation","CountHeadshotsPerPellet","ServerFamily","PublishedTemplates","DefaultTemplate","CustomMixes")
 	RecordedElsewhere=("SpawnCycle","MaxMonsters","CohortSize","WaveSizeFakes","SpawnMod","SpawnPoll","ScrakeHPFakes","FleshpoundHPFakes","QuarterPoundHPFakes","TrashHPFakes","AlbinoAlphas","AlbinoCrawlers","AlbinoGorefasts","DisableRobots","FleshpoundRageSpawns","StartingWeaponTier","StartwithFullAmmo","StartwithFullArmor","StartwithFullGrenade","ZedsTeleportCloser","DifficultyMode","CycleSource","StartDifficulty","DifficultySeed","ProgressiveEndless")
 	StageIgnoredSettings=("Boss","BossCount","DisableBoss","TraderTime","LoopWaves")
 	OptInFeatureNames=("autoupdate")	

@@ -82,6 +82,7 @@ static function string DisplayName( string Id )
 		case "custom":     return "Custom Labs";
 		case "free":       return "Free Practice";
 		case "wave":       return "Wave Practice";
+		case "wipe":       return "Wipe Retry";
 		case "cert":       return "Perk Certification";
 		case "selftest":   return "Selftest";
 	}
