@@ -117,6 +117,7 @@
     settings: '<path d="M2 4h8M12 4h2M2 12h3M7 12h7M10 2v4M5 10v4"/>',
     cycles: '<path d="M3 13V8M7 13V3M11 13V6M14 13H2"/>',
     profiles: '<path d="M3 3h10v3H3zM3 10h10v3H3z"/>',
+    templates: '<rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><path d="M11.5 9v5M9 11.5h5"/>',
     schedule: '<circle cx="8" cy="8" r="6"/><path d="M8 4v4l3 2"/>',
     mapvote: '<path d="M2 4l4-2 4 2 4-2v10l-4 2-4-2-4 2z"/>',
     players: '<circle cx="8" cy="5" r="3"/><path d="M2 14c1-3 3.5-4 6-4s5 1 6 4"/>',
@@ -130,7 +131,7 @@
   };
   var NAV = [
     { items: [['dashboard', 'NavDashboard']] },
-    { g: 'NavGroupMatch', items: [['settings', 'NavSettings'], ['cycles', 'NavCycles'], ['profiles', 'NavProfiles'], ['schedule', 'NavSchedule'], ['mapvote', 'NavMapVote', 'mapvote']] },
+    { g: 'NavGroupMatch', items: [['settings', 'NavSettings'], ['cycles', 'NavCycles'], ['profiles', 'NavProfiles'], ['templates', 'NavTemplates'], ['schedule', 'NavSchedule'], ['mapvote', 'NavMapVote', 'mapvote']] },
     { g: 'NavGroupPlayers', items: [['players', 'NavPlayers', 'chat'], ['chat', 'NavChat', 'chat']] },
     { g: 'NavGroupRecords', items: [['records', 'NavRecords', 'records'], ['ranking', 'NavRanking', 'ranking']] },
     { g: 'NavGroupServer', items: [['features', 'NavFeatures'], ['welcome', 'NavWelcome'], ['services', 'NavServices', 'chat'], ['health', 'NavHealth']] }
@@ -766,6 +767,148 @@
     };
   };
 
+  /* ================================================================ families and templates (CD_Templates, #61, #74) */
+
+  // history rows that are no setting of the settings page: they are changed on their own page
+  var NO_RESTORE = ['Schedule', 'ServerFamily', 'PublishedTemplates', 'DefaultTemplate', 'CustomMixes'];
+  var FAMILIES = [['classic', 'Classic'], ['labs', 'Labs'], ['training', 'Training']];
+
+  PAGES.templates = function () {
+    var main, D = null, F = null, saved = '';
+    // F: family, pub [ids], def {family: id}, mixes [ids, the first is the default]
+    function snap() { return JSON.stringify([F.family, F.pub.slice().sort(), F.def[F.family] || '', F.mixes]); }
+    function find(id) { return D.templates.filter(function (x) { return x.id === id; })[0]; }
+    function name(id) { var x = find(id); return x ? x.name : id; }
+    function mixName(m) { return m.split('+').map(name).join(' + '); }
+    function famName(id) { var x = FAMILIES.filter(function (f) { return f[0] === id; })[0]; return x ? x[1] : id; }
+    function isPub(id) { return F.pub.indexOf(id) >= 0; }
+    function setPub(id, on) {
+      F.pub = F.pub.filter(function (x) { return x !== id; });
+      if (on) { F.pub.push(id); }
+      else if (F.def[F.family] === id) { F.def[F.family] = ''; }
+    }
+    function shown() {
+      // the hidden self test only where it is already published
+      return D.templates.filter(function (x) { return x.family === F.family || (x.family === 'any' && F.family !== 'classic' && D.published.indexOf(x.id) >= 0); });
+    }
+
+    function famCards() {
+      return '<div class="fams" role="radiogroup" aria-label="' + esc(tx('TplFamily')) + '">' + FAMILIES.map(function (f) {
+        return '<button class="fam" type="button" role="radio" aria-checked="' + (F.family === f[0] ? 'true' : 'false') + '" data-fam="' + f[0] + '"><b>' + f[1] + '</b><span>' + t('TplFam_' + f[0]) + '</span></button>';
+      }).join('') + '</div>';
+    }
+    function warnings() {
+      var w = [], def = F.def[F.family] || '';
+      if (!D.family) { w.push(t('TplBad_family', D.rawFamily)); }
+      if (F.family === 'classic') { return w; }
+      if (D.sched) { w.push(t('TplSched', name(D.sched))); }
+      if (!shown().some(function (x) { return x.ready && isPub(x.id); })) { w.push(t('TplNonePub')); }
+      else if (!def) { w.push(t('TplNoDef')); }
+      if (F.family === 'labs' && isPub('custom') && !F.mixes.length) { w.push(t('TplNoMix')); }
+      if (F.family === 'labs' && !isPub('custom') && F.mixes.length) { w.push(t('TplMixHidden')); }
+      return w;
+    }
+    function list() {
+      if (F.family === 'classic') { return ''; }
+      return '<section class="card"><div class="hd"><h2>' + t('TplList', famName(F.family)) + '</h2></div><p class="muted" style="margin:0">' + t('TplListHelp') + '</p><div>' + shown().map(function (x) {
+        var d = F.def[F.family] === x.id;
+        return '<div class="frow"><div><div class="nm"><b>' + esc(x.name) + '</b><span class="mono muted" style="font-size:12px">' + esc(x.id) + ' v' + x.rules + '</span>' +
+          (x.ready ? '<span class="chip' + (x.ranked ? ' pos' : '') + '">' + t(x.ranked ? 'TplRanked' : 'TplUnranked') + '</span>' : '<span class="chip">' + t('TplPlanned') + '</span>') + '</div>' +
+          (x.hidden ? '' : '<div class="ds">' + t('TplDesc_' + x.id) + '</div>') + '</div><div class="rt">' +
+          (x.ready ? '<label class="chk"><input type="radio" name="tdef" data-def="' + esc(x.id) + '"' + (d ? ' checked' : '') + '> ' + t('TplDefault') + '</label>' + sw(isPub(x.id), 'data-pub="' + esc(x.id) + '" aria-label="' + esc(tx('TplPublish', x.name)) + '"') : '') + '</div></div>';
+      }).join('') + '<div class="frow"><div class="ds">' + t('TplNoDefault') + '</div><div class="rt"><label class="chk"><input type="radio" name="tdef" data-def=""' + (F.def[F.family] ? '' : ' checked') + '> ' + t('TplDefault') + '</label></div></div></div></section>';
+    }
+    function mixes() {
+      if (F.family !== 'labs') { return ''; }
+      var ok = D.pairs.filter(function (p) { return !p.why; }).map(function (p) { return p.mix; });
+      var odd = F.mixes.concat(D.mixes).filter(function (m, i, a) { return ok.indexOf(m) < 0 && a.indexOf(m) === i; });
+      return '<section class="card"><div class="hd"><h2>' + t('TplMixes') + '</h2></div><p class="muted" style="margin:0">' + t('TplMixHelp') + '</p><div>' + ok.concat(odd).map(function (m) {
+        var on = F.mixes.indexOf(m) >= 0;
+        return '<div class="frow"><div><div class="nm"><b>' + esc(mixName(m)) + '</b><span class="mono muted" style="font-size:12px">' + esc(m) + '</span></div>' +
+          (odd.indexOf(m) >= 0 ? '<div class="neg">' + t('TplBad_mix', m) + '</div>' : '') + '</div><div class="rt">' +
+          (on ? '<label class="chk"><input type="radio" name="tmix" data-first="' + esc(m) + '"' + (F.mixes[0] === m ? ' checked' : '') + '> ' + t('TplDefault') + '</label>' : '') +
+          sw(on, 'data-mix="' + esc(m) + '" aria-label="' + esc(tx('TplPublish', mixName(m))) + '"') + '</div></div>';
+      }).join('') + '</div><details class="tplno"><summary>' + t('TplMixNo') + '</summary><ul>' + D.pairs.filter(function (p) { return p.why; }).map(function (p) {
+        return '<li><b>' + esc(mixName(p.mix)) + '</b> &ndash; ' + t('TplWhy_' + p.why) + '</li>';
+      }).join('') + '<li><b>Boss Rush</b> &ndash; ' + t('TplWhy_boss') + '</li></ul></details></section>';
+    }
+    function now() {
+      var n = D.now, s = famName(n.family) + (n.template ? ' / ' + name(n.template) + (n.mix ? ' (' + mixName(n.mix) + ')' : '') : '');
+      return '<p style="margin:0">' + t('TplNow', s) + '</p>' + (n.unused ? '<p class="neg" style="margin:0">' + t('TplUnused') + '</p>' : '');
+    }
+    function draw() {
+      var w = warnings();
+      main.innerHTML = head('NavTemplates', t('TplSub')) + '<div class="col"><section class="card"><div class="hd"><h2>' + t('TplFamily') + '</h2></div>' + now() + famCards() +
+        (w.length ? '<ul class="tplwarn">' + w.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' : '') + '</section>' + list() + mixes() + '</div>';
+      bar();
+    }
+    /* draws again and keeps the keyboard where it was, and an open list open */
+    function redraw(sel) {
+      var o = $('.tplno', main), was = o && o.open, e;
+      draw();
+      if (was && $('.tplno', main)) { $('.tplno', main).open = true; }
+      e = sel && $(sel, main);
+      if (e) { e.focus({ preventScroll: true }); }
+    }
+    function bar() {
+      var el = $('.pend');
+      if (snap() === saved) { if (el) { el.remove(); } return; }
+      if (el) { return; }
+      el = h('div', { 'class': 'pend' }, '<div><div class="t"><b>' + t('TplSaveNote') + '</b></div><button class="btn" type="button" id="tUndo">' + t('Undo') + '</button><button class="btn pri" type="button" id="tSave">' + t('Save') + '</button></div>');
+      document.body.appendChild(el);
+      $('#tUndo').onclick = function () { el.remove(); start(); draw(); };
+      $('#tSave').onclick = save;
+    }
+    function save() {
+      var btn = $('#tSave');
+      btn.disabled = true;
+      post('templates', { family: F.family, pub: F.pub.join(','), def: F.def[F.family] || '', mix: F.mixes.join(',') }, true).then(notes).then(function (r) {
+        if ((r.notes || []).some(function (n) { return n.warn; })) { btn.disabled = false; return; }
+        toast(t('Saved'));
+        $$('.pend').forEach(function (e) { e.remove(); });
+        return load();
+      }).catch(function (e) { btn.disabled = false; fail(e); });
+    }
+    function start() {
+      F = { family: D.family || 'classic', pub: D.published.slice(), def: {}, mixes: D.mixes.slice() };
+      F.def[F.family] = F.family !== 'classic' && D.def && find(D.def) && (find(D.def).family === F.family || find(D.def).family === 'any') ? D.def : '';
+      saved = D.family ? snap() : '';   // a misspelt ServerFamily can be saved right away
+    }
+    function load() {
+      return get('templates').then(function (d) {
+        if (!d.running) { main.innerHTML = head('NavTemplates'); notRunning(main); return; }
+        D = d;
+        start();
+        draw();
+      });
+    }
+    return {
+      dirty: function () { return D && snap() !== saved; },
+      leave: function () { $$('.pend').forEach(function (e) { e.remove(); }); },
+      render: function (m) {
+        main = m;
+        m.innerHTML = head('NavTemplates', t('TplSub')) + '<div class="empty">' + t('Loading') + '</div>';
+        m.onclick = function (e) {
+          var b = e.target.closest('button'), a, i;
+          if (!b || !D) { return; }
+          if ((a = b.getAttribute('data-fam'))) { F.family = a; redraw('[data-fam="' + a + '"]'); }
+          else if ((a = b.getAttribute('data-pub'))) { setPub(a, !isPub(a)); redraw('[data-pub="' + a + '"]'); }
+          else if ((a = b.getAttribute('data-mix'))) {
+            i = F.mixes.indexOf(a);
+            if (i >= 0) { F.mixes.splice(i, 1); } else { F.mixes.push(a); }
+            redraw('[data-mix="' + a + '"]');
+          }
+        };
+        m.onchange = function (e) {
+          var a = e.target.getAttribute('data-def'), x = e.target.getAttribute('data-first');
+          if (a != null) { F.def[F.family] = a; if (a) { setPub(a, true); } redraw('[data-def="' + a + '"]'); }
+          else if (x != null) { F.mixes = [x].concat(F.mixes.filter(function (y) { return y !== x; })); redraw('[data-first="' + x + '"]'); }
+        };
+        load().catch(fail);
+      }
+    };
+  };
+
   /* ================================================================ weekly schedule (CD_Schedule, #76) */
 
   var DAY_IDS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
@@ -915,7 +1058,7 @@
         $('#hHist', main).innerHTML = s.history.length ? '<div class="tbl-w"><table class="tbl"><thead><tr><th class="num">#</th><th>' + t('ColWhen') + '</th><th>' + t('ColWho') + '</th><th>' + t('ColSetting') + '</th><th>' + t('ColBefore') + '</th><th>' + t('ColAfter') + '</th><th></th></tr></thead><tbody>' +
           s.history.map(function (x) {
             return '<tr><td class="num">' + x.n + '</td><td class="mono">' + esc(x.when) + '</td><td>' + esc(x.who) + '</td><td class="mono">' + esc(x.setting) + '</td><td class="mono">' + esc(x.before) + '</td><td class="mono">' + esc(x.after) +
-              '</td><td>' + (x.setting === 'Schedule' ? '' : '<button class="btn sm" type="button" data-restore="' + x.n + '">' + t('Restore') + '</button>') + '</td></tr>';
+              '</td><td>' + (NO_RESTORE.indexOf(x.setting) >= 0 ? '' : '<button class="btn sm" type="button" data-restore="' + x.n + '">' + t('Restore') + '</button>') + '</td></tr>';
           }).join('') + '</tbody></table></div>' : '<div class="empty">' + t('NoChanges') + '</div>';
       }
     };

@@ -86,6 +86,7 @@
 | `GET profiles` / `POST profiles/*` | 部屋プロファイルの一覧・保存・適用・削除 |
 | `GET players` / `POST players/{id}/*` | プレイヤーの詳細、ミュート・キック・BAN |
 | `GET chat?since=` | チャット記録（差分） |
+| `GET/POST templates` | ファミリー、公開するテンプレート、既定、Custom Labs の組み合わせ（#61・#74） |
 | `GET/POST schedule` | 曜日と時間帯のスケジュール（#76） |
 | `GET/POST features` | 機能のオン/オフ |
 | `GET/POST welcome` | ウェルカム画面の設定 |

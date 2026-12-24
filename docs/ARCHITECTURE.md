@@ -115,7 +115,8 @@ CustomMixes=hardcore+director
 
 - 管理者は、WebAdmin とチャットコマンドで、テンプレートの公開・非公開を切り替えられる（変更は次の試合から。変更履歴に残す）。
 - 非公開のテンプレートは、投票にも URL にも出ない。
-- **実装（Phase 1）**: 決めるのは `CD_Survival.ResolveMatchContext`（InitGame の1回）。使えない指定（知らない名前・別のファミリー・非公開・開発中、Classic のサーバーでのテンプレート、ファミリーの書き間違い、テンプレートの指定なし）は、理由（`MatchNote`）をログに書き、参加した人のチャットに出して Classic で始める。マップ投票（`xVotingHandler.FilterGameModes`）は、受け付けない `?Template=` を持つ項目を一覧から外す（ini の一覧は消さない。投票が設定を保存するときは元の一覧のまま書く）。管理者は `!cdtemplate publish|unpublish|default <id>` で切り替える（次の試合から、設定の履歴に残る）。WebAdmin の画面はまだない。
+- **実装（Phase 1）**: 決めるのは `CD_Survival.ResolveMatchContext`（InitGame の1回）。使えない指定（知らない名前・別のファミリー・非公開・開発中、Classic のサーバーでのテンプレート、ファミリーの書き間違い、テンプレートの指定なし）は、理由（`MatchNote`）をログに書き、参加した人のチャットに出して Classic で始める。マップ投票（`xVotingHandler.FilterGameModes`）は、受け付けない `?Template=` を持つ項目を一覧から外す（ini の一覧は消さない。投票が設定を保存するときは元の一覧のまま書く）。管理者は `!cdtemplate publish|unpublish|default <id>` で切り替える（次の試合から、設定の履歴に残る）。
+- **WebAdmin の画面（2026-12-24）**: v2 の「ゲームモード」で、ファミリー、公開するテンプレート、既定、Custom Labs の組み合わせをまとめて保存する（`CD_Survival.SaveTemplates`。どれか1つでも使えない指定なら、何も保存しない）。使えない組み合わせは理由つきで出す。次のマップから反映し、今の試合には触れない。
 
 ## 7. ランキングの資格
 

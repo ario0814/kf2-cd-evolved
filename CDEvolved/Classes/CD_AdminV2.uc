@@ -132,6 +132,16 @@ function Api(WebAdminQuery q, string ApiName)
 			SendCycles(q, CD);
 			return;
 
+		case "templates":
+			if ( bPost )
+			{
+				SaveTemplates(q, CD);
+				SendNotes(q);
+				return;
+			}
+			SendTemplates(q, CD);
+			return;
+
 		case "schedule":
 			if ( bPost )
 			{
@@ -755,6 +765,60 @@ static function bool IsWelcomeLang(string Code)
 		}
 	}
 	return false;
+}
+
+/* ---------------------------------------------------------------------------
+   families and templates (CD_Templates, #61 and #74)
+   --------------------------------------------------------------------------- */
+
+function SendTemplates(WebAdminQuery q, CD_Survival CD)
+{
+	local array<CD_Templates.TemplateDef> L;
+	local array<CD_Templates.MixPair> P;
+	local string S;
+	local int i;
+
+	S = "{\"running\":true,\"family\":" $ JS(class'CD_Templates'.static.NormFamily(CD.ServerFamily)) $ ",\"rawFamily\":" $ JS(CD.ServerFamily)
+		$ ",\"def\":" $ JS(Locs(CD.DefaultTemplate)) $ ",\"now\":{\"family\":" $ JS(CD.MatchFamily) $ ",\"template\":" $ JS(CD.MatchTemplate) $ ",\"mix\":" $ JS(CD.MatchMix)
+		$ ",\"unused\":" $ (CD.MatchNote != "" ? "true" : "false") $ "},\"sched\":" $ JS(class'CD_Schedule'.static.TemplateNow(CD.WorldInfo)) $ ",\"published\":[";
+	for ( i = 0; i < CD.PublishedTemplates.Length; i++ )
+	{
+		S $= (i > 0 ? "," : "") $ JS(Locs(CD.PublishedTemplates[i]));
+	}
+	S $= "],\"mixes\":[";
+	for ( i = 0; i < CD.CustomMixes.Length; i++ )
+	{
+		S $= (i > 0 ? "," : "") $ JS(class'CD_Templates'.static.CanonMix(CD.CustomMixes[i]));
+	}
+	S $= "],\"templates\":[";
+	L = class'CD_Templates'.default.Defs;
+	for ( i = 0; i < L.Length; i++ )
+	{
+		S $= (i > 0 ? "," : "") $ "{\"id\":" $ JS(L[i].Id) $ ",\"name\":" $ JS(class'CD_Templates'.static.DisplayName(L[i].Id)) $ ",\"family\":" $ JS(L[i].Family)
+			$ ",\"rules\":" $ L[i].Ruleset $ ",\"ready\":" $ (L[i].bReady ? "true" : "false") $ ",\"ranked\":" $ (L[i].bRanked ? "true" : "false")
+			$ ",\"hidden\":" $ (L[i].bHidden ? "true" : "false") $ "}";
+	}
+	S $= "],\"pairs\":[";
+	P = class'CD_Templates'.default.MixPairs;
+	for ( i = 0; i < P.Length; i++ )
+	{
+		S $= (i > 0 ? "," : "") $ "{\"mix\":" $ JS(class'CD_Templates'.static.CanonMix(P[i].A $ "+" $ P[i].B)) $ ",\"why\":" $ JS(P[i].Why) $ "}";
+	}
+	q.response.SendText(S $ "]}", true);
+}
+
+/* family, pub (a,b), def and mix (a+b,c+d): all of it, or nothing when a part is refused */
+function SaveTemplates(WebAdminQuery q, CD_Survival CD)
+{
+	local array<string> Pub, Mixes;
+	local string Why, WhyArg;
+
+	ParseStringIntoArray(Arg(q, "pub"), Pub, ",", true);
+	ParseStringIntoArray(Arg(q, "mix"), Mixes, ",", true);
+	if ( !CD.SaveTemplates(Arg(q, "family"), Pub, Arg(q, "def"), Mixes, "WebAdmin", Why, WhyArg) )
+	{
+		App.Note(class'CD_ConfigCheck'.static.Fill(App.T("V.TplBad_" $ Why), class'xVoteWebApp'.static.Esc(WhyArg)), true);
+	}
 }
 
 /* ---------------------------------------------------------------------------
