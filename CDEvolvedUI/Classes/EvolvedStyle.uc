@@ -221,10 +221,31 @@ function RenderComboBox(KFGUI_ComboBox C)
 	{
 		Canvas.SetPos(C.BorderSize, (C.CompPos[3] - C.TextHeight) * 0.5);
 		Canvas.DrawColor = C.bDisabled ? class'CDTheme'.default.TextDisabled : C.TextColor;
-		Canvas.PushMaskRegion(Canvas.OrgX, Canvas.OrgY, Canvas.ClipX - ArrowW, Canvas.ClipY);
-		Canvas.DrawText(C.Values[C.SelectedIndex], , C.TextScale, C.TextScale, C.TextFontInfo);
-		Canvas.PopMaskRegion();
+		Canvas.Font = C.TextFont;
+		Canvas.DrawText(CutToFit(C.Values[C.SelectedIndex], C.CompPos[2] - ArrowW - C.BorderSize, C.TextScale), , C.TextScale, C.TextScale, C.TextFontInfo);
 	}
+}
+
+/* The mask regions of the Canvas do not hold text back, so a long one ends in "..." */
+function string CutToFit(string S, float Width, float TextScale)
+{
+	local float XL, YL;
+	local int Low, High, i;
+
+	Canvas.TextSize(S, XL, YL, TextScale, TextScale);
+	if (XL <= Width)
+		return S;
+	Low = 0;
+	High = Len(S);
+	while (Low < High)
+	{
+		i = (Low + High + 1) / 2;
+		Canvas.TextSize(Left(S, i) $ "...", XL, YL, TextScale, TextScale);
+		if (XL <= Width)
+			Low = i;
+		else High = i - 1;
+	}
+	return Left(S, Low) $ "...";
 }
 
 function RenderComboList(KFGUI_ComboSelector C)
@@ -261,7 +282,7 @@ function RenderComboList(KFGUI_ComboSelector C)
 		if (i == C.Combo.SelectedIndex)
 			Canvas.DrawColor = class'CDTheme'.default.Accent;
 		else Canvas.DrawColor = C.Combo.TextColor;
-		Canvas.DrawText(C.Combo.Values[i], , C.Combo.TextScale, C.Combo.TextScale, C.Combo.TextFontInfo);
+		Canvas.DrawText(CutToFit(C.Combo.Values[i], C.CompPos[2] - Edge * 2, C.Combo.TextScale), , C.Combo.TextScale, C.Combo.TextScale, C.Combo.TextFontInfo);
 
 		YP += YL;
 	}

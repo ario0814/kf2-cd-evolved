@@ -324,8 +324,6 @@ public reliable server simulated function RequestTeleportSpareWeapon(int PickupI
 {
 	local WeaponPickupRegistryInfo Registry;
 	local CD_DroppedPickup Pickup;
-	local Pawn P;
-	local vector Destination;
 
 	foreach GetCD().PickupTracker.WeaponPickupRegistry(Registry)
 	{
@@ -346,19 +344,37 @@ public reliable server simulated function RequestTeleportSpareWeapon(int PickupI
 		return;
 	}
 
-	P = GetCDPC().Pawn;
-	if (P == None)
+	if (GetCDPC().Pawn != None)
 	{
-		return;
+		MoveToFeet(Pickup, GetCDPC().Pawn);
 	}
+}
 
+/* A dropped weapon is a rigid body: SetLocation alone lasts until the physics put it back, so the body moves too.
+   It is asleep and would hang in the air, so it keeps the height it lies at above its floor. */
+private function MoveToFeet(KFDroppedPickup Pickup, Pawn P)
+{
+	local vector Destination, Hit, HitNormal;
+	local float Lift;
+
+	if (Pickup.Trace(Hit, HitNormal, Pickup.Location - vect(0,0,100), Pickup.Location + vect(0,0,20), false) != None)
+	{
+		Lift = FMax(Pickup.Location.Z - Hit.Z, 0.f);
+	}
 	Destination = P.Location - P.GetCollisionHeight() * vect(0,0,1);
-	Pickup.SetLocation(Destination);
-
-	if (Pickup.Location != Destination)
+	if (P.Trace(Hit, HitNormal, Destination - vect(0,0,100), P.Location, false) != None)
 	{
-		Pickup.SetLocation(Destination); // Retry once.
+		Destination = Hit;
 	}
+	Destination.Z += Lift;
+
+	Pickup.SetLocation(Destination);
+	if (Pickup.CollisionComponent != None)
+	{
+		Pickup.CollisionComponent.SetRBPosition(Destination);
+	}
+	Pickup.bNetDirty = true;
+	Pickup.bForceNetUpdate = true;
 }
 
 public reliable server simulated function RequestTeleportAllSpareWeapons(class<KFWeapon> WeaponClass)
@@ -378,7 +394,7 @@ public reliable server simulated function RequestTeleportAllSpareWeapons(class<K
 	{
 		if( IsSpareOfKind(Registries[i], WeaponClass) )
 		{
-			Registries[i].KFDP.SetLocation(P.Location - P.GetCollisionHeight() * vect(0,0,1));
+			MoveToFeet(Registries[i].KFDP, P);
 		}
 	}
 }
