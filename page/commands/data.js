@@ -259,11 +259,11 @@
      ],
      "cat": "info",
      "params": [
-      "zeds|again|stop|god|ammo|heal|dosh|wave|scene|gunslinger|sharpshooter|swat|results",
+      "zeds|again|loop|pause|stop|god|ammo|heal|dosh|wave|scene|gunslinger|sharpshooter|swat|results",
       "string",
       "int"
      ],
-     "desc": "Training: open the practice window; or call zeds (sc+fp 4 15 = 4 zeds, 15 m away), again, stop, god, ammo, heal, dosh, wave N; scene lists the kept team wipes, scene 1 plays the newest one again; Perk Certification: gunslinger, sharpshooter or swat starts a trial, results lists your bests",
+     "desc": "Training: open the practice window; or call zeds (sc+fp 4 15 = 4 zeds, 15 m away), again, loop (the last practice again and again, with a score), pause, stop, god, ammo, heal, dosh, wave N; scene lists the kept team wipes, scene 1 plays the newest one again; Perk Certification: gunslinger, sharpshooter or swat starts a trial, results lists your bests",
      "auth": 0,
      "view": 3
     },

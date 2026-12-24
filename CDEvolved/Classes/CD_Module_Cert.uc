@@ -112,13 +112,6 @@ function int PlayersIn()
 	return N;
 }
 
-/* What changes the zeds besides the trial: runs with other values are never compared */
-function string Conditions()
-{
-	return "d" $ int( Game.GameDifficulty ) $ " t" $ Game.TrashHPFakesInt $ " s" $ Game.ScrakeHPFakesInt $ " f" $ Game.FleshpoundHPFakesInt
-		$ " q" $ Game.QuarterPoundHPFakesInt $ " z" $ Repl( Game.ZedSpeed, "|", "" );
-}
-
 function FillRun( CD_PlayerController PC, int i, out CertRun R )
 {
 	R.Stamp = "";
@@ -128,11 +121,6 @@ function FillRun( CD_PlayerController PC, int i, out CertRun R )
 	R.Map = WorldInfo.GetMapName( true );
 	R.Cond = Conditions();
 	R.Level = PC.GetPerk() != None ? int( PC.GetPerk().GetLevel() ) : 0;
-}
-
-function bool Cheated( CD_PlayerController PC )
-{
-	return PC == None || PC.bGodMode || Game.bUsedEnableCheats || Game.bUsedEndCurrentWave || Game.bUsedSetWave || Game.bUsedWinMatch;
 }
 
 /* ---------------------------------------------------------------- the trial */

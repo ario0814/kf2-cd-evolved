@@ -5,8 +5,9 @@
 // players buy what they want to practice with. From the window (!cdtrain) or
 // the chat they call zeds: which ones, how many and how far away. A drill is
 // timed from the spawn to the last kill; everyone sees their own damage taken,
-// accuracy and headshots, and the time against the best of the same drill in
-// this match. A player who would die is healed instead and the drill ends.
+// accuracy and headshots, and a score against their own earlier runs of the same
+// drill (CD_TrainRecord). CD_TrainLoop repeats drills and gives the score; the
+// trials (CD_Module_Cert) extend this class and have no loop. A player who would die is healed instead and the drill ends.
 // A wave of the cycle can be practiced from here too (the practice mode, #29),
 // and the moment before a team wipe (#70, CD_WipeScene): the zeds stand where
 // they stood, and the players get the places, health and weapons of that moment
@@ -36,7 +37,7 @@ struct DrillPlayer
 	var bool bOwn;
 };
 
-var array<DrillBest> Bests;
+var array<DrillBest> Bests; // of the wipes; the drills' are in CD_TrainRecord
 var array<DrillPlayer> Team;
 var array<KFPawn_Monster> Targets;
 var array<CD_PlayerController> AmmoUsers;
@@ -45,6 +46,7 @@ var array<string> Kinds;   // the drill, also after it ended (again)
 var int Count, Meters;
 var CD_WipeScene Scene;    // the drill is this wipe instead of Kinds
 var CD_PlayerController Caller;
+var CD_TrainLoop Loop;     // None in a trial
 var bool bRunning;         // zeds are out
 var bool bHeld;            // the countdown of this trader time was paused once
 var float StartedAt;
@@ -58,6 +60,11 @@ var int FixedYaw;
 function ModuleStarted()
 {
 	Game.bUsedPractice = true;
+	if ( Class == class'CD_Module_Training' )
+	{
+		Loop = Spawn( class'CD_TrainLoop' );
+		Loop.Module = self;
+	}
 	SetTimer( 1.0, true, 'Tick1' );
 	LogInternal( "Training: free practice started", 'CD' );
 	Publish();
@@ -81,6 +88,7 @@ function TraderOpened()
 
 function TraderClosed()
 {
+	StopLoop();
 	EndDrill();
 }
 
@@ -96,6 +104,10 @@ function PlayerLeft( Controller C )
 {
 	local int i;
 
+	if ( Loop != None )
+	{
+		Loop.PlayerGone( C );
+	}
 	AmmoUsers.RemoveItem( CD_PlayerController(C) );
 	i = Team.Find( 'PC', CD_PlayerController(C) );
 	if ( i != INDEX_NONE )
@@ -149,14 +161,19 @@ function string Command( CD_PlayerController PC, string Line )
 	switch ( Locs( P[0] ) )
 	{
 		case "stop":
+			if ( Loop.IsOn() )
+			{
+				Loop.EndLoop( true );
+			}
 			EndDrill();
 			return "<local>CD_Module_Training.StoppedMsg</local>";
 		case "again":
-			if ( Kinds.Length == 0 && Scene == None )
-			{
-				return "<local>CD_Module_Training.UsageMsg</local>";
-			}
-			return Prepare( PC );
+			return Scene != None ? Prepare( PC ) : Loop.Again( PC );
+		case "loop":
+			Scene = None;
+			return Loop.LoopLast( PC );
+		case "pause":
+			return Loop.TogglePause();
 		case "god":
 			PC.bGodMode = !PC.bGodMode;
 			SendState( PC );
@@ -177,6 +194,7 @@ function string Command( CD_PlayerController PC, string Line )
 		case "heal":
 			Heal( PC );
 			Refill( PC );
+			Loop.NoteAssist( PC );
 			return "<local>CD_Module_Training.HealedMsg</local>";
 		case "dosh":
 			if ( PC.PlayerReplicationInfo.Score < 10000 )
@@ -206,6 +224,7 @@ function string PracticeWave( int Wave )
 	S = Game.SetPracticeWave( Wave );
 	if ( Wave > 0 && Game.PracticeWave == Wave )
 	{
+		StopLoop();
 		EndDrill();
 		Game.SkipTrader( 1 );
 	}
@@ -216,28 +235,32 @@ function string PracticeWave( int Wave )
 function string NewDrill( CD_PlayerController PC, array<string> P )
 {
 	local array<string> K;
-	local class<KFPawn_Monster> C;
-	local int i;
 
 	ParseStringIntoArray( Caps( P[0] ), K, "+", true );
-	if ( K.Length == 0 || K.Length > MAX_KINDS )
+	if ( !GoodKinds( K ) )
 	{
 		return "<local>CD_Module_Training.UsageMsg</local>";
 	}
+	Scene = None;
+	return Loop.StartOne( PC, K, Clamp( P.Length > 1 ? int( P[1] ) : K.Length, 1, MAX_ZEDS ), Clamp( P.Length > 2 ? int( P[2] ) : 10, 3, 40 ) );
+}
+
+/* 1 to MAX_KINDS zeds that can be called */
+static function bool GoodKinds( array<string> K )
+{
+	local class<KFPawn_Monster> C;
+	local int i;
+
 	for ( i = 0; i < K.Length; i++ )
 	{
 		C = ZedClass( K[i] );
 		// a boss ends the match when it dies: Boss Rush has them
 		if ( C == None || class<KFPawn_MonsterBoss>(C) != None )
 		{
-			return "<local>CD_Module_Training.UsageMsg</local>";
+			return false;
 		}
 	}
-	Scene = None;
-	Kinds = K;
-	Count = Clamp( P.Length > 1 ? int( P[1] ) : K.Length, 1, MAX_ZEDS );
-	Meters = Clamp( P.Length > 2 ? int( P[2] ) : 10, 3, 40 );
-	return Prepare( PC );
+	return K.Length > 0 && K.Length <= MAX_KINDS;
 }
 
 static function class<KFPawn_Monster> ZedClass( string Code )
@@ -248,14 +271,15 @@ static function class<KFPawn_Monster> ZedClass( string Code )
 /* "SC+FP x4, 15m" */
 function string DrillName()
 {
+	return Scene != None ? Scene.Id : NameDrill( Kinds, Count, Meters );
+}
+
+static function string NameDrill( array<string> K, int N, int M )
+{
 	local string S;
 
-	if ( Scene != None )
-	{
-		return Scene.Id;
-	}
-	JoinArray( Kinds, S, "+" );
-	return S $ " x" $ Count $ ", " $ Meters $ "m";
+	JoinArray( K, S, "+" );
+	return S $ " x" $ N $ ", " $ M $ "m";
 }
 
 /* ---------------------------------------------------------------- wipes to practice again (#70) */
@@ -296,6 +320,7 @@ function string PracticeScene( CD_PlayerController PC, string What )
 	{
 		return "<local>CD_Module_Training.NoScenesMsg</local>";
 	}
+	StopLoop();
 	EndDrill();
 	Scene = S;
 	return Prepare( PC );
@@ -475,6 +500,39 @@ function KFPawn_Monster PlaceNear( string Code, vector Loc )
 
 /* ---------------------------------------------------------------- the drill */
 
+function StopLoop()
+{
+	if ( Loop != None )
+	{
+		Loop.EndLoop( false );
+	}
+}
+
+/* One run for the loop, now. false: no room, or the player is gone */
+function bool RunDrill( CD_PlayerController PC, array<string> K, int N, int M )
+{
+	EndDrill();
+	Scene = None;
+	Kinds = K;
+	Count = N;
+	Meters = M;
+	Caller = PC;
+	SpawnDrill();
+	return bRunning;
+}
+
+/* What changes the zeds besides the drill: runs with other values are never compared */
+function string Conditions()
+{
+	return "d" $ int( Game.GameDifficulty ) $ " t" $ Game.TrashHPFakesInt $ " s" $ Game.ScrakeHPFakesInt $ " f" $ Game.FleshpoundHPFakesInt
+		$ " q" $ Game.QuarterPoundHPFakesInt $ " z" $ Repl( Game.ZedSpeed, "|", "" );
+}
+
+function bool Cheated( CD_PlayerController PC )
+{
+	return PC == None || PC.bGodMode || Game.bUsedEnableCheats || Game.bUsedEndCurrentWave || Game.bUsedSetWave || Game.bUsedWinMatch;
+}
+
 function string Prepare( CD_PlayerController PC )
 {
 	if ( !InTrader() )
@@ -524,7 +582,7 @@ function SpawnDrill()
 		Caller.LocalizedClientMessage( "<local>CD_Module_Training.NoRoomMsg</local>" );
 		return;
 	}
-	if ( Scene == None && Targets.Length < Count )
+	if ( Scene == None && Targets.Length < Count && ( Loop == None || Loop.Rep <= Loop.Drills.Length ) ) // not again for every run
 	{
 		Caller.LocalizedClientMessage( "<local>CD_Module_Training.LessRoomMsg|" $ Targets.Length $ "|" $ Count $ "</local>" );
 	}
@@ -656,38 +714,33 @@ function Watch()
 
 function Cleared()
 {
-	local float Secs, Best;
-	local bool bNew;
+	local float Secs;
 	local int i;
 	local string Key, S, Head;
 
 	Secs = WorldInfo.TimeSeconds - StartedAt;
-	Key = DrillName() $ "/" $ Targets.Length $ "/" $ Team.Length;  // the same zeds and team size
-	i = Bests.Find( 'Key', Key );
-	bNew = i == INDEX_NONE || Secs < Bests[i].Secs;
-	Best = i == INDEX_NONE ? Secs : Bests[i].Secs;
-	Head = "<local>CD_Module_Training.ClearMsg|" $ DrillName() $ "|" $ Num( Secs ) $ "|" $ Num( Best ) $ "</local>";
-	if ( i == INDEX_NONE )
-	{
-		Head = "<local>CD_Module_Training.FirstClearMsg|" $ DrillName() $ "|" $ Num( Secs ) $ "</local>";
-		i = Bests.Length;
-		Bests.Add( 1 );
-		Bests[i].Key = Key;
-	}
-	else if ( bNew )
-	{
-		S = " <local>CD_Module_Training.NewBestMsg</local>";
-	}
+	Head = "<local>CD_Module_Training.FirstClearMsg|" $ DrillName() $ "|" $ Num( Secs ) $ "</local>";
 	if ( Scene != None )
 	{
 		Head = "<local>CD_Module_Training.SceneClearMsg|" $ DrillName() $ "|" $ Num( Secs ) $ "|" $ Scene.Before $ "</local>";
-	}
-	if ( bNew )
-	{
-		Bests[i].Secs = Secs;
+		Key = DrillName() $ "/" $ Targets.Length $ "/" $ Team.Length;  // the same zeds and team size
+		i = Bests.Find( 'Key', Key );
+		if ( i == INDEX_NONE )
+		{
+			i = Bests.Length;
+			Bests.Add( 1 );
+			Bests[i].Key = Key;
+			Bests[i].Secs = Secs;
+		}
+		else if ( Secs < Bests[i].Secs )
+		{
+			S = " <local>CD_Module_Training.NewBestMsg</local>";
+			Bests[i].Secs = Secs;
+		}
 	}
 	Clears++;
 	bRunning = false;
+	Score( "pass" );
 	for ( i = 0; i < Team.Length; i++ )
 	{
 		if ( Team[i].PC != None )
@@ -695,7 +748,7 @@ function Cleared()
 			Report( i, Head $ S );
 		}
 	}
-	LogInternal( "Training: drill " $ DrillName() $ " cleared in " $ Num( Secs ) $ " s, best before " $ Num( Best ), 'CD' );
+	LogInternal( "Training: drill " $ DrillName() $ " cleared in " $ Num( Secs ) $ " s", 'CD' );
 	EndDrill();
 }
 
@@ -711,6 +764,7 @@ function Failed()
 		S = "<local>CD_Module_Training.SceneDownMsg|" $ DrillName() $ "|" $ Num( WorldInfo.TimeSeconds - StartedAt ) $ "|" $ AliveCount() $ "|" $ Scene.Before $ "</local>";
 	}
 	bRunning = false;
+	Score( "down" );
 	for ( i = 0; i < Team.Length; i++ )
 	{
 		if ( Team[i].PC != None )
@@ -724,6 +778,33 @@ function Failed()
 	SetTimer( 0.05, false, 'EndDrill' );
 }
 
+/* The loop's time limit: the zeds go, and the run counts as not passed */
+function RanOut()
+{
+	local int i;
+
+	bRunning = false;
+	Score( "time" );
+	for ( i = 0; i < Team.Length; i++ )
+	{
+		if ( Team[i].PC != None )
+		{
+			Report( i, "<local>CD_TrainLoop.TimeMsg|" $ DrillName() $ "|" $ Num( WorldInfo.TimeSeconds - StartedAt ) $ "|" $ AliveCount() $ "</local>" );
+		}
+	}
+	LogInternal( "Training: drill " $ DrillName() $ " out of time, " $ AliveCount() $ " left", 'CD' );
+	EndDrill();
+}
+
+/* Before the report: the loop's scores are in it */
+function Score( string Result )
+{
+	if ( Loop != None && Scene == None )
+	{
+		Loop.RepEnded( Result );
+	}
+}
+
 /* The result and this player's own numbers, in the chat and in the window */
 function Report( int i, string Head )
 {
@@ -733,7 +814,12 @@ function Report( int i, string Head )
 	Fired = Team[i].PC.ShotsFired - Team[i].Fired;
 	Hit = Team[i].PC.ShotsHit - Team[i].Hit;
 	HeadHits = Team[i].PC.ShotsHitHeadshot - Team[i].Head;
-	S = Head $ "\n<local>CD_Module_Training.OwnMsg|" $ Team[i].Hurt $ "|" $ Pct( Hit, Fired ) $ "|" $ Pct( HeadHits, Hit ) $ "</local>";
+	S = Head;
+	if ( Loop != None && Scene == None && Loop.TextFor( Team[i].PC ) != "" )
+	{
+		S $= "\n" $ Loop.TextFor( Team[i].PC );
+	}
+	S $= "\n<local>CD_Module_Training.OwnMsg|" $ Team[i].Hurt $ "|" $ Pct( Hit, Fired ) $ "|" $ Pct( HeadHits, Hit ) $ "</local>";
 	Team[i].PC.LocalizedClientMessage( S );
 	Team[i].PC.TrainLast = S;
 	SendState( Team[i].PC );
@@ -912,6 +998,12 @@ function RestoreAll()
 	if ( bRestoredAll )
 	{
 		return;
+	}
+	StopLoop();
+	if ( Loop != None )
+	{
+		Loop.Destroy();
+		Loop = None;
 	}
 	EndDrill();
 	ClearTimer( 'Tick1' );
