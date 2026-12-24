@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
 using Forms = System.Windows.Forms;
+using static CDOverlay.L;
 
 namespace CDOverlay;
 
@@ -70,7 +71,7 @@ public partial class MiniWindow : Window
 
     internal void SetLabel(int key, bool registered, bool desktop=false)
     {
-        string label=desktop ? "開く" : registered ? $"F{key}" : "競合";
+        string label=desktop ? T("window.open") : registered ? $"F{key}" : T("mini.taken");
         if (KeyLabel.Text==label) return;
         KeyLabel.Text=label;
         KeyLabel.FontFamily=new System.Windows.Media.FontFamily(desktop || !registered ? "Yu Gothic UI" : "Bahnschrift");

@@ -19,9 +19,9 @@ Killing Floor 2 の CD コマンドを、一覧から選んで入力できる Wi
 
 **規約について**　Steam の利用規約は、マクロなどの自動操作を禁じています。このアプリは、ボタンやキーを1回押すごとにコマンドを1行入力するだけですが、Valve や Tripwire が認めたものではありません。即時送信とクイックキー（Ctrl + 数字）は、自分で Enter を押す使い方よりマクロに近くなります。Steam や KF2 のアカウントに影響がないとは保証できません。使うかどうかは自分で判断してください。
 
-**言語**　画面は今は日本語だけです。
+**言語**　画面は日本語と英語です。最初は Windows の表示言語に合わせ、日本語以外なら英語になります。「環境設定」の「言語 / Language」で切り替えられます。
 
-**In English**　This app types CD commands into Killing Floor 2 for you. It is in Japanese only for now. Press F10, pick a command, press the green button, check the text, then press Enter in the game. If you turn on "一般コマンドを即時送信" (send general commands at once) in the settings menu, the app also presses Enter for you. It is off by default. Actions such as pausing the trader or voting are then sent without a check. Commands that change settings and admin commands are never confirmed automatically. Steam's agreement forbids macros and other automation. This app types one line per click or key press, but neither Valve nor Tripwire has approved it. Sending at once and the Ctrl + number shortcuts are closer to a macro than pressing Enter yourself. There is no guarantee that using the app will not affect your Steam or KF2 account. Use it at your own discretion.
+**In English**　This app types CD commands into Killing Floor 2 for you. The app is in English and Japanese. It starts in the display language of Windows (English if that is not Japanese), and you can switch under Options > 言語 / Language. Press F10, pick a command, press the green button, check the text, then press Enter in the game. If you turn on "Send general commands at once" in Options, the app also presses Enter for you. It is off by default. Actions such as pausing the trader or voting are then sent without a check. Commands that change settings and admin commands are never confirmed automatically. Steam's agreement forbids macros and other automation. This app types one line per click or key press, but neither Valve nor Tripwire has approved it. Sending at once and the Ctrl + number shortcuts are closer to a macro than pressing Enter yourself. There is no guarantee that using the app will not affect your Steam or KF2 account. Use it at your own discretion.
 
 **削除**　展開したフォルダーと `%LOCALAPPDATA%\CDEvolvedOverlay`、`%TEMP%\.net\CDOverlay` を消します。
 
@@ -64,7 +64,7 @@ Killing Floor 2 の CD コマンドを、一覧から選んで入力できる Wi
 
 ## 入力と検索
 
-- 検索欄で日本語、短縮名、別名を検索できます。「すべて」で `!cdmm 40` のように入力することもできます。登録外のチャットコマンドは `!名前` の後にスペースを入れます。
+- 検索欄で説明の言葉（画面の言語）、短縮名、別名を検索できます。「すべて」で `!cdmm 40` のように入力することもできます。登録外のチャットコマンドは `!名前` の後にスペースを入れます。
 - ↑↓ で選択、検索欄から Tab で引数へ移動、Enter で KF2 に入力します。☆ はコマンド名のみをお気に入りに登録します。入力した値ごと再利用する場合は「履歴・クイックキー」を使います。
 - 設定コマンドは引数を空欄にすると現在値を問い合わせます。例として `!cdsc tier:A` はサイクル候補の指定、`!cdmm 40` は同時出現上限の変更です。対応機能はサーバーごとに異なります。
 - 「コピー」はプレビューと同じ文字列をコピーします。`say` で始まるものは F3 のコンソールに貼ってください。
@@ -125,7 +125,7 @@ Tier と大型数は Web の tierlist/scoring.js を使って、HoE / WSF 12 / M
 - フォーカスが KF2 から外れた場合は入力を中断します。再試行の前にゲームの入力欄を閉じてください。ゲームへの入力完了・実行結果は取得しません。
 - **コンソールが開かない場合** は、F3 を手動で押して画面下に入力欄が出るか確認します。キーを変更している場合は、ツール側の「KF2 簡易コンソール（TypeKey）」も合わせてください。
 - **全体チャット（T）を選んでいて開かない場合** は、ロビーでは使えないため「チャットコマンドの入力方法」を F3 に戻してください。試合中でも開かない場合は、プレイ中に T を手動で押して全体チャットが開くか確認します。キーを変更している場合は、ツール側の「全体チャットのキー（Talk）」も合わせてください。試した欄を Esc で閉じてから再実行してください。
-- **日本語入力（IME）** は、文字を入れる間だけ KF2 側をオフにし、終わると元に戻します。オフにできないときは、文字を入れずに中断します。その場合や、文字がかなに変わる場合は、自分で日本語入力をオフにするか、「文字入力に Ctrl+V を使う」に切り替えてください。
+- **日本語入力（IME）** は、文字を入れる間だけ KF2 側をオフにし、終わると元に戻します。オフにできないときは、文字を入れずに中断します。入力中にアプリの終了を選ぶと、入力が終わって元に戻してから閉じます。その場合や、文字がかなに変わる場合は、自分で日本語入力をオフにするか、「文字入力に Ctrl+V を使う」に切り替えてください。
 - **入力欄は開くが文字が欠ける場合** は、キーを離して試してください。標準の文字入力はキーボード配列に合わせて1文字ずつ行います。改善しない場合は「環境設定」→「文字入力に Ctrl+V を使う」に切り替えます。「コピー」で文字列を取り出して自分で貼り付けることもできます。
 - **文字は入るが反応がない場合** は、ゲーム側で Enter を押したか、参加先が CD 対応サーバーかを確認してください。入力履歴はサーバーの実行結果を示すものではありません。
 - Ctrl+V 使用時のみ、入力のため一時的にクリップボードを使用し、通常のテキストは入力後に復元します。書式付きテキスト、画像、ファイルなどがあるときは上書きを避けて停止します。内容が不要なら「コピー」で置き換えて再試行できます。OS のクリップボード履歴には残る場合があります。
@@ -137,8 +137,10 @@ Tier と大型数は Web の tierlist/scoring.js を使って、HoE / WSF 12 / M
 
 配布用の zip は `.\package.ps1` で作ります。.NET を含む単体 exe を作って自動テストを行い、`dist` に zip と SHA-256 を出力します。`release` は変更しません。GPL のため、zip には元のコミットを書いた SOURCE.txt が入ります。未コミットの変更があると止まるので、試しに作るときは `-Draft` を付けます。版は CDOverlay.csproj の `Version` だけを変えます。
 
-ビルド時に catalog.cjs が page/commands/data.js、page/commands/i18n.js、cycles/catalog.json を読み、コマンドを埋め込みます。2026-12-24 時点でチャット63件、設定52件、コンソール19件です。管理者だけが使える引数を持つコマンドが catalog.cjs の `conditional` から漏れていると、ビルドはエラーで止まります。MOD 側のコマンド一覧を更新したら再ビルドしてください。コンソール項目は catalog.cjs に定義しています。
+ビルド時に catalog.cjs が page/commands/data.js、page/commands/i18n.js、cycles/catalog.json を読み、コマンドを埋め込みます。2026-12-24 時点でチャット63件、設定52件、コンソール19件です。管理者だけが使える引数を持つコマンドが catalog.cjs の `conditional` から漏れていると、ビルドはエラーで止まります。MOD 側のコマンド一覧を更新したら再ビルドしてください。コンソール項目の名前は catalog.cjs に、説明は texts.json にあります。
 
-`CDOverlay.exe --test` は画面生成、権限ごとの手動確定、入力検証、設定コード変換と比較、履歴、キー登録と解除、サイクル集計、管理者ボタン、Windows 入力構造体などを検査します。release 内に test.txt、home.png、admin.png、mini.png、desktop-mini.png、presets.png、cycles.png、recent.png、manage.png を出力します。画像は接続表示を含むテスト用表示です。ゲームへのキー入力やサーバーでの実行は行いません。
+画面の文字は texts.json に言語ごとにまとめています。コマンドと設定の説明は page/commands の翻訳を使います。言語を足すときは、texts.json のすべての項目にその言語を足します。抜けや、コードにあって texts.json にない項目があると、ビルドはエラーで止まります。
+
+`CDOverlay.exe --test` はすべての検査を日本語と英語の両方で行います。翻訳の抜け、文字のはみ出し、Enter の判定が言語で変わらないこと、画面生成、権限ごとの手動確定、入力検証、設定コード変換と比較、履歴、キー登録と解除、サイクル集計、管理者ボタン、Windows 入力構造体などを検査します。release 内に test.txt、home.png、admin.png、mini.png、desktop-mini.png、presets.png、cycles.png、recent.png、manage.png と、英語の画面（home-en.png など）を出力します。画像は接続表示を含むテスト用表示です。ゲームへのキー入力やサーバーでの実行は行いません。
 
 ライセンスはリポジトリ直下の LICENSE と NOTICE.md を参照してください。

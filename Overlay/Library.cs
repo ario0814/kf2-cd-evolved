@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
+using static CDOverlay.L;
 
 namespace CDOverlay;
 
@@ -42,7 +43,7 @@ sealed class Codes
     readonly Dictionary<string,string> aliases=new(StringComparer.OrdinalIgnoreCase);
     public Codes(Command[] catalog)
     {
-        foreach (var setting in catalog.Where(c=>c.Category=="設定"))
+        foreach (var setting in catalog.Where(c=>c.Category=="settings"))
             foreach (var alias in setting.Names)
                 aliases[alias[3..]]=setting.Name[3..].ToLowerInvariant();
     }
@@ -56,12 +57,12 @@ sealed class Codes
         foreach (string part in parts.Skip(parts[0]=="cde1"?1:0)) {
             var pair=part.Split('=');
             if (pair.Length!=2 || !aliases.TryGetValue(pair[0],out var key))
-                throw new FormatException("設定名または形式を確認してください  "+part);
+                throw new FormatException(T("code.name",part));
             if (!Regex.IsMatch(pair[1],@"\A[a-z0-9_.:;,*+!%-]+\z"))
-                throw new FormatException(key+" の値が空か、使用できない文字があります。");
-            if (!values.TryAdd(key,pair[1])) throw new FormatException(key+" が重複しています。");
+                throw new FormatException(T("code.value",key));
+            if (!values.TryAdd(key,pair[1])) throw new FormatException(T("code.twice",key));
         }
-        if (values.Count==0) throw new FormatException("設定を1つ以上入力してください。");
+        if (values.Count==0) throw new FormatException(T("code.empty"));
         return values;
     }
     public static string Build(Dictionary<string,string> values) =>
@@ -69,5 +70,5 @@ sealed class Codes
 
     public static string[] Compare(Dictionary<string,string> left,Dictionary<string,string> right) =>
         left.Keys.Union(right.Keys).Order().Where(k=>left.GetValueOrDefault(k)!=right.GetValueOrDefault(k))
-            .Select(k=>$"{k.ToUpperInvariant()}     {left.GetValueOrDefault(k,"未指定")}   →   {right.GetValueOrDefault(k,"未指定")}").ToArray();
+            .Select(k=>$"{k.ToUpperInvariant()}     {left.GetValueOrDefault(k,T("code.unset"))}   →   {right.GetValueOrDefault(k,T("code.unset"))}").ToArray();
 }

@@ -16,6 +16,7 @@
     <Copyright>GPL-3.0, see LICENSE and NOTICE.md</Copyright>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="texts.json" LogicalName="texts.json" />
     <EmbeddedResource Include="$(IntermediateOutputPath)commands.json" LogicalName="commands.json" />
     <EmbeddedResource Include="$(IntermediateOutputPath)cycles.json" LogicalName="cycles.json" />
   </ItemGroup>
