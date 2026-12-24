@@ -68,6 +68,8 @@ public function UpdateAuthorityList()
 
 	if(!GetCDPC().bAuthReceived)
 	{
+		// not sent at the join: this player was no admin then
+		GetCDPC().RequestAuthList();
 		SetTimer(1.f, false, 'DelayedUpdateList');
 		AuthList.AddLine(LoadingMsg);
 		return;

@@ -1099,6 +1099,12 @@ reliable server function RequestAuthList()
 {
 	local CD_Survival CD;
 
+	// names and Steam IDs: only for those who can use the admin menu's list. Without a message,
+	// every client asks when it joins; one who becomes an admin later asks from the menu
+	if ( !hasAdminLevel() )
+	{
+		return;
+	}
 	CD = CD_Survival(WorldInfo.Game);
 	CD.SendAuthList(self);
 }
@@ -1117,7 +1123,7 @@ reliable client function ReceiveAuthList(UserInfo NewInfo)
 
 }
 
-unreliable client function CompleteAuthList()
+reliable client function CompleteAuthList()
 {
 	bAuthReceived = true;
 }
