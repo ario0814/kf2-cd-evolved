@@ -22,7 +22,8 @@ var KFGUI_ColumnList SparesList;
 var KFGUI_RightClickMenu SparesRClicker;
 var editinline export KFGUI_RightClickMenu SparesRightClick;
 
-var protected string SelectedWeaponName;
+var protected array< class<KFWeapon> > KindClasses; // by the Value of a row in SpareWeaponsKindList
+var protected class<KFWeapon> SelectedWeaponClass;
 var protected int SelectedPickupIndex;
 
 var localized string WeaponNameHeader;
@@ -156,6 +157,7 @@ protected function UpdateSpareWeaponsKindList()
 	local int PossessionNum;
 
 	SpareWeaponsKindList.EmptyList();
+	KindClasses.Length = 0;
 
 	SpareWeaponsKinds = toSpareWeaponsKinds(GetCDPC().GetRPCHandler().SparePickups);
 
@@ -163,7 +165,8 @@ protected function UpdateSpareWeaponsKindList()
 	{
 		WeaponName = Kind.KFWClass.default.ItemName;
 		PossessionNum = Kind.SparePickups.length;
-		SpareWeaponsKindList.AddLine(WeaponName $ "\n" $ string(PossessionNum));
+		SpareWeaponsKindList.AddLine(WeaponName $ "\n" $ string(PossessionNum), KindClasses.Length);
+		KindClasses.AddItem(Kind.KFWClass);
 	}
 
 	UpdateSparesList();
@@ -209,7 +212,7 @@ protected function UpdateSparesList()
 
 	foreach GetCDPC().GetRPCHandler().SparePickups(SparePickup)
 	{
-		if (SparePickup.KFWClass.default.ItemName != SelectedWeaponName)
+		if (SparePickup.KFWClass == None || SparePickup.KFWClass != SelectedWeaponClass)
 		{
 			continue;
 		}
@@ -220,18 +223,18 @@ protected function UpdateSparesList()
 
 protected function SelectedSpareWeaponsKindRow(KFGUI_ListItem Item, int Row, bool bRight, bool bDblClick)
 {
-	local string ExSelectedWeaponName;
+	local class<KFWeapon> ExSelectedWeaponClass;
 
 	if (Row < 0)
 	{
 		return;
 	}
 
-	ExSelectedWeaponName = SelectedWeaponName;
-	SelectedWeaponName = SpareWeaponsKindList.GetFromIndex(Row).GetDisplayStr(0);
+	ExSelectedWeaponClass = SelectedWeaponClass;
+	SelectedWeaponClass = KindClasses[SpareWeaponsKindList.GetFromIndex(Row).Value];
 	UpdateSparesList();
 
-	if (ExSelectedWeaponName != SelectedWeaponName)
+	if (ExSelectedWeaponClass != SelectedWeaponClass)
 	{
 		SelectedPickupIndex = int(SparesList.GetFromIndex(0).GetDisplayStr(0));
 	}
@@ -247,10 +250,10 @@ protected function SpareWeaponsKindClickedItem(int Row)
 	switch(Row)
 	{
 		case 0:
-			GetCDPC().SellAllSpareWeapons(SelectedWeaponName);
+			GetCDPC().SellAllSpareWeapons(SelectedWeaponClass);
 			break;
 		case 1:
-			GetCDPC().RequestTeleportAllSpareWeapons(SelectedWeaponName);
+			GetCDPC().RequestTeleportAllSpareWeapons(SelectedWeaponClass);
 			break;
 		default:
 			`cdlog("invalid spare weapons kind row: " $ Row);

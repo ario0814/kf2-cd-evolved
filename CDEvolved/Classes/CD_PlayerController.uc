@@ -1319,9 +1319,9 @@ reliable server simulated function SellSpareWeapon(int PickupIndex)
 	GetRPCHandler().RequestSellSpareWeapon(PickupIndex);
 }
 
-reliable server simulated function SellAllSpareWeapons(string WeaponName)
+reliable server simulated function SellAllSpareWeapons(class<KFWeapon> WeaponClass)
 {
-	GetRPCHandler().RequestSellAllSpareWeapons(WeaponName);
+	GetRPCHandler().RequestSellAllSpareWeapons(WeaponClass);
 }
 
 reliable server simulated function RequestTeleportSpareWeapon(int PickupIndex)
@@ -1329,9 +1329,9 @@ reliable server simulated function RequestTeleportSpareWeapon(int PickupIndex)
 	GetRPCHandler().RequestTeleportSpareWeapon(PickupIndex);
 }
 
-reliable server simulated function RequestTeleportAllSpareWeapons(string WeaponName)
+reliable server simulated function RequestTeleportAllSpareWeapons(class<KFWeapon> WeaponClass)
 {
-	GetRPCHandler().RequestTeleportAllSpareWeapons(WeaponName);
+	GetRPCHandler().RequestTeleportAllSpareWeapons(WeaponClass);
 }
 
 unreliable server simulated function AssignAdmin()

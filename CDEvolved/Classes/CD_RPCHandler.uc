@@ -241,6 +241,24 @@ public reliable client simulated function RemoveSparePickup(int PickupIndex)
 	FlagAllPickupsReceived();
 }
 
+// A weapon of this player on the ground, of the kind picked in the menu.  By class: the item name is in the
+// language of each computer, so a name from a Japanese client matches nothing on an English server.
+private function bool IsSpareOfKind(WeaponPickupRegistryInfo Registry, class<KFWeapon> WeaponClass)
+{
+	return WeaponClass != None && Registry.KFDP != None && Registry.OrigOwnerPRI == GetCDPC().PlayerReplicationInfo
+		&& SingleOf(Registry.KFWClass) == SingleOf(WeaponClass);
+}
+
+// The registry keeps a dropped pair as its single pistol, the client may still have the pair's class
+private function class<KFWeapon> SingleOf(class<KFWeapon> WeaponClass)
+{
+	if (class<KFWeap_DualBase>(WeaponClass) != None && class<KFWeap_DualBase>(WeaponClass).default.SingleClass != None)
+	{
+		return class<KFWeap_DualBase>(WeaponClass).default.SingleClass;
+	}
+	return WeaponClass;
+}
+
 public reliable server simulated function RequestSellSpareWeapon(int PickupIndex)
 {
 	local WeaponPickupRegistryInfo Registry;
@@ -268,7 +286,7 @@ public reliable server simulated function RequestSellSpareWeapon(int PickupIndex
 	SellSpareWeapon(Pickup);
 }
 
-public reliable server simulated function RequestSellAllSpareWeapons(string WeaponName)
+public reliable server simulated function RequestSellAllSpareWeapons(class<KFWeapon> WeaponClass)
 {
 	local array<WeaponPickupRegistryInfo> Registries;
 	local int i;
@@ -277,8 +295,7 @@ public reliable server simulated function RequestSellAllSpareWeapons(string Weap
 
 	for(i = Registries.length - 1; i >= 0; i--)
 	{
-		if( Registries[i].OrigOwnerPRI == GetCDPC().PlayerReplicationInfo &&
-			Registries[i].KFWClass.default.ItemName == WeaponName)
+		if( IsSpareOfKind(Registries[i], WeaponClass) )
 		{
 			SellSpareWeapon(Registries[i].KFDP);
 		}
@@ -330,6 +347,10 @@ public reliable server simulated function RequestTeleportSpareWeapon(int PickupI
 	}
 
 	P = GetCDPC().Pawn;
+	if (P == None)
+	{
+		return;
+	}
 
 	Destination = P.Location - P.GetCollisionHeight() * vect(0,0,1);
 	Pickup.SetLocation(Destination);
@@ -340,7 +361,7 @@ public reliable server simulated function RequestTeleportSpareWeapon(int PickupI
 	}
 }
 
-public reliable server simulated function RequestTeleportAllSpareWeapons(string WeaponName)
+public reliable server simulated function RequestTeleportAllSpareWeapons(class<KFWeapon> WeaponClass)
 {
 	local array<WeaponPickupRegistryInfo> Registries;
 	local int i;
@@ -348,11 +369,14 @@ public reliable server simulated function RequestTeleportAllSpareWeapons(string 
 
 	Registries = GetCD().PickupTracker.WeaponPickupRegistry;
 	P = GetCDPC().Pawn;
+	if (P == None)
+	{
+		return;
+	}
 
 	for(i = Registries.length - 1; i >= 0; i--)
 	{
-		if( Registries[i].OrigOwnerPRI == GetCDPC().PlayerReplicationInfo &&
-			Registries[i].KFWClass.default.ItemName == WeaponName)
+		if( IsSpareOfKind(Registries[i], WeaponClass) )
 		{
 			Registries[i].KFDP.SetLocation(P.Location - P.GetCollisionHeight() * vect(0,0,1));
 		}
