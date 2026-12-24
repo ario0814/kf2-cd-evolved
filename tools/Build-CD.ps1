@@ -125,8 +125,8 @@ Set-Content -Path $EditorIni -Value $lines -Encoding ASCII
 
 # --- 3. Content and localization ---------------------------------------------
 New-Item -ItemType Directory -Force $Brewed | Out-Null
-Get-ChildItem $RepoRoot -Recurse -Filter *.upk -File |
-    Where-Object { $_.FullName -notmatch '\\(\.git|dist)\\' } |   # dist holds copies made by Make-Dist.ps1
+# Only from the package folders: dist and _local-backup can hold other files with the same name.
+$Packages | ForEach-Object { Get-ChildItem (Join-Path $RepoRoot $_) -Recurse -Filter *.upk -File } |
     ForEach-Object { Copy-Item $_.FullName -Destination $Brewed -Force }
 # Mod localization is loaded from the user game dir (LocalizationPaths=..\..\KFGame\Localization).
 Get-ChildItem (Join-Path $RepoRoot 'Localization') -Directory | ForEach-Object {

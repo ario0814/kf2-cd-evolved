@@ -53,7 +53,6 @@ $ErrorActionPreference = 'Stop'
 $RepoRoot = Split-Path $PSScriptRoot -Parent
 $Packages = @('CDEvolvedUI', 'CDEvolvedCycles', 'CDEvolved', 'CDEvolvedContent')
 $Script = Join-Path $UserGameDir 'Unpublished\BrewedPC\Script'
-$Brewed = Join-Path $UserGameDir 'Unpublished\BrewedPC'
 $Dist = Join-Path $RepoRoot 'dist'
 $Package = Join-Path $Dist 'package'
 $WorkshopDir = Join-Path $RepoRoot 'config\workshop'
@@ -103,8 +102,9 @@ if ($newer) {
     $newer | Select-Object -First 5 | ForEach-Object { Write-Warning "Newer than the build: $($_.FullName)" }
     throw 'Sources changed after the last build. Run with -Build.'
 }
-$sound = Join-Path $Brewed 'CombinedSound.upk'
-if (-not (Test-Path $sound)) { throw "$sound is missing. Build first (-Build)." }
+# from the repository: the SDK writes a cooked file with the same name into BrewedPC folders
+$sound = Join-Path $RepoRoot 'CDEvolved\CombinedSound.upk'
+if (-not (Test-Path $sound)) { throw "$sound is missing." }
 
 # --- dist\package
 if (Test-Path $Dist) { Remove-Item $Dist -Recurse -Force }
