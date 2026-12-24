@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Runtime.InteropServices;
+using static CDOverlay.L;
 
 namespace CDOverlay;
 
@@ -23,22 +24,30 @@ public partial class Panel
     void InitTools()
     {
         pages=[CommandPage,PresetPage,CyclePage,RecentPage,AdminPage];
-        string[] titles=["コマンド","プリセット・設定コード","サイクル","履歴・クイックキー","管理者パネル"];
+        string[] titles=["nav.commands","nav.presets","nav.cycles","nav.recent","nav.admin"];
         foreach (int i in Enumerable.Range(0,titles.Length)) {
-            var tab=new Button { Content=titles[i], Padding=new Thickness(17,4,17,4), Margin=new Thickness(0,0,7,0) };
+            var tab=new Button { Padding=new Thickness(17,4,17,4), Margin=new Thickness(0,0,7,0) };
+            tab.SetBinding(ContentControl.ContentProperty,Bind(titles[i]));
             tab.Click+=(_,_)=>Navigate(i);
             Navigation.Children.Add(tab);
         }
         codes=new Codes(catalog);
         fields=new() { ["sc"]=FieldSC, ["mm"]=FieldMM, ["wsf"]=FieldWSF, ["sp"]=FieldSP, ["cs"]=FieldCS };
-        Tier.ItemsSource=new[]{"すべて","S","A","B","C","D"};
-        LengthFilter.ItemsSource=new[]{"最長で比較","4 Wave","7 Wave","10 Wave"};
+        ListFilters();
         ClearCycles(this,new());
         ready=true;
         RefreshPresets();
         CompareCodes(this,new());
         FilterCycles(this,new());
         Navigate(Commands);
+    }
+    void ListFilters()
+    {
+        int tier=Tier.SelectedIndex, length=LengthFilter.SelectedIndex;
+        Tier.ItemsSource=new[]{T("category.all"),"S","A","B","C","D"};
+        LengthFilter.ItemsSource=new[]{T("cycles.longest"),T("cycles.waves",4),T("cycles.waves",7),T("cycles.waves",10)};
+        Tier.SelectedIndex=tier;
+        LengthFilter.SelectedIndex=length;
     }
     void Navigate(int page)
     {
@@ -53,7 +62,7 @@ public partial class Panel
         if (page==Presets) { CompareCodes(this,new()); PresetName.Focus(); }
         if (page==Cycles) { FilterCycles(this,new()); CycleQuery.Focus(); }
         if (page==Recent) RefreshRecent();
-        if (page==Admin) Note("ボタンで内容を準備し、コマンド画面で確認してから KF2 に入力します。");
+        if (page==Admin) Note(T("admin.note"));
     }
 
     void Note(string text) { Status.Text=text; Status.ToolTip=text; }
@@ -61,15 +70,15 @@ public partial class Panel
     {
         var command=Command.Find(catalog,line.Name);
         if (command==null && !System.Text.RegularExpressions.Regex.IsMatch(line.Name,@"^![a-z][a-z0-9_]{0,30}$")) {
-            Note("コマンドが見つかりません。"); return false;
+            Note(T("stage.unknown")); return false;
         }
         Navigate(Commands);
-        Choose("すべて");
+        Choose("all");
         if (command!=null) {
             Results.SelectedItem=command;
             Results.ScrollIntoView(command);
         } else Search.Text=line.Name+" "+line.Args;
-        if (selected?.Name!=(command?.Name??line.Name)) { Note("コマンドを確認してください。"); return false; }
+        if (selected?.Name!=(command?.Name??line.Name)) { Note(T("stage.check")); return false; }
         Args.Text=line.Args;
         UpdatePreview();
         if (Editor.Visibility==Visibility.Visible) { Args.Focus(); Args.CaretIndex=Args.Text.Length; }
@@ -90,7 +99,7 @@ public partial class Panel
         if (error!="") { Note(error); return; }
         Prepare(id,arg);
     }
-    void OpenAdminCatalog(object sender,RoutedEventArgs e) { Navigate(Commands); Choose("管理者"); }
+    void OpenAdminCatalog(object sender,RoutedEventArgs e) { Navigate(Commands); Choose("admin"); }
 
     void RefreshPresets(string? name=null)
     {
@@ -121,8 +130,8 @@ public partial class Panel
         MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes;
     void DeletePreset(object sender,RoutedEventArgs e)
     {
-        if (PresetList.SelectedItem is not string name) { Note("削除するプリセットを選択してください。"); return; }
-        if (!Confirm($"「{name}」を削除しますか？")) return;
+        if (PresetList.SelectedItem is not string name) { Note(T("presets.which")); return; }
+        if (!Confirm(T("presets.delete.ask",name))) return;
         prefs.Presets.Remove(name);
         RefreshPresets();
         NewPreset(sender,e);
@@ -131,12 +140,12 @@ public partial class Panel
     void SavePreset(object sender,RoutedEventArgs e)
     {
         var name=PresetName.Text.Trim();
-        if (name.Length is <1 or >48) { Note("名前は1〜48文字で入力してください。"); return; }
+        if (name.Length is <1 or >48) { Note(T("presets.name.bad")); return; }
         if (!TryCode(out var value)) return;
-        if (prefs.Presets.ContainsKey(name) && !Confirm($"「{name}」を上書きしますか？")) return;
+        if (prefs.Presets.ContainsKey(name) && !Confirm(T("presets.replace.ask",name))) return;
         prefs.Presets[name]=value;
         RefreshPresets(name);
-        Note("保存しました  •  "+name);
+        Note(T("presets.done",name));
         Save();
     }
     void SetFields(Dictionary<string,string> values)
@@ -185,7 +194,7 @@ public partial class Panel
             var parsed=codes.Parse(CodeText.Text);
             foreach (var (key,box) in fields)
                 if (!Command.Normalize(box.Text).Equals(parsed.GetValueOrDefault(key,""),StringComparison.OrdinalIgnoreCase))
-                    throw new FormatException("入力欄に区切り文字 / は使用できません。");
+                    throw new FormatException(T("presets.slash"));
             value=Codes.Build(parsed);
             return true;
         } catch (FormatException error) { Note(error.Message); return false; }
@@ -194,19 +203,19 @@ public partial class Panel
     {
         if (!ready) return;
         if (string.IsNullOrWhiteSpace(CodeText.Text)) {
-            Difference.Text="例   cde1/sc=ts_mig_v2/mm=40/wsf=12/sp=0.8/cs=8";
-            Note("設定欄または設定コードを入力して、名前を付けて保存できます。"); return;
+            Difference.Text=T("presets.example","cde1/sc=ts_mig_v2/mm=40/wsf=12/sp=0.8/cs=8");
+            Note(T("presets.start")); return;
         }
         try {
-            if (fields.Values.Any(box=>box.Text.Contains('/') || box.Text.Contains('／'))) throw new FormatException("各入力欄に / は使えません。");
+            if (fields.Values.Any(box=>box.Text.Contains('/') || box.Text.Contains('／'))) throw new FormatException(T("presets.slash.each"));
             var values=codes.Parse(CodeText.Text);
             int count=Codes.Build(values).Length;
-            Note($"{values.Count} 項目  •  {count} 文字"+(count>120 ? "  •  適用時に分割を選択" : ""));
+            Note(T("presets.size",values.Count,count)+(count>120 ? T("presets.split") : ""));
             if (CompareFrom.SelectedItem is string name && prefs.Presets.TryGetValue(name,out var other)) {
                 var changes=Codes.Compare(codes.Parse(other),values);
-                Difference.Text=changes.Length==0 ? "差分はありません。" : string.Join("\n",changes);
-            } else Difference.Text="保存済みの比較元を選ぶと、変更点だけを表示します。\n「未指定」は適用時に変更されない項目です。";
-        } catch (FormatException ex) { Difference.Text=ex.Message; Note("設定コードの形式を確認してください。"); }
+                Difference.Text=changes.Length==0 ? T("presets.same") : string.Join("\n",changes);
+            } else Difference.Text=T("presets.compare");
+        } catch (FormatException ex) { Difference.Text=ex.Message; Note(T("presets.format")); }
     }
     void PasteCode(object sender,RoutedEventArgs e)
     {
@@ -215,19 +224,19 @@ public partial class Panel
             CodeText.Text=Codes.Build(codes.Parse(raw));
             SetFields(codes.Parse(CodeText.Text));
         } catch (FormatException ex) { Note(ex.Message); }
-        catch (ExternalException) { Note("クリップボードを開けません。"); }
+        catch (ExternalException) { Note(T("presets.noclipboard")); }
     }
     void CopyCode(object sender,RoutedEventArgs e)
     {
         if (!TryCode(out var value)) return;
-        try { Clipboard.SetText(value); Note("共有用の設定コードをコピーしました。"); }
-        catch (ExternalException) { Note("クリップボードを開けません。"); }
+        try { Clipboard.SetText(value); Note(T("presets.shared")); }
+        catch (ExternalException) { Note(T("presets.noclipboard")); }
     }
     static IEnumerable<string> CodeParts(string value)
     {
         string part="cde1";
         foreach (var entry in value.Split('/').Skip(1)) {
-            if (entry.Length>115) throw new FormatException("単一の設定が長すぎます。ゲーム内の設定ページにコードを貼り付けてください。");
+            if (entry.Length>115) throw new FormatException(T("presets.long"));
             if (part.Length+1+entry.Length>120) { yield return part; part="cde1"; }
             part+="/"+entry;
         }
@@ -246,7 +255,7 @@ public partial class Panel
                 item.Click+=(_,_)=>Prepare("cdload",part);
                 menu.Items.Add(item);
             }
-            Note("128文字を超えるため、各部分を個別に適用してください。");
+            Note(T("presets.parts"));
             menu.IsOpen=true;
         } catch (FormatException ex) { Note(ex.Message); }
     }
@@ -263,27 +272,27 @@ public partial class Panel
         if ((MinLarge.Text!="" && !int.TryParse(Command.Normalize(MinLarge.Text),out min)) ||
             (MaxLarge.Text!="" && !int.TryParse(Command.Normalize(MaxLarge.Text),out max)) || min<0 || max<min) {
             CycleList.ItemsSource=null; CycleCount.Text="—"; PickCycle(this,new());
-            Note("大型の最小・最大は、最小 ≦ 最大となる 0 以上の整数で指定してください。"); return;
+            Note(T("cycles.range")); return;
         }
         var length=LengthFilter.SelectedIndex switch { 1=>4,2=>7,3=>10,_=>0 };
         string tier=Tier.SelectedIndex>0 ? (string)Tier.SelectedItem : "";
         string? keep=(CycleList.SelectedItem as Cycle)?.Name;
         var rows=Cycle.Search(cycles,Command.Normalize(CycleQuery.Text),tier,length,min,max).ToArray();
         CycleList.ItemsSource=rows;
-        CycleCount.Text=rows.Length+" 件";
+        CycleCount.Text=T("list.count",rows.Length);
         CycleList.SelectedItem=rows.FirstOrDefault(c=>c.Name==keep)??rows.FirstOrDefault();
         if (CycleList.SelectedItem!=null) CycleList.ScrollIntoView(CycleList.SelectedItem);
         PickCycle(this,new());
-        Note(length==0 ? "各サイクルの最長 Wave で比較しています。大型数は SC・FP・QP の合計です。" :
-            "選択した Wave 数で計算した推定値です。実際の出現数はサーバー設定で変わります。");
+        Note(length==0 ? T("cycles.note.longest") :
+            T("cycles.note.length"));
     }
     void PickCycle(object sender,EventArgs e)
     {
         var row=CycleList.SelectedItem as Cycle;
         WaveTiles.Children.Clear();
         CycleButtons.IsEnabled=row is { InCatalog:true };
-        CycleName.Text=row?.Name??"該当なし";
-        CycleSummary.Text=row==null ? "" : $"Tier {row.Tier}   /   {row.Waves.Length} Wave   /   大型 {row.Large}"+(row.InCatalog?"":"   •   本体未登録");
+        CycleName.Text=row?.Name??T("cycles.none");
+        CycleSummary.Text=row==null ? "" : T("cycles.summary",row.Tier,row.Waves.Length,row.Large)+(row.InCatalog?"":T("cycles.unlisted"));
         CycleZeds.Text=row==null ? "" : $"SC  {row.Sc}       FP  {row.Fp}       QP  {row.Qp}";
         if (row==null) return;
         for (int i=0;i<row.Waves.Length;i++) {
@@ -298,7 +307,7 @@ public partial class Panel
         var id=(string)((Button)sender).Tag;
         if (id=="preset") {
             Navigate(Presets);
-            if (!FieldSC.IsEnabled) { Note("貼り付けたコードを修正するか、新規作成してください。"); return; }
+            if (!FieldSC.IsEnabled) { Note(T("cycles.fix")); return; }
             FieldSC.Text=row.Name;
         }
         else Prepare(id,row.Name);

@@ -8,6 +8,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using static CDOverlay.L;
 
 namespace CDOverlay;
 
@@ -20,15 +21,20 @@ public partial class Panel
         if (args.Contains("--test")) {
             string report=Path.Combine(AppContext.BaseDirectory,"test.txt");
             try {
-                new Panel(true).Regressions();
-                new Panel(true).Test(true);
-                new Panel(true).Test(false);
-                File.WriteAllText(report,"PASS: say in F3 and Talk key, Japanese input off while typing, settings from older versions, admin changes stay manual, renamed commands, argument suggestions, chat/console routing, chat key mapping, desktop mini fallback, game/desktop transitions, presets, code comparison/splitting, cycle data, history, shortcuts, admin drafts, mini window styles and corners, native window, Win32 input layout, target gate, catalog, permissions, validation, command composition, search, UI render");
+                foreach (string language in L.Languages) {
+                    L.Use(language);
+                    new Panel(true).Regressions();
+                    new Panel(true).Test(true);
+                    new Panel(true).Test(false);
+                    new Panel(true).LanguageTest();
+                }
+                File.WriteAllText(report,"PASS in "+string.Join(", ",L.Languages)+": every text in every language, texts fit their frames, same Enter rules in every language, say in F3 and Talk key, Japanese input off while typing, settings from older versions, admin changes stay manual, renamed commands, argument suggestions, chat/console routing, chat key mapping, desktop mini fallback, game/desktop transitions, presets, code comparison/splitting, cycle data, history, shortcuts, admin drafts, mini window styles and corners, native window, Win32 input layout, target gate, catalog, permissions, validation, command composition, search, UI render");
                 return 0;
             } catch (Exception e) { File.WriteAllText(report,e.ToString()); return 1; }
         }
+        L.Use(L.Pick(Preferences.Read().Language));
         using var mutex=new Mutex(true,@"Local\CDEvolvedOverlay",out bool first);
-        if (!first) { MessageBox.Show("起動済みです。タスクトレイから開けます。","CD Overlay"); return 0; }
+        if (!first) { MessageBox.Show(T("window.running"),"CD Overlay"); return 0; }
         var panel=new Panel();
         app.MainWindow=panel;
         app.ShutdownMode=ShutdownMode.OnMainWindowClose;
@@ -71,7 +77,7 @@ public partial class Panel
         Check(kept is { Quick:true, ChatKey:"U", BarKey:6, OpenKey:9 } && kept.Stars.Contains("cdmm") && kept.Shortcuts[1].Args=="40","old settings kept");
         kept.UseTalk=true;
         kept=Preferences.Parse(JsonSerializer.Serialize(kept))!;
-        Check(kept.UseTalk && Get("cdinfo").Plan("",kept)==new EntryPlan(0x55,"全体チャット  U","!cdinfo",true),"chosen Talk key survives a restart");
+        Check(kept.UseTalk && Get("cdinfo").Plan("",kept)==new EntryPlan(0x55,T("route.talk","U"),"!cdinfo",true),"chosen Talk key survives a restart");
         Check(Preferences.Parse("""{"Stars":[],"BarKey":10,"OpenKey":10}""")==null,"reject a shared key");
 
         // Lines and stars saved before a command got a new main name.
@@ -163,7 +169,7 @@ public partial class Panel
         // A manual minimize must keep a visible, clickable native window even with no game.
         badge.Sync(0,invisible,false,hwnd);
         Check(badge.IsVisible && badge.OnScreen && !badge.PassiveMode && badge.IsHitTestVisible
-            && badge.KeyLabel.Text=="開く","desktop fallback");
+            && badge.KeyLabel.Text==T("window.open"),"desktop fallback");
         Render("desktop-mini",badge);
         badge.Sync(hwnd,invisible,true,hwnd);
         Check(badge.OnScreen && badge.PassiveMode && !badge.IsHitTestVisible && badge.KeyLabel.Text=="F10","pass through when playing");
@@ -183,9 +189,9 @@ public partial class Panel
         var strokes=Game.MapText(hwnd,"!cdinfo");
         Check(strokes.Length==7 && strokes[1].Key=='C' && strokes[6].Key=='O',"chat keystrokes");
         ushort chatKey=(ushort)(talk ? 0x54 : 0x72);
-        Check(Get("cdinfo").Plan("",prefs)==new EntryPlan(chatKey,talk ? "全体チャット  T" : "コンソール  F3",say+"!cdinfo",false),"chat key and text");
+        Check(Get("cdinfo").Plan("",prefs)==new EntryPlan(chatKey,talk ? T("route.talk","T") : T("route.console",3),say+"!cdinfo",false),"chat key and text");
         Check(Get("cdst").Plan("",prefs).OpenKey==chatKey && Get("cdam").Plan("",prefs).OpenKey==chatKey,"admin chat commands");
-        Check(Get("AdminLogin").Plan("",prefs)==new EntryPlan(0x72,"コンソール  F3","AdminLogin ",false),"F3 and console text");
+        Check(Get("AdminLogin").Plan("",prefs)==new EntryPlan(0x72,T("route.console",3),"AdminLogin ",false),"F3 and console text");
         var rebound=new Preferences { ChatKey="U", BarKey=6, Quick=true, UseTalk=talk };
         foreach (var command in catalog) {
             var plan=command.Plan("",rebound);
@@ -214,27 +220,27 @@ public partial class Panel
             Check(!c.Conditional || c.Manual("change"),"conditional auto "+c.Id);
             Check(Preview.Text==c.Plan("",prefs).Text,"preview "+c.Id);
         }
-        Choose("情報");
-        Search.Text="バージョン";
-        Check(selected?.Id=="cdversion","Japanese");
-        Choose("設定");
+        Choose("info");
+        Search.Text=L.Language=="ja" ? "バージョン" : "version";
+        Check(selected?.Id=="cdversion","search by description");
+        Choose("settings");
         Search.Text="!cdmaxmonsters";
         Check(selected?.Id=="cdmm","alias");
         Args.Text="４８";
         Check(Preview.Text==say+"!cdmm 48","preview");
-        Choose("管理者");
+        Choose("admin");
         Check(Results.Items.Count>=30,"admin tab");
         Search.Text="cdfeature";
         SetArg("badges",0); SetArg("off",1);
         Check(Preview.Text==say+"!cdfeature badges off" && Send.IsEnabled,"multiple arguments");
-        Connection.Text="●  KF2 検出";
+        Connection.Text=T("game.found");
         Connection.Foreground=Mint;
-        Keys.Text="F10  開閉     ↑↓  選択     Tab  引数     Ctrl+C  コピー";
+        Keys.Text=T("keys.commands",10);
         Search.Clear();
         Results.SelectedItem=Get("cdfeature");
         SetArg("badges",0); SetArg("off",1);
         Render("admin");
-        Choose("すべて");
+        Choose("all");
         Search.Text="！ｃｄｍｍ　４０";
         Check(Preview.Text==say+"!cdmm 40","inline");
         Search.Text="!cdft scoreboard off";
@@ -243,9 +249,9 @@ public partial class Panel
         Check(Preview.Text==say+"!custom","custom without arguments");
         Search.Text="!custom arg";
         Check(Preview.Text==say+"!custom arg" && selected!.Manual("arg"),"manual custom");
-        Choose("すべて");
+        Choose("all");
         Render("home");
-        Keys.Text="F10  開閉";
+        Keys.Text=T("keys.page",10);
         CodeText.Text="!cdload cde1/maxmonsters=44/tt=60";
         FieldMM.Text="42";
         Check(TryCode(out var converted) && converted=="cde1/tt=60/mm=42","alias edit");
@@ -330,14 +336,153 @@ public partial class Panel
         } finally { RegisterSlots(false); }
         Check(registeredSlots.Count==0 && conflicts.Count==0,"hotkey cleanup");
     }
-    void Render(string name, Window? source=null)
+    // What one language must have, and what must not depend on it. Leaves the language as it was.
+    void LanguageTest()
+    {
+        string start=L.Language;
+        var failed=new List<string>();
+        void Check(bool condition,string label) { if (!condition) failed.Add(start+": "+label); }
+        // catalog.cjs checks texts.json; this checks what reached the app.
+        foreach (var c in catalog) foreach (string l in L.Languages) {
+            var text=c.Texts.GetValueOrDefault(l);
+            Check(text is { Hints: not null } && text.Summary!="" && text.Help!="",$"text of {c.Id}, {l}");
+            Check(l=="ja" || text==null || !(text.Summary+text.Help+string.Concat(text.Hints ?? [])).Any(ch=>ch is >='\u3040' and <='\u9fff'),$"Japanese in {c.Id}, {l}");
+        }
+        // Enter, the key and the typed text, in every language and with every choice of the way in.
+        foreach (var c in catalog) foreach (string args in new[]{"","change"}) foreach (bool quick in new[]{false,true}) foreach (bool talk in new[]{false,true}) {
+            var with=new Preferences { Quick=quick, UseTalk=talk };
+            var plans=L.Languages.Select(l=>{ L.Use(l); var p=c.Plan(args,with); return (p.OpenKey,p.Text,p.AutoEnter,Manual:c.Manual(args),Valid:c.Validate(args)==""); }).Distinct().Count();
+            Check(plans==1,$"depends on the language: {c.Id} {args}");
+        }
+        Check(catalog.Count(c=>c.Category=="settings")>=50 && catalog.Where(c=>c.Category=="settings").All(c=>c.Manual("1") && !c.Manual("")),"settings confirm by hand");
+        Check(!new Preferences().Quick,"sending at once starts off");
+
+        // The choice: saved, else Windows, else English. Older files have none.
+        string By(string culture,string? saved=null) => L.Pick(saved,System.Globalization.CultureInfo.GetCultureInfo(culture));
+        Check(By("ja-JP")=="ja" && By("en-US")=="en" && By("fr-FR")=="en" && By("ja-JP","en")=="en" && By("en-US","ja")=="ja","first language");
+        Check(Preferences.Parse("""{"Stars":[],"BarKey":3,"OpenKey":10}""") is { Language:null },"file without a language");
+        Check(Preferences.Parse("""{"Stars":[],"BarKey":3,"OpenKey":10,"Language":"xx"}""") is { Language:null },"unknown language");
+        Check(Preferences.Parse(JsonSerializer.Serialize(new Preferences { Language="en" })) is { Language:"en" },"language saved");
+
+        // Switching keeps the command and its values, also for a name that is not in the list.
+        foreach (string line in new[]{"!cdmm 40","!custom abc"}) {
+            Choose("all");
+            Search.Text=line;
+            string before=Preview.Text;
+            foreach (string l in L.Languages.Append(start)) {
+                SetLanguage(l);
+                Check(Preview.Text==before && Copy.IsEnabled,$"{line} after switching to {l}: {Preview.Text}");
+                Check(((Button)Navigation.Children[0]).Content as string==T("nav.commands") && ((Button)Tabs.Children[0]).Content as string==T("category.all")
+                    && Send.Content as string==T("send.type",T("route.console",3)),"screen follows the language "+l);
+            }
+        }
+        Choose("all");
+        Search.Text="!cdinfo";
+        Check(selected?.Id=="cdinfo","command name");
+        Search.Text=start=="ja" ? "leaderboard for the current" : "リーダーボード";
+        Check(Results.Items.Count==0,"found by a word of another language");
+        Search.Clear();
+
+        // The check itself has to notice a cut text.
+        Connection.Text=T("game.missing");
+        Keys.Text=T("keys.commands",12);
+        Copy.Content=new string('W',30);
+        Check(Cut().Any(),"cut text not noticed");
+        Copy.SetBinding(ContentControl.ContentProperty,L.Bind("detail.copy"));
+        void Fits(string label) { foreach (string text in Cut()) Check(false,$"cut on {label}: {text}"); }
+        foreach (bool talk in new[]{false,true}) foreach (bool quick in new[]{false,true}) {
+            (prefs.UseTalk,prefs.Quick)=(talk,quick);
+            foreach (var c in catalog) {
+                Results.SelectedItem=c;
+                Results.ScrollIntoView(c);
+                Fits(c.Name);
+            }
+        }
+        (prefs.UseTalk,prefs.Quick)=(false,false);
+        Choose("stars");
+        Fits("empty favorites");
+        CodeText.Text="cde1/sc=ts_mig_v2/mm=40/wsf=12/sp=0.8/cs=8";
+        foreach (bool shown in new[]{true,false}) {
+            prefs.Mini=shown;
+            UpdateMiniButton();
+            foreach (int page in Enumerable.Range(0,pages.Length)) {
+                Navigate(page);
+                Keys.Text=page==Commands ? T("keys.commands",12) : T("keys.page",12);
+                Fits("page "+page);
+            }
+        }
+        Navigate(Cycles);
+        Keys.Text=T("keys.page",12);
+        foreach (int i in Enumerable.Range(0,LengthFilter.Items.Count)) {
+            LengthFilter.SelectedIndex=i;
+            foreach (var row in CycleList.Items.Cast<Cycle>().OrderByDescending(c=>c.Name.Length).Take(3)
+                .Concat(CycleList.Items.Cast<Cycle>().Where(c=>!c.InCatalog).Take(2)).ToArray()) {
+                CycleList.SelectedItem=row;
+                Fits("cycle "+row.Name);
+            }
+        }
+        // Messages can appear next to the longest key help.
+        Navigate(Commands);
+        Keys.Text=T("keys.commands",12);
+        foreach (string key in L.Keys.Where(k=>k.Split('.')[0] is "check" or "error" or "stage" or "bind" or "code" or "window" or "status"
+            && !k.EndsWith(".tip") && !k.EndsWith(".ask"))) {
+            Note(T(key,"!cdmaxmonsters","F12","x"));
+            Fits("message "+key);
+        }
+        var badge=new MiniWindow();
+        foreach (var (free,desktop) in new[]{(true,true),(false,false),(true,false)}) {
+            badge.SetLabel(12,free,desktop);
+            foreach (string text in Cut(badge)) Check(false,"cut on the badge: "+text);
+        }
+        badge.Close();
+        L.Use(start);
+        if (failed.Count>0) throw new Exception("Language:\n"+string.Join("\n",failed.Distinct()));
+    }
+    // Texts that do not fit. Scrolling areas may go on below; a shortened text counts as cut,
+    // except names the player or the server chose, and the preview.
+    IEnumerable<string> Cut(Window? source=null)
     {
         source??=this;
+        var root=Arrange(source);
+        foreach (var text in Shown(root).Where(t=>t.Text!="")) {
+            bool cut=System.Windows.Controls.Primitives.LayoutInformation.GetLayoutClip(text)!=null, rows=false;
+            if (text.TextTrimming!=TextTrimming.None && text!=Preview && !Shown(CycleList).Contains(text)) {
+                var whole=new TextBlock { Text=text.Text, FontFamily=text.FontFamily, FontSize=text.FontSize, FontWeight=text.FontWeight, TextWrapping=text.TextWrapping };
+                whole.Measure(new Size(text.TextWrapping==TextWrapping.NoWrap ? double.PositiveInfinity : text.ActualWidth,double.PositiveInfinity));
+                cut|=whole.DesiredSize.Width>text.ActualWidth+1 || whole.DesiredSize.Height>text.MaxHeight+1;
+            }
+            for (DependencyObject? up=VisualTreeHelper.GetParent(text); up is FrameworkElement frame && !cut; up=frame==root ? null : VisualTreeHelper.GetParent(up)) {
+                var area=text.TransformToAncestor(frame).TransformBounds(new Rect(text.RenderSize));
+                cut=area.Left<-1 || area.Right>frame.ActualWidth+1;
+                if (frame is ScrollContentPresenter) break;
+                rows|=frame is VirtualizingStackPanel;   // the rows of a list scroll
+                cut|=!rows && (area.Top<-1 || area.Bottom>frame.ActualHeight+1);
+            }
+            if (cut) yield return text.Text;
+        }
+    }
+    static IEnumerable<TextBlock> Shown(DependencyObject parent)
+    {
+        if (parent is UIElement { Visibility: not Visibility.Visible }) yield break;
+        if (parent is TextBlock text) yield return text;
+        for (int i=0;i<VisualTreeHelper.GetChildrenCount(parent);i++)
+            foreach (var inner in Shown(VisualTreeHelper.GetChild(parent,i))) yield return inner;
+    }
+    static FrameworkElement Arrange(Window source)
+    {
         double width=source.Width, height=source.Height;
         var root=(FrameworkElement)source.Content;
         root.Measure(new Size(width,height));
         root.Arrange(new Rect(0,0,width,height));
         root.UpdateLayout();
+        return root;
+    }
+    void Render(string name, Window? source=null)
+    {
+        source??=this;
+        double width=source.Width, height=source.Height;
+        var root=Arrange(source);
+        if (L.Language!="ja") name+="-"+L.Language;
         var bmp=new RenderTargetBitmap((int)width,(int)height,96,96,PixelFormats.Pbgra32);
         bmp.Render(root);
         var encoder=new PngBitmapEncoder();

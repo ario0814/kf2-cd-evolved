@@ -5,6 +5,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows;
+using static CDOverlay.L;
 
 namespace CDOverlay;
 
@@ -83,7 +84,7 @@ internal static class Game
     static void Check(nint target)
     {
         if (GetForegroundWindow()!=target || !IsGame(target))
-            throw new InvalidOperationException("KF2 が前面にないため中断しました。ゲームの入力欄を確認してください。");
+            throw new InvalidOperationException(T("error.focus"));
     }
     static bool Held() => new[]{ 13,16,17,18,91,92 }.Any(k => GetAsyncKeyState(k)<0);
     static Input Stroke(ushort key, bool up=false) => new() {
@@ -97,7 +98,7 @@ internal static class Game
                                       [Stroke(key), Stroke(key,true)];
         Check(target);
         if (Held() || SendInput((uint)events.Length,events,Marshal.SizeOf<Input>())!=events.Length)
-            throw new InvalidOperationException("キー入力に失敗しました。修飾キーや KF2 の実行権限を確認してください。");
+            throw new InvalidOperationException(T("error.keys"));
     }
 
     // Preflight the whole line before opening a game input field. Never synthesize
@@ -109,7 +110,7 @@ internal static class Game
         return text.Select(ch=>{
             int scan=VkKeyScanExW(ch,layout);
             if (scan<0 || (scan>>8)>1)
-                throw new InvalidOperationException("この配列で入力できない文字があります。環境設定で Ctrl+V を選んでください。");
+                throw new InvalidOperationException(T("error.layout"));
             bool shift=((scan&256)!=0) ^ (caps && char.IsAsciiLetter(ch));
             return ((ushort)(scan&255),(ushort)(shift?16:0));
         }).ToArray();
@@ -133,7 +134,7 @@ internal static class Game
         void CheckOff()
         {
             if (isOn()!=false) throw new InvalidOperationException(
-                "日本語入力をオフにできないため中断しました。日本語入力をオフにするか、環境設定で「文字入力に Ctrl+V を使う」を選んでください。");
+                T("error.ime"));
         }
         bool restore=isOn()==true;
         try {
@@ -188,10 +189,10 @@ internal static class Game
         uint prior=GetClipboardSequenceNumber();
         var original = Clipboard.GetDataObject();
         if (original != null && original.GetFormats(false).Any(f => f is not ("UnicodeText" or "Text" or "OEMText" or "Locale" or "System.String" or "UTF8_STRING")))
-            throw new InvalidOperationException("書式付きデータなどがクリップボードにあります。「コピー」で置き換えてから再試行してください。");
+            throw new InvalidOperationException(T("error.format"));
         string? old = original?.GetData(DataFormats.UnicodeText) as string;
         if (prior != GetClipboardSequenceNumber())
-            throw new InvalidOperationException("クリップボードが変更されました。もう一度お試しください。");
+            throw new InvalidOperationException(T("error.clipboard"));
         Clipboard.SetText(command);
         uint seq = GetClipboardSequenceNumber();
         try {
@@ -210,7 +211,7 @@ internal static class Game
         void CheckClipboard()
         {
             if (seq != GetClipboardSequenceNumber() || Clipboard.GetText()!=command)
-                throw new InvalidOperationException("クリップボードが変更されたため中断しました。");
+                throw new InvalidOperationException(T("error.clipboard.stop"));
         }
     }
 }
