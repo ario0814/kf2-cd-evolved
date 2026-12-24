@@ -3,8 +3,12 @@
   Puts together the Steam Workshop upload of CD Evolved in dist\ (nothing is uploaded).
 
 .DESCRIPTION
-  1. With -Build, runs Build-CD.ps1 -Full first.
-  2. Checks that the compiled packages are newer than every source file.
+  1. Stops when a package folder holds a .uc, .uci or .upk that is changed, untracked or ignored by
+     git: KFEditor compiles every .uc it finds there, so the build would hold code that is not in the
+     published source. Checked again after -Build, which writes some of the .uc files itself.
+     With -Build, runs Build-CD.ps1 -Full.
+  2. Checks that the compiled packages are newer than every source file, and that no file was added
+     to or taken out of a Classes folder since (a removed class stays in the old .u).
   3. Copies into dist\package (the Workshop item's content, the same layout as other script mods):
        BrewedPC\CDEvolvedUI.u, CDEvolvedCycles.u, CDEvolved.u, CDEvolvedContent.u, CombinedSound.upk
        Localization\<LANG>\CDEvolved.<ext>, CDEvolvedContent.<ext>
@@ -23,8 +27,13 @@
      & '<KF2Root>\Binaries\WorkshopUserTool.exe' cde-workshop.txt
   The tool only reads a file in My Games\KillingFloor2. A new item starts private.
 
+  -DevOnly goes on with uncommitted code, for a test server of your own. That output cannot be
+  uploaded by mistake: there is no workshop.txt, and dist\NOT-FOR-RELEASE.txt and SOURCE.txt say why.
+
 .EXAMPLE
   .\tools\Make-Dist.ps1 -Build
+.EXAMPLE
+  .\tools\Make-Dist.ps1 -Build -DevOnly
 #>
 [CmdletBinding()]
 param(
@@ -35,7 +44,9 @@ param(
     [string]$SourceUrl = 'https://github.com/ario0814/kf2-cd-evolved',
     [string]$Title = 'CD Evolved',
     [string]$Tags = 'GameModes',
-    [switch]$Build
+    [switch]$Build,
+    # go on although the package folders hold uncommitted code; the output is not for release
+    [switch]$DevOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -47,9 +58,29 @@ $Dist = Join-Path $RepoRoot 'dist'
 $Package = Join-Path $Dist 'package'
 $WorkshopDir = Join-Path $RepoRoot 'config\workshop'
 
+# The files in the package folders that are not exactly what git has committed: changed, staged,
+# untracked or ignored (.gitignore does not stop KFEditor from compiling a file)
+function Get-UncommittedCode {
+    $out = @(git -C $RepoRoot -c core.quotepath=false status --porcelain --no-renames --untracked-files=all --ignored=matching -- $Packages)
+    if ($LASTEXITCODE) { throw 'git status failed: cannot tell whether the source is committed.' }
+    @($out | Where-Object { $_ -match '\.(uc|uci|upk)"?$' })
+}
+function Assert-Committed([string]$When) {
+    $found = @(Get-UncommittedCode)
+    if (-not $found.Count) { return }
+    $list = ($found | ForEach-Object { "  $_" }) -join "`n"
+    if ($DevOnly) {
+        Write-Warning "Uncommitted code in the package folders ($When); going on because of -DevOnly:`n$list"
+        return
+    }
+    throw "Uncommitted code in the package folders ($When): it would be in the build but not in the published source.`n$list`nCommit it or move it out of the folder. For a test of your own, use -DevOnly."
+}
+Assert-Committed 'before the build'
+
 if ($Build) {
     & (Join-Path $PSScriptRoot 'Build-CD.ps1') -Full -KF2Root $KF2Root -UserGameDir $UserGameDir
     if ($LASTEXITCODE) { throw 'Build failed.' }
+    Assert-Committed 'after the build'
 }
 
 # --- version
@@ -66,6 +97,8 @@ foreach ($p in $Packages) {
 }
 $newer = Get-ChildItem $RepoRoot -Recurse -File -Include *.uc, *.uci |
     Where-Object { $_.FullName -match '\\CDEvolved(UI|Cycles|Content)?\\' -and $_.LastWriteTime -gt $oldest }
+# a file taken out (or added with an old date) changes no file's time, only its folder's
+$newer = @($newer) + @($Packages | ForEach-Object { Get-Item (Join-Path $RepoRoot "$_\Classes") } | Where-Object { $_.LastWriteTime -gt $oldest })
 if ($newer) {
     $newer | Select-Object -First 5 | ForEach-Object { Write-Warning "Newer than the build: $($_.FullName)" }
     throw 'Sources changed after the last build. Run with -Build.'
@@ -114,6 +147,7 @@ $dirty = @(git -C $RepoRoot status --porcelain --untracked-files=no)
 $pushed = @(git -C $RepoRoot branch -r --contains $commit 2>$null)
 $commitLine = "Commit of this build: $commit" + $(if ($SourceUrl) { " ($SourceUrl/tree/$commit)" } else { '' })
 if ($dirty.Count) { $commitLine += ', with uncommitted changes' }
+if ($DevOnly) { $commitLine += "`r`nDEVELOPMENT BUILD (-DevOnly): not for release, the published source may not match it." }
 @(
     "CD Evolved $Version"
     ''
@@ -142,6 +176,14 @@ if (-not (Test-Path $preview)) { throw "$preview is missing." }
 if ((Get-Item $preview).Length -gt 1MB) { throw 'preview.jpg must be smaller than 1 MB.' }
 Copy-Item $preview $Dist
 
+if ($DevOnly) {
+    # no workshop.txt: the upload tool has nothing to read
+    @(
+        'NOT FOR RELEASE: made with Make-Dist.ps1 -DevOnly. Do not upload it or give it to others.'
+        'Uncommitted code in it:'
+        $(Get-UncommittedCode)
+    ) | Set-Content (Join-Path $Dist 'NOT-FOR-RELEASE.txt') -Encoding UTF8
+} else {
 @(
     "`$Description `"$($desc.Trim())`""
     "`$Title `"$Title`""
@@ -150,6 +192,7 @@ Copy-Item $preview $Dist
     "`$MicroTxItem `"false`""
     "`$PackageDirectory `"$Package`""
 ) | Set-Content (Join-Path $Dist 'workshop.txt') -Encoding UTF8
+}
 
 # --- summary
 Write-Host ''
@@ -166,6 +209,10 @@ if ($dirty.Count) {
     Write-Warning "Uncommitted changes ($($dirty.Count) files): this package matches no published commit. Commit, push and run again before uploading."
 } elseif (-not $pushed.Count) {
     Write-Warning "Commit $($commit.Substring(0, 7)) is not pushed: push it (and make the repository public) before uploading, so the source of this build can be found."
+}
+if ($DevOnly) {
+    Write-Warning 'DEVELOPMENT BUILD (-DevOnly): not for release. There is no workshop.txt; run again without -DevOnly to upload.'
+    return
 }
 Write-Host ''
 Write-Host 'Upload (not done by this script):'
