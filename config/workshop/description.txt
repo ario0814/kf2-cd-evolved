@@ -1,5 +1,5 @@
 [h1]CD Evolved {{VERSION}}[/h1]
-A Controlled Difficulty server mod for Killing Floor 2. It carries on the features of the original [url=https://steamcommunity.com/sharedfiles/filedetails/?id=2050370803]Controlled Difficulty[/url] by Blackout and of [url=https://steamcommunity.com/sharedfiles/filedetails/?id=2862691598]Controlled Difficulty - Combined Edition[/url] by asapi, and adds menus for what used to need a chat command, practice tools, a Tier list of spawn cycles, detailed stats, optional dynamic difficulty and translations.
+A Controlled Difficulty server mod for Killing Floor 2. It carries on the features of the original [url=https://steamcommunity.com/sharedfiles/filedetails/?id=738484519]Controlled Difficulty[/url] by Blackout and of [url=https://steamcommunity.com/sharedfiles/filedetails/?id=2862691598]Controlled Difficulty - Combined Edition[/url] by asapi, and adds menus for what used to need a chat command, practice tools, a Tier list of spawn cycles, detailed stats, optional dynamic difficulty and translations.
 
 [h1]Launch[/h1]
 [list]
@@ -97,10 +97,10 @@ English and Japanese. Simplified and Traditional Chinese, Korean, Russian, Brazi
 [*] 公式ランキングに載るのは、Wave のやり直し・チート・練習・試合中の設定変更のない試合だけです。
 [*] 管理者がチャット翻訳や Discord への投稿を有効にしない限り、外部のサーバーには何も送りません。
 [/list]
-元祖を作った Blackout 氏、Combined Edition を育ててきた asapi 氏と協力者の皆さん、スポーンサイクルを作った CD コミュニティの皆さんに、心から感謝します。
+元祖を作った Blackout 氏、それを受け継いできた Tiger 氏、DarkDarkington 氏、Akathiiro313 氏、Treedestroyed（HUNTER）氏、Combined Edition を育ててきた asapi 氏と協力者の皆さん、スポーンサイクルを作った CD コミュニティの皆さんに、心から感謝します。
 
 [h1]Thanks[/h1]
-CD Evolved stands on the work of others. Thank you to [b]Blackout[/b] for creating Controlled Difficulty, to [b]asapi[/b] and the contributors of Combined Edition for carrying it on, and to the players of the CD community who wrote the spawn cycles. Thanks also to the authors whose code Combined Edition uses: RPW Mod (Iramok), Server Extension and Yet Another Scoreboard (GenZmeY) and Unofficial Mod (ZeUsernameGoesHere).
+CD Evolved stands on the work of others. Thank you to [b]Blackout[/b] for creating Controlled Difficulty, to [b]Tiger[/b], [b]DarkDarkington[/b], [b]Akathiiro313[/b] and [b]Treedestroyed (HUNTER)[/b] for the builds that kept it going, to [b]asapi[/b] and the contributors of Combined Edition (KGT, zeno0207) for carrying it on, and to the players of the CD community who wrote the spawn cycles. Thanks also to the authors whose code Combined Edition uses: RPW Mod (Iramok), Server Extension and Yet Another Scoreboard (GenZmeY) and Unofficial Mod (ZeUsernameGoesHere).
 
 [h1]License[/h1]
 [list]

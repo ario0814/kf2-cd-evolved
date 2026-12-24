@@ -4,7 +4,7 @@
 
 > 本頁由機器輔助翻譯，尚未經母語者校對。內容以英文版為準。
 
-**Killing Floor 2** 的 Controlled Difficulty（CD）伺服器 mod。它繼承了 asapi 的 [CD - Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition) 的功能，而後者以 Blackout 的原版 [Controlled Difficulty](https://github.com/notblackout/kf2-controlled-difficulty) 為基礎。在此之上，CD Evolved 加入了不必輸入聊天指令的選單、練習工具、生怪循環 Tier 表、詳細戰績和多語言支援。
+**Killing Floor 2** 的 Controlled Difficulty（CD）伺服器 mod。它繼承了 asapi 的 [CD - Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition) 的功能，而後者以 Blackout 的原版 [Controlled Difficulty](https://github.com/notblackout/kf2-controlled-difficulty) 為基礎。在此之上，CD Evolved 加入了不必輸入聊天指令的選單、練習工具、生怪循環 Tier 表、詳細戰績和多語言支援。它建立在創造並延續 CD 的各位開發者的成果之上，詳見[致謝](#credits)。
 
 > **目前狀態：0.9.0，尚未正式發布。** 單人模式和測試伺服器上可以運作，但尚未在滿員隊伍中測試。Steam 工作坊項目也還沒有上傳。
 
@@ -76,10 +76,26 @@
 - [Features](docs/FEATURES.md), [Roadmap](docs/ROADMAP.md), [Architecture](docs/ARCHITECTURE.md), [Labs rules](docs/LABS-RULES.md) （日語）
 - 網頁工具（Tier 表、循環分析與編輯、戰績、指令列表）：用瀏覽器開啟 `page/index.html`
 
-## 致謝
-感謝創造 Controlled Difficulty 的 **Blackout**，感謝延續它的 **asapi** 和 [Combined Edition](https://steamcommunity.com/sharedfiles/filedetails/?id=2862691598) 的貢獻者，也感謝編寫生怪循環的 CD 社群玩家。Combined Edition 還使用了以下專案的程式碼：[RPW Mod](https://github.com/Iramok/KF2mods/tree/master/RPWmod/Classes), [Server Extension](https://github.com/GenZmeY/KF2-Server-Extension), [Yet Another Scoreboard](https://github.com/GenZmeY/KF2-YetAnotherScoreboard), [Unofficial Mod](https://github.com/ZeUsernameGoesHere/UnofficialMod)。
+<a id="credits"></a>
+## 感謝前任開發者
+CD Evolved 能夠存在，要歸功於多年來創造並延續 Controlled Difficulty 的各位開發者。在此衷心感謝：
+
+| 開發者 | 作品 | 連結 |
+|---|---|---|
+| **Blackout** | **Controlled Difficulty** (2016–2018) — 原版 | [GitHub](https://github.com/notblackout/kf2-controlled-difficulty) · [Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=738484519) |
+| **Tiger (LazyT1ger)** | **Tiger's Build** (2018) | [GitHub](https://github.com/LazyT1ger/kf2-controlled-difficulty) |
+| **DarkDarkington**, Jabel | **Tiger's Build V.2** (2018) | [Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=1412883748) |
+| **Akathiiro313**, Machine | **Akathiiro313's Build** (2018–2019) | [Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=1455094149) |
+| **Treedestroyed (HUNTER)** | **Blackout Edition** (2020), **Eternal Edition** (2018–2020) | [GitHub](https://github.com/Treedestroyed/kf2-controlled-difficulty) · [Workshop: Blackout Edition](https://steamcommunity.com/sharedfiles/filedetails/?id=2050370803) · [Workshop: Eternal Edition](https://steamcommunity.com/sharedfiles/filedetails/?id=1554427429) |
+| **asapi (Asapi1020)** | **Combined Edition** (2022–) — CD Evolved 的基礎 | [GitHub](https://github.com/Asapi1020/CD-Combined-Edition) · [Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=2862691598) |
+| **KGT (M4atrix)** | Combined Edition: 泰語翻譯 | [GitHub](https://github.com/M4atrix) |
+| **zeno0207** | Combined Edition: 中文翻譯 | [GitHub](https://github.com/zeno0207) |
+
+Combined Edition 還使用了以下 mod 的程式碼：[RPW Mod](https://github.com/Iramok/KF2mods/tree/master/RPWmod/Classes) (Iramok), [Server Extension](https://github.com/GenZmeY/KF2-Server-Extension) & [Yet Another Scoreboard](https://github.com/GenZmeY/KF2-YetAnotherScoreboard) (GenZmeY), [Unofficial Mod](https://github.com/ZeUsernameGoesHere/UnofficialMod) (ZeUsernameGoesHere).
+
+感謝編寫生怪循環的 CD 社群玩家。每個循環都保留了作者名，收集自：[Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition), [SpawnCycler](https://github.com/tamari92/spawncycler) (tamari92), [Graphite Edition](https://github.com/graphite1/ControlledDifficulty_Graphite-Edition) (graphite1).
 
 ## 授權
-與 Combined Edition 相同，採用 [GNU General Public License v3.0](LICENSE)。CD Evolved 是 Combined Edition 的修改版。Blackout Edition 的儲存庫沒有註明授權。著作權人、修改內容和他人的素材見 [NOTICE.md](NOTICE.md)。
+與 Combined Edition 相同，採用 [GNU General Public License v3.0](LICENSE)。CD Evolved 是 Combined Edition 的修改版。更早各版本的儲存庫沒有註明授權。著作權人、修改內容和他人的素材見 [NOTICE.md](NOTICE.md)。
 
 Killing Floor 2 是 Tripwire Interactive 的作品。CD Evolved 並非由 Tripwire Interactive 製作、認可或支援。

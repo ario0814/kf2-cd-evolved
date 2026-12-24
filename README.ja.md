@@ -2,7 +2,7 @@
 
 [English](README.md) | **日本語** | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [한국어](README.ko.md) | [Русский](README.ru.md) | [Português (Brasil)](README.pt-BR.md) | [ไทย](README.th.md)
 
-**Killing Floor 2** の Controlled Difficulty（CD）サーバー mod です。asapi 氏の [CD - Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition) の機能を引き継いでいます。その元になったのは、Blackout 氏の元祖 [Controlled Difficulty](https://github.com/notblackout/kf2-controlled-difficulty) です。そこに、コマンドを打たずに操作できるメニュー、練習用の機能、スポーンサイクルの Tier 表、詳しい戦績、多言語対応を加えました。
+**Killing Floor 2** の Controlled Difficulty（CD）サーバー mod です。asapi 氏の [CD - Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition) の機能を引き継いでいます。その元になったのは、Blackout 氏の元祖 [Controlled Difficulty](https://github.com/notblackout/kf2-controlled-difficulty) です。そこに、コマンドを打たずに操作できるメニュー、練習用の機能、スポーンサイクルの Tier 表、詳しい戦績、多言語対応を加えました。CD を作り、受け継いできた開発者の皆さんの仕事の上に成り立っています（[前任の開発者への感謝](#credits)）。
 
 > **今の状態：0.9.0（正式公開の前）。** ソロとテスト用サーバーでは動いていますが、フルパーティーではまだ試していません。Steam ワークショップにもまだ出していません。
 
@@ -75,10 +75,26 @@
 - [リファレンス](docs/REFERENCE.md)（英語）：機能・コマンド・設定の詳細、ビルド、配布
 - Web のツール（Tier 表、サイクルの分析と編集、戦績、コマンド一覧）：`page/index.html` をブラウザで開く
 
-## 感謝
-元祖を作った **Blackout** 氏、[Combined Edition](https://steamcommunity.com/sharedfiles/filedetails/?id=2862691598) を育ててきた **asapi** 氏と協力者の皆さん、スポーンサイクルを作った CD コミュニティの皆さんに、心から感謝します。Combined Edition には、[RPW Mod](https://github.com/Iramok/KF2mods/tree/master/RPWmod/Classes)、[Server Extension](https://github.com/GenZmeY/KF2-Server-Extension)、[Yet Another Scoreboard](https://github.com/GenZmeY/KF2-YetAnotherScoreboard)、[Unofficial Mod](https://github.com/ZeUsernameGoesHere/UnofficialMod) のコードも使われています。
+<a id="credits"></a>
+## 前任の開発者への感謝
+CD Evolved は、長年にわたって Controlled Difficulty を作り、受け継いできた方々のおかげで成り立っています。前任の開発者の皆さんに、心から感謝します。
+
+| 開発者 | 作ったもの | リンク |
+|---|---|---|
+| **Blackout** | **Controlled Difficulty** (2016–2018) — 元祖 | [GitHub](https://github.com/notblackout/kf2-controlled-difficulty) · [Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=738484519) |
+| **Tiger (LazyT1ger)** | **Tiger's Build** (2018) | [GitHub](https://github.com/LazyT1ger/kf2-controlled-difficulty) |
+| **DarkDarkington**, Jabel | **Tiger's Build V.2** (2018) | [Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=1412883748) |
+| **Akathiiro313**, Machine | **Akathiiro313's Build** (2018–2019) | [Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=1455094149) |
+| **Treedestroyed (HUNTER)** | **Blackout Edition** (2020), **Eternal Edition** (2018–2020) | [GitHub](https://github.com/Treedestroyed/kf2-controlled-difficulty) · [Workshop: Blackout Edition](https://steamcommunity.com/sharedfiles/filedetails/?id=2050370803) · [Workshop: Eternal Edition](https://steamcommunity.com/sharedfiles/filedetails/?id=1554427429) |
+| **asapi (Asapi1020)** | **Combined Edition** (2022–) — CD Evolved の土台 | [GitHub](https://github.com/Asapi1020/CD-Combined-Edition) · [Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=2862691598) |
+| **KGT (M4atrix)** | Combined Edition: タイ語訳 | [GitHub](https://github.com/M4atrix) |
+| **zeno0207** | Combined Edition: 中国語訳 | [GitHub](https://github.com/zeno0207) |
+
+Combined Edition には、次の mod のコードも使われています：[RPW Mod](https://github.com/Iramok/KF2mods/tree/master/RPWmod/Classes) (Iramok), [Server Extension](https://github.com/GenZmeY/KF2-Server-Extension) & [Yet Another Scoreboard](https://github.com/GenZmeY/KF2-YetAnotherScoreboard) (GenZmeY), [Unofficial Mod](https://github.com/ZeUsernameGoesHere/UnofficialMod) (ZeUsernameGoesHere).
+
+スポーンサイクルを作った CD コミュニティの皆さんにも感謝します。サイクルには作者名を残してあります。集めた元：[Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition), [SpawnCycler](https://github.com/tamari92/spawncycler) (tamari92), [Graphite Edition](https://github.com/graphite1/ControlledDifficulty_Graphite-Edition) (graphite1).
 
 ## ライセンス
-Combined Edition と同じ [GNU General Public License v3.0](LICENSE) です。CD Evolved は Combined Edition の改変版です。Blackout Edition のリポジトリには、ライセンスの記載がありません。著作権者、変更点、ほかの人の素材は [NOTICE.md](NOTICE.md) にまとめてあります。
+Combined Edition と同じ [GNU General Public License v3.0](LICENSE) です。CD Evolved は Combined Edition の改変版です。それより前の版のリポジトリには、ライセンスの記載がありません。著作権者、変更点、ほかの人の素材は [NOTICE.md](NOTICE.md) にまとめてあります。
 
 Killing Floor 2 は Tripwire Interactive の作品です。CD Evolved は Tripwire Interactive が作ったものではなく、承認やサポートも受けていません。

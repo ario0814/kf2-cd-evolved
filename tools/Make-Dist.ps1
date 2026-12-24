@@ -117,6 +117,7 @@ if ($dirty.Count) { $commitLine += ', with uncommitted changes' }
     ''
     'A Killing Floor 2 server mod derived from Controlled Difficulty - Combined Edition by asapi'
     '(https://github.com/Asapi1020/CD-Combined-Edition), which is based on the Blackout Edition'
+    'by Treedestroyed, a branch of the original Controlled Difficulty by Blackout'
     '(https://github.com/notblackout/kf2-controlled-difficulty).'
     ''
     'Licensed under the GNU General Public License v3.0 (LICENSE.txt). NOTICE.txt has the'

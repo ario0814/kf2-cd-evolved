@@ -4,7 +4,7 @@
 
 > 이 페이지는 기계 번역을 바탕으로 한 초안이며 원어민의 검수를 받지 않았습니다. 영어판을 기준으로 합니다.
 
-**Killing Floor 2**용 Controlled Difficulty(CD) 서버 모드입니다. asapi의 [CD - Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition) 기능을 이어받았으며, 그 바탕은 Blackout의 원조 [Controlled Difficulty](https://github.com/notblackout/kf2-controlled-difficulty)입니다. 여기에 채팅 명령어 없이 쓰는 메뉴, 연습 도구, 스폰 사이클 Tier 표, 자세한 전적, 다국어 지원을 더했습니다.
+**Killing Floor 2**용 Controlled Difficulty(CD) 서버 모드입니다. asapi의 [CD - Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition) 기능을 이어받았으며, 그 바탕은 Blackout의 원조 [Controlled Difficulty](https://github.com/notblackout/kf2-controlled-difficulty)입니다. 여기에 채팅 명령어 없이 쓰는 메뉴, 연습 도구, 스폰 사이클 Tier 표, 자세한 전적, 다국어 지원을 더했습니다. CD를 만들고 이어 온 개발자들의 작업 위에 만들어졌습니다. [감사의 말](#credits)을 참고하세요.
 
 > **현재 상태: 0.9.0, 정식 공개 전.** 솔로와 테스트 서버에서는 작동하지만 6인 파티로는 아직 시험하지 않았습니다. Steam 창작마당에도 아직 올리지 않았습니다.
 
@@ -76,10 +76,26 @@
 - [Features](docs/FEATURES.md), [Roadmap](docs/ROADMAP.md), [Architecture](docs/ARCHITECTURE.md), [Labs rules](docs/LABS-RULES.md) (일본어)
 - 웹 도구(Tier 표, 사이클 분석과 편집, 전적, 명령어 목록): 브라우저에서 `page/index.html` 열기
 
-## 감사의 말
-Controlled Difficulty를 만든 **Blackout**, 이를 이어 온 **asapi**와 [Combined Edition](https://steamcommunity.com/sharedfiles/filedetails/?id=2862691598) 기여자 여러분, 스폰 사이클을 만든 CD 커뮤니티 플레이어 여러분께 감사드립니다. Combined Edition은 다음 프로젝트의 코드도 사용합니다: [RPW Mod](https://github.com/Iramok/KF2mods/tree/master/RPWmod/Classes), [Server Extension](https://github.com/GenZmeY/KF2-Server-Extension), [Yet Another Scoreboard](https://github.com/GenZmeY/KF2-YetAnotherScoreboard), [Unofficial Mod](https://github.com/ZeUsernameGoesHere/UnofficialMod).
+<a id="credits"></a>
+## 이전 개발자분들께 감사드립니다
+CD Evolved는 오랫동안 Controlled Difficulty를 만들고 이어 온 분들 덕분에 존재합니다. 이전 개발자 여러분께 진심으로 감사드립니다.
+
+| 개발자 | 작업 | 링크 |
+|---|---|---|
+| **Blackout** | **Controlled Difficulty** (2016–2018) — 원조 | [GitHub](https://github.com/notblackout/kf2-controlled-difficulty) · [Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=738484519) |
+| **Tiger (LazyT1ger)** | **Tiger's Build** (2018) | [GitHub](https://github.com/LazyT1ger/kf2-controlled-difficulty) |
+| **DarkDarkington**, Jabel | **Tiger's Build V.2** (2018) | [Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=1412883748) |
+| **Akathiiro313**, Machine | **Akathiiro313's Build** (2018–2019) | [Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=1455094149) |
+| **Treedestroyed (HUNTER)** | **Blackout Edition** (2020), **Eternal Edition** (2018–2020) | [GitHub](https://github.com/Treedestroyed/kf2-controlled-difficulty) · [Workshop: Blackout Edition](https://steamcommunity.com/sharedfiles/filedetails/?id=2050370803) · [Workshop: Eternal Edition](https://steamcommunity.com/sharedfiles/filedetails/?id=1554427429) |
+| **asapi (Asapi1020)** | **Combined Edition** (2022–) — CD Evolved의 바탕 | [GitHub](https://github.com/Asapi1020/CD-Combined-Edition) · [Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=2862691598) |
+| **KGT (M4atrix)** | Combined Edition: 태국어 번역 | [GitHub](https://github.com/M4atrix) |
+| **zeno0207** | Combined Edition: 중국어 번역 | [GitHub](https://github.com/zeno0207) |
+
+Combined Edition은 다음 모드의 코드도 사용합니다: [RPW Mod](https://github.com/Iramok/KF2mods/tree/master/RPWmod/Classes) (Iramok), [Server Extension](https://github.com/GenZmeY/KF2-Server-Extension) & [Yet Another Scoreboard](https://github.com/GenZmeY/KF2-YetAnotherScoreboard) (GenZmeY), [Unofficial Mod](https://github.com/ZeUsernameGoesHere/UnofficialMod) (ZeUsernameGoesHere).
+
+스폰 사이클을 만든 CD 커뮤니티 플레이어 여러분께도 감사드립니다. 사이클마다 제작자 이름을 남겨 두었으며, 수집한 곳은 다음과 같습니다: [Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition), [SpawnCycler](https://github.com/tamari92/spawncycler) (tamari92), [Graphite Edition](https://github.com/graphite1/ControlledDifficulty_Graphite-Edition) (graphite1).
 
 ## 라이선스
-Combined Edition과 같은 [GNU General Public License v3.0](LICENSE)입니다. CD Evolved는 Combined Edition의 수정판입니다. Blackout Edition 저장소에는 라이선스 표시가 없습니다. 저작권자, 변경 내용, 다른 사람의 자료는 [NOTICE.md](NOTICE.md)에 있습니다.
+Combined Edition과 같은 [GNU General Public License v3.0](LICENSE)입니다. CD Evolved는 Combined Edition의 수정판입니다. 그 이전 판들의 저장소에는 라이선스 표시가 없습니다. 저작권자, 변경 내용, 다른 사람의 자료는 [NOTICE.md](NOTICE.md)에 있습니다.
 
 Killing Floor 2는 Tripwire Interactive의 작품입니다. CD Evolved는 Tripwire Interactive가 만들거나 승인하거나 지원하는 모드가 아닙니다.
