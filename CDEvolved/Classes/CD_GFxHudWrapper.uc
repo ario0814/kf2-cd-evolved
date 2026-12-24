@@ -40,8 +40,20 @@ var float LastTipReloadTime;
 var array<KFPathnode> PathnodeCache;
 
 // Training: the distance lines of the practice map
-var array<vector> RangeStarts;   // where its distances are counted from; empty on any other map
-var bool bRangeStartsRead;
+/* A room of the practice map with distances on its floor. Back, Front, SideL and SideR (from the first player's place,
+   looking along X) are a part with no wall in it: the lines are in it and only drawn for a player in it, so that none is
+   seen through a wall, and no trace is needed. (TAKEDOWN has one, the screen the zeds come from, behind the last line) */
+struct DistanceRoom
+{
+	var name Place;    // the tag of the first player's place
+	var vector From;   // where that is; the distances are counted from here
+	var float Back, Front, SideL, SideR;
+	var int Last;      // the last line, in meters
+	var float Half;    // a line goes at most this far to each side
+};
+var const array<DistanceRoom> DistanceRooms;
+var array<DistanceRoom> RoomsHere;   // those of this map; empty on any other map
+var bool bRoomsRead;
 var const color DistanceLineColor, DistanceTextColor;
 
 var localized string ItemDropPrefix;
@@ -811,13 +823,14 @@ function bool AnythingIsOpen()
 		|| (CDPC.MyGFxManager != None && CDPC.MyGFxManager.bMenusOpen);
 }
 
-/* The distances in the rooms RANGE and TAKEDOWN of the practice map: a line on the floor each 5 m, only its two ends
+/* The distances in the rooms of the practice map (DistanceRooms): a line on the floor each 5 m, only its two ends
    so that no zed is covered, and a small label at the left end. Counted from the first player's place like the rows of
    zeds (CD_TrainArea); those stand on a curve and the line is straight: it is exact in the middle, its ends are 6% farther. */
 function DrawDistanceLines()
 {
 	local TargetPoint T;
-	local vector From, At, Eye, Ahead, A, B, P;
+	local DistanceRoom R;
+	local vector At, Eye, Ahead, A, B, P;
 	local rotator View;
 	local float Sc, W, H, LastY;
 	local string S;
@@ -825,42 +838,47 @@ function DrawDistanceLines()
 
 	if (CDPC.Pawn == None || !CDPC.Pawn.IsAliveAndWell())
 		return;
-	if (!bRangeStartsRead)
+	if (!bRoomsRead)
 	{
-		bRangeStartsRead = true;
+		bRoomsRead = true;
 		foreach WorldInfo.AllActors(class'TargetPoint', T)
 		{
-			if (T.Tag == 'CDTC_RANGE_PLAYER_01' || T.Tag == 'CDTC_TAKEDOWN_PLAYER_01')
-				RangeStarts.AddItem(T.Location);
+			i = DistanceRooms.Find('Place', T.Tag);
+			if (i != INDEX_NONE)
+			{
+				R = DistanceRooms[i];
+				R.From = T.Location;
+				RoomsHere.AddItem(R);
+			}
 		}
 	}
-	// the room the player is in: 56 m long and 30 m wide, looking along X, the start 9 m from the back wall
-	At = CDPC.Pawn.Location;
-	for (i = 0; i < RangeStarts.Length; i++)
+	// the room the player is in
+	for (i = 0; i < RoomsHere.Length; i++)
 	{
-		From = RangeStarts[i];
-		if (Abs(At.Y - From.Y) < 1536 && At.X > From.X - 896 && At.X < From.X + 4736)
+		At = CDPC.Pawn.Location - RoomsHere[i].From;
+		if (At.X > -RoomsHere[i].Back && At.X < RoomsHere[i].Front && At.Y > -RoomsHere[i].SideL && At.Y < RoomsHere[i].SideR)
 			break;
 	}
-	if (i == RangeStarts.Length)
+	if (i == RoomsHere.Length)
 		return;
+	R = RoomsHere[i];
 
 	CDPC.GetPlayerViewPoint(Eye, View);
 	Ahead = vector(View);
 	Canvas.Font = GUIStyle.PickFont(Sc);
 	LastY = Canvas.SizeY * 2;
-	for (M = 5; M <= 30; M += 5)
+	for (M = 5; M <= R.Last; M += 5)
 	{
-		A = From;
+		A = R.From;
 		A.X += M * 100;
 		A.Z -= 92;   // the place is 96 above the floor
 		B = A;
-		A.Y -= FMin(M * 36, 980);
-		B.Y += FMin(M * 36, 980);
+		A.Y -= FMin(M * 36, R.Half);
+		B.Y += FMin(M * 36, R.Half);
 		// each end by itself: turning away from one keeps the other
 		DrawFloorLine(B, B + (A - B) * 0.23, Eye, Ahead, P);
 		if (!DrawFloorLine(A, A + (B - A) * 0.23, Eye, Ahead, P) || M == 25)
-			continue;   // no zeds come at 25 m
+			continue;   // no row of zeds is at 25 m, and there is no room for a label between 20 and 30
 		S = M $ "m";
 		Canvas.TextSize(S, W, H, Sc, Sc);
 		if (LastY - P.Y < H * 0.75)   // the digits are lower than the line of text
@@ -1253,6 +1271,14 @@ defaultproperties
 
 	VoteLeftTime=-1
 
+	// LANE_CORNER: only the straight part before the corner. LANE_MULTI: only the middle lane, 960 wide; its lines are
+	// shorter so that the labels are not on the wall. LANE_HEIGHT has none, its floor rises
+	DistanceRooms(0)=(Place="CDTC_TAKEDOWN_PLAYER_01",Back=896,Front=4736,SideL=1536,SideR=1536,Last=30,Half=980)
+	DistanceRooms(1)=(Place="CDTC_RANGE_PLAYER_01",Back=896,Front=4736,SideL=1536,SideR=1536,Last=30,Half=980)
+	DistanceRooms(2)=(Place="CDTC_MELEE_PLAYER_01",Back=1536,Front=2560,SideL=1792,SideR=1792,Last=10,Half=500)
+	DistanceRooms(3)=(Place="CDTC_LANE_STRAIGHT_PLAYER_01",Back=768,Front=3328,SideL=768,SideR=768,Last=25,Half=500)
+	DistanceRooms(4)=(Place="CDTC_LANE_CORNER_PLAYER_01",Back=768,Front=3328,SideL=768,SideR=640,Last=20,Half=500)
+	DistanceRooms(5)=(Place="CDTC_LANE_MULTI_PLAYER_01",Back=768,Front=3328,SideL=480,SideR=480,Last=25,Half=360)
 	DistanceLineColor=(R=72, G=240, B=217, A=255)
 	DistanceTextColor=(R=255, G=221, B=64, A=255)
 
