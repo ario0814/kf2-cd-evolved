@@ -3,7 +3,7 @@
 # plain KF2 ("vanilla"), and writes a start script and a systemd unit. The Linux counterpart of
 # tools/New-CDServer.ps1.
 #
-#   ./new-cdserver.sh --dir ~/kf2server --install --workshop-id 1234567890 --name 'CD Evolved'
+#   ./new-cdserver.sh --dir ~/kf2server --install --workshop-id 3862165189 --name 'CD Evolved'
 #   ./new-cdserver.sh --dir ~/kf2server --mode vanilla --instance 2 --name 'KF2 HoE' --difficulty 3
 #
 # Run it as the user the server runs as (not root); --systemd and --ufw need root or sudo.
@@ -18,7 +18,8 @@ Usage: new-cdserver.sh --dir DIR [options]
   --install                 install or update the server in DIR with SteamCMD first
                             (SteamCMD itself is downloaded to ~/steamcmd when missing)
   --mode cd|vanilla         cd (default): CD Evolved. vanilla: plain KF2 Survival, no mods
-  --workshop-id ID          cd: the server downloads CD Evolved from the Workshop item ID
+  --workshop-id ID          cd: use CD Evolved from the Workshop item ID (3862165189). The start
+                            script fetches and updates it with SteamCMD (downloaded when missing)
   --local-package DIR       cd: copy a package folder (dist/package) instead, for testing
                             before the Workshop upload (players then need the same files)
   --instance N              1-20 (default 1). Each instance has its own config folder and
@@ -113,14 +114,22 @@ find_steamcmd() {
     elif [ -x /usr/games/steamcmd ]; then STEAMCMD=/usr/games/steamcmd
     fi
 }
-if [ "$INSTALL" -eq 1 ]; then
+get_steamcmd() {  # find SteamCMD, or download it from Valve
+    # with sudo, use the server's own user's home: the start script runs SteamCMD as that user
+    local owner=""
+    [ "$(id -u)" -ne 0 ] || owner="$(stat -c %U "$DIR" 2>/dev/null || true)"
+    if [ -n "$owner" ] && [ "$owner" != root ]; then HOME="$(getent passwd "$owner" | cut -d: -f6)"; else owner=""; fi
     find_steamcmd
-    if [ -z "$STEAMCMD" ]; then
-        echo "Downloading SteamCMD (Valve) to $HOME/steamcmd ..."
-        mkdir -p "$HOME/steamcmd"
-        curl -fsSL https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz | tar -xz -C "$HOME/steamcmd"
-        STEAMCMD="$HOME/steamcmd/steamcmd.sh"
-    fi
+    [ -z "$STEAMCMD" ] || return 0
+    echo "Downloading SteamCMD (Valve) to $HOME/steamcmd ..."
+    mkdir -p "$HOME/steamcmd"
+    curl -fsSL https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz | tar -xz -C "$HOME/steamcmd"
+    STEAMCMD="$HOME/steamcmd/steamcmd.sh"
+    [ -z "$owner" ] || chown -R "$owner:" "$HOME/steamcmd"
+}
+if [ -n "$WORKSHOP_ID" ] && [ "$INSTALL" -eq 0 ]; then get_steamcmd; fi
+if [ "$INSTALL" -eq 1 ]; then
+    get_steamcmd
     mkdir -p "$DIR"
     echo "Installing or updating the KF2 server in $DIR (about 30 GB the first time) ..."
     if ! "$STEAMCMD" +force_install_dir "$(cd "$DIR" && pwd)" +login anonymous +app_update 232130 validate +quit; then
@@ -227,35 +236,18 @@ if missing_config; then
 fi
 
 # --- 2. CD Evolved itself --------------------------------------------------------------------
-STEAMCLIENT_NOTE=""
-fix_steamclient() {
-    # KF2's own copies of steamclient.so are old and break Workshop downloads on Linux: point
-    # them at SteamCMD's copy (the originals are kept as .orig).
-    find_steamcmd
-    local cands=() c steam="" f
-    [ -z "$STEAMCMD" ] || cands+=("$(dirname "$(readlink -f "$STEAMCMD")")/linux64/steamclient.so")
-    cands+=("$HOME/steamcmd/linux64/steamclient.so" "$HOME/.steam/sdk64/steamclient.so"
-            "$HOME/.steam/steamcmd/linux64/steamclient.so" "$HOME/.local/share/Steam/steamcmd/linux64/steamclient.so")
-    for c in "${cands[@]}"; do [ -f "$c" ] && { steam="$(readlink -f "$c")"; break; }; done
-    if [ -z "$steam" ]; then
-        STEAMCLIENT_NOTE="SteamCMD's steamclient.so was not found, so KF2's own copies were left alone. If the Workshop item does not download, run this script again with --install."
-        return
-    fi
-    for f in "$DIR/linux64/steamclient.so" "$DIR/Binaries/Win64/lib64/steamclient.so" "$DIR/steamclient.so"; do
-        [ -e "$f" ] || [ -L "$f" ] || continue
-        [ "$(readlink -f "$f")" = "$steam" ] && continue
-        [ -L "$f" ] || mv "$f" "$f.orig"
-        ln -sfn "$steam" "$f"
-        note_changed "$f -> $steam"
-    done
-}
+# The server cannot download Workshop items by itself any more (its old Steam library gets "Access
+# Denied", and SteamCMD's newer one crashes it), so the start script fetches the item with SteamCMD
+# into the folder the server looks in. Undo the links that earlier versions of this script made.
+for f in "$DIR/linux64/steamclient.so" "$DIR/Binaries/Win64/lib64/steamclient.so" "$DIR/steamclient.so"; do
+    if [ -L "$f" ] && [ -f "$f.orig" ]; then rm "$f"; mv "$f.orig" "$f"; note_changed "$f (KF2's own file put back)"; fi
+done
 
 if [ "$MODE" = cd ]; then
     if [ -n "$WORKSHOP_ID" ]; then
         edit "$ENGINE_INI" \
             addfirst IpDrv.TcpNetDriver DownloadManagers OnlineSubsystemSteamworks.SteamWorkshopDownload \
             add OnlineSubsystemSteamworks.KFWorkshopSteamworks ServerSubscribedWorkshopItems "$WORKSHOP_ID"
-        fix_steamclient
     else
         PKG="$(cd "$LOCAL_PACKAGE" && pwd)"
         [ -f "$PKG/BrewedPC/CDEvolved.u" ] || die "$PKG/BrewedPC/CDEvolved.u not found. Make the package with tools/Make-Dist.ps1 first."
@@ -320,10 +312,24 @@ edit "$ENGINE_INI" set Engine.GameEngine bUsedForTakeover "$TAKEOVER_VALUE"
 LOWER="$(echo "$PREFIX" | tr '[:upper:]' '[:lower:]')"
 URL="${MAP}?Game=${GAMECLASS}?Difficulty=${DIFFICULTY}?GameLength=${LENGTH}?MaxPlayers=${PLAYERS}"
 START="$DIR/start-$LOWER-$INSTANCE.sh"
+FETCH=""
+if [ -n "$WORKSHOP_ID" ]; then
+    FETCH="# Fetch or update CD Evolved from the Workshop. When that fails, the copy from last time is used.
+ITEM=steamapps/workshop/content/232090/$WORKSHOP_ID
+CACHE=../../KFGame/Cache/$WORKSHOP_ID
+(
+    flock -w 150 9
+    timeout 120 '$STEAMCMD' +force_install_dir \"\$PWD\" +login anonymous +workshop_download_item 232090 $WORKSHOP_ID +quit </dev/null
+    [ -f \"\$ITEM/BrewedPC/CDEvolved.u\" ] || echo 'CD Evolved could not be fetched from the Workshop.' >&2
+    # the server keeps using its own copy of the item, even an outdated one: drop it when it differs
+    if [ -d \"\$ITEM/BrewedPC\" ] && [ -d \"\$CACHE\" ] && { ! diff -rq \"\$ITEM/BrewedPC\" \"\$CACHE/0/BrewedPC\" >/dev/null || LC_ALL=C diff -rq \"\$ITEM/Localization\" ../../KFGame/Localization | grep -v '^Only in \.\./' | grep -q .; }; then rm -rf \"\$CACHE\"; fi
+) 9>.workshop-$WORKSHOP_ID.lock
+"
+fi
 START_TEXT="#!/usr/bin/env bash
 # $NAME, instance $INSTANCE (written by new-cdserver.sh). Ports: game $GAME_PORT/udp, query $QUERY_PORT/udp, WebAdmin $WEB_PORT/tcp.
 cd \"\$(dirname \"\$0\")/Binaries/Win64\" || exit 1
-exec ./KFGameSteamServer.bin.x86_64 '$URL' -Port=$GAME_PORT -QueryPort=$QUERY_PORT -WebAdminPort=$WEB_PORT$SUBARG
+${FETCH}exec ./KFGameSteamServer.bin.x86_64 '$URL' -Port=$GAME_PORT -QueryPort=$QUERY_PORT -WebAdminPort=$WEB_PORT$SUBARG
 "
 if [ ! -f "$START" ] || [ "$(cat "$START")"$'\n' != "$START_TEXT" ]; then
     printf '%s' "$START_TEXT" > "$START"; note_changed "$START"
@@ -448,7 +454,7 @@ fi
 echo
 echo "$NAME (instance $INSTANCE, $MODE) is set up in $DIR"
 if [ "$MODE" = cd ]; then
-    if [ -n "$WORKSHOP_ID" ]; then echo "  CD Evolved:   Workshop item $WORKSHOP_ID (downloaded when the server starts)"
+    if [ -n "$WORKSHOP_ID" ]; then echo "  CD Evolved:   Workshop item $WORKSHOP_ID (fetched with SteamCMD each time the server starts)"
     else echo "  CD Evolved:   local copy (players need the same files)"; fi
 else
     echo "  Game:         plain KF2 Survival, no mods"
@@ -459,7 +465,6 @@ echo "  Ports:        game $GAME_PORT/udp, query $QUERY_PORT/udp, WebAdmin $WEB_
 echo "  WebAdmin:     http://<this server>:$WEB_PORT/ServerAdmin/  user Admin, $PW_NOTE"
 echo "  Start:        $START"
 echo "  systemd:      $SYSTEMD_NOTE"
-[ -z "$STEAMCLIENT_NOTE" ] || echo "  Note:         $STEAMCLIENT_NOTE"
 if [ "${#CHANGED[@]}" -eq 0 ]; then
     echo "  Changed:      nothing (already set up)"
 else

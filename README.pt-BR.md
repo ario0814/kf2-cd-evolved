@@ -108,7 +108,7 @@ O WebAdmin do KF2 ganhou um novo painel de administração (`/ServerAdmin/cde/v2
 
 ## Instalação
 
-**Oficina Steam:** inscreva-se em [CD Evolved](https://steamcommunity.com/sharedfiles/filedetails/?id=3862165189). Em um servidor dedicado, defina `ServerSubscribedWorkshopItems=3862165189`; os jogadores baixam o mod ao entrar.
+**Oficina Steam:** inscreva-se em [CD Evolved](https://steamcommunity.com/sharedfiles/filedetails/?id=3862165189). Para um servidor dedicado, execute `tools\New-CDServer.ps1 -ServerDir <DIR> -WorkshopId 3862165189` (Windows) ou `tools/new-cdserver.sh --dir <DIR> --workshop-id 3862165189` (Linux): o servidor obtém o mod com o SteamCMD a cada início, e os jogadores o baixam ao entrar. Definir `ServerSubscribedWorkshopItems=3862165189` manualmente não basta, porque o servidor do KF2 não conseguiu baixar o item sozinho nos nossos testes.
 
 **A partir do código-fonte** (Windows, com Killing Floor 2 e o SDK):
 ```powershell

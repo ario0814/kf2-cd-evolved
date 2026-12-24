@@ -108,7 +108,7 @@ KF2의 WebAdmin에 새 관리 화면(`/ServerAdmin/cde/v2/`)을 추가했습니�
 
 ## 설치
 
-**Steam 창작마당:** [CD Evolved](https://steamcommunity.com/sharedfiles/filedetails/?id=3862165189)를 구독하세요. 전용 서버에서는 `ServerSubscribedWorkshopItems=3862165189`를 설정하면 참가하는 사람에게도 자동으로 다운로드됩니다.
+**Steam 창작마당:** [CD Evolved](https://steamcommunity.com/sharedfiles/filedetails/?id=3862165189)를 구독하세요. 전용 서버는 Windows에서는 `tools\New-CDServer.ps1 -ServerDir <DIR> -WorkshopId 3862165189`, Linux에서는 `tools/new-cdserver.sh --dir <DIR> --workshop-id 3862165189`로 설정합니다. 서버는 시작할 때마다 SteamCMD로 모드를 받아 오고, 참가하는 사람에게는 자동으로 다운로드됩니다. `ServerSubscribedWorkshopItems=3862165189`를 직접 적는 것만으로는 부족합니다. 테스트에서 KF2 서버는 스스로 항목을 다운로드하지 못했습니다.
 
 **소스에서 빌드** (Windows, Killing Floor 2와 SDK 필요):
 ```powershell

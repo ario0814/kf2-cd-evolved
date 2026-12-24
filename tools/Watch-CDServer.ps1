@@ -22,7 +22,7 @@
   Workshop items (ServerSubscribedWorkshopItems in PCServer-KFEngine.ini, or -WorkshopIds)
   were last changed. The times seen at the first check are kept in
   <ServerDir>\CDEvolved-<n>-workshop.json; a later time means an update. The server is then
-  restarted (it downloads the new version as it starts) as soon as nobody is on it, but only
+  restarted (CDEvolved-<n>-update.cmd gets the new version first) as soon as nobody is on it, but only
   while the feature autoupdate is on: the admin menu's Features page, !cdfeature autoupdate on,
   or the WebAdmin CD Status page. The watchdog reads that switch and the players from the
   status API (#48), so StatusToken must be set in KFCDEvolved.ini ([CDEvolved.CD_StatsWeb]).
@@ -208,6 +208,9 @@ $pending = @()
 $lastUpdateCheck = (Get-Date).AddMinutes(-$UpdateCheckMinutes)
 $said = ''
 while ($true) {
+    # CD Evolved from the Workshop: fetched or updated before each start (New-CDServer.ps1 -WorkshopId)
+    $updateCmd = Join-Path $ServerDir "CDEvolved-$Instance-update.cmd"
+    if (Test-Path $updateCmd) { & $updateCmd | Out-Host }
     $started = Get-Date
     $proc = Start-Process -FilePath $exe -ArgumentList $Arguments -WorkingDirectory $ServerDir -PassThru
     Write-Event "Server started (process $($proc.Id))."

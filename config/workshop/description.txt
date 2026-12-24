@@ -21,7 +21,11 @@ DownloadManagers=OnlineSubsystemSteamworks.SteamWorkshopDownload
 [OnlineSubsystemSteamworks.KFWorkshopSteamworks]
 ServerSubscribedWorkshopItems=3862165189
 [/code]
-Players download it when they join. The source has setup scripts for Windows and Linux.
+Then put the item on the server with SteamCMD, and again after an update, because the KF2 server could not download it by itself in our tests:
+[code]
+steamcmd +force_install_dir <server folder>/Binaries/Win64 +login anonymous +workshop_download_item 232090 3862165189 +quit
+[/code]
+The setup scripts in the source (Windows and Linux) do all of this at each start. Players download the mod when they join.
 
 [h1]Features[/h1]
 [list]

@@ -1,6 +1,6 @@
 # 配布の手順（Steam Workshop）
 
-CD Evolved は、ほかのスクリプト mod と同じく Steam Workshop で配る。サーバーがアイテム ID を指定すると、サーバーも、入ってくるプレイヤーも、Workshop から自動でダウンロードする。
+CD Evolved は、ほかのスクリプト mod と同じく Steam Workshop で配る。サーバーは起動のたびに SteamCMD でアイテムを取り込み（4章）、入ってくるプレイヤーは Workshop から自動でダウンロードする。
 
 ## 1. 公開前に決めること・やること
 - [ ] **GitHub Pages を有効にする**（リポジトリを公開にしたあと、`main` ブランチのルート）。`page/` が https://ario0814.github.io/kf2-cd-evolved/page/ で開けるようになる。ソロのウェルカム画面のガイドのボタン（`CD_GuideWeb.DEFAULT_SOLO_GUIDE`）と、Workshop の説明文の「Play solo」のリンクがここを指している。有効にしたら、`guide.html#solo` が開けることを確かめる。
@@ -59,13 +59,19 @@ Copy-Item .\dist\workshop.txt "$([Environment]::GetFolderPath('MyDocuments'))\My
 DownloadManagers=OnlineSubsystemSteamworks.SteamWorkshopDownload
 
 [OnlineSubsystemSteamworks.KFWorkshopSteamworks]
-ServerSubscribedWorkshopItems=<アイテムID>
+ServerSubscribedWorkshopItems=3862165189
 ```
+**この設定だけではサーバーに入らない**（2026-12-24 に Windows と Linux で確認）。KF2 サーバーは設定を読むが、Steam から `Access Denied` が返り、ダウンロードが始まらない。SteamCMD で、サーバーが見に行く場所へ先に入れておくと読み込む：
+```
+steamcmd +force_install_dir <サーバー>/Binaries/Win64 +login anonymous +workshop_download_item 232090 3862165189 +quit
+```
+サーバーは中身を `KFGame/Cache/3862165189` にコピーし、古くなっても使い続ける。更新したら、このフォルダを消してから起動する。下の設置スクリプトは、ここまでを起動のたびに自動で行う。プレイヤーのほうは、参加すると Workshop から自動で入る（Steam から普通に起動したゲームで確認）。
+
 起動：`KF-<マップ>?Game=CDEvolved.CD_Survival`。設定は `KFCDEvolved.ini`。Combined Edition の設定は引き継がれない。
 
 上の設定と WebAdmin の有効化・管理パスワード・起動用のファイルは、`tools/New-CDServer.ps1` でまとめて用意できる：
 ```powershell
-.\tools\New-CDServer.ps1 -ServerDir C:\kf2server -WorkshopId <アイテムID> -ServerName 'CD Evolved'
+.\tools\New-CDServer.ps1 -ServerDir C:\kf2server -WorkshopId 3862165189 -ServerName 'CD Evolved'
 ```
 - サーバーを一度も起動していなければ、設定ファイルを作るために一度だけ起動して止める。
 - 管理パスワードは新しく作り、`<ServerDir>\CDEvolved-1-admin.txt` に保存する（ユーザー名は Admin）。
@@ -78,17 +84,17 @@ ServerSubscribedWorkshopItems=<アイテムID>
 `tools/new-cdserver.sh` が同じことを Linux で行う（`Make-Dist.ps1` が `dist/server/` に Web の画像と一緒にコピーするので、`dist/server` をサーバーに送って使う）。サーバーを動かすユーザー（root 以外）で実行する。
 ```bash
 sudo apt install python3 curl lib32gcc-s1 lib32stdc++6      # SteamCMD に 32 ビットのライブラリが要る
-./new-cdserver.sh --dir ~/kf2server --install --workshop-id <アイテムID> --name 'CD Evolved'
+./new-cdserver.sh --dir ~/kf2server --install --workshop-id 3862165189 --name 'CD Evolved'
 ./new-cdserver.sh --dir ~/kf2server --mode vanilla --instance 2 --name 'KF2 HoE' --difficulty 3
 ```
 - `--install`：SteamCMD（なければ `~/steamcmd` に Valve の公式版を取ってくる）で KF2 サーバーを入れる・更新する（初回は約30GB）。
 - `--mode vanilla`：mod なしの KF2 Survival。CD と同じインストールを使い、設定フォルダ（`KFGame/Config/Vanilla-2`）とポートだけ分ける。CD と違うインスタンス番号にする。
 - 設定ファイルは `LinuxServer-KFGame.ini`・`LinuxServer-KFEngine.ini`・`KFWeb.ini`。行末はファイルのまま、サーバー名に日本語などがあれば、KF2 が読める UTF-16LE（BOM 付き）で書く。
-- Workshop を使うとき、KF2 に入っている古い `steamclient.so`（3か所）を SteamCMD のものへのリンクに替える（元は `.orig`）。替えないと Linux では Workshop のダウンロードが失敗することがある。
+- Workshop を使うとき、起動スクリプトが SteamCMD でアイテムを取り込む・更新する。`steamclient.so` は替えない（SteamCMD の新しいものに替えると、サーバーが起動時に落ちた。2026-12-24）。以前の版のスクリプトが作ったリンクは元に戻す。
 - `--takeover off`（既定）：空のサーバーをマッチメイキングが別の難易度・長さで使う「テイクオーバー」を止める（`bUsedForTakeover=FALSE`）。`on` で許す。
 - 管理パスワードは `<dir>/<CDEvolved|Vanilla>-<n>-admin.txt`（本人だけ読める）。起動は `start-cdevolved-1.sh` など。
 - `kf2-cdevolved-1.service`（systemd）も書く。`--systemd` を付けて sudo で実行すると登録し、マシンの起動時に立ち上げ、落ちたら15秒後に再起動する。`--ufw` で ufw のポートも開ける。VPS のパケットフィルターは別に開ける。
 
 ## 5. 公開後
 - 公開範囲を「公開」に切り替える。
-- 説明文の `<this item's ID>` を実際のアイテム ID に書き換えるか、そのままにする（サーバー管理者は URL から ID が分かる）。
+- 説明文を変えたら、Steam のアイテムのページにも反映する（`config/workshop/description.txt` とずれないようにする）。
