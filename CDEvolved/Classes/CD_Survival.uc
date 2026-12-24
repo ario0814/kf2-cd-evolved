@@ -660,6 +660,7 @@ function ResolveMatchContext( string Options )
 {
 	local CD_Templates.TemplateDef T;
 	local string Fam, Req, Mix, MixWhy;
+	local bool bPracticeMap;
 
 	MatchMix = "";
 	MatchFamily = "classic";
@@ -670,6 +671,13 @@ function ResolveMatchContext( string Options )
 
 	Fam = class'CD_Templates'.static.NormFamily( ServerFamily );
 	Req = Locs( ParseOption( Options, "Template" ) );
+	// alone on the practice map: Free Practice, without a setting to know. Nothing is written to the ini
+	bPracticeMap = Req == "" && WorldInfo.NetMode == NM_Standalone && Left( string( WorldInfo.GetPackageName() ), 19 ) ~= "KF-CDTrainingCenter";
+	if ( bPracticeMap )
+	{
+		Fam = "training";
+		Req = "free";
+	}
 	if ( Req == "" )
 	{
 		// the schedule's template of now (#76), else the default
@@ -699,7 +707,7 @@ function ResolveMatchContext( string Options )
 	{
 		MatchNote = "<local>CD_Templates.OtherFamily|" $ Req $ "|@Fam_" $ Fam $ "</local>" $ " <local>CD_Templates.RunsClassic</local>";
 	}
-	else if ( !IsTemplatePublished( T.Id ) )
+	else if ( !bPracticeMap && !IsTemplatePublished( T.Id ) )
 	{
 		MatchNote = "<local>CD_Templates.Unpublished|" $ Req $ "</local>" $ " <local>CD_Templates.RunsClassic</local>";
 	}

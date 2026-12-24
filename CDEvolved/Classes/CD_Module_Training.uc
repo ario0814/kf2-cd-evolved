@@ -57,6 +57,9 @@ var bool bFixedEye;
 var vector FixedEye;
 var int FixedYaw;
 
+var CD_TrainArea Areas;    // the practice map's; None on other maps
+var bool bShownOnce;
+
 function ModuleStarted()
 {
 	Game.bUsedPractice = true;
@@ -64,6 +67,16 @@ function ModuleStarted()
 	{
 		Loop = Spawn( class'CD_TrainLoop' );
 		Loop.Module = self;
+		Areas = Spawn( class'CD_TrainArea' );
+		if ( !Areas.ReadMap() )
+		{
+			Areas.Destroy();
+			Areas = None;
+		}
+		else
+		{
+			LogInternal( "Training: areas " $ Areas.ListText(), 'CD' );
+		}
 	}
 	SetTimer( 1.0, true, 'Tick1' );
 	LogInternal( "Training: free practice started", 'CD' );
@@ -122,6 +135,7 @@ function PlayerLeft( Controller C )
 
 function Tick1()
 {
+	local CD_PlayerController PC;
 	local int i;
 
 	// once per trader time: !cdupt or everyone being ready still starts the next wave
@@ -131,6 +145,18 @@ function Tick1()
 		if ( !Game.MyKFGRI.bStopCountDown )
 		{
 			Game.PauseTraderTime();
+		}
+	}
+	// alone: the window opens by itself, once a match, so there is no command or key to know
+	if ( !bShownOnce && Loop != None && WorldInfo.NetMode == NM_Standalone && InTrader() )
+	{
+		foreach WorldInfo.AllControllers( class'CD_PlayerController', PC )
+		{
+			if ( KFPawn_Human( PC.Pawn ) != None && PC.Pawn.IsAliveAndWell() )
+			{
+				bShownOnce = true;
+				PC.OpenTrainingWhenFree();
+			}
 		}
 	}
 	for ( i = 0; i < AmmoUsers.Length; i++ )
@@ -309,7 +335,7 @@ static function string NameDrill( array<string> K, int N, int M )
 	local string S;
 
 	JoinArray( K, S, "+" );
-	return S $ " x" $ N $ ", " $ M $ "m";
+	return S $ " x" $ N $ ( M > 0 ? ", " $ M $ "m" : "" ); // 0: an area with one distance
 }
 
 /* ---------------------------------------------------------------- wipes to practice again (#70) */
@@ -599,7 +625,19 @@ function SpawnDrill()
 	{
 		for ( i = 0; i < Count; i++ )
 		{
-			Z = PlaceZed( Kinds[i % Kinds.Length], i, Caller.Rotation.Yaw, Meters * 100.0 );
+			Z = None;
+			if ( Loop != None && Loop.Area != "" )
+			{
+				Z = PlaceInArea( Kinds[i % Kinds.Length], i );
+			}
+			if ( Z == None )
+			{
+				Z = PlaceZed( Kinds[i % Kinds.Length], i, Caller.Rotation.Yaw, ( Meters > 0 ? Meters : 10 ) * 100.0 );
+			}
+			if ( Z != None && Loop != None && class'CD_TrainArea'.static.Base( Loop.Area ) == "RANGE" )
+			{
+				Areas.Hold( Z, class'CD_TrainArea'.static.Moves( Loop.Area ) );
+			}
 			if ( Z != None )
 			{
 				Targets.AddItem( Z );
@@ -687,6 +725,15 @@ function KFPawn_Monster PlaceZed( string Code, int Index, int Yaw, float Far )
 		}
 	}
 	return None;
+}
+
+/* On the map's own place for it, None when that is missing or taken */
+function KFPawn_Monster PlaceInArea( string Code, int Index )
+{
+	local Actor Spot;
+
+	Spot = Areas.ZedSpot( class'CD_TrainArea'.static.Base( Loop.Area ), Meters, Index );
+	return Spot != None ? SpawnAt( Code, Spot.Location, Spot.Rotation ) : None;
 }
 
 /* On the floor under Goal: not in a hole, not on a ledge far below */
@@ -872,6 +919,10 @@ function EndDrill()
 		}
 	}
 	Targets.Length = 0;
+	if ( Areas != None )
+	{
+		Areas.Release();
+	}
 	for ( i = 0; i < Team.Length; i++ )
 	{
 		GiveBack( i );
@@ -977,6 +1028,7 @@ function SendState( CD_PlayerController PC, optional bool bOpen )
 			S $= ( i > 0 ? "|" : "" ) $ Left( SceneLabel( L[i] ), 60 );
 		}
 		PC.ClientTrainScenes( S );
+		PC.ClientTrainAreas( Areas != None ? Areas.ListText() : "" );
 	}
 	if ( Loop != None )
 	{

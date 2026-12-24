@@ -17,18 +17,20 @@ class xUI_TrainingMenu extends xUI_MenuBase;
 
 const MAX_LIST = 5;        // CD_TrainLoop.MAX_DRILLS
 
-var protected KFGUI_ComboBox KindBox, CountBox, DistBox, RepsBox, RestBox, WaveBox, SceneBox;
+var protected KFGUI_ComboBox KindBox, CountBox, DistBox, RepsBox, RestBox, WaveBox, SceneBox, AreaBox;
 var protected KFGUI_Button LastButton, ResumeButton, NextButton, StopButton, StartButton, ProgressTabButton, DetailsTabButton;
 var protected KFGUI_Button OrderButton, DownButton, AddDrillButton, ClearButton, GodButton, AmmoButton;
 var protected array<KFGUI_Base> DetailParts;
 var protected int WavesListed;
 var protected bool bDetails, bRandomOrder, bStopWhenDown;
 var protected array<string> DrillList;   // "SC+FP:2:15"
+var protected array<int> DistValues;     // what DistBox offers; 0: this area has one distance
 
 var localized string ZedLabel, CountLabel, DistLabel, AidLabel, WaveLabel, SceneLabel, LastLabel, NoLastText, NoSceneText;
 var localized string StartText, StopText, GodText, AmmoText, HealText, DoshText, WaveText, SceneText, OnText, OffText;
 var localized string QuickLabel, LastSetupText, ResumeText, NextText, MixText, TrashText, RepsLabel, RunsText, EndlessText, RestLabel, SecsText;
 var localized string OrderLabel, OrderInText, OrderRandomText, DownLabel, DownGoText, DownStopText, AddText, ClearText, ListLabel;
+var localized string AreaText, MovingText, AreaTakedown, AreaRange, AreaRangeMove, AreaMelee, AreaLaneStraight, AreaLaneCorner, AreaLaneMulti, AreaLaneHeight;
 var localized string ProgressTab, DetailsTab, BestText, RecentText, RateText, NoProgressText;
 
 var const array<string> KindCodes;
@@ -48,6 +50,9 @@ function InitMenu()
 
 	for (i = 0; i < Presets.Length; i++)
 	{
+		// the sliding target needs the range of the practice map
+		if (AreaOf(Presets[i]) != "" && AreaIndex(AreaOf(Presets[i])) < 0)
+			continue;
 		AddButton(name("Preset" $ i), 0.04 + (i % 3) * 0.31, 0.190 + (i / 3) * 0.072, 0.30, 0.064, PresetName(i)).ToolTip = SetupName(Presets[i]);
 	}
 
@@ -64,8 +69,20 @@ function InitMenu()
 	OrderButton = AddButton('Order', 0.04, 0.580, 0.32, 0.055, "", true);
 	RestBox = AddCombo('Rest', 0.37, 0.583, 0.16, true);
 	DownButton = AddButton('Down', 0.54, 0.580, 0.42, 0.055, "", true);
-	AddDrillButton = AddButton('AddDrill', 0.04, 0.645, 0.49, 0.055, "", true);
-	ClearButton = AddButton('ClearList', 0.54, 0.645, 0.42, 0.055, ClearText, true);
+	if (GetCDPC().TrainAreas.Length > 0)
+	{
+		AddDrillButton = AddButton('AddDrill', 0.04, 0.645, 0.32, 0.055, "", true);
+		ClearButton = AddButton('ClearList', 0.37, 0.645, 0.16, 0.055, ClearText, true);
+		AreaBox = AddCombo('Area', 0.54, 0.648, 0.42, true);
+		for (i = 0; i < GetCDPC().TrainAreas.Length; i++)
+			AreaBox.Values.AddItem(Repl(AreaText, "%n", AreaName(AreaCode(i))));
+		AreaBox.OnComboChanged = AreaChanged;
+	}
+	else
+	{
+		AddDrillButton = AddButton('AddDrill', 0.04, 0.645, 0.49, 0.055, "", true);
+		ClearButton = AddButton('ClearList', 0.54, 0.645, 0.42, 0.055, ClearText, true);
+	}
 	GodButton = AddButton('God', 0.04, 0.780, 0.27, 0.055, "", true);
 	AmmoButton = AddButton('Ammo', 0.32, 0.780, 0.27, 0.055, "", true);
 	AddButton('Heal', 0.60, 0.780, 0.17, 0.055, HealText, true);
@@ -79,13 +96,11 @@ function InitMenu()
 		KindBox.Values.AddItem(KindName(KindCodes[i]));
 	for (i = 1; i <= class'CD_Module_Training'.const.MAX_ZEDS; i++)
 		CountBox.Values.AddItem(string(i));
-	for (i = 0; i < Distances.Length; i++)
-		DistBox.Values.AddItem(Distances[i] $ " m");
 	for (i = 0; i < RepCounts.Length; i++)
 		RepsBox.Values.AddItem(RepsName(RepCounts[i]));
 	for (i = 0; i < Rests.Length; i++)
 		RestBox.Values.AddItem(Repl(SecsText, "%n", string(Rests[i])));
-	DistBox.SelectedIndex = 1;
+	FillDistances(10);
 	RepsBox.SelectedIndex = 1;
 	RestBox.SelectedIndex = 1;
 
@@ -151,6 +166,95 @@ protected function ShowPage(bool bShowDetails)
 
 /* ---------------------------------------------------------------- the texts of a setup: "reps,rest,random,stopdown/SC+FP:2:15/..." */
 
+/* ---- the areas of the practice map (CD_PlayerController.TrainAreas, "RANGE:5,10,20,30" or "MELEE:~4-13") */
+
+function string AreaCode(int i)
+{
+	return Left(GetCDPC().TrainAreas[i], InStr(GetCDPC().TrainAreas[i], ":"));
+}
+
+function int AreaIndex(string Code)
+{
+	local int i;
+
+	for (i = 0; i < GetCDPC().TrainAreas.Length; i++)
+	{
+		if (AreaCode(i) ~= Code)
+			return i;
+	}
+	return -1;
+}
+
+/* The area a setup asks for, "" for none */
+function string AreaOf(string Setup)
+{
+	local array<string> L, F;
+
+	ParseStringIntoArray(Setup, L, "/", true);
+	if (L.Length == 0)
+		return "";
+	ParseStringIntoArray(L[0], F, ",", false);
+	return F.Length > 4 ? F[4] : "";
+}
+
+function string AreaName(string Code)
+{
+	switch (Caps(Code))
+	{
+		case "TAKEDOWN":      return AreaTakedown;
+		case "RANGE":         return AreaRange;
+		case "RANGE_MOVE":    return AreaRangeMove;
+		case "MELEE":         return AreaMelee;
+		case "LANE_STRAIGHT": return AreaLaneStraight;
+		case "LANE_CORNER":   return AreaLaneCorner;
+		case "LANE_MULTI":    return AreaLaneMulti;
+		case "LANE_HEIGHT":   return AreaLaneHeight;
+	}
+	return Code;
+}
+
+function AreaChanged(KFGUI_ComboBox Sender)
+{
+	FillDistances(DistValues[DistBox.SelectedIndex]);
+}
+
+/* The distances of the chosen area, the nearest to Want selected */
+protected function FillDistances(int Want)
+{
+	local array<string> F;
+	local string S;
+	local int i, Best;
+
+	DistValues.Length = 0;
+	DistBox.Values.Length = 0;
+	if (AreaBox != None)
+	{
+		S = GetCDPC().TrainAreas[AreaBox.SelectedIndex];
+		S = Mid(S, InStr(S, ":") + 1);
+		if (Left(S, 1) == "~")
+		{
+			DistValues.AddItem(0);
+			DistBox.Values.AddItem(Mid(S, 1) $ " m");
+		}
+		else
+		{
+			ParseStringIntoArray(S, F, ",", true);
+			for (i = 0; i < F.Length; i++)
+				DistValues.AddItem(int(F[i]));
+		}
+	}
+	if (DistValues.Length == 0)
+		DistValues = Distances;
+	for (i = 0; i < DistValues.Length; i++)
+	{
+		if (DistValues[i] > 0)
+			DistBox.Values.AddItem(DistValues[i] $ " m");
+		if (Abs(DistValues[i] - Want) < Abs(DistValues[Best] - Want))
+			Best = i;
+	}
+	DistBox.SelectedIndex = Best;
+}
+
 /* "SC+FP" -> the game's own names, "Scrake + Fleshpound" */
 function string KindName(string Codes)
 {
@@ -176,7 +280,7 @@ function string DrillName(string S)
 
 	ParseStringIntoArray(S, F, ":", false);
 	F.Length = 3;
-	return KindName(F[0]) $ " x" $ F[1] $ ", " $ F[2] $ " m";
+	return KindName(F[0]) $ " x" $ F[1] $ (int(F[2]) > 0 ? ", " $ F[2] $ " m" : "");
 }
 
 /* All drills of a setup and how often; after Most drills only how many more */
@@ -191,7 +295,7 @@ function string SetupName(string Setup, optional int Most = MAX_LIST)
 		S $= (i > 1 ? " / " : "") $ DrillName(L[i]);
 	if (L.Length - 1 > Most)
 		S $= " +" $ (L.Length - 1 - Most);
-	return S $ " - " $ RepsName(int(L[0]));
+	return S $ " - " $ RepsName(int(L[0])) $ (AreaIndex(AreaOf(Setup)) >= 0 ? ", " $ AreaName(AreaOf(Setup)) : "");
 }
 
 function string PresetName(int i)
@@ -199,6 +303,8 @@ function string PresetName(int i)
 	local array<string> L, F;
 
 	ParseStringIntoArray(Presets[i], L, "/", true);
+	if (AreaOf(Presets[i]) != "")
+		return MovingText;
 	if (L.Length > 2)
 		return MixText;
 	ParseStringIntoArray(L[1], F, ":", false);
@@ -225,7 +331,9 @@ protected function ReadSetup(string Setup)
 	F.Length = 3;
 	Pick(KindBox, KindCodes.Find(F[0]));
 	Pick(CountBox, int(F[1]) - 1);
-	Pick(DistBox, Distances.Find(int(F[2])));
+	if (AreaBox != None)
+		Pick(AreaBox, AreaIndex(AreaOf(Setup)));
+	FillDistances(int(F[2]));
 }
 
 private function Pick(KFGUI_ComboBox Combo, int Index)
@@ -237,7 +345,7 @@ private function Pick(KFGUI_ComboBox Combo, int Index)
 /* The drill in the boxes */
 protected function string ChosenDrill()
 {
-	return KindCodes[KindBox.SelectedIndex] $ ":" $ (CountBox.SelectedIndex + 1) $ ":" $ Distances[DistBox.SelectedIndex];
+	return KindCodes[KindBox.SelectedIndex] $ ":" $ (CountBox.SelectedIndex + 1) $ ":" $ DistValues[DistBox.SelectedIndex];
 }
 
 /* The boxes and the page of details, as one text */
@@ -246,7 +354,8 @@ protected function string ChosenSetup()
 	local string S;
 	local int i;
 
-	S = RepCounts[RepsBox.SelectedIndex] $ "," $ Rests[RestBox.SelectedIndex] $ "," $ (bRandomOrder ? 1 : 0) $ "," $ (bStopWhenDown ? 1 : 0);
+	S = RepCounts[RepsBox.SelectedIndex] $ "," $ Rests[RestBox.SelectedIndex] $ "," $ (bRandomOrder ? 1 : 0) $ "," $ (bStopWhenDown ? 1 : 0)
+		$ (AreaBox != None ? "," $ AreaCode(AreaBox.SelectedIndex) : "");
 	if (DrillList.Length == 0)
 		return S $ "/" $ ChosenDrill();
 	for (i = 0; i < DrillList.Length; i++)
@@ -355,6 +464,8 @@ protected function DrawProgress(CD_PlayerController PC, float FontScalar, float 
 		// "SC+FP x2, 15m": the game's names instead of the codes
 		i = InStr(F[0], " x");
 		S = i > 0 ? KindName(Left(F[0], i)) $ Mid(F[0], i) : F[0];
+		if (F.Length > 8 && F[8] != "")
+			S $= " - " $ AreaName(F[8]);
 		Label(S, 0.04, 0.565, ScaleToFit(S, 0.92, FontScalar), true);
 		if (int(F[1]) >= 0)
 		{
@@ -490,5 +601,5 @@ defaultproperties
 	Distances=(5,10,15,20,30)
 	RepCounts=(5,10,20,0)
 	Rests=(2,3,5,10)
-	Presets=("10,3,0,0/SC:1:10","10,3,0,0/FP:1:15","10,3,1,0/SC:1:10/FP:1:15/SC+FP:2:15","10,3,0,0/HU+SI:4:20","10,3,0,0/CY+GF+CR:10:10")
+	Presets=("10,3,0,0/SC:1:10","10,3,0,0/FP:1:15","10,3,1,0/SC:1:10/FP:1:15/SC+FP:2:15","10,3,0,0/HU+SI:4:20","10,3,0,0/CY+GF+CR:10:10","10,3,0,0,RANGE_MOVE/SC:1:15")
 }

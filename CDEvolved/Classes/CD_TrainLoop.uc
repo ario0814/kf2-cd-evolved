@@ -58,6 +58,8 @@ var ELoopPhase Phase;
 var int Reps;              // 0: no end
 var int Rep;               // the run being played, or the last one; from 1
 var int Rest;
+var string Area;           // CD_TrainArea, "": where the player stands
+var bool bPlaced;          // in this rest the players have been put on their places
 var bool bRandom, bStopWhenDown, bPauseNext;
 var int Cur;               // in Drills
 var float RestEnds, RunBegan;
@@ -68,7 +70,7 @@ var bool bLoop;            // false: a single drill (the old !cdtrain sc 1 10)
 
 /* ---------------------------------------------------------------- start and stop */
 
-/* "reps,rest,random,stopdown/zeds:count:meters/..." from the window. Returns the reply */
+/* "reps,rest,random,stopdown,area/zeds:count:meters/..." from the window. Returns the reply */
 function string StartText( CD_PlayerController PC, string Text )
 {
 	local array<string> L, F;
@@ -90,15 +92,34 @@ function string StartText( CD_PlayerController PC, string Text )
 		List.AddItem( D );
 	}
 	ParseStringIntoArray( L[0], F, ",", false );
-	F.Length = 4;
+	F.Length = 5;
 	EndLoop( false );
 	Drills = List;
+	SetArea( F[4] );
 	Reps = Clamp( int( F[0] ), 0, MAX_REPS );
 	Rest = Clamp( int( F[1] ), 2, 10 );
 	bRandom = F[2] == "1" && Drills.Length > 1;
 	bStopWhenDown = F[3] == "1";
 	bLoop = true;
 	return Begin( PC );
+}
+
+/* An area of the practice map; the takedown room when there is none in S. Any other map has none: where the player stands */
+function SetArea( string S )
+{
+	local int i;
+
+	Area = "";
+	if ( Module.Areas == None )
+	{
+		return;
+	}
+	Area = Module.Areas.Has( S ) ? Caps( S ) : ( Module.Areas.Has( "TAKEDOWN" ) ? "TAKEDOWN" : "" );
+	for ( i = 0; i < Drills.Length && Area != ""; i++ )
+	{
+		// named and scored by the distance there is, not by the one asked for
+		Drills[i].Meters = Module.Areas.NearestRow( class'CD_TrainArea'.static.Base( Area ), Drills[i].Meters );
+	}
 }
 
 function bool ReadDrill( string S, out LoopDrill D )
@@ -143,6 +164,7 @@ function string LoopLast( CD_PlayerController PC )
 		Drills[0].Kinds.AddItem( "SC" );
 		Drills[0].Count = 1;
 		Drills[0].Meters = 10;
+		SetArea( "" );
 	}
 	bLoop = true;
 	Reps = 10;
@@ -177,6 +199,7 @@ function string LabelOf( int i )
 function string StartOne( CD_PlayerController PC, array<string> Kinds, int Count, int Meters )
 {
 	EndLoop( false );
+	Area = "";
 	Drills.Length = 1;
 	Drills[0].Kinds = Kinds;
 	Drills[0].Count = Count;
@@ -226,6 +249,10 @@ function EndLoop( bool bTell )
 		return;
 	}
 	Module.EndDrill();
+	if ( Module.Areas != None )
+	{
+		Module.Areas.SendBack();
+	}
 	Save();
 	if ( bTell )
 	{
@@ -326,6 +353,7 @@ function bool IsOn()
 function RestFor( float Secs )
 {
 	Phase = LP_Rest;
+	bPlaced = false;
 	RestEnds = WorldInfo.TimeSeconds + Secs;
 }
 
@@ -372,6 +400,12 @@ function Tick4()
 	}
 	if ( Phase == LP_Rest )
 	{
+		// here and not when the run ended: that may be inside a damage call. The rest is the time to look around
+		if ( !bPlaced && Area != "" )
+		{
+			Module.Areas.PutPlayers( Area, Caller, false );
+		}
+		bPlaced = true;
 		if ( WorldInfo.TimeSeconds >= RestEnds )
 		{
 			NextRun();
@@ -448,6 +482,10 @@ function NextRun()
 			CheckAids( i );
 		}
 	}
+	if ( Area != "" )
+	{
+		Module.Areas.PutPlayers( Area, Caller, true );
+	}
 	Rep++;
 	if ( !Module.RunDrill( Caller, Drills[Cur].Kinds, Drills[Cur].Count, Drills[Cur].Meters ) )
 	{
@@ -483,11 +521,11 @@ function string KeyFor( CD_PlayerController PC, string Drill, int N, bool bAmmo 
 
 	Id = PC.PlayerReplicationInfo.UniqueId;
 	return class'CD_TrainRecord'.static.MakeKey( class'OnlineSubsystem'.static.UniqueNetIdToString( Id ),
-		Drill, WorldInfo.GetMapName( true ), "", PerkOf( PC ), Module.Conditions(), N, bAmmo );
+		Drill, WorldInfo.GetMapName( true ), Area, PerkOf( PC ), Module.Conditions(), N, bAmmo );
 }
 
 /* For the window: this player's numbers of the drill played last, here or in an earlier match on this map with
-   this perk. "drill|best|tenths|runs|passed|recent|before|score,score,...", "" for none */
+   this perk. "drill|best|tenths|runs|passed|recent|before|score,score,...|area", "" for none */
 function string ProgressOf( CD_PlayerController PC )
 {
 	local TrainStats St;
@@ -510,7 +548,7 @@ function string ProgressOf( CD_PlayerController PC )
 		S $= ( i > 0 ? "," : "" ) $ St.Scores[i];
 	}
 	return class'CD_TrainRecord'.static.DrillOf( Key ) $ "|" $ St.Best $ "|" $ St.BestTenths $ "|" $ St.Runs $ "|" $ St.Passed
-		$ "|" $ St.Recent $ "|" $ St.Before $ "|" $ S;
+		$ "|" $ St.Recent $ "|" $ St.Before $ "|" $ S $ "|" $ class'CD_TrainRecord'.static.AreaOf( Key );
 }
 
 /* From the module, before it reports and clears Team and Targets: "pass", "down" or "time" */

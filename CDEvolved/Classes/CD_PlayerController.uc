@@ -99,6 +99,7 @@ var bool bTrainGod, bTrainAmmo;
 var int TrainWaves;
 var string TrainLast;
 var array<string> CertRows;      // #75: per trial "best time;grade;tries", for xUI_CertMenu
+var array<string> TrainAreas;    // CD_TrainArea.ListText, empty but on the practice map
 var array<string> TrainScenes;   // #70: the wipes that can be played again, "id map: zeds"
 
 // #65 Roguelite: the cards offered this trader time (client)
@@ -2358,6 +2359,34 @@ reliable client function ClientTrainScenes(string S)
 reliable client function ClientTrainProgress(string S)
 {
 	TrainProgress = S;
+}
+
+reliable client function ClientTrainAreas(string S)
+{
+	TrainAreas.Length = 0;
+	ParseStringIntoArray(S, TrainAreas, "|", true);
+}
+
+/* Training alone: the window as soon as no other one (the welcome screen, the trader) is open */
+function OpenTrainingWhenFree()
+{
+	SetTimer(0.5f, true, 'TryOpenTraining');
+}
+
+function TryOpenTraining()
+{
+	local KF2GUIController GUI;
+
+	GUI = GetGUIController();
+	if (GUI == None || GUI.bIsInMenuState || (MyGFxManager != None && MyGFxManager.bMenusActive))
+	{
+		return;
+	}
+	ClearTimer('TryOpenTraining');
+	if (GetCDGRI() != None && GetCDGRI().TrainInfo.bOn && GetCDGRI().TrainInfo.LoopPhase == 0)
+	{
+		ServerTrain("");
+	}
 }
 
 /* From xUI_TrainingMenu: starts a loop and keeps it for the next time */
