@@ -5,7 +5,7 @@ CD Evolved は、ほかのスクリプト mod と同じく Steam Workshop で配
 ## 1. 公開前に決めること・やること
 - [ ] **GitHub Pages を有効にする**（リポジトリを公開にしたあと、`main` ブランチのルート）。`page/` が https://ario0814.github.io/kf2-cd-evolved/page/ で開けるようになる。ソロのウェルカム画面のガイドのボタン（`CD_GuideWeb.DEFAULT_SOLO_GUIDE`）と、Workshop の説明文の「Play solo」のリンクがここを指している。有効にしたら、`guide.html#solo` が開けることを確かめる。
 - [ ] **ソースコードを公開する**（GPL-3.0 の条件）。リポジトリは https://github.com/ario0814/kf2-cd-evolved（`Make-Dist.ps1` の `-SourceUrl` の既定値）。Workshop のアイテムを公開する前に、このリポジトリを公開にする。URL は Workshop の説明文と、配布物の `SOURCE.txt` に入る。
-  - 配布物は、コミットして push した状態から作る。`SOURCE.txt` にビルド元のコミット（とその URL）が入る。未コミットの変更があるとき、コミットが push されていないときは `Make-Dist.ps1` が警告する。
+  - 配布物は、コミットして push した状態から作る。`SOURCE.txt` にビルド元のコミット（とその URL）が入る。4つのパッケージフォルダに未コミット・未追跡の `.uc`・`.uci`・`.upk` があると `Make-Dist.ps1` は止まる（KFEditor はフォルダにある `.uc` を全部コンパイルするので、公開したソースと mod の中身が食い違う）。ほかの未コミットの変更と、push していないコミットは警告する。自分で試すだけなら `-DevOnly` で続けられるが、`workshop.txt` を作らないのでアップロードできない。
   - リリースごとにタグを付けて push する（例：`git tag v0.1.0` → `git push origin v0.1.0`）。
   - 配布物には `LICENSE.txt`（GPL-3.0 本文）、`NOTICE.txt`（著作権者、変更した旨と日付、ほかの人の素材）、`SOURCE.txt` が入る。中身は [NOTICE.md](../NOTICE.md)。
 - [ ] **バージョン**：`CDEvolved/CD_BuildInfo.uci` の `CD_VERSION`（今は 0.9.0。版の付け方は下の「バージョン」）と `CD_AUTHOR_TIMESTAMP`。
