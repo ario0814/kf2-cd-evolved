@@ -16,7 +16,7 @@
      dist\server\new-cdserver.sh is the Linux setup script (it finds the pictures in Web next to it).
   4. Writes dist\workshop.txt for Binaries\WorkshopUserTool.exe, with the description from
      config\workshop\description.txt ({{VERSION}} and {{SOURCE_URL}} filled in) and the preview
-     image config\workshop\preview.png.
+     image config\workshop\preview.jpg.
 
   To upload (Steam must be running, signed in to an account that owns Killing Floor 2):
      Copy-Item dist\workshop.txt '<Documents>\My Games\KillingFloor2\cde-workshop.txt'
@@ -137,15 +137,15 @@ if ($desc.Contains('"')) { throw 'description.txt must not contain double quotes
 # Steam's limit is 8000 bytes, not characters
 $descBytes = [Text.Encoding]::UTF8.GetByteCount($desc)
 if ($descBytes -ge 8000) { throw "description.txt is $descBytes bytes; Steam takes less than 8000." }
-$preview = Join-Path $WorkshopDir 'preview.png'
+$preview = Join-Path $WorkshopDir 'preview.jpg'
 if (-not (Test-Path $preview)) { throw "$preview is missing." }
-if ((Get-Item $preview).Length -gt 1MB) { throw 'preview.png must be smaller than 1 MB.' }
+if ((Get-Item $preview).Length -gt 1MB) { throw 'preview.jpg must be smaller than 1 MB.' }
 Copy-Item $preview $Dist
 
 @(
     "`$Description `"$($desc.Trim())`""
     "`$Title `"$Title`""
-    "`$PreviewFile `"$(Join-Path $Dist 'preview.png')`""
+    "`$PreviewFile `"$(Join-Path $Dist 'preview.jpg')`""
     "`$Tags `"$Tags`""
     "`$MicroTxItem `"false`""
     "`$PackageDirectory `"$Package`""

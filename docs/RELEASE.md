@@ -10,7 +10,7 @@ CD Evolved は、ほかのスクリプト mod と同じく Steam Workshop で配
   - 配布物には `LICENSE.txt`（GPL-3.0 本文）、`NOTICE.txt`（著作権者、変更した旨と日付、ほかの人の素材）、`SOURCE.txt` が入る。中身は [NOTICE.md](../NOTICE.md)。
 - [ ] **バージョン**：`CDEvolved/CD_BuildInfo.uci` の `CD_VERSION`（今は 0.9.0。版の付け方は下の「バージョン」）と `CD_AUTHOR_TIMESTAMP`。
 - [ ] **説明文**：`config/workshop/description.txt`（BBCode）。英語だけで書く（ほかの言語は GitHub の README）。Steam の上限は 8000 **バイト**（日本語は1文字3バイト）。ダブルクォート `"` は使えない（アップロードツールが `"` で区切って読むため）。`{{VERSION}}` と `{{SOURCE_URL}}` は自動で埋まる。
-- [ ] **プレビュー画像**：`config/workshop/preview.png`（512×512、1MB 未満）。作り直すときは `python tools/Make-WorkshopPreview.py config/workshop/preview.png`。
+- [ ] **プレビュー画像**：`config/workshop/preview.jpg`（1280×720、1MB 未満。Steam の枠は 16:9）。作り直すときは `python tools/Make-WorkshopPreview.py config/workshop/preview.jpg`。
 - [ ] **翻訳**：韓国語・繁体字中国語・ロシア語は AI の下訳。説明文にもそう書いてある。
 - [ ] **複数人でのテスト**：ROADMAP の「未確認」を参照。
 
@@ -36,7 +36,7 @@ CD Evolved は、ほかのスクリプト mod と同じく Steam Workshop で配
   - `Localization\<言語>\`：`CDEvolved.<拡張子>`、`CDEvolvedContent.<拡張子>`（`CDEvolvedWeb.*` はビルドで `CD_WebDict.uc` に取り込まれるので入れない）
   - `LICENSE.txt`、`SOURCE.txt`
 - `dist\workshop.txt`：アップロードツールの設定（タイトル、説明文、プレビュー画像、タグ `GameModes`、中身のフォルダ）
-- `dist\preview.png`
+- `dist\preview.jpg`
 
 スクリプトは、ソースがビルドより新しいとき（ビルドし忘れ）と、説明文にダブルクォートがあるときに止まる。
 
