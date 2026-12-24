@@ -24,6 +24,9 @@ internal static class Game
     [DllImport("user32.dll")] static extern uint GetClipboardSequenceNumber();
     [DllImport("user32.dll")] static extern uint MapVirtualKey(uint key, uint mode);
     [DllImport("user32.dll", SetLastError=true)] static extern uint SendInput(uint count, Input[] events, int size);
+    [DllImport("imm32.dll")] static extern nint ImmGetDefaultIMEWnd(nint hwnd);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode, ExactSpelling=true)]
+    static extern nint SendMessageTimeoutW(nint hwnd, uint msg, nint wp, nint lp, uint flags, uint timeout, out nint result);
 
     // Win32 INPUT aligns its union to the pointer in KEYBDINPUT and MOUSEINPUT.
     [StructLayout(LayoutKind.Sequential)]
@@ -112,23 +115,68 @@ internal static class Game
         }).ToArray();
     }
 
+    // Japanese input (IME) of one window. A window without an IME counts as off;
+    // null means that the window did not answer.
+    internal readonly struct Ime(nint hwnd)
+    {
+        readonly nint window=ImmGetDefaultIMEWnd(hwnd);
+        internal bool? IsOn() => window==0 ? false : Ask(5,0,out nint on) ? on!=0 : null;   // IMC_GETOPENSTATUS
+        internal void Set(bool on) { if (window!=0) Ask(6,on ? 1 : 0,out _); }              // IMC_SETOPENSTATUS
+        bool Ask(nint command,nint value,out nint result) =>
+            SendMessageTimeoutW(window,0x283,command,value,2,500,out result)!=0;            // WM_IME_CONTROL, abort if hung
+    }
+
+    // Single keys go through the IME, which turns "say" into kana. Keep it off while typing and
+    // put it back afterwards, also after an error. type gets a check to call before the first character.
+    internal static async Task WithoutIme(Func<bool?> isOn, Action<bool> set, Func<Action,Task> type, int settle=200)
+    {
+        void CheckOff()
+        {
+            if (isOn()!=false) throw new InvalidOperationException(
+                "日本語入力をオフにできないため中断しました。日本語入力をオフにするか、環境設定で「文字入力に Ctrl+V を使う」を選んでください。");
+        }
+        bool restore=isOn()==true;
+        try {
+            if (restore) set(false);
+            CheckOff();
+            await type(CheckOff);
+        } finally {
+            if (restore) {
+                // The game may still have the last keys in its queue.
+                await Task.Delay(settle);
+                set(true);
+                if (isOn()!=true) set(true);
+            }
+        }
+    }
+
     internal static async Task EnterLine(nint hwnd, EntryPlan entry, bool useClipboard)
     {
         SetForegroundWindow(hwnd);
         for (int i=0; i<40 && (GetForegroundWindow()!=hwnd || Held()); ++i) await Task.Delay(30);
         await Task.Delay(220);
         Check(hwnd);
-        if (useClipboard) await Paste(hwnd,entry);
-        else {
-            var keys=MapText(hwnd,entry.Text);
+        if (useClipboard) {
+            await Paste(hwnd,entry);
+            await Confirm();
+            return;
+        }
+        var keys=MapText(hwnd,entry.Text);
+        var ime=new Ime(hwnd);
+        await WithoutIme(ime.IsOn,ime.Set,async checkOff=>{
             Press(hwnd,entry.OpenKey);
             await Task.Delay(450);
+            checkOff();
             foreach (var (key,modifier) in keys) {
                 Press(hwnd,key,modifier);
                 await Task.Delay(15);
             }
-        }
-        if (entry.AutoEnter) {
+            await Confirm();
+        });
+
+        async Task Confirm()
+        {
+            if (!entry.AutoEnter) return;
             await Task.Delay(200);
             Press(hwnd,13);
         }

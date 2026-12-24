@@ -23,7 +23,7 @@ public partial class Panel
                 new Panel(true).Regressions();
                 new Panel(true).Test(true);
                 new Panel(true).Test(false);
-                File.WriteAllText(report,"PASS: say in F3 and Talk key, settings from older versions, admin changes stay manual, renamed commands, argument suggestions, chat/console routing, chat key mapping, desktop mini fallback, game/desktop transitions, presets, code comparison/splitting, cycle data, history, shortcuts, admin drafts, mini window styles and corners, native window, Win32 input layout, target gate, catalog, permissions, validation, command composition, search, UI render");
+                File.WriteAllText(report,"PASS: say in F3 and Talk key, Japanese input off while typing, settings from older versions, admin changes stay manual, renamed commands, argument suggestions, chat/console routing, chat key mapping, desktop mini fallback, game/desktop transitions, presets, code comparison/splitting, cycle data, history, shortcuts, admin drafts, mini window styles and corners, native window, Win32 input layout, target gate, catalog, permissions, validation, command composition, search, UI render");
                 return 0;
             } catch (Exception e) { File.WriteAllText(report,e.ToString()); return 1; }
         }
@@ -100,6 +100,36 @@ public partial class Panel
             foreach (var word in c.Choices.SelectMany(x=>x).Intersect(placeholders)) Check(false,$"placeholder offered: {c.Id} {word}");
         Check(Get("cdtrain").Choices[0].Contains("wave") && !Get("cdpractice").Choices[0].Contains("wave"),"wave suggestion");
         Check(Get("cdtemplate").Choices[1].Contains("wave") && Get("cdtemplate").Choices[1].Contains("chaos+hardcore"),"template suggestions");
+
+        // Japanese input: off before the first character, back to what it was at the end, whatever happens.
+        // on: state at the start (null = no answer). stuck: it stays on. reopens: it comes back with the input field.
+        (string Log,bool Stopped) Type(bool? on,bool stuck=false,bool reopens=false,bool fails=false)
+        {
+            var log=new List<string>();
+            bool stopped=false;
+            try {
+                Game.WithoutIme(()=>on, value=>{ log.Add(value ? "on" : "off"); if (!stuck) on=value; }, checkOff=>{
+                    log.Add("open");
+                    if (reopens) on=true;
+                    checkOff();
+                    log.Add("text");
+                    if (fails) throw new InvalidOperationException("focus lost");
+                    return System.Threading.Tasks.Task.CompletedTask;
+                },0).GetAwaiter().GetResult();
+            } catch (InvalidOperationException) { stopped=true; }
+            return (string.Join(" ",log),stopped);
+        }
+        void Typing(string label,(string Log,bool Stopped) result,string log,bool stopped) =>
+            Check(result==(log,stopped),$"Japanese input, {label}: {result}");
+        Typing("off already",Type(false),"open text",false);
+        Typing("on",Type(true),"off open text on",false);
+        Typing("no answer",Type(null),"",true);
+        Typing("cannot turn off",Type(true,stuck:true),"off on",true);
+        Typing("comes back with the field",Type(true,reopens:true),"off open on",true);
+        Typing("typing stops halfway",Type(true,fails:true),"off open text on",true);
+        Typing("off, typing stops halfway",Type(false,fails:true),"open text",true);
+        Check(new Game.Ime(0).IsOn()==false,"no IME counts as off");
+        Check(new Game.Ime(new System.Windows.Interop.WindowInteropHelper(this).EnsureHandle()).IsOn()!=null,"reads the state of a real window");
 
         if (failed.Count>0) throw new Exception("Regressions:\n"+string.Join("\n",failed));
     }
