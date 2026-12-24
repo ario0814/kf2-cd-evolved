@@ -42,7 +42,7 @@ d.text((250, 256), 'Cycle Tier list', font=font('segoeui.ttf', 22), fill=TEXT)
 d.text((250, 284), 'Stats & menus', font=font('segoeui.ttf', 22), fill=TEXT)
 d.line([(80, 326), (W - 80, 326)], fill=BORDER, width=1)
 d.text((80, 340), 'A server mod for Killing Floor 2', font=font('segoeui.ttf', 20), fill=MUTED)
-d.text((80, 368), 'EN / JA / KO / ZH / RU', font=font('segoeuib.ttf', 18), fill=MUTED)
+d.text((80, 368), 'EN / JA / ZH / KO / RU / PT / TH', font=font('segoeuib.ttf', 18), fill=MUTED)
 
 img.save(out, optimize=True)
 print(out)

@@ -9,7 +9,7 @@ CD Evolved は、ほかのスクリプト mod と同じく Steam Workshop で配
   - リリースごとにタグを付けて push する（例：`git tag v0.1.0` → `git push origin v0.1.0`）。
   - 配布物には `LICENSE.txt`（GPL-3.0 本文）、`NOTICE.txt`（著作権者、変更した旨と日付、ほかの人の素材）、`SOURCE.txt` が入る。中身は [NOTICE.md](../NOTICE.md)。
 - [ ] **バージョン**：`CDEvolved/CD_BuildInfo.uci` の `CD_VERSION`（今は 0.9.0。版の付け方は下の「バージョン」）と `CD_AUTHOR_TIMESTAMP`。
-- [ ] **説明文**：`config/workshop/description.txt`（BBCode）。ダブルクォート `"` は使えない（アップロードツールが `"` で区切って読むため）。`{{VERSION}}` と `{{SOURCE_URL}}` は自動で埋まる。
+- [ ] **説明文**：`config/workshop/description.txt`（BBCode）。英語だけで書く（ほかの言語は GitHub の README）。Steam の上限は 8000 **バイト**（日本語は1文字3バイト）。ダブルクォート `"` は使えない（アップロードツールが `"` で区切って読むため）。`{{VERSION}}` と `{{SOURCE_URL}}` は自動で埋まる。
 - [ ] **プレビュー画像**：`config/workshop/preview.png`（512×512、1MB 未満）。作り直すときは `python tools/Make-WorkshopPreview.py config/workshop/preview.png`。
 - [ ] **翻訳**：韓国語・繁体字中国語・ロシア語は AI の下訳。説明文にもそう書いてある。
 - [ ] **複数人でのテスト**：ROADMAP の「未確認」を参照。
@@ -43,10 +43,12 @@ CD Evolved は、ほかのスクリプト mod と同じく Steam Workshop で配
 ## 3. アップロード（公開にあたる操作）
 Steam を起動し、KF2 を持っているアカウントでログインした状態で：
 ```powershell
-& 'D:\SteamLibrary\steamapps\common\killingfloor2\Binaries\WorkshopUserTool.exe' 'D:\GameDev\Killing Floor 2 CD\dist\workshop.txt'
+Copy-Item .\dist\workshop.txt "$([Environment]::GetFolderPath('MyDocuments'))\My Games\KillingFloor2\cde-workshop.txt"
+& 'D:\SteamLibrary\steamapps\common\killingfloor2\Binaries\WorkshopUserTool.exe' 'cde-workshop.txt'
 ```
+- 設定ファイルは `ドキュメント\My Games\KillingFloor2` に置き、名前だけを渡す（ツールはそのフォルダの中しか見ない）。
 - 成功すると「Successfully uploaded workshop file to Steam」と出る。アイテムは Steam の「Killing Floor 2 → コミュニティハブ → ワークショップ → あなたのワークショップファイル」にある。
-- **公開範囲**：アップロード直後の公開範囲は確かめていない。アップロードしたらすぐにアイテムのページを開き、最初は「非公開」か「フレンドのみ」にしてテストする。
+- **公開範囲**：アップロードするとすぐ「公開」になる（ツールが公開範囲に 0 = 公開を指定している）。先に試したいときは、上げた直後にアイテムのページで「非公開」か「フレンドのみ」に変える。
 - **更新**：ツールには既存アイテムを更新する処理がある。同じタイトルで再アップロードすると更新になると見られるが、まだ確かめていない。最初の更新のときに、新しいアイテムができていないか確認する。
 - Steam ワークショップの利用規約への同意を求められたら、本人が Steam 上で同意する。
 
