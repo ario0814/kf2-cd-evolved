@@ -57,7 +57,8 @@ their names, except for the package folders above.
   (https://w.atwiki.jp/kf2_cd/pages/24.html), kept as data to compare the tier list with; the
   scores do not use it.
 - **Welcome screen pictures** (`config/web/images/cdevolved/`): made for CD Evolved with an
-  image generator (Google Gemini). They are not part of the Workshop item.
+  image generator (Google Gemini). They are not part of the Workshop item. One of them is in
+  the screenshot `docs/images/welcome-ja.jpg`.
 - **Killing Floor 2** is by Tripwire Interactive. CD Evolved needs the game and its SDK classes
   to build and run, and is not made, endorsed or supported by Tripwire Interactive.
 
@@ -65,4 +66,4 @@ their names, except for the package folders above.
 
 Each Workshop build names the commit it was built from in `SOURCE.txt`, and the Workshop
 description links to https://github.com/ario0814/kf2-cd-evolved. To build it yourself, see
-"Build" in the [README](README.md) (`tools/Build-CD.ps1` with the KF2 SDK).
+"Build" in [docs/REFERENCE.md](docs/REFERENCE.md) (`tools/Build-CD.ps1` with the KF2 SDK).
