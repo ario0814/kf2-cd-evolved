@@ -19,7 +19,9 @@
      image config\workshop\preview.png.
 
   To upload (Steam must be running, signed in to an account that owns Killing Floor 2):
-     & '<KF2Root>\Binaries\WorkshopUserTool.exe' dist\workshop.txt
+     Copy-Item dist\workshop.txt '<Documents>\My Games\KillingFloor2\cde-workshop.txt'
+     & '<KF2Root>\Binaries\WorkshopUserTool.exe' cde-workshop.txt
+  The tool only reads a file in My Games\KillingFloor2, and the item is public at once.
 
 .EXAMPLE
   .\tools\Make-Dist.ps1 -Build
@@ -132,6 +134,9 @@ $desc = Get-Content (Join-Path $WorkshopDir 'description.txt') -Raw -Encoding UT
 $desc = $desc.Replace('{{VERSION}}', $Version)
 if ($SourceUrl) { $desc = $desc.Replace('{{SOURCE_URL}}', $SourceUrl) }
 if ($desc.Contains('"')) { throw 'description.txt must not contain double quotes (the upload tool reads the text between quotes).' }
+# Steam's limit is 8000 bytes, not characters
+$descBytes = [Text.Encoding]::UTF8.GetByteCount($desc)
+if ($descBytes -ge 8000) { throw "description.txt is $descBytes bytes; Steam takes less than 8000." }
 $preview = Join-Path $WorkshopDir 'preview.png'
 if (-not (Test-Path $preview)) { throw "$preview is missing." }
 if ((Get-Item $preview).Length -gt 1MB) { throw 'preview.png must be smaller than 1 MB.' }
@@ -164,4 +169,5 @@ if ($dirty.Count) {
 }
 Write-Host ''
 Write-Host 'Upload (not done by this script):'
-Write-Host "  & '$(Join-Path $KF2Root 'Binaries\WorkshopUserTool.exe')' '$(Join-Path $Dist 'workshop.txt')'"
+Write-Host "  Copy-Item '$(Join-Path $Dist 'workshop.txt')' '$(Join-Path (Split-Path $UserGameDir) 'cde-workshop.txt')'"
+Write-Host "  & '$(Join-Path $KF2Root 'Binaries\WorkshopUserTool.exe')' 'cde-workshop.txt'   # public at once"
