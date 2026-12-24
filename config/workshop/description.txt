@@ -56,4 +56,6 @@ The admin chooses them in WebAdmin. Without that, every match is Classic CD.
 [h1]Thanks and license[/h1]
 Thank you to [b]Blackout[/b] for creating Controlled Difficulty, to everyone who carried it on, to [b]asapi[/b] and the contributors of Combined Edition, and to the players who wrote the spawn cycles. [url={{SOURCE_URL}}#credits]Full credits[/url]
 
+This is an unofficial, free mod. It is not made, endorsed or supported by Tripwire Interactive or its licensors, licensees or suppliers.
+
 GNU General Public License v3.0, like Combined Edition. Source code: {{SOURCE_URL}}
