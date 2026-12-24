@@ -5,6 +5,10 @@ class CD_AutoPurchaseHelper extends KFAutoPurchaseHelper
 
 var array<LoadoutInfo> LoadoutList;
 
+// what a client may store here: more than the perks and the trader's weapons of the game
+const MAX_LOADOUT_PERKS = 20;
+const MAX_LOADOUT_WEAPONS = 100;
+
 function bool CanUpgrade(STraderItem SelectedItem, out int CanCarryIndex, out int bCanAffordIndex, optional bool bPlayDialog)
 {
 	local bool b1, b2;
@@ -196,9 +200,20 @@ function ServerReceiveLoadoutList(class<KFPerk> Perk, class<KFWeaponDefinition> 
 		LoadoutList.Remove(0, LoadoutList.length);
 	}
 
+	// from the client: the numbers decide the size of the list
+	DefLen = Min(DefLen, MAX_LOADOUT_WEAPONS);
+	if(Perk == None || Priority < 0 || Priority >= DefLen)
+	{
+		return;
+	}
+
 	i = LoadoutList.Find('Perk', Perk);
 	if(i == INDEX_NONE)
 	{
+		if(LoadoutList.length >= MAX_LOADOUT_PERKS)
+		{
+			return;
+		}
 		LoadoutList.Add(1);
 		i = LoadoutList.length-1;
 		LoadoutList[i].Perk = Perk;
@@ -210,10 +225,7 @@ function ServerReceiveLoadoutList(class<KFPerk> Perk, class<KFWeaponDefinition> 
 		LoadoutList[i].WeapDef.Add(DefLen);
 	}
 
-	if(Priority < DefLen)
-	{
-		LoadoutList[i].WeapDef[Priority] = WeapDef;
-	}
+	LoadoutList[i].WeapDef[Priority] = WeapDef;
 }
 
 function RemoveLoadoutList(int idx, class<KFPerk> Perk)
@@ -225,7 +237,7 @@ function RemoveLoadoutList(int idx, class<KFPerk> Perk)
 	{
 		`cdlog("Remove nothing! error");
 	}
-	else if(idx < LoadoutList[i].WeapDef.length)
+	else if(idx >= 0 && idx < LoadoutList[i].WeapDef.length)
 	{
 		LoadoutList[i].WeapDef.Remove(idx, 1);
 	}
@@ -237,9 +249,10 @@ function SwitchLoadoutList(int i, int j, class<KFPerk> Perk)
 	local class<KFWeaponDefinition> TempWeapDef;
 
 	idx = LoadoutList.Find('Perk', Perk);
-	if(idx == INDEX_NONE || LoadoutList[idx].WeapDef.length <= max(i, j))
+	if(idx == INDEX_NONE || Min(i, j) < 0 || LoadoutList[idx].WeapDef.length <= Max(i, j))
 	{
 		`cdlog("Failed to switch loadout order");
+		return;
 	}
 
 	TempWeapDef = LoadoutList[idx].WeapDef[i];

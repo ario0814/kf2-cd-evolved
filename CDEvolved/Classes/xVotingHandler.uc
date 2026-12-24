@@ -408,6 +408,10 @@ function ClientCastVote(xVotingReplication V, int GameIndex, int MapIndex, bool 
 	if (bMapvoteHasEnded)
 		return;
 
+	// a changed client can send any number; a vote for a map or mode that is not there could win
+	if (GameIndex < 0 || GameIndex >= GameModes.Length || MapIndex < 0 || MapIndex >= Maps.Length)
+		return;
+
 	if (bAdminForce && (V.PlayerOwner.PlayerReplicationInfo.bAdmin))
 	{
 		SwitchToLevel(GameIndex,MapIndex,true);

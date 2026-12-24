@@ -1640,8 +1640,44 @@ function SynchSettings(CD_PlayerController CDPC)
 	//ReceiveCycle(CD_PlayerReplicationInfo(CDPC.PlayerReplicationInfo));
 }
 
+/* The address a client reached this server by; the server does not know its own public one. It only goes into
+   the match record. Any client can call this, so the first plausible answer stays; a public one replaces a local one. */
 function SynchServerIP(string IP){
-	ServerIP = IP;
+	if ( IsAddress( IP ) && ( ServerIP == "" || ( IsLocalAddress( ServerIP ) && !IsLocalAddress( IP ) ) ) )
+	{
+		ServerIP = IP;
+	}
+}
+
+/* Host or IP and port: letters, digits, dots, hyphens and a colon */
+static function bool IsAddress( string S )
+{
+	local int i;
+
+	if ( S == "" || Len( S ) > 80 )
+	{
+		return false;
+	}
+	for ( i = 0; i < Len( S ); i++ )
+	{
+		if ( InStr( "abcdefghijklmnopqrstuvwxyz0123456789.-:", Locs( Mid( S, i, 1 ) ) ) == INDEX_NONE )
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+static function bool IsLocalAddress( string S )
+{
+	local int Second;
+
+	if ( Left( S, 4 ) == "172." )
+	{
+		Second = int( Mid( S, 4 ) );
+		return Second >= 16 && Second <= 31;
+	}
+	return Left( S, 1 ) == ":" || Left( S, 3 ) == "10." || Left( S, 4 ) == "127." || Left( S, 8 ) == "192.168." || Left( S, 9 ) ~= "localhost";
 }
 
 function ResynchSettings()
