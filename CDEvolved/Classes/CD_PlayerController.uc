@@ -276,6 +276,18 @@ public function bool hasAdminLevel()
 	return WorldInfo.NetMode == NM_StandAlone || GetCDPRI().AuthorityLevel >= class'CD_AuthorityHandler'.const.ADMIN_LEVEL;
 }
 
+/* Server functions can be called by a changed client without the menu or console
+   command that checks the level there, so each admin one asks here first. */
+function bool AdminCall()
+{
+	if ( hasAdminLevel() )
+	{
+		return true;
+	}
+	LocalizedClientMessage( "<local>CD_Features.AdminOnlyMsg</local>", 'CDEcho' );
+	return false;
+}
+
 simulated event PostBeginPlay()
 {
 	SetTimer(JudgeDelay, false, 'StartJudge');
@@ -899,42 +911,48 @@ function TrySwitchSkill(int Idx, class<KFPerk> PerkClass)
 /* --------------------------------------------------------------------------------------------------------------------------------- */
 function RestrictWeapon(Weapon Weap)
 {
-	local int i;
-	local class<KFWeaponDefinition> WeapDefClass;
-	local CD_GameReplicationInfo CDGRI;	
-	local bool bBossWave, bIsDoshinegun;
-	local KFAutoPurchaseHelper KFAPH;
-	local bool bWeapRest;
-
-	CDGRI = GetCDGRI();
-	WeapDefClass = class'CD_Object'.static.GetWeapDef(KFWeapon(Weap));
-	bBossWave = CDGRI.BossWaveComes();
-	bIsDoshinegun = CustomWeap_AssaultRifle_Doshinegun(Weap) != none;
-
-	bWeapRest = !IsAllowedWeapon(WeapDefClass, bBossWave, bIsDoshinegun);
-
-	if(bWeapRest && !bIsDoshinegun)
+	if( IsRestrictedWeapon(Weap) )
 	{
-		bWeapRest = MakeSureWeapDef(Weap, WeapDefClass);
-	}
-
-	if( bWeapRest )
-	{
-		KFAPH = GetPurchaseHelper();
-
-		if (KFAPH.OwnedItemList.length == 0)
-		{
-			KFAPH.InitializeOwnedItemList();
-		}
-
-		for(i=0; i<KFAPH.OwnedItemList.length; ++i)
-		{
-			if(KFAPH.OwnedItemList[i].DefaultItem.ClassName == Weap.Class.name)
-				break;
-		}
-		ForceToSellWeap(KFAPH.OwnedItemList[i].DefaultItem, Weap);
+		ForceToSellWeap(Weap);
 		ShowMessageBar('Priority', WeaponRestrictionMsg, Weap.ItemName $ AutoSaleMsg);
 	}
+}
+
+function bool IsRestrictedWeapon(Weapon Weap)
+{
+	local class<KFWeaponDefinition> WeapDefClass;
+	local bool bBossWave, bIsDoshinegun;
+
+	WeapDefClass = class'CD_Object'.static.GetWeapDef(KFWeapon(Weap));
+	bBossWave = GetCDGRI().BossWaveComes();
+	bIsDoshinegun = CustomWeap_AssaultRifle_Doshinegun(Weap) != none;
+
+	if( IsAllowedWeapon(WeapDefClass, bBossWave, bIsDoshinegun) &&
+		(bIsDoshinegun || IsAllowedByServer(WeapDefClass, bBossWave)) )
+	{
+		return false;
+	}
+
+	return bIsDoshinegun || MakeSureWeapDef(Weap, WeapDefClass);
+}
+
+/* On the server WeaponRestrictions is empty for a remote player (the list is
+   only sent to the client), so the server reads its own list here.  A client
+   has no list to read and answers true. */
+function bool IsAllowedByServer(class<KFWeaponDefinition> WeapDef, bool bBossWave)
+{
+	local CD_Survival CD;
+	local int i;
+
+	CD = CD_Survival(WorldInfo.Game);
+	if( CD == none || CD.AuthorityHandler == none )
+		return true;
+
+	i = CD.AuthorityHandler.WeaponRestrictions.Find('WeapDef', WeapDef);
+
+	return i == INDEX_NONE ||
+		( (!CD.AuthorityHandler.WeaponRestrictions[i].bOnlyForBoss || bBossWave) &&
+		  CD.AuthorityHandler.WeaponRestrictions[i].RequiredLevel <= GetCDPRI().AuthorityLevel );
 }
 
 function bool MakeSureWeapDef(Weapon Weap, class<KFWeaponDefinition> WeapDef)
@@ -1004,17 +1022,48 @@ function bool IsListedPerkWeap(class<KFWeaponDefinition> WeapDef)
 	return false;
 }
 
-reliable server function ForceToSellWeap(STraderItem SoldItem, Weapon Weap)
+/* The client asks for this when it holds a restricted weapon, but only names
+   the weapon: the server checks that the player carries it and that it is
+   restricted, and finds the price itself. */
+reliable server function ForceToSellWeap(Weapon Weap)
+{
+	local KFInventoryManager KFIM;
+	local KFGFxObject_TraderItems TraderItems;
+	local STraderItem SoldItem;
+	local int i;
+
+	if(Pawn == none || Weap == none)
+		return;
+
+	KFIM = KFInventoryManager(Pawn.InvManager);
+	if(KFIM == none || !KFIM.ItemIsInInventory(Weap) || !IsRestrictedWeapon(Weap))
+		return;
+
+	TraderItems = KFGameReplicationInfo(WorldInfo.GRI).TraderItems;
+	i = TraderItems.SaleItems.Find('ClassName', Weap.Class.name);
+	if(i != INDEX_NONE)
+		SoldItem = TraderItems.SaleItems[i];
+
+	SellWeapFor(SoldItem, Weap);
+}
+
+/* Server only.  Not a server function on purpose: a client must not choose the
+   item that sets the price. */
+function SellWeapFor(STraderItem SoldItem, Weapon Weap)
 {
 	local KFInventoryManager KFIM;
 
+	if(Role < ROLE_Authority || Pawn == none)
+		return;
+
 	KFIM = KFInventoryManager(Pawn.InvManager);
-	
+
 	if(KFIM != none)
 	{
-		GetCDPRI().AddDosh(KFIM.GetAdjustedSellPriceFor(SoldItem));		
+		if(SoldItem.WeaponDef != none)
+			GetCDPRI().AddDosh(KFIM.GetAdjustedSellPriceFor(SoldItem));
 		KFIM.ServerRemoveFromInventory(Weap);
-    	Weap.Destroy();
+		Weap.Destroy();
 	}
 }
 
@@ -1078,6 +1127,10 @@ reliable server function ServerAddAuthorityInfo(string SteamID, int AuthorityLev
 {
 	local CD_Survival CD;
 
+	if ( !AdminCall() )
+	{
+		return;
+	}
 	CD = CD_Survival(WorldInfo.Game);
 	CD.AuthorityHandler.AuthorizeUser(SteamID, AuthorityLevel, UserName);
 	ClientAuthorizeUser(SteamID, AuthorityLevel, UserName);
@@ -1100,6 +1153,10 @@ reliable server function ChangeUserAuthority(UserInfo ChangedUser)
 {
 	local CD_Survival CD;
 
+	if ( !AdminCall() )
+	{
+		return;
+	}
 	CD = CD_Survival(WorldInfo.Game);
 	CD.AuthorityHandler.ChangeUserAuthority(ChangedUser);
 	ReceiveAuthList(ChangedUser);
@@ -1109,6 +1166,10 @@ reliable server function RemoveAuthorityInfo(UserInfo RemovedUser)
 {
 	local CD_Survival CD;
 
+	if ( !AdminCall() )
+	{
+		return;
+	}
 	CD = CD_Survival(WorldInfo.Game);
 	CD.AuthorityHandler.RemoveAuthorityInfo(RemovedUser);
 	ClientRemoveAuthorityInfo(RemovedUser);
@@ -1123,6 +1184,10 @@ reliable server function ServerSetExtraCommand(string Key, string Response, CD_P
 {
 	local CD_Survival CD;
 
+	if ( !AdminCall() )
+	{
+		return;
+	}
 	CD = CD_Survival(WorldInfo.Game);
 	CD.SetExtraCommand(Key, Response, CDPC);
 }
@@ -1282,10 +1347,16 @@ reliable server simulated function ServerSendPickupInfo(bool bDisableOthers, boo
 reliable server function SetSpawnCycle(string Cycle)
 {
     local CD_Survival CD;
+    local CD_ChatCommander.ChatCall Call;
 
     CD = CD_Survival(WorldInfo.Game);
+    CD.ChatCommander.ResolveChat(self, "!cdsc" @ Cycle, false, Call);
     CD.ChatCommander.RunCDChatCommandIfAuthorized(self, "!cdsc" @ Cycle);
-    CD.CDGRI.CDInfoParams.SC = Cycle;
+    // the name everyone sees changes only when this player may change the cycle
+    if ( Call.Problem == class'CD_ChatCommander'.const.CHAT_OK )
+    {
+        CD.CDGRI.CDInfoParams.SC = Cycle;
+    }
 }
 
 reliable server function RunCDChatCommand(string Command)
@@ -1300,6 +1371,10 @@ reliable server function ChangeLevelRestriction(bool bRequire)
 {
 	local CD_Survival CD;
 
+	if ( !AdminCall() )
+	{
+		return;
+	}
     CD = CD_Survival(WorldInfo.Game);
     CD.AuthorityHandler.bRequireLv25 = bRequire;
     CD.AuthorityHandler.SaveConfig();
@@ -1312,6 +1387,10 @@ reliable server function SaveSkillRestriction(class<KFPerk> Perk, int SkillIndex
 	local CD_SkillInfo TargetSkill, RefSkill;
 	local int i;
 
+	if ( !AdminCall() )
+	{
+		return;
+	}
 	if(Perk == none)
 		return;
 
@@ -1344,6 +1423,10 @@ reliable server function ChangeWeaponRestriction(CD_WeaponInfo CDWI)
 {
 	local CD_Survival CD;
 
+	if ( !AdminCall() )
+	{
+		return;
+	}
 	CD = CD_Survival(WorldInfo.Game);
 	CD.AuthorityHandler.ChangeWeaponRestriction(CDWI);
 	CD.ResynchSettings();
@@ -1353,6 +1436,10 @@ reliable server function ChangePerkRestriction(class<KFPerk> Perk, int Increamen
 {
 	local CD_Survival CD;
 
+	if ( !AdminCall() )
+	{
+		return;
+	}
 	CD = CD_Survival(WorldInfo.Game);
 	CD.AuthorityHandler.ChangePerkRestriction(Perk, Increament);
 	CD.ResynchSettings();
@@ -1362,6 +1449,10 @@ reliable server function ChangeMaxUpgradeCount(int change)
 {
 	local CD_Survival CD;
 
+	if ( !AdminCall() )
+	{
+		return;
+	}
 	CD = CD_Survival(WorldInfo.Game);
 	CD.CDGRI.MaxUpgrade += change;
 	CD.MaxUpgrade += change;
@@ -1372,6 +1463,10 @@ reliable server function ServerSetAntiOvercap(bool bEnable)
 {
 	local CD_Survival CD;
 
+	if ( !AdminCall() )
+	{
+		return;
+	}
 	CD = CD_Survival(WorldInfo.Game);
 	CD.SetAntiOvercap(bEnable);
 }
@@ -1379,6 +1474,10 @@ reliable server function ServerSetAntiOvercap(bool bEnable)
 reliable server function AddPlayerStart(int index)
 {
 	local CD_Survival CD;
+	if ( !AdminCall() )
+	{
+		return;
+	}
 	CD = CD_Survival(WorldInfo.Game);
 	CD.xMut.AddPlayerStart(index, self);
 }
@@ -1386,6 +1485,10 @@ reliable server function AddPlayerStart(int index)
 reliable server function RemovePlayerStart(int index)
 {
 	local CD_Survival CD;
+	if ( !AdminCall() )
+	{
+		return;
+	}
 	CD = CD_Survival(WorldInfo.Game);
 	CD.xMut.RemovePlayerStart(index, self);
 }
@@ -1393,6 +1496,10 @@ reliable server function RemovePlayerStart(int index)
 reliable server function ClearPlayerStart()
 {
 	local CD_Survival CD;
+	if ( !AdminCall() )
+	{
+		return;
+	}
 	CD = CD_Survival(WorldInfo.Game);
 	CD.xMut.ClearPlayerStart(self);
 }
@@ -2160,6 +2267,11 @@ exec function EnableCheats()
 }
 
 reliable server private function RecordEnableCheats(){
+	// the same check as in EnableCheats: this mark keeps the match out of the records
+	if( !PlayerReplicationInfo.bAdmin && WorldInfo.NetMode != NM_Standalone )
+	{
+		return;
+	}
 	CD_Survival(WorldInfo.Game).RecordEnableCheats();
 }
 
