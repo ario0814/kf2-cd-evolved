@@ -91,6 +91,10 @@ var config int WelcomeImageNext;            // the picture of the list shown the
 var config name CommandBarKey;              // the key that opens it (None: no key)
 var config array<string> RecentCommands;    // the commands sent from it or the chat, newest first
 // #68 Training: what xUI_TrainingMenu shows (TrainLast on the server too)
+var config name TrainMenuKey;               // the key that opens it during a Training match (None: no key)
+var config string TrainSetup;               // the loop started last (CD_TrainLoop.StartText)
+var name TrainKeyShown;                     // the key as it works now: '' when the player has bound it to something else
+var string TrainProgress;                   // CD_TrainLoop.ProgressOf
 var bool bTrainGod, bTrainAmmo;
 var int TrainWaves;
 var string TrainLast;
@@ -376,9 +380,14 @@ reliable client simulated function SetupConfig()
 		CommandBarKey = 'Slash';
 		bChanged = true;
 	}
+	if(IniVer < 12)
+	{
+		TrainMenuKey = 'L';
+		bChanged = true;
+	}
 	if(bChanged)
 	{
-		IniVer = 11;
+		IniVer = 12;
 		SaveConfig();
 //		SetTimer(1.f, false, 'ShowUpdateOverview');
 	}
@@ -2346,6 +2355,34 @@ reliable client function ClientTrainScenes(string S)
 	ParseStringIntoArray(S, TrainScenes, "|", true);
 }
 
+reliable client function ClientTrainProgress(string S)
+{
+	TrainProgress = S;
+}
+
+/* From xUI_TrainingMenu: starts a loop and keeps it for the next time */
+function StartTrainLoop(string Setup)
+{
+	TrainSetup = Setup;
+	SaveConfig();
+	ServerTrainLoop(Setup);
+}
+
+reliable server function ServerTrainLoop(string Setup)
+{
+	local CD_Survival CD;
+	local CD_Module_Training M;
+	local string S;
+
+	CD = CD_Survival(WorldInfo.Game);
+	M = (CD != None && CD.ActiveModule != None) ? CD_Module_Training(CD.ActiveModule.Part(class'CD_Module_Training')) : None;
+	if (M == None)
+		return;
+	S = M.StartLoop(self, Left(Setup, 200));
+	if (S != "")
+		LocalizedClientMessage(S);
+}
+
 /* From xUI_TrainingMenu: the words of !cdtrain */
 reliable server function ServerTrain(string Line)
 {
@@ -2646,6 +2683,27 @@ exec function CDCommandBarKey(name Key)
 	ClientMessage("CommandBarKey=" $ Key, 'CDEcho');
 }
 
+// CDTrainMenuKey K, CDTrainMenuKey None (no key)
+exec function CDTrainMenuKey(name Key)
+{
+	TrainMenuKey = Key;
+	SaveConfig();
+	ClientMessage("TrainMenuKey=" $ Key, 'CDEcho');
+}
+
+/* The player's own use of the key comes first: no window key then */
+simulated function CheckTrainKey()
+{
+	local name Key;
+
+	Key = TrainMenuKey;
+	if (Key == 'None' || Key == CommandBarKey || PlayerInput.GetBind(Key) != "")
+	{
+		Key = '';
+	}
+	TrainKeyShown = Key;
+}
+
 reliable client simulated function ClientOpenCommandBar(string Text)
 {
 	OpenCommandBar(Text);
@@ -2668,7 +2726,12 @@ simulated function HookCommandBarKey()
 {
 	local KF2GUIController GUI;
 
-	if (PlayerInput == None || PlayerInput == CommandKeyInput || KF2GUIInput(PlayerInput) != None)
+	if (PlayerInput == None || KF2GUIInput(PlayerInput) != None)
+	{
+		return;
+	}
+	CheckTrainKey();
+	if (PlayerInput == CommandKeyInput)
 	{
 		return;
 	}
@@ -2684,8 +2747,12 @@ simulated function HookCommandBarKey()
 simulated function bool CommandBarKeyPressed(int ControllerId, name Key, EInputEvent Event, optional float AmountDepressed = 1.f, optional bool bGamepad)
 {
 	local KF2GUIController GUI;
+	local bool bTrain;
 
-	if (Event != IE_Pressed || Key != CommandBarKey || Key == 'None' || Key == '')
+	// the practice window (#68): only in a Training match, and not while a chat line is typed
+	bTrain = TrainKeyShown != '' && Key == TrainKeyShown && GetCDGRI() != None && GetCDGRI().TrainInfo.bOn
+		&& (CD_GFxMoviePlayer_HUD(MyGFxHUD) == None || !CD_GFxMoviePlayer_HUD(MyGFxHUD).bChatOpen);
+	if (Event != IE_Pressed || Key == 'None' || Key == '' || (Key != CommandBarKey && !bTrain))
 	{
 		return false;
 	}
@@ -2693,6 +2760,11 @@ simulated function bool CommandBarKeyPressed(int ControllerId, name Key, EInputE
 	if (GUI == None || GUI.bIsInMenuState || (MyGFxManager != None && MyGFxManager.bMenusActive))
 	{
 		return false;
+	}
+	if (bTrain)
+	{
+		ServerTrain("");
+		return true;
 	}
 	OpenCommandBar("");
 	return true;

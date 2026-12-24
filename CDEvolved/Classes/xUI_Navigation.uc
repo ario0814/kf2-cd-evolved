@@ -11,6 +11,7 @@ var KFGUI_Button ActionsMenuButton;
 var KFGUI_Button CommandsMenuButton;
 var KFGUI_Button PlayersMenuButton;
 var KFGUI_Button AdminMenuButton;
+var KFGUI_Button TrainingMenuButton;
 var KFGUI_Button CloseButton;
 
 var const string BrandText;   // shown at the top of the rail
@@ -104,6 +105,17 @@ public function DrawMenu()
 	AdminMenuButton.bVisible = CDPC.hasAdminLevel();
 	AdminMenuButton.bDisabled = isThisMenu(CDPC.default.AdminMenuClass);
 	AdminMenuButton.bSelected = AdminMenuButton.bDisabled;
+
+	// only in a Training match: the practice window or the trials
+	if (TrainingMenuButton == None)
+	{
+		TrainingMenuButton = KFGUI_Button(FindComponentID('TrainingMenuButton'));
+	}
+	TrainingMenuButton.bVisible = GetCDGRI() != None && GetCDGRI().TrainInfo.bOn;
+	if (TrainingMenuButton.bVisible)
+	{
+		TrainingMenuButton.ButtonText = GetCDGRI().TrainInfo.bCert ? class'xUI_CertMenu'.default.Title : class'xUI_TrainingMenu'.default.Title;
+	}
 
 	if (CloseButton == None)
 	{
@@ -199,6 +211,11 @@ private function ButtonClicked(KFGUI_Button Sender)
 				Owner.OpenMenu(CDPC.default.AdminMenuClass, true);
 				DoClose();
 			}
+			break;
+		case('TrainingMenuButton'):
+			// the server sends what the window shows and opens it
+			DoClose();
+			CDPC.ServerTrain("");
 			break;
 		case('CloseButton'):
 			DoClose();
@@ -308,6 +325,17 @@ defaultproperties
 		TextColor=(R=255, G=255, B=255, A=255)
 	End Object
 	Components.Add(AdminMenu)
+
+	Begin Object Class=KFGUI_Button Name=TrainingMenu
+		XPosition=0.08
+		YPosition=0.539
+		XSize=0.92
+		YSize=0.058
+		ID="TrainingMenuButton"
+		OnClickLeft=ButtonClicked
+		TextColor=(R=255, G=255, B=255, A=255)
+	End Object
+	Components.Add(TrainingMenu)
 
 	Begin Object Class=KFGUI_Button Name=CloseButton
 		XPosition=0.08
