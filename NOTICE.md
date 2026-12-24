@@ -5,11 +5,17 @@ CD Evolved, a Controlled Difficulty server mod for Killing Floor 2.
 - Copyright (C) 2026 ario0814: the changes and new files since 2026-12-15.
 - Copyright (C) asapi (Asapi1020) and contributors: Controlled Difficulty - Combined Edition,
   https://github.com/Asapi1020/CD-Combined-Edition
-- Copyright (C) Blackout (notblackout): Controlled Difficulty - Blackout Edition,
+- Copyright (C) Treedestroyed (HUNTER): Controlled Difficulty - Blackout Edition (2020), a branch of
+  the original, https://github.com/Treedestroyed/kf2-controlled-difficulty
+- Copyright (C) Tiger (LazyT1ger), DarkDarkington and Akathiiro313: the builds between the two
+  (2018-2019), whose changes the Blackout Edition carries,
+  https://github.com/LazyT1ger/kf2-controlled-difficulty (Tiger's Build)
+- Copyright (C) Blackout (notblackout): Controlled Difficulty, the original (2016-2018),
   https://github.com/notblackout/kf2-controlled-difficulty
 
-The Blackout Edition repository states no license (its Workshop page calls the mod open source).
-Combined Edition, which is based on it, is licensed under GPL-3.0 since its first commit
+The repositories of the original, Tiger's Build and the Blackout Edition state no license (the
+original's Workshop page and Tiger's Build call the mod open source).
+Combined Edition, which is based on the Blackout Edition, is licensed under GPL-3.0 since its first commit
 (2022-09-15), and CD Evolved is a modified version of Combined Edition under the same license.
 
 This program is free software: you can redistribute it and/or modify it under the terms of the

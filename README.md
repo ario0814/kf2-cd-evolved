@@ -2,7 +2,7 @@
 
 **English** | [日本語](README.ja.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [한국어](README.ko.md) | [Русский](README.ru.md) | [Português (Brasil)](README.pt-BR.md) | [ไทย](README.th.md)
 
-A Controlled Difficulty (CD) server mod for **Killing Floor 2**. It carries on the features of [CD - Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition) by asapi, itself based on the original [Controlled Difficulty](https://github.com/notblackout/kf2-controlled-difficulty) by Blackout, and adds menus for what used to need a chat command, practice tools, a Tier list of spawn cycles, detailed stats and translations.
+A Controlled Difficulty (CD) server mod for **Killing Floor 2**. It carries on the features of [CD - Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition) by asapi, itself based on the original [Controlled Difficulty](https://github.com/notblackout/kf2-controlled-difficulty) by Blackout, and adds menus for what used to need a chat command, practice tools, a Tier list of spawn cycles, detailed stats and translations. It is built on the work of the developers who made and carried on CD: see [Credits and thanks](#credits).
 
 > **Status: 0.9.0, not released yet.** It works in solo and on a test server, but it has not been tested with a full team. The Steam Workshop item is not up yet.
 
@@ -75,10 +75,26 @@ Nothing is sent to an outside server unless the server's admin turns on chat tra
 - [Features](docs/FEATURES.md), [Roadmap](docs/ROADMAP.md), [Architecture](docs/ARCHITECTURE.md) and [Labs rules](docs/LABS-RULES.md) (in Japanese)
 - Web tools (tier list, cycle analyzer and editor, stats, command list): open `page/index.html` in a browser
 
-## Thanks
-To **Blackout** for creating Controlled Difficulty, to **asapi** and the contributors of [Combined Edition](https://steamcommunity.com/sharedfiles/filedetails/?id=2862691598) for carrying it on, and to the players of the CD community who wrote the spawn cycles. Combined Edition also uses code from [RPW Mod](https://github.com/Iramok/KF2mods/tree/master/RPWmod/Classes), [Server Extension](https://github.com/GenZmeY/KF2-Server-Extension), [Yet Another Scoreboard](https://github.com/GenZmeY/KF2-YetAnotherScoreboard) and [Unofficial Mod](https://github.com/ZeUsernameGoesHere/UnofficialMod).
+<a id="credits"></a>
+## Credits and thanks
+CD Evolved exists because others built and kept Controlled Difficulty alive for years. Our sincere thanks to every developer who came before:
+
+| Developer | Work | Links |
+|---|---|---|
+| **Blackout** | **Controlled Difficulty** (2016–2018) — the original | [GitHub](https://github.com/notblackout/kf2-controlled-difficulty) · [Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=738484519) |
+| **Tiger (LazyT1ger)** | **Tiger's Build** (2018) | [GitHub](https://github.com/LazyT1ger/kf2-controlled-difficulty) |
+| **DarkDarkington**, Jabel | **Tiger's Build V.2** (2018) | [Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=1412883748) |
+| **Akathiiro313**, Machine | **Akathiiro313's Build** (2018–2019) | [Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=1455094149) |
+| **Treedestroyed (HUNTER)** | **Blackout Edition** (2020), **Eternal Edition** (2018–2020) | [GitHub](https://github.com/Treedestroyed/kf2-controlled-difficulty) · [Workshop: Blackout Edition](https://steamcommunity.com/sharedfiles/filedetails/?id=2050370803) · [Workshop: Eternal Edition](https://steamcommunity.com/sharedfiles/filedetails/?id=1554427429) |
+| **asapi (Asapi1020)** | **Combined Edition** (2022–) — CD Evolved is built on it | [GitHub](https://github.com/Asapi1020/CD-Combined-Edition) · [Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=2862691598) |
+| **KGT (M4atrix)** | Combined Edition: Thai translation | [GitHub](https://github.com/M4atrix) |
+| **zeno0207** | Combined Edition: Chinese translation | [GitHub](https://github.com/zeno0207) |
+
+Combined Edition also uses code from [RPW Mod](https://github.com/Iramok/KF2mods/tree/master/RPWmod/Classes) (Iramok), [Server Extension](https://github.com/GenZmeY/KF2-Server-Extension) & [Yet Another Scoreboard](https://github.com/GenZmeY/KF2-YetAnotherScoreboard) (GenZmeY), [Unofficial Mod](https://github.com/ZeUsernameGoesHere/UnofficialMod) (ZeUsernameGoesHere).
+
+Thank you to the players of the CD community who wrote the spawn cycles. Each cycle keeps its author's name; they were collected from [Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition), [SpawnCycler](https://github.com/tamari92/spawncycler) (tamari92), [Graphite Edition](https://github.com/graphite1/ControlledDifficulty_Graphite-Edition) (graphite1).
 
 ## License
-[GNU General Public License v3.0](LICENSE), like Combined Edition, of which CD Evolved is a modified version. The Blackout Edition repository states no license. [NOTICE.md](NOTICE.md) lists the copyright holders, what was changed, and the content by others.
+[GNU General Public License v3.0](LICENSE), like Combined Edition, of which CD Evolved is a modified version. The repositories of the editions before it state no license. [NOTICE.md](NOTICE.md) lists the copyright holders, what was changed, and the content by others.
 
 Killing Floor 2 is by Tripwire Interactive. CD Evolved is not made, endorsed or supported by Tripwire Interactive.

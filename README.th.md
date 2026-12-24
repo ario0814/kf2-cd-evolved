@@ -4,7 +4,7 @@
 
 > หน้านี้เป็นร่างจากการแปลด้วยเครื่อง ยังไม่ผ่านการตรวจโดยเจ้าของภาษา ให้ยึดฉบับภาษาอังกฤษเป็นหลัก
 
-ม็อดเซิร์ฟเวอร์ Controlled Difficulty (CD) สำหรับ **Killing Floor 2** สานต่อความสามารถของ [CD - Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition) โดย asapi ซึ่งพัฒนาจาก [Controlled Difficulty](https://github.com/notblackout/kf2-controlled-difficulty) ต้นฉบับโดย Blackout และเพิ่มเมนูที่ใช้แทนคำสั่งแชต เครื่องมือฝึกซ้อม ตาราง Tier ของไซเคิลการเกิด สถิติละเอียด และการรองรับหลายภาษา
+ม็อดเซิร์ฟเวอร์ Controlled Difficulty (CD) สำหรับ **Killing Floor 2** สานต่อความสามารถของ [CD - Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition) โดย asapi ซึ่งพัฒนาจาก [Controlled Difficulty](https://github.com/notblackout/kf2-controlled-difficulty) ต้นฉบับโดย Blackout และเพิ่มเมนูที่ใช้แทนคำสั่งแชต เครื่องมือฝึกซ้อม ตาราง Tier ของไซเคิลการเกิด สถิติละเอียด และการรองรับหลายภาษา สร้างขึ้นบนผลงานของนักพัฒนาที่สร้างและสานต่อ CD ดูที่[คำขอบคุณ](#credits)
 
 > **สถานะ: 0.9.0 ยังไม่เผยแพร่อย่างเป็นทางการ** ใช้งานได้ในโหมดเล่นคนเดียวและบนเซิร์ฟเวอร์ทดสอบ แต่ยังไม่ได้ทดสอบกับทีมเต็ม และยังไม่ได้ลงใน Steam Workshop
 
@@ -76,10 +76,26 @@
 - [Features](docs/FEATURES.md), [Roadmap](docs/ROADMAP.md), [Architecture](docs/ARCHITECTURE.md), [Labs rules](docs/LABS-RULES.md) (ภาษาญี่ปุ่น)
 - เครื่องมือบนเว็บ (ตาราง Tier วิเคราะห์และแก้ไขไซเคิล สถิติ รายการคำสั่ง): เปิด `page/index.html` ในเบราว์เซอร์
 
-## ขอขอบคุณ
-ขอบคุณ **Blackout** ผู้สร้าง Controlled Difficulty ขอบคุณ **asapi** และผู้ร่วมพัฒนา [Combined Edition](https://steamcommunity.com/sharedfiles/filedetails/?id=2862691598) ที่สานต่อ และขอบคุณผู้เล่นในชุมชน CD ที่เขียนไซเคิลการเกิด Combined Edition ยังใช้โค้ดจาก [RPW Mod](https://github.com/Iramok/KF2mods/tree/master/RPWmod/Classes), [Server Extension](https://github.com/GenZmeY/KF2-Server-Extension), [Yet Another Scoreboard](https://github.com/GenZmeY/KF2-YetAnotherScoreboard), [Unofficial Mod](https://github.com/ZeUsernameGoesHere/UnofficialMod)
+<a id="credits"></a>
+## ขอขอบคุณนักพัฒนารุ่นก่อน
+CD Evolved เกิดขึ้นได้เพราะผู้ที่สร้างและสานต่อ Controlled Difficulty มาหลายปี ขอขอบคุณนักพัฒนารุ่นก่อนทุกท่านจากใจจริง
+
+| นักพัฒนา | ผลงาน | ลิงก์ |
+|---|---|---|
+| **Blackout** | **Controlled Difficulty** (2016–2018) — ต้นฉบับ | [GitHub](https://github.com/notblackout/kf2-controlled-difficulty) · [Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=738484519) |
+| **Tiger (LazyT1ger)** | **Tiger's Build** (2018) | [GitHub](https://github.com/LazyT1ger/kf2-controlled-difficulty) |
+| **DarkDarkington**, Jabel | **Tiger's Build V.2** (2018) | [Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=1412883748) |
+| **Akathiiro313**, Machine | **Akathiiro313's Build** (2018–2019) | [Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=1455094149) |
+| **Treedestroyed (HUNTER)** | **Blackout Edition** (2020), **Eternal Edition** (2018–2020) | [GitHub](https://github.com/Treedestroyed/kf2-controlled-difficulty) · [Workshop: Blackout Edition](https://steamcommunity.com/sharedfiles/filedetails/?id=2050370803) · [Workshop: Eternal Edition](https://steamcommunity.com/sharedfiles/filedetails/?id=1554427429) |
+| **asapi (Asapi1020)** | **Combined Edition** (2022–) — รากฐานของ CD Evolved | [GitHub](https://github.com/Asapi1020/CD-Combined-Edition) · [Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=2862691598) |
+| **KGT (M4atrix)** | Combined Edition: คำแปลภาษาไทย | [GitHub](https://github.com/M4atrix) |
+| **zeno0207** | Combined Edition: คำแปลภาษาจีน | [GitHub](https://github.com/zeno0207) |
+
+Combined Edition ยังใช้โค้ดจากม็อดต่อไปนี้: [RPW Mod](https://github.com/Iramok/KF2mods/tree/master/RPWmod/Classes) (Iramok), [Server Extension](https://github.com/GenZmeY/KF2-Server-Extension) & [Yet Another Scoreboard](https://github.com/GenZmeY/KF2-YetAnotherScoreboard) (GenZmeY), [Unofficial Mod](https://github.com/ZeUsernameGoesHere/UnofficialMod) (ZeUsernameGoesHere).
+
+ขอบคุณผู้เล่นในชุมชน CD ที่เขียนไซเคิลการเกิด แต่ละไซเคิลยังคงชื่อผู้แต่งไว้ รวบรวมจาก: [Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition), [SpawnCycler](https://github.com/tamari92/spawncycler) (tamari92), [Graphite Edition](https://github.com/graphite1/ControlledDifficulty_Graphite-Edition) (graphite1).
 
 ## สัญญาอนุญาต
-[GNU General Public License v3.0](LICENSE) เช่นเดียวกับ Combined Edition โดย CD Evolved เป็นฉบับดัดแปลงของ Combined Edition คลังโค้ดของ Blackout Edition ไม่ได้ระบุสัญญาอนุญาต [NOTICE.md](NOTICE.md) แสดงผู้ถือลิขสิทธิ์ สิ่งที่เปลี่ยนแปลง และเนื้อหาของผู้อื่น
+[GNU General Public License v3.0](LICENSE) เช่นเดียวกับ Combined Edition โดย CD Evolved เป็นฉบับดัดแปลงของ Combined Edition คลังโค้ดของรุ่นก่อนหน้านั้นไม่ได้ระบุสัญญาอนุญาต [NOTICE.md](NOTICE.md) แสดงผู้ถือลิขสิทธิ์ สิ่งที่เปลี่ยนแปลง และเนื้อหาของผู้อื่น
 
 Killing Floor 2 เป็นผลงานของ Tripwire Interactive โดย CD Evolved ไม่ได้สร้าง รับรอง หรือสนับสนุนโดย Tripwire Interactive
