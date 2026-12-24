@@ -78,7 +78,7 @@ Os números são provisórios e vão mudar conforme o jogo.
 | **Custom Labs** | Combinações de dois modelos permitidas pelo administrador |
 
 ### Training (primeira versão)
-- **Treino livre** (`!cdtrain`): chame os Zeds que quiser, com quantidade e distância, e veja seu tempo e sua precisão.
+- **Treino livre** (tecla `L` ou `!cdtrain`): aperte um botão e os Zeds voltam várias vezes. Cada tentativa recebe uma pontuação pelo tempo, precisão, tiros na cabeça e dano recebido, e a janela mostra seu melhor resultado e seu progresso.
 - **Rejogar uma derrota**: começa cerca de 25 segundos antes da queda da equipe. É uma situação parecida, não uma cópia exata.
 - **Certificação de classe**: provas fixas com notas de Bronze a Master. Por enquanto, Pistoleiro, Atirador de Elite e SWAT.
 

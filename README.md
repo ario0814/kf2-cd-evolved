@@ -76,7 +76,7 @@ The numbers are provisional and will change with play.
 | **Custom Labs** | Mixes of two templates that the admin allows |
 
 ### Training (first version)
-- **Free Practice** (`!cdtrain`): call the zeds you want, how many and how far away, and see your time and accuracy.
+- **Free Practice** (`L` key or `!cdtrain`): press one button and the zeds come again and again. Each run gets a score from your time, accuracy, headshots and the damage you took, and the window shows your best and your progress.
 - **Play a wipe again**: start from about 25 seconds before the team went down. It is close to what happened, not an exact copy.
 - **Perk Certification**: fixed trials with grades from Bronze to Master. Gunslinger, Sharpshooter and SWAT so far.
 
