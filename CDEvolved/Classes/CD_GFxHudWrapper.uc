@@ -39,6 +39,11 @@ var float LastTipReloadTime;
 
 var array<KFPathnode> PathnodeCache;
 
+// Training: the distance lines of the practice map
+var array<vector> RangeStarts;   // where its distances are counted from; empty on any other map
+var bool bRangeStartsRead;
+var const color DistanceLineColor, DistanceTextColor;
+
 var localized string ItemDropPrefix;
 var localized string SpectatorTitle, SpectatorDead, SpectatorWave, SpectatorLoop, SpectatorZeds;
 var localized string WaveInfoBasic;
@@ -140,6 +145,10 @@ function PostRender()
 		}
 		else if (!CDPC.PlayerReplicationInfo.bWaitingPlayer && CDPC.myHUD.bShowHUD)
 		{
+			// first, so that the panels lie over the lines
+			if(CDGRI.TrainInfo.bOn && !CDGRI.TrainInfo.bCert && CDGRI.bTraderIsOpen && !CDGRI.bMatchIsOver && !AnythingIsOpen())
+				DrawDistanceLines();
+
 			if(!CDGRI.bWaveIsActive && CDPC.WaveEndStats && MyStats != "")
 			{
 				DrawExtraContainer(class'KFGame.KFGFxMenu_PostGameReport'.default.PlayerStatsString, MyStats);
@@ -795,6 +804,91 @@ function DrawTraining()
 	DrawContainer(TrainTitle, Body, Canvas.ClipX * 0.023, Canvas.ClipY * 0.36);
 }
 
+/* A window of the game or of CD, the trader's too, or the scoreboard */
+function bool AnythingIsOpen()
+{
+	return GUIController.bIsInMenuState || Scoreboard.bVisible || CDPC.bCinematicMode
+		|| (CDPC.MyGFxManager != None && CDPC.MyGFxManager.bMenusOpen);
+}
+
+/* The distances in the rooms RANGE and TAKEDOWN of the practice map: a line on the floor each 5 m, only its two ends
+   so that no zed is covered, and a small label at the left end. Counted from the first player's place like the rows of
+   zeds (CD_TrainArea); those stand on a curve and the line is straight: it is exact in the middle, its ends are 6% farther. */
+function DrawDistanceLines()
+{
+	local TargetPoint T;
+	local vector From, At, Eye, Ahead, A, B, P;
+	local rotator View;
+	local float Sc, W, H, LastY;
+	local string S;
+	local int i, M;
+
+	if (CDPC.Pawn == None || !CDPC.Pawn.IsAliveAndWell())
+		return;
+	if (!bRangeStartsRead)
+	{
+		bRangeStartsRead = true;
+		foreach WorldInfo.AllActors(class'TargetPoint', T)
+		{
+			if (T.Tag == 'CDTC_RANGE_PLAYER_01' || T.Tag == 'CDTC_TAKEDOWN_PLAYER_01')
+				RangeStarts.AddItem(T.Location);
+		}
+	}
+	// the room the player is in: 56 m long and 30 m wide, looking along X, the start 9 m from the back wall
+	At = CDPC.Pawn.Location;
+	for (i = 0; i < RangeStarts.Length; i++)
+	{
+		From = RangeStarts[i];
+		if (Abs(At.Y - From.Y) < 1536 && At.X > From.X - 896 && At.X < From.X + 4736)
+			break;
+	}
+	if (i == RangeStarts.Length)
+		return;
+
+	CDPC.GetPlayerViewPoint(Eye, View);
+	Ahead = vector(View);
+	Canvas.Font = GUIStyle.PickFont(Sc);
+	LastY = Canvas.SizeY * 2;
+	for (M = 5; M <= 30; M += 5)
+	{
+		A = From;
+		A.X += M * 100;
+		A.Z -= 92;   // the place is 96 above the floor
+		B = A;
+		A.Y -= FMin(M * 36, 980);
+		B.Y += FMin(M * 36, 980);
+		// each end by itself: turning away from one keeps the other
+		DrawFloorLine(B, B + (A - B) * 0.23, Eye, Ahead, P);
+		if (!DrawFloorLine(A, A + (B - A) * 0.23, Eye, Ahead, P) || M == 25)
+			continue;   // no zeds come at 25 m
+		S = M $ "m";
+		Canvas.TextSize(S, W, H, Sc, Sc);
+		if (LastY - P.Y < H * 0.75)   // the digits are lower than the line of text
+			continue;   // far lines are close together: rather no label than one over the other
+		LastY = P.Y;
+		Canvas.DrawColor = DistanceTextColor;
+		GUIStyle.DrawTextShadow(S, FMax(8, P.X - W - 8), P.Y - H * 0.5, 1, Sc);
+	}
+}
+
+/* A line from A to B in the world, P is A on the screen. Returns whether A can be seen */
+function bool DrawFloorLine(vector A, vector B, vector Eye, vector Ahead, out vector P)
+{
+	local vector Q;
+	local int i, Thick;
+
+	if (((A - Eye) dot Ahead) <= 10 || ((B - Eye) dot Ahead) <= 10)
+		return false;
+	P = Canvas.Project(A);
+	Q = Canvas.Project(B);
+	if (FMax(P.X, Q.X) < 0 || FMin(P.X, Q.X) >= Canvas.SizeX || FMax(P.Y, Q.Y) < 0 || FMin(P.Y, Q.Y) >= Canvas.SizeY)
+		return false;
+	Thick = Max(2, Round(Canvas.SizeY / 500.0));
+	for (i = 0; i < Thick; i++)
+		Canvas.Draw2DLine(P.X, P.Y + i, Q.X, Q.Y + i, DistanceLineColor);
+	return P.X >= 0 && P.X < Canvas.SizeX && P.Y > 0 && P.Y < Canvas.SizeY;
+}
+
 /* The players in the game (not spectators), as the scoreboard has them */
 function GetTeamPRIs(out array<CD_PlayerReplicationInfo> Out)
 {
@@ -1158,6 +1252,9 @@ defaultproperties
 	TextScale=1.35
 
 	VoteLeftTime=-1
+
+	DistanceLineColor=(R=72, G=240, B=217, A=255)
+	DistanceTextColor=(R=255, G=221, B=64, A=255)
 
 	HUDClass=class'CD_GFxMoviePlayer_HUD'
 
