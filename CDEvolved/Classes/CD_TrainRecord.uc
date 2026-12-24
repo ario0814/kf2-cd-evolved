@@ -194,6 +194,21 @@ static function string NewestKey( string Like )
 	return "";
 }
 
+/* The one of Keys that was played last, "" when none was */
+static function string NewestOf( array<string> Keys )
+{
+	local int i;
+
+	for ( i = default.Runs.Length - 1; i >= 0; i-- )
+	{
+		if ( Keys.Find( KeyOf( default.Runs[i] ) ) != INDEX_NONE )
+		{
+			return KeyOf( default.Runs[i] );
+		}
+	}
+	return "";
+}
+
 static function string KeyOf( string Line )
 {
 	return Left( Line, InStr( Line, "|" ) );

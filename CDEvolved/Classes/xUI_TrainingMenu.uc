@@ -22,6 +22,7 @@ var protected KFGUI_Button LastButton, ResumeButton, NextButton, StopButton, Sta
 var protected KFGUI_Button OrderButton, DownButton, AddDrillButton, ClearButton, GodButton, AmmoButton;
 var protected array<KFGUI_Base> DetailParts;
 var protected int WavesListed;
+var protected float LabelLift;           // how far above its control a label starts (of the window's height)
 var protected bool bDetails, bRandomOrder, bStopWhenDown;
 var protected array<string> DrillList;   // "SC+FP:2:15"
 var protected array<int> DistValues;     // what DistBox offers; 0: this area has one distance
@@ -108,6 +109,7 @@ function InitMenu()
 	if (SceneBox.Values.Length == 0)
 		SceneBox.Values.AddItem(NoSceneText);
 	ReadSetup(GetCDPC().TrainSetup);
+	GetCDPC().ServerTrainShown(GetCDPC().TrainSetup);
 	ShowPage(false);
 }
 
@@ -273,13 +275,35 @@ function string RepsName(int N)
 	return N > 0 ? Repl(RunsText, "%n", string(N)) : EndlessText;
 }
 
-/* "SC+FP:2:15" -> "Scrake + Fleshpound x2, 15 m" */
-function string DrillName(string S)
+/* The distance an area has for the one asked for, like CD_TrainArea.NearestRow; 0 where the zeds come from one place */
+function int MetersIn(int Area, int Meters)
+{
+	local array<string> F;
+	local string S;
+	local int i, Best;
+
+	S = GetCDPC().TrainAreas[Area];
+	S = Mid(S, InStr(S, ":") + 1);
+	if (Left(S, 1) == "~")
+		return 0;
+	ParseStringIntoArray(S, F, ",", true);
+	for (i = 1; i < F.Length; i++)
+	{
+		if (Abs(int(F[i]) - Meters) < Abs(int(F[Best]) - Meters))
+			Best = i;
+	}
+	return F.Length > 0 ? int(F[Best]) : Meters;
+}
+
+/* "SC+FP:2:15" -> "Scrake + Fleshpound x2, 15 m"; with an area, the distance there is */
+function string DrillName(string S, optional int Area = -1)
 {
 	local array<string> F;
 
 	ParseStringIntoArray(S, F, ":", false);
 	F.Length = 3;
+	if (Area >= 0)
+		F[2] = string(MetersIn(Area, int(F[2])));
 	return KindName(F[0]) $ " x" $ F[1] $ (int(F[2]) > 0 ? ", " $ F[2] $ " m" : "");
 }
 
@@ -288,11 +312,14 @@ function string SetupName(string Setup, optional int Most = MAX_LIST)
 {
 	local array<string> L;
 	local string S;
-	local int i;
+	local int i, Area;
 
+	Area = AreaIndex(AreaOf(Setup));
+	if (Area < 0)
+		Area = AreaIndex("TAKEDOWN");   // where a setup without a place is played, if the map has places
 	ParseStringIntoArray(Setup, L, "/", true);
 	for (i = 1; i < L.Length && i <= Most; i++)
-		S $= (i > 1 ? " / " : "") $ DrillName(L[i]);
+		S $= (i > 1 ? " / " : "") $ DrillName(L[i], Area);
 	if (L.Length - 1 > Most)
 		S $= " +" $ (L.Length - 1 - Most);
 	return S $ " - " $ RepsName(int(L[0])) $ (AreaIndex(AreaOf(Setup)) >= 0 ? ", " $ AreaName(AreaOf(Setup)) : "");
@@ -396,11 +423,12 @@ function DrawMenu()
 
 	Canvas.Font = Owner.CurrentStyle.PickFont(FontScalar);
 	Canvas.TextSize("ABC", XL, YL, FontScalar, FontScalar);
-	Label(QuickLabel, 0.04, 0.163, FontScalar);
-	Label(ZedLabel, 0.04, 0.367, FontScalar);
-	Label(CountLabel, 0.38, 0.367, ScaleToFit(CountLabel, 0.11, FontScalar));
-	Label(DistLabel, 0.50, 0.367, ScaleToFit(DistLabel, 0.14, FontScalar));
-	Label(RepsLabel, 0.65, 0.367, ScaleToFit(RepsLabel, 0.14, FontScalar));
+	LabelLift = YL / CompPos[3] + 0.004;
+	Label(QuickLabel, 0.04, 0.190 - LabelLift, FontScalar);
+	Label(ZedLabel, 0.04, 0.390 - LabelLift, FontScalar);
+	Label(CountLabel, 0.38, 0.390 - LabelLift, ScaleToFit(CountLabel, 0.11, FontScalar));
+	Label(DistLabel, 0.50, 0.390 - LabelLift, ScaleToFit(DistLabel, 0.14, FontScalar));
+	Label(RepsLabel, 0.65, 0.390 - LabelLift, ScaleToFit(RepsLabel, 0.14, FontScalar));
 
 	if (bDetails)
 		DrawDetails(PC, FontScalar);
@@ -427,16 +455,16 @@ protected function DrawDetails(CD_PlayerController PC, float FontScalar)
 	GodButton.ButtonText = GodText $ ": " $ (PC.bTrainGod ? OnText : OffText);
 	AmmoButton.ButtonText = AmmoText $ ": " $ (PC.bTrainAmmo ? OnText : OffText);
 
-	Label(OrderLabel, 0.04, 0.557, FontScalar);
-	Label(RestLabel, 0.37, 0.557, ScaleToFit(RestLabel, 0.16, FontScalar));
-	Label(DownLabel, 0.54, 0.557, FontScalar);
+	Label(OrderLabel, 0.04, 0.580 - LabelLift, FontScalar);
+	Label(RestLabel, 0.37, 0.580 - LabelLift, ScaleToFit(RestLabel, 0.16, FontScalar));
+	Label(DownLabel, 0.54, 0.580 - LabelLift, FontScalar);
 	for (i = 0; i < DrillList.Length; i++)
 		S $= (i > 0 ? "  /  " : "") $ DrillName(DrillList[i]);
 	if (S != "")
-		Label(ListLabel $ ": " $ S, 0.04, 0.722, ScaleToFit(ListLabel $ ": " $ S, 0.92, FontScalar), true);
-	Label(AidLabel, 0.04, 0.759, ScaleToFit(AidLabel, 0.92, FontScalar));
-	Label(WaveLabel, 0.04, 0.866, ScaleToFit(WaveLabel, 0.35, FontScalar));
-	Label(SceneLabel, 0.41, 0.866, ScaleToFit(SceneLabel, 0.55, FontScalar));
+		Label(ListLabel $ ": " $ S, 0.04, 0.782 - 2 * LabelLift, ScaleToFit(ListLabel $ ": " $ S, 0.92, FontScalar), true);
+	Label(AidLabel, 0.04, 0.780 - LabelLift, ScaleToFit(AidLabel, 0.92, FontScalar));
+	Label(WaveLabel, 0.04, 0.890 - LabelLift, ScaleToFit(WaveLabel, 0.35, FontScalar));
+	Label(SceneLabel, 0.41, 0.890 - LabelLift, ScaleToFit(SceneLabel, 0.55, FontScalar));
 }
 
 /* The scale that keeps a line inside Width (of the window) */
@@ -448,7 +476,7 @@ private function float ScaleToFit(string S, float Width, float FontScalar)
 	return XL > Width * CompPos[2] ? FontScalar * Width * CompPos[2] / XL : FontScalar;
 }
 
-/* PC.TrainProgress: "drill|best|tenths|runs|passed|recent|before|score,score,..." of the drill played last */
+/* PC.TrainProgress: "drill|best|tenths|runs|passed|recent|before|score,score,...|area", see CD_TrainLoop.ProgressOf */
 protected function DrawProgress(CD_PlayerController PC, float FontScalar, float YL)
 {
 	local array<string> F, Bars, L;
@@ -457,9 +485,7 @@ protected function DrawProgress(CD_PlayerController PC, float FontScalar, float 
 	local int i, Diff;
 
 	ParseStringIntoArray(PC.TrainProgress, F, "|", false);
-	if (F.Length < 8 || int(F[3]) == 0)
-		Label(NoProgressText, 0.04, 0.575, ScaleToFit(NoProgressText, 0.92, FontScalar));
-	else
+	if (F.Length >= 8)
 	{
 		// "SC+FP x2, 15m": the game's names instead of the codes
 		i = InStr(F[0], " x");
@@ -467,6 +493,11 @@ protected function DrawProgress(CD_PlayerController PC, float FontScalar, float 
 		if (F.Length > 8 && F[8] != "")
 			S $= " - " $ AreaName(F[8]);
 		Label(S, 0.04, 0.565, ScaleToFit(S, 0.92, FontScalar), true);
+	}
+	if (F.Length < 8 || int(F[3]) == 0)
+		Label(NoProgressText, 0.04, 0.615, ScaleToFit(NoProgressText, 0.92, FontScalar));
+	else
+	{
 		if (int(F[1]) >= 0)
 		{
 			S = Repl(Repl(BestText, "%n", F[1]), "%s", class'CD_Module_Training'.static.Num(int(F[2]) / 10.0));

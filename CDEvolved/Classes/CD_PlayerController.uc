@@ -95,6 +95,7 @@ var config name TrainMenuKey;               // the key that opens it during a Tr
 var config string TrainSetup;               // the loop started last (CD_TrainLoop.StartText)
 var name TrainKeyShown;                     // the key as it works now: '' when the player has bound it to something else
 var string TrainProgress;                   // CD_TrainLoop.ProgressOf
+var string TrainShown;                      // on the server: TrainSetup, for the numbers in the window
 var bool bTrainGod, bTrainAmmo;
 var int TrainWaves;
 var string TrainLast;
@@ -2407,9 +2408,24 @@ reliable server function ServerTrainLoop(string Setup)
 	M = (CD != None && CD.ActiveModule != None) ? CD_Module_Training(CD.ActiveModule.Part(class'CD_Module_Training')) : None;
 	if (M == None)
 		return;
-	S = M.StartLoop(self, Left(Setup, 200));
+	TrainShown = Left(Setup, 200);
+	S = M.StartLoop(self, TrainShown);
 	if (S != "")
 		LocalizedClientMessage(S);
+}
+
+/* From xUI_TrainingMenu when it opens: the numbers of the loop that its first button starts */
+reliable server function ServerTrainShown(string Setup)
+{
+	local CD_Survival CD;
+	local CD_Module_Training M;
+
+	CD = CD_Survival(WorldInfo.Game);
+	M = (CD != None && CD.ActiveModule != None) ? CD_Module_Training(CD.ActiveModule.Part(class'CD_Module_Training')) : None;
+	if (M == None || M.Loop == None)
+		return;
+	TrainShown = Left(Setup, 200);
+	ClientTrainProgress(M.Loop.ProgressOf(self));
 }
 
 /* From xUI_TrainingMenu: the words of !cdtrain */
