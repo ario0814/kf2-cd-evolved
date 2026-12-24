@@ -108,7 +108,7 @@ CD Evolved — один мод с тремя семействами режимо
 
 ## Установка
 
-**Мастерская Steam:** подпишитесь на [CD Evolved](https://steamcommunity.com/sharedfiles/filedetails/?id=3862165189). На выделенном сервере укажите `ServerSubscribedWorkshopItems=3862165189`; игроки скачают мод при входе.
+**Мастерская Steam:** подпишитесь на [CD Evolved](https://steamcommunity.com/sharedfiles/filedetails/?id=3862165189). Для выделенного сервера выполните `tools\New-CDServer.ps1 -ServerDir <DIR> -WorkshopId 3862165189` (Windows) или `tools/new-cdserver.sh --dir <DIR> --workshop-id 3862165189` (Linux): сервер получает мод через SteamCMD при каждом запуске, а игроки скачивают его при входе. Просто указать `ServerSubscribedWorkshopItems=3862165189` недостаточно: в наших тестах сервер KF2 не смог скачать предмет сам.
 
 **Из исходного кода** (Windows, нужны Killing Floor 2 и её SDK):
 ```powershell

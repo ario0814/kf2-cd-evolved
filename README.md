@@ -106,7 +106,7 @@ KF2's WebAdmin gets a new admin app at `/ServerAdmin/cde/v2/`. It was drawn from
 
 ## Install
 
-**From the Steam Workshop:** subscribe to [CD Evolved](https://steamcommunity.com/sharedfiles/filedetails/?id=3862165189). On a dedicated server, set `ServerSubscribedWorkshopItems=3862165189`; players download it when they join.
+**From the Steam Workshop:** subscribe to [CD Evolved](https://steamcommunity.com/sharedfiles/filedetails/?id=3862165189). For a dedicated server, run `tools\New-CDServer.ps1 -ServerDir <folder> -WorkshopId 3862165189` (Windows) or `tools/new-cdserver.sh --dir <folder> --workshop-id 3862165189` (Linux): the server then gets the mod with SteamCMD each time it starts, and players download it when they join. Setting `ServerSubscribedWorkshopItems=3862165189` by hand is not enough, because the KF2 server could not download the item by itself in our tests.
 
 **From source** (Windows, with Killing Floor 2 and its SDK):
 ```powershell

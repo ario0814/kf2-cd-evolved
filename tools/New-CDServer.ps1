@@ -8,9 +8,11 @@
     1. Makes the server's config files if the server was never started (starts it once in the
        background, waits for the files, stops it).
     2. Gets CD Evolved onto the server:
-         -WorkshopId <id>      the server downloads the Workshop item at start
-                               (PCServer-KFEngine.ini: SteamWorkshopDownload and
-                               ServerSubscribedWorkshopItems). Players get it the same way.
+         -WorkshopId <id>      the Workshop item (CD Evolved is 3862165189): sets it in
+                               PCServer-KFEngine.ini (SteamWorkshopDownload and
+                               ServerSubscribedWorkshopItems), and writes CDEvolved-<n>-update.cmd,
+                               which fetches or updates it with SteamCMD before each start.
+                               Players get it from the Workshop when they join.
          -LocalPackage <dir>   copies a package folder (dist\package from Make-Dist.ps1) into
                                KFGame\BrewedPC\CDEvolved and KFGame\Localization, for testing
                                before the Workshop upload. Players then need the files too.
@@ -31,10 +33,11 @@
   normal config folder, so a server set up by hand keeps its settings.
 
   Each changed file is copied to <file>.bak-<date> first. Nothing is sent anywhere; the
-  start script is not run.
+  start script is not run. With -WorkshopId, SteamCMD is downloaded from Valve into
+  <ServerDir>\steamcmd when it is not found (-SteamCmd names one that is already there).
 
 .EXAMPLE
-  .\tools\New-CDServer.ps1 -ServerDir C:\kf2server -WorkshopId 1234567890 -ServerName 'CD Evolved HoE'
+  .\tools\New-CDServer.ps1 -ServerDir C:\kf2server -WorkshopId 3862165189 -ServerName 'CD Evolved HoE'
 
 .EXAMPLE
   .\tools\Make-Dist.ps1 -Build
@@ -53,6 +56,8 @@ param(
     [ValidateRange(1, 12)] [int]$MaxPlayers = 6,
     # A file whose first line is the admin password to use (instead of a new random one).
     [string]$AdminPasswordFile = '',
+    # steamcmd.exe, for -WorkshopId. Empty: looked for in <ServerDir>\steamcmd, C:\steamcmd and PATH.
+    [string]$SteamCmd = '',
     # Seconds to wait for the first start to write the config files.
     [int]$InitTimeout = 180
 )
@@ -160,6 +165,22 @@ $eng = Read-Ini $engPath
 if ($WorkshopId) {
     Add-IniListValue $eng 'IpDrv.TcpNetDriver' 'DownloadManagers' 'OnlineSubsystemSteamworks.SteamWorkshopDownload' -First
     Add-IniListValue $eng 'OnlineSubsystemSteamworks.KFWorkshopSteamworks' 'ServerSubscribedWorkshopItems' $WorkshopId
+    if (-not $SteamCmd) {
+        $own = Join-Path $ServerDir 'steamcmd\steamcmd.exe'
+        $SteamCmd = @($own, 'C:\steamcmd\steamcmd.exe') | Where-Object { Test-Path $_ } | Select-Object -First 1
+        if (-not $SteamCmd) { $SteamCmd = (Get-Command steamcmd.exe -ErrorAction SilentlyContinue).Source }
+        if (-not $SteamCmd) {
+            Write-Host "Downloading SteamCMD (Valve) to $(Split-Path $own) ..."
+            New-Item -ItemType Directory -Force (Split-Path $own) | Out-Null
+            $zip = Join-Path (Split-Path $own) 'steamcmd.zip'
+            [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+            Invoke-WebRequest -UseBasicParsing 'https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip' -OutFile $zip
+            Expand-Archive -LiteralPath $zip -DestinationPath (Split-Path $own) -Force
+            Remove-Item -LiteralPath $zip
+            $SteamCmd = $own
+        }
+    }
+    $SteamCmd = (Resolve-Path $SteamCmd).Path
 } else {
     $pkg = (Resolve-Path $LocalPackage).Path
     $brewed = Join-Path $pkg 'BrewedPC'
@@ -232,10 +253,12 @@ $pw = $null
 # ---------------------------------------------------------------------------
 $url = "${Map}?Game=CDEvolved.CD_Survival?Difficulty=${Difficulty}?GameLength=${GameLength}?MaxPlayers=${MaxPlayers}"
 $cmdPath = Join-Path $ServerDir "Start-CDEvolved-$Instance.cmd"
+$updateName = "CDEvolved-$Instance-update.cmd"
 $cmd = @(
     '@echo off',
     "rem CD Evolved server $Instance (written by New-CDServer.ps1). Ports: game $GamePort, query $QueryPort, WebAdmin $WebPort.",
     'cd /d "%~dp0"',
+    "if exist `"%~dp0$updateName`" call `"%~dp0$updateName`"",
     "start `"CD Evolved $Instance`" Binaries\Win64\KFServer.exe `"$url`" -Port=$GamePort -QueryPort=$QueryPort -WebAdminPort=$WebPort$SubArg"
 ) -join "`r`n"
 if (-not (Test-Path $cmdPath) -or ([IO.File]::ReadAllText($cmdPath) -ne "$cmd`r`n")) {
@@ -246,13 +269,29 @@ if (-not (Test-Path $cmdPath) -or ([IO.File]::ReadAllText($cmdPath) -ne "$cmd`r`
 # the watchdog (#50): the same server, restarted when it crashes or hangs
 $toolDir = Join-Path $ServerDir 'CDEvolved-tools'
 New-Item -ItemType Directory -Force -Path $toolDir | Out-Null
-foreach ($tool in 'Watch-CDServer.ps1', 'Collect-CrashReport.ps1') {
+foreach ($tool in 'Watch-CDServer.ps1', 'Collect-CrashReport.ps1', 'Update-CDWorkshop.ps1') {
     $src = Join-Path $PSScriptRoot $tool
     $dst = Join-Path $toolDir $tool
     if (-not (Test-Path $dst) -or (Get-FileHash $src).Hash -ne (Get-FileHash $dst).Hash) {
         Copy-Item -LiteralPath $src -Destination $dst -Force
         $changed += $dst
     }
+}
+# the Workshop item, fetched or updated before each start (not for a local package)
+$updatePath = Join-Path $ServerDir $updateName
+if ($WorkshopId) {
+    $update = @(
+        '@echo off',
+        "rem Fetches or updates CD Evolved from the Workshop (written by New-CDServer.ps1). Run by the start script and the watchdog.",
+        "powershell -NoProfile -ExecutionPolicy Bypass -File `"%~dp0CDEvolved-tools\Update-CDWorkshop.ps1`" -ServerDir `"%~dp0.`" -WorkshopId $WorkshopId -SteamCmd `"$SteamCmd`""
+    ) -join "`r`n"
+    if (-not (Test-Path $updatePath) -or ([IO.File]::ReadAllText($updatePath) -ne "$update`r`n")) {
+        [IO.File]::WriteAllText($updatePath, "$update`r`n", [Text.Encoding]::Default)
+        $changed += $updatePath
+    }
+} elseif (Test-Path $updatePath) {
+    Remove-Item -LiteralPath $updatePath
+    $changed += "$updatePath (removed)"
 }
 $serverArgs = "`"$url`" -Port=$GamePort -QueryPort=$QueryPort -WebAdminPort=$WebPort$SubArg"
 $watchPath = Join-Path $ServerDir "Watch-CDEvolved-$Instance.cmd"
@@ -271,7 +310,7 @@ if (-not (Test-Path $watchPath) -or ([IO.File]::ReadAllText($watchPath) -ne "$wa
 # ---------------------------------------------------------------------------
 Write-Host ''
 Write-Host "CD Evolved server $Instance is set up in $ServerDir"
-Write-Host "  CD Evolved:   $(if ($WorkshopId) { "Workshop item $WorkshopId (downloaded when the server starts)" } else { 'local copy (players need the same files)' })"
+Write-Host "  CD Evolved:   $(if ($WorkshopId) { "Workshop item $WorkshopId (fetched with SteamCMD before each start)" } else { 'local copy (players need the same files)' })"
 Write-Host "  Config:       $ConfigDir"
 Write-Host "  Ports:        game $GamePort (UDP), query $QueryPort (UDP), WebAdmin $WebPort (TCP)"
 Write-Host "  WebAdmin:     http://localhost:$WebPort/ServerAdmin/  user Admin, $pwNote"

@@ -108,7 +108,7 @@ WebAdmin ของ KF2 มีหน้าจัดการใหม่ที่
 
 ## การติดตั้ง
 
-**Steam Workshop:** สมัครรับ [CD Evolved](https://steamcommunity.com/sharedfiles/filedetails/?id=3862165189) สำหรับเซิร์ฟเวอร์เฉพาะ ให้ตั้ง `ServerSubscribedWorkshopItems=3862165189` แล้วผู้เล่นจะดาวน์โหลดเองเมื่อเข้าร่วม
+**Steam Workshop:** สมัครรับ [CD Evolved](https://steamcommunity.com/sharedfiles/filedetails/?id=3862165189) สำหรับเซิร์ฟเวอร์เฉพาะ ให้รัน `tools\New-CDServer.ps1 -ServerDir <DIR> -WorkshopId 3862165189` (Windows) หรือ `tools/new-cdserver.sh --dir <DIR> --workshop-id 3862165189` (Linux) เซิร์ฟเวอร์จะดึงม็อดด้วย SteamCMD ทุกครั้งที่เริ่มทำงาน และผู้เล่นจะดาวน์โหลดเองเมื่อเข้าร่วม การตั้ง `ServerSubscribedWorkshopItems=3862165189` เองอย่างเดียวไม่พอ เพราะในการทดสอบของเรา เซิร์ฟเวอร์ KF2 ดาวน์โหลดไอเทมเองไม่ได้
 
 **จากซอร์สโค้ด** (Windows ต้องมี Killing Floor 2 และ SDK):
 ```powershell
