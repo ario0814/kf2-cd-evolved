@@ -11,36 +11,100 @@ Um mod de servidor Controlled Difficulty (CD) para **Killing Floor 2**. Ele dá 
 ![A tela de boas-vindas, que abre ao entrar no servidor](docs/images/welcome.jpg)
 *A tela de boas-vindas, que abre ao entrar no servidor*
 
-## O que há de novo
+## Princípios
+O CD Evolved é um único mod com três famílias de modos. Cada servidor roda uma delas.
 
-**Jogue sem decorar comandos**
-- Um menu do CD (`!cdm`), uma página que explica cada configuração (`!cdset`) e uma barra de comandos (`/`) que dá sugestões enquanto você digita.
-- Tela de boas-vindas e guia para iniciantes dentro do jogo (`!cdh`), em 8 idiomas.
-- Perfis de sala escolhidos por votação e códigos de configuração que cabem em uma linha.
+| Família | O que é | Ranking |
+|---|---|---|
+| **Classic** (padrão) | O Controlled Difficulty que você já conhece | Ranking oficial |
+| **Labs** | Regras novas para experimentar, cada uma em um modelo | Um ranking próprio por modelo, exceto Casual e Custom Labs |
+| **Training** | Treino e provas | Fora do ranking |
 
-**Treino**
-- Depois de uma derrota da equipe, votem para repetir a mesma onda (`!cdretry`) ou repitam uma onda quantas vezes quiserem (`!cdpractice`).
-- Um HUD de treino com os zeds vivos e os próximos esquadrões, e um resumo do dano dos últimos 5 segundos antes da morte.
+- **O Classic vem primeiro.** Labs e Training só rodam quando o administrador escolhe. Sem eles, a partida é o CD de sempre.
+- **Comandos e botões.** Os comandos de chat continuam funcionando, e o que antes exigia um agora também tem um menu com explicação.
+- **Dificuldade em números.** Todos os ciclos de spawn são pontuados pelo mesmo método e podem ser comparados.
+- **Registros justos.** Partidas com nova tentativa, trapaças, treino ou configurações alteradas no meio não entram no ranking, e o motivo é mostrado.
+- **Seus dados ficam no seu servidor.** Nada é enviado para fora, a menos que o administrador configure.
+- **Um só visual.** Os mesmos painéis escuros com um único tom âmbar no jogo e no navegador.
 
-**Conheça o ciclo e o seu jogo**
-- Todos os ciclos de spawn são avaliados do mesmo jeito, de S a D, e comparados com o Hell on Earth do próprio KF2.
-- Dano, zeds grandes, contribuição e números por perk após cada partida, com páginas web para ver os detalhes.
-- Rankings e um desafio semanal. Partidas com repetição de onda, trapaças, treino ou configurações alteradas no meio não entram no ranking.
+## Recursos
 
-**Administre um servidor**
-- Páginas do WebAdmin com estado ao vivo, configurações, ciclos, recordes, registro do chat e agenda.
-- Quem cai recupera as armas e o Dosh ao voltar, e a vaga fica reservada por alguns minutos.
-- Registro do chat, filtro de palavras, denúncias, silenciar e banir. Tradução do chat e avisos no Discord são opcionais e vêm desligados.
+### Menus e orientação
+- **Menu do CD** (`!cdm`): **página de configurações** que explica cada uma (`!cdset`), **página de ações** para votos, comerciante e pronto (`!cdact`) e uma página que lista e executa todos os comandos.
+- **Barra de comandos** (`/`): sugere comandos e valores enquanto você digita e entende erros de digitação. No chat, as teclas para cima e para baixo trazem o que você digitou antes.
+- **Tela de boas-vindas** (`!cdw`) e **guia para iniciantes** dentro do jogo (`!cdh`).
+- **Perfis de sala** escolhidos por voto (`!cdprofile`) e **códigos de configuração** que compartilham tudo em uma linha (`!cdcode`, `!cdload`).
+- **Votação de mapa** (`!mv`): mostra, para cada mapa neste servidor, a taxa de vitória, a onda média alcançada e as ondas em que as equipes mais caem.
 
-**Novas formas de jogar (primeiras versões, desligadas por padrão)**
-- **Labs**: Roguelite, Chaos, Boss Rush, Hardcore, Casual, Director e combinações deles.
-- **Training**: chame os zeds que quiser, refaça uma derrota da equipe ou faça uma prova de perk.
+### Treino
+- **Repetir a onda** (`!cdretry`): depois que a equipe cai, vote para jogar a mesma onda de novo com as armas e o Dosh do início dela.
+- **Modo de treino** (`!cdpractice`): repete uma onda. Sem número, escolhe aquela em que este servidor mais cai.
+- **HUD de treino**: os Zeds vivos, os grandes e os próximos esquadrões.
+- **Resumo da morte**: o que atingiu você nos últimos 5 segundos.
 
-Também corrige o travamento na primeira onda após a troca de mapa.
+### Ciclos de spawn e dificuldade
+- **Pontuação e Tier** de S a D para cada ciclo, ao lado do Hell on Earth do próprio KF2 (`!cdscore`).
+- **Resultados no seu servidor**: partidas, taxa de vitória, mortes e notas dos jogadores por ciclo (`!cdrate`).
+- **Seus próprios ciclos** sem recompilar, com um editor na web que pontua enquanto você edita.
+- **Dificuldade automática** (desligada por padrão): Adaptive acompanha a situação da equipe, Progressive aumenta a cada onda. Também dá para gerar ciclos a partir de uma semente.
+- **Regras da sala**: só tiros na cabeça, sem ZED time, velocidade e dano dos Zeds, vários chefes, troca de Zeds, ondas de um só Zed, locais de spawn.
 
-| Tier list | Estatísticas (dados de exemplo) |
+### Estatísticas e análise
+- **Depois da partida**: dano recebido, Zeds grandes, evolução por onda, armas, Dosh e uma nota de contribuição em quatro eixos (limpeza, grandes, apoio, sobrevivência) comparada ao padrão da sua classe. Comando e Médico de Campo têm números próprios.
+- **Por que a equipe caiu**: uma linha do tempo com as causas prováveis e a direção que sofreu mais pressão.
+- **Na web**: mapas de calor, replay 2D, comparação onda a onda com partidas parecidas, progresso por mapa e um treinador que sugere o que praticar. O treinador usa regras fixas, não IA.
+- **Ranking** (`!cdlb`), **desafio semanal** (`!cdweekly`) e **medalhas** (`!cdbadges`).
+
+| Tabela de Tier | Estatísticas (dados de exemplo) |
 |---|---|
-| ![Tier list](docs/images/tierlist.jpg) | ![Estatísticas (dados de exemplo)](docs/images/stats.jpg) |
+| ![Tabela de Tier dos ciclos de spawn](docs/images/tierlist.jpg) | ![Uma partida na página de estatísticas](docs/images/stats.jpg) |
+
+### Equipe e moderação
+- **Dosh da equipe** durante o comerciante: quem está sem dinheiro e quem tem sobrando para as armas que pretende comprar. Há também um HUD da equipe e um para espectadores.
+- **Volta à partida**: quem cai recupera armas, armadura e Dosh ao voltar. A vaga fica reservada por alguns minutos, e os outros esperam em fila.
+- **Registro do chat**, filtro de palavras, denúncias (`!cdreport`), silenciar, expulsar e banir.
+
+### Labs (primeiras versões)
+Os números são provisórios e vão mudar conforme o jogo.
+
+| Modelo | Regras |
+|---|---|
+| **Roguelite** | Escolha uma entre três melhorias a cada comerciante |
+| **Chaos** | Um evento anunciado por onda: Zeds grandes, Zeds mais rápidos ou uma recompensa |
+| **Boss Rush** | Cinco chefes seguidos, com comerciante entre eles |
+| **Hardcore**, **Extreme Hardcore** | Poucos retornos após a morte ou nenhum, menos Dosh, munição mais cara, comerciante curto |
+| **Casual** | A equipe pode repetir uma onda perdida, duas vezes por partida |
+| **Director** | O ritmo dos spawns sobe e descansa conforme a equipe |
+| **Custom Labs** | Combinações de dois modelos permitidas pelo administrador |
+
+### Training (primeira versão)
+- **Treino livre** (`!cdtrain`): chame os Zeds que quiser, com quantidade e distância, e veja seu tempo e sua precisão.
+- **Rejogar uma derrota**: começa cerca de 25 segundos antes da queda da equipe. É uma situação parecida, não uma cópia exata.
+- **Certificação de classe**: provas fixas com notas de Bronze a Master. Por enquanto, Pistoleiro, Atirador de Elite e SWAT.
+
+### WebAdmin redesenhado
+O WebAdmin do KF2 ganhou um novo painel de administração (`/ServerAdmin/cde/v2/`). Ele foi refeito do zero porque as páginas antigas do CD eram longas, espalhadas e difíceis de pesquisar.
+
+- **Painel**: a partida, os jogadores, a carga do servidor e as ações rápidas em uma só tela.
+- **Configurações do jogo**: primeiro o nome e a explicação, com a chave do ini ao lado. Pesquise, veja só o que não está no padrão e aplique tudo de uma vez.
+- **Ciclos, perfis de sala, modos de jogo e agenda**: escolha um ciclo pelo Tier, alterne entre Classic, Labs e Training e troque de perfil por dia e hora.
+- **Servidor**: ligue e desligue recursos, edite a tela de boas-vindas em cada idioma e veja quem mudou o quê, com opção de restaurar.
+- Funciona no celular e em 8 idiomas. Votação de mapa, jogadores, chat e registros ainda abrem as páginas antigas (marcadas com `v1`).
+
+| Configurações do jogo | Modos de jogo |
+|---|---|
+| ![Configurações do jogo no novo WebAdmin](docs/images/admin-settings.jpg) | ![Modos de jogo no novo WebAdmin](docs/images/admin-modes.jpg) |
+
+### Operação do servidor
+- **Scripts de instalação** para Windows e Linux e um iniciador para jogar solo.
+- **Vigia** que reinicia o servidor quando ele para ou trava, com relatórios de falha sem dados pessoais. No Windows, também pode reiniciar para atualizações do Workshop quando ninguém está jogando.
+- **Verificação das configurações** (`!cdcheck`) para valores que não combinam e **histórico de mudanças** que pode ser restaurado (`!cdhistory`).
+- **Vários servidores em uma tela**, API de status em JSON e avisos no Discord sobre vitórias e reinícios.
+
+### Correções
+- A falha na primeira onda depois de trocar de mapa.
+- Opções de ligar e desligar salvas no idioma do jogo, que um servidor em inglês não conseguia ler.
+- Ações dos menus que às vezes não chegavam ao servidor dedicado.
 
 ## Instalação
 
@@ -65,8 +129,11 @@ O modo de jogo é `?Game=CDEvolved.CD_Survival` e as configurações ficam em `K
 | `!mv` | votar em um mapa |
 | `/` | abrir a barra de comandos |
 
-## Idiomas
-Inglês e japonês. Chinês simplificado e tradicional, coreano, russo, português do Brasil e tailandês são rascunhos de tradução automática que nenhum falante nativo revisou ainda. Correções são bem-vindas por Issue ou Pull Request.
+## Idiomas e tradução
+- **8 idiomas**: inglês, japonês, chinês simplificado e tradicional, coreano, russo, português do Brasil e tailandês. Eles cobrem os menus e mensagens do jogo, a tela de boas-vindas, o guia para iniciantes e o WebAdmin, incluindo as páginas do próprio KF2. As outras ferramentas web estão em seis deles; em português e tailandês elas aparecem em inglês.
+- **Cada jogador vê o seu.** O jogo segue o idioma do KF2, a tela de boas-vindas permite escolher, e as páginas web seguem o navegador.
+- **Tradução do chat** (desligada por padrão): quando os jogadores usam idiomas diferentes, cada um também recebe a mensagem no seu. Em uma sala com inglês, japonês e coreano, uma frase em japonês chega aos outros em inglês e em coreano. O administrador escolhe MyMemory, Google Cloud Translation ou Azure Translator, e cada jogador pode desligar a sua. Enquanto estiver ligada, as mensagens do chat são enviadas a esse serviço.
+- **Situação das traduções**: inglês e japonês são mantidos. Os outros seis são rascunhos feitos com ajuda de tradução automática que nenhum falante nativo revisou ainda. Correções são bem-vindas por Issue ou Pull Request.
 
 ## Privacidade
 Nada é enviado a servidores externos, a menos que o administrador ative a tradução do chat ou os avisos no Discord, ou defina um servidor de recordes. Os dados das partidas ficam no servidor em arquivos JSON.
