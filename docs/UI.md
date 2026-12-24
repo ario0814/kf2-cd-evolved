@@ -37,7 +37,7 @@
 - KF2本体の Flash（GFx）メニュー（ロビーの「準備する」ボタンなど）。これはKF2の標準UIなので対象外。
 
 ## Classic / Labs / Training の画面（2026-12-23、未実装）
-決めごとは [ARCHITECTURE.md](ARCHITECTURE.md)。画面のイメージは [expansion/images/](expansion/images/)（原案のコンセプト画像。値は架空で、そのまま作る義務はない。原案の説明は [expansion/original/05_UI_GUIDE.md](expansion/original/05_UI_GUIDE.md)）。
+決めごとは [ARCHITECTURE.md](ARCHITECTURE.md)。
 
 - **4つを分けて表示する**: ファミリー（Classic / Labs / Training）、テンプレート（Roguelite など）、難易度モード（Standard / Adaptive / Progressive）、記録の対象か（公式ランキング・専用ランキング・対象外と、その理由）。モードの名前だけでランキングの対象と思わせない。
 - **出す場所**: ウェルカム画面、ロビー、試合中の HUD（小さく）、結果画面、Web の戦績。

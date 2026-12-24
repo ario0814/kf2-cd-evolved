@@ -3,7 +3,7 @@
 最終更新: 2026-12-23（原案の改訂3に、2026-12-23 の決定事項を反映）
 状態: **仕様の案。チャートやダッシュボードの数値は例で、実測ではない。**
 
-[LABS-RULES.md](LABS-RULES.md) のルールと初期パラメーターを、共通のデータで検証する。全体の決めごとは [ARCHITECTURE.md](ARCHITECTURE.md)。Classic の既存のランキングと基準値は書き換えない。原案は [expansion/original/08_LABS_BALANCE_TEST_PLAN.md](expansion/original/08_LABS_BALANCE_TEST_PLAN.md) と [04_ROADMAP_AND_TESTS.md](expansion/original/04_ROADMAP_AND_TESTS.md)。
+[LABS-RULES.md](LABS-RULES.md) のルールと初期パラメーターを、共通のデータで検証する。全体の決めごとは [ARCHITECTURE.md](ARCHITECTURE.md)。Classic の既存のランキングと基準値は書き換えない。
 
 ## 0. 進め方（決定事項、2026-12-23）
 - 各機能は小さな単位で作り、そのたびに **ビルド → 全チェック（`tools/Run-Checks.ps1`）→ ソロ → 複数人のテスト → コミット** をする。複数人で確かめていないものは「未確認」と書き、確認済みとして扱わない。

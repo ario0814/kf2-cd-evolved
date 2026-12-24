@@ -3,7 +3,7 @@
 最終更新: 2026-12-23（原案の改訂3に、2026-12-23 の決定事項を反映）
 状態: **企画・未実装。数値はすべてゲーム内で確かめる前の仮の値。**
 
-Labs の7テンプレートのルールの基準。全体の決めごとは [ARCHITECTURE.md](ARCHITECTURE.md)、計測・調整・受入試験は [LABS-BALANCE-TEST.md](LABS-BALANCE-TEST.md)。原案は [expansion/original/07_LABS_GAME_RULES.md](expansion/original/07_LABS_GAME_RULES.md)。既存の Classic の意味・既定値・ランキングの資格は変えない。
+Labs の7テンプレートのルールの基準。全体の決めごとは [ARCHITECTURE.md](ARCHITECTURE.md)、計測・調整・受入試験は [LABS-BALANCE-TEST.md](LABS-BALANCE-TEST.md)。既存の Classic の意味・既定値・ランキングの資格は変えない。
 
 ## 0. 決定事項（2026-12-23、本文より優先）
 
@@ -45,8 +45,6 @@ Labs の7テンプレートのルールの基準。全体の決めごとは [ARC
 | Casual | 初心者も継続できる協力プレイ | 有限Waveリトライから実装。参考・非Ranked |
 | Custom Labs | 検証済みルールの自由な組合せ | 許可リスト方式。初期は非Ranked |
 
-![Labs](expansion/images/14_labs.png)
-
 ### 全モード共通
 - 初期は固定テンプレート単位で完成度を高める。最終形とMVPを混同しない。Custom全組合せを一括開放しない。
 - 同じCD Evolvedパッケージ、既存UI・コマンド/RPC・ローカライズ・ログ・分析・WebAdminを共有する。Labsの効果は原則初期OFF、Classicへ影響させない。
@@ -59,9 +57,6 @@ Labs の7テンプレートのルールの基準。全体の決めごとは [ARC
 ---
 
 ## 2. Roguelite（F01）
-
-![3択アップグレード](expansion/images/01_roguelite.png)
-![成長バランス](expansion/images/21_roguelite_balance.png)
 
 ### 2.1 基本ルール
 - 10Waveクリア型（最終ボスを含むかは既存進行に合わせて明確化）とEndless型（Progressive Endlessを調査）。終了条件・Leaderboardは別。
@@ -142,8 +137,6 @@ Labs の7テンプレートのルールの基準。全体の決めごとは [ARC
 
 ## 3. Boss Rush（F04）
 
-![ステージ進行](expansion/images/22_boss_rush.png)
-
 ### 3.1 進行（段階的に実装）
 
 | Stage | 最終的な進行案 | 負荷指数例（ボス / 追加Zed） |
@@ -198,9 +191,6 @@ Labs の7テンプレートのルールの基準。全体の決めごとは [ARC
 
 以下は原案。
 
-![テンション制御](expansion/images/02_director.png)
-![制御設定](expansion/images/23_director_rules.png)
-
 ### 4.1 基本方針
 既存AdaptiveはWave終了時に次Waveの負荷を調整する。DirectorはWave**中**のテンポ調整。MVPではWave総数/敵構成/キュー順を開始時に確定し、スポーン間隔のみ操作。敵HP/ダメージをWave中にこっそり変えない。固定キューを維持できるかSDKと既存SpawnPoll/待ち処理を確認。MM上限・安全なスポーン処理を尊重し、次Waveの残数ずれ・出し忘れがないこと。
 
@@ -239,9 +229,6 @@ Labs の7テンプレートのルールの基準。全体の決めごとは [ARC
 ---
 
 ## 5. Chaos（F02。中の機能が Battle Events）
-
-![イベント予告](expansion/images/24_chaos_event.png)
-![イベント一覧](expansion/images/25_chaos_catalog.png)
 
 ### 5.1 イベント候補
 MVPは既存フックを確認できる少数イベントから。視覚演出・プレイヤー能力/経済の増減・Zed速度の一時変更は実装可能性の検証後。
@@ -293,8 +280,6 @@ MVPは既存フックを確認できる少数イベントから。視覚演出�
 
 以下は原案。
 
-![Hardcore設定](expansion/images/26_hardcore.png)
-
 敵のHPを過剰に増やすのではなく、プレイヤーのミスと資源消耗の重要性を高める。
 
 | 制約 | Hardcore | Extreme Hardcore |
@@ -328,8 +313,6 @@ MVPは既存フックを確認できる少数イベントから。視覚演出�
 
 以下は原案。
 
-![救済状態](expansion/images/27_casual.png)
-
 目的は初心者と上級者の協力プレイ、敗北しても再挑戦できること。通常ランキングには含めない。
 
 | 救済機能 | 初期案 | MVP/後期 |
@@ -353,8 +336,6 @@ MVPは既存フックを確認できる少数イベントから。視覚演出�
 ---
 
 ## 8. Custom Labs
-
-![組合せ互換性](expansion/images/28_custom_compatibility.png)
 
 > **ルール版 1（MVP、2026-12-23、#74）。**
 >

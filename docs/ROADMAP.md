@@ -865,7 +865,7 @@ KF2 の標準では、切断して入り直すと初期装備と開始時の Dos
 
 ### K. Classic / Labs / Training（#60〜、2026-12-23）
 
-決めごとは [ARCHITECTURE.md](ARCHITECTURE.md)、Labs のルールは [LABS-RULES.md](LABS-RULES.md)、テストは [LABS-BALANCE-TEST.md](LABS-BALANCE-TEST.md)。原案（拡張仕様書、改訂3）は [expansion/original/](expansion/original/)。**Classic を v1.0.0 として仕上げてから、Labs と Training を足す。** 各機能は小さな単位で作り、そのたびにビルド・複数人のテスト・コミットをする。期間（半年）は目安で、進み具合と検証の結果で見直す。
+決めごとは [ARCHITECTURE.md](ARCHITECTURE.md)、Labs のルールは [LABS-RULES.md](LABS-RULES.md)、テストは [LABS-BALANCE-TEST.md](LABS-BALANCE-TEST.md)。**Classic を v1.0.0 として仕上げてから、Labs と Training を足す。** 各機能は小さな単位で作り、そのたびにビルド・複数人のテスト・コミットをする。期間（半年）は目安で、進み具合と検証の結果で見直す。
 
 | Phase | 内容 | 機能番号 | 版の目安 |
 |---|---|---|---|

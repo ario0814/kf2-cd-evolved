@@ -5,7 +5,7 @@
 
 CD Evolved を、元の CD の価値を守ったまま、ゲーム性の拡張（Labs）、競技（Classic）、プレイヤーの育成（Training）まで持つ CD のプラットフォームにする。この文書はその土台の決めごとを書く。
 
-- 原案は [expansion/original/](expansion/original/)（2026-12-23 の拡張仕様書、改訂3）。画像は [expansion/images/](expansion/images/)。原案とこの文書が食い違うときは、**この文書と下の関連文書が優先**する。
+- 「原案」は 2026-12-23 の拡張仕様書（改訂3）のこと。リポジトリには入れていない。**この文書と下の関連文書が優先**する。
 - Labs のルールと数値: [LABS-RULES.md](LABS-RULES.md)
 - バランスの計測とテスト: [LABS-BALANCE-TEST.md](LABS-BALANCE-TEST.md)
 - UI: [UI.md](UI.md)
