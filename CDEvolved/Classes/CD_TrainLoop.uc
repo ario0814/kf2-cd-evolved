@@ -13,7 +13,7 @@
 // reference" and are not kept. Ammo that refills during the run is kept apart.
 //=============================================================================
 class CD_TrainLoop extends Info
-	DependsOn( CD_Module_Training, CD_TrainRecord );
+	DependsOn( CD_Module_Training, CD_TrainRecord, CD_GameReplicationInfo );
 
 const MAX_DRILLS = 5;
 const MAX_REPS = 999;
@@ -62,12 +62,13 @@ var bool bRandom, bStopWhenDown, bPauseNext;
 var int Cur;               // in Drills
 var float RestEnds, RunBegan;
 var int Runs, Passes;
+var bool bHeld;            // it waits only because its player has the window open
 var bool bUnsaved;         // runs that are not in the file yet
 var bool bLoop;            // false: a single drill (the old !cdtrain sc 1 10)
 
 /* ---------------------------------------------------------------- start and stop */
 
-/* "reps,rest,random,stopdown;zeds:count:meters;..." from the window. Returns the reply */
+/* "reps,rest,random,stopdown/zeds:count:meters/..." from the window. Returns the reply */
 function string StartText( CD_PlayerController PC, string Text )
 {
 	local array<string> L, F;
@@ -75,7 +76,7 @@ function string StartText( CD_PlayerController PC, string Text )
 	local LoopDrill D;
 	local int i;
 
-	ParseStringIntoArray( Text, L, ";", true );
+	ParseStringIntoArray( Text, L, "/", true );
 	if ( L.Length < 2 || L.Length > MAX_DRILLS + 1 )
 	{
 		return "<local>CD_Module_Training.UsageMsg</local>";
@@ -204,6 +205,7 @@ function string Begin( CD_PlayerController PC )
 	Runs = 0;
 	Passes = 0;
 	bPauseNext = false;
+	bHeld = false;
 	Cur = bRandom ? Rand( Drills.Length ) : 0;
 	RestFor( bLoop ? FIRST_REST : ONE_REST );
 	SetTimer( 0.25, true, 'Tick4' );
@@ -232,7 +234,49 @@ function EndLoop( bool bTell )
 	Module.Publish();
 }
 
-/* From the button, "pause", or the window opening: the run being played goes on, the next one waits */
+/* The window opens: the loop waits until it closes, unless it was held already */
+function Hold( CD_PlayerController PC )
+{
+	if ( PC == Caller && Phase != LP_Idle && Phase != LP_Paused && !bPauseNext )
+	{
+		bHeld = true;
+		Pause();
+	}
+}
+
+function Release( CD_PlayerController PC )
+{
+	if ( PC == Caller && bHeld )
+	{
+		Resume();
+	}
+}
+
+/* The Next button: leaves this run without a score, or the rest before the next one */
+function string Skip()
+{
+	if ( Phase == LP_Idle )
+	{
+		return "<local>CD_TrainLoop.NotOnMsg</local>";
+	}
+	bPauseNext = false;
+	bHeld = false;
+	if ( Phase == LP_Running )
+	{
+		RestFor( FIRST_REST );
+		Module.EndDrill();
+		if ( Reps > 0 && Rep >= Reps )
+		{
+			EndLoop( true );
+			return "";
+		}
+	}
+	RestFor( FIRST_REST );
+	Module.Publish();
+	return "";
+}
+
+/* From "pause" or Hold: the run being played goes on, the next one waits */
 function Pause()
 {
 	if ( Phase == LP_Rest )
@@ -266,6 +310,7 @@ function string TogglePause()
 function Resume()
 {
 	bPauseNext = false;
+	bHeld = false;
 	if ( Phase == LP_Paused )
 	{
 		RestFor( FIRST_REST );
@@ -330,6 +375,11 @@ function Tick4()
 		if ( WorldInfo.TimeSeconds >= RestEnds )
 		{
 			NextRun();
+		}
+		else
+		{
+			// the clock on the HUD
+			Module.Publish();
 		}
 		return;
 	}
@@ -410,7 +460,7 @@ function NextRun()
 	RunBegan = WorldInfo.TimeSeconds;
 	for ( i = 0; i < Players.Length; i++ )
 	{
-		Players[i].Key = KeyFor( i );
+		Players[i].Key = KeyFor( Players[i].PC, DrillText(), Module.Team.Length, Players[i].bAmmo );
 		Players[i].Stats = class'CD_TrainRecord'.static.GetStats( Players[i].Key );
 	}
 	Module.Publish();
@@ -427,13 +477,40 @@ function name PerkOf( CD_PlayerController PC )
 	return ( PC != None && PC.GetPerk() != None ) ? PC.GetPerk().Class.Name : 'None';
 }
 
-function string KeyFor( int i )
+function string KeyFor( CD_PlayerController PC, string Drill, int N, bool bAmmo )
 {
 	local UniqueNetId Id;
 
-	Id = Players[i].PC.PlayerReplicationInfo.UniqueId;
+	Id = PC.PlayerReplicationInfo.UniqueId;
 	return class'CD_TrainRecord'.static.MakeKey( class'OnlineSubsystem'.static.UniqueNetIdToString( Id ),
-		DrillText(), WorldInfo.GetMapName( true ), "", PerkOf( Players[i].PC ), Module.Conditions(), Module.Team.Length, Players[i].bAmmo );
+		Drill, WorldInfo.GetMapName( true ), "", PerkOf( PC ), Module.Conditions(), N, bAmmo );
+}
+
+/* For the window: this player's numbers of the drill played last, here or in an earlier match on this map with
+   this perk. "drill|best|tenths|runs|passed|recent|before|score,score,...", "" for none */
+function string ProgressOf( CD_PlayerController PC )
+{
+	local TrainStats St;
+	local string Key, S;
+	local int i;
+
+	i = Players.Find( 'PC', PC );
+	Key = ( i == INDEX_NONE ) ? "" : Players[i].Key;
+	if ( Key == "" )
+	{
+		Key = class'CD_TrainRecord'.static.NewestKey( KeyFor( PC, "", 1, false ) );
+	}
+	if ( Key == "" )
+	{
+		return "";
+	}
+	St = class'CD_TrainRecord'.static.GetStats( Key );
+	for ( i = 0; i < St.Scores.Length; i++ )
+	{
+		S $= ( i > 0 ? "," : "" ) $ St.Scores[i];
+	}
+	return class'CD_TrainRecord'.static.DrillOf( Key ) $ "|" $ St.Best $ "|" $ St.BestTenths $ "|" $ St.Runs $ "|" $ St.Passed
+		$ "|" $ St.Recent $ "|" $ St.Before $ "|" $ S;
 }
 
 /* From the module, before it reports and clears Team and Targets: "pass", "down" or "time" */
@@ -505,7 +582,7 @@ function ScoreRun( int i, string Result, float Secs )
 		Players[i].Last = R.Score;
 	}
 	// the ammo aid may have been turned on, or the perk changed, after the run began
-	R.Key = KeyFor( i );
+	R.Key = KeyFor( Players[i].PC, DrillText(), Module.Team.Length, Players[i].bAmmo );
 	if ( R.Key != Players[i].Key )
 	{
 		Players[i].Key = R.Key;
@@ -614,6 +691,55 @@ function Restock( CD_PlayerController PC )
 		W.ClientForceAmmoUpdate( W.AmmoCount[0], W.SpareAmmoCount[0] );
 		W.ClientForceSecondaryAmmoUpdate( W.AmmoCount[1] );
 		W.bNetDirty = true;
+	}
+}
+
+/* ---------------------------------------------------------------- the HUD */
+
+/* The score if every zed died now */
+function int ScoreNow()
+{
+	local CD_PlayerController PC;
+	local int k;
+
+	PC = Players[0].PC;
+	k = Module.Team.Find( 'PC', PC );
+	if ( PC == None || k == INDEX_NONE )
+	{
+		return -1;
+	}
+	return class'CD_TrainRecord'.static.Points( PerkOf( PC ), class'CD_TrainRecord'.static.GoalSecs( Drills[Cur].Kinds, Module.Targets.Length ),
+		WorldInfo.TimeSeconds - RunBegan, PC.ShotsFired - Module.Team[k].Fired, PC.ShotsHit - Module.Team[k].Hit,
+		PC.ShotsHitHeadshot - Module.Team[k].Head, Module.Team[k].Hurt );
+}
+
+function AddHUDInfo( out TrainHUDInfo Info )
+{
+	Info.Score = -1;
+	Info.Best = -1;
+	Info.Last = -1;
+	if ( Phase == LP_Idle )
+	{
+		return;
+	}
+	Info.LoopPhase = Phase;
+	if ( bLoop )
+	{
+		// between two runs the next one is shown, during the lead before the first run too
+		Info.Rep = ( Phase == LP_Running ) ? Rep : ( Reps > 0 ? Min( Rep + 1, Reps ) : Rep + 1 );
+		Info.Reps = Reps;
+	}
+	if ( Phase == LP_Rest )
+	{
+		Info.Next = byte( Clamp( FCeil( RestEnds - WorldInfo.TimeSeconds ), 0, 255 ) );
+	}
+	// one box for everyone: with more players it cannot show each one's own score
+	if ( Players.Length == 1 )
+	{
+		Info.Score = ( Phase == LP_Running ) ? ScoreNow() : Players[0].Last;
+		Info.Best = Players[0].Stats.Best;
+		Info.Last = Players[0].Stats.Last;
+		Info.bReference = Players[0].bAssist;
 	}
 }
 

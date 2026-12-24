@@ -107,6 +107,15 @@ struct TrainHUDInfo
 	var byte Stage;
 	var byte Stages;   // 0: no trial runs
 	var int Diff;      // tenths of a second against the own best at the last stage's end
+	// the loop (CD_TrainLoop)
+	var byte LoopPhase; // ELoopPhase: 0 none, 1 rest, 2 a run, 3 held
+	var byte Next;     // seconds until the next run
+	var int Rep;       // 0: a single drill
+	var int Reps;      // 0: no end
+	var int Score;     // during a run: if all died now; after it: the run's. -1 none
+	var int Best;      // before this run, -1 none
+	var int Last;      // the run before it, -1 none
+	var bool bReference;
 };
 var TrainHUDInfo TrainInfo;
 

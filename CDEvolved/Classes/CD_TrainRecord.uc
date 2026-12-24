@@ -4,7 +4,7 @@
 // Kept in KFCDEvolvedTraining.ini, [CDEvolved.CD_TrainRecord], one line each:
 //   key|stamp|result|score|tenths|acc|head|hurt|level|weapon
 // The key is everything that must be the same for two runs to be compared:
-//   score version;Steam ID;drill;map;area;perk;conditions;players;ammo aid
+//   score version^Steam ID^drill^map^area^perk^conditions^players^ammo aid
 // The perk's level and the weapon are kept to be shown, never compared.
 // No player name. Never part of a ranking or of the match statistics.
 //
@@ -142,13 +142,48 @@ static function int Share( int Part, int Whole )
 /* A part of the key or a field: without the two separators */
 static function string Clean( string S )
 {
-	return Repl( Repl( S, "|", "" ), ";", "" );
+	return Repl( Repl( S, "|", "" ), "^", "" );
 }
 
+/* Between the parts "^": a ";" could be read as the start of a comment in an ini file */
 static function string MakeKey( string Player, string Drill, string Map, string Area, name Perk, string Cond, int Players, bool bAmmo )
 {
-	return SCORE_VERSION $ ";" $ Clean( Player ) $ ";" $ Clean( Drill ) $ ";" $ Caps( Clean( Map ) ) $ ";" $ Clean( Area ) $ ";" $ Perk
-		$ ";" $ Clean( Cond ) $ ";" $ Players $ ";" $ ( bAmmo ? 1 : 0 );
+	return SCORE_VERSION $ "^" $ Clean( Player ) $ "^" $ Clean( Drill ) $ "^" $ Caps( Clean( Map ) ) $ "^" $ Clean( Area ) $ "^" $ Perk
+		$ "^" $ Clean( Cond ) $ "^" $ Players $ "^" $ ( bAmmo ? 1 : 0 );
+}
+
+/* The drill of a key, "" when it is no key */
+static function string DrillOf( string Key )
+{
+	local array<string> F;
+
+	ParseStringIntoArray( Key, F, "^", false );
+	return F.Length > 2 ? F[2] : "";
+}
+
+/* The newest key that is Like in everything but the drill, "" for none */
+static function string NewestKey( string Like )
+{
+	local array<string> F, G;
+	local string Key;
+	local int i, k;
+
+	ParseStringIntoArray( Like, F, "^", false );
+	for ( i = default.Runs.Length - 1; i >= 0; i-- )
+	{
+		Key = KeyOf( default.Runs[i] );
+		ParseStringIntoArray( Key, G, "^", false );
+		if ( G.Length != F.Length )
+		{
+			continue;
+		}
+		for ( k = 0; k < F.Length && ( k == 2 || F[k] == G[k] ); k++ ) {}
+		if ( k == F.Length )
+		{
+			return Key;
+		}
+	}
+	return "";
 }
 
 static function string KeyOf( string Line )

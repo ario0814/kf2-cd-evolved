@@ -1,61 +1,155 @@
 //=============================================================================
 // xUI_TrainingMenu (#68)
 //=============================================================================
-// The Free Practice window: which zeds, how many and how far; start, again and
-// remove; the aids (invincible, ammo, heal, Dosh); a wave to practice; and the
-// kept team wipes to play again (#70).
-// Every button sends the words of !cdtrain (CD_PlayerController.ServerTrain),
-// so the window and the chat do the same. !cdtrain opens it.
+// The Free Practice window, made to be used without knowing a command: the top
+// row goes on from last time, a preset starts with one press, and the row under
+// it is for an own drill. Below, one of two pages: the progress (best, average
+// of the last runs and their bars) or the details (order, rest, a list of
+// drills, the aids, a wave to practice, the kept team wipes #70).
+//
+// A loop is sent as one text (CD_PlayerController.StartTrainLoop, read by
+// CD_TrainLoop.StartText); the other buttons send the words of !cdtrain.
+// The window opens with the L key, from the CD menu or with !cdtrain, and holds
+// a running loop while it is open.
 //=============================================================================
 
 class xUI_TrainingMenu extends xUI_MenuBase;
 
-var protected KFGUI_ComboBox KindBox, CountBox, DistBox, WaveBox, SceneBox;
-var protected KFGUI_Button GodButton, AmmoButton;
+const MAX_LIST = 5;        // CD_TrainLoop.MAX_DRILLS
+
+var protected KFGUI_ComboBox KindBox, CountBox, DistBox, RepsBox, RestBox, WaveBox, SceneBox;
+var protected KFGUI_Button LastButton, ResumeButton, NextButton, StopButton, StartButton, ProgressTabButton, DetailsTabButton;
+var protected KFGUI_Button OrderButton, DownButton, AddDrillButton, ClearButton, GodButton, AmmoButton;
+var protected array<KFGUI_Base> DetailParts;
 var protected int WavesListed;
+var protected bool bDetails, bRandomOrder, bStopWhenDown;
+var protected array<string> DrillList;   // "SC+FP:2:15"
 
 var localized string ZedLabel, CountLabel, DistLabel, AidLabel, WaveLabel, SceneLabel, LastLabel, NoLastText, NoSceneText;
-var localized string StartText, AgainText, StopText, GodText, AmmoText, HealText, DoshText, WaveText, SceneText, OnText, OffText;
+var localized string StartText, StopText, GodText, AmmoText, HealText, DoshText, WaveText, SceneText, OnText, OffText;
+var localized string QuickLabel, LastSetupText, ResumeText, NextText, MixText, TrashText, RepsLabel, RunsText, EndlessText, RestLabel, SecsText;
+var localized string OrderLabel, OrderInText, OrderRandomText, DownLabel, DownGoText, DownStopText, AddText, ClearText, ListLabel;
+var localized string ProgressTab, DetailsTab, BestText, RecentText, RateText, NoProgressText;
 
 var const array<string> KindCodes;
-var const array<int> Distances;
+var const array<int> Distances, RepCounts, Rests;
+var const array<string> Presets;         // what the preset buttons start
 
 function InitMenu()
 {
 	local int i;
 
 	Super.InitMenu();
-	KindBox = KFGUI_ComboBox(FindComponentID('Kind'));
-	CountBox = KFGUI_ComboBox(FindComponentID('Count'));
-	DistBox = KFGUI_ComboBox(FindComponentID('Dist'));
-	WaveBox = KFGUI_ComboBox(FindComponentID('Wave'));
-	SceneBox = KFGUI_ComboBox(FindComponentID('Scene'));
-	GodButton = KFGUI_Button(FindComponentID('God'));
-	AmmoButton = KFGUI_Button(FindComponentID('Ammo'));
+
+	LastButton = AddButton('Last', 0.04, 0.070, 0.92, 0.062, "");
+	ResumeButton = AddButton('Resume', 0.04, 0.070, 0.36, 0.062, ResumeText);
+	NextButton = AddButton('Next', 0.41, 0.070, 0.27, 0.062, NextText);
+	StopButton = AddButton('Stop', 0.69, 0.070, 0.27, 0.062, StopText);
+
+	for (i = 0; i < Presets.Length; i++)
+	{
+		AddButton(name("Preset" $ i), 0.04 + (i % 3) * 0.31, 0.190 + (i / 3) * 0.072, 0.30, 0.064, PresetName(i)).ToolTip = SetupName(Presets[i]);
+	}
+
+	KindBox = AddCombo('Kind', 0.04, 0.390, 0.33);
+	CountBox = AddCombo('Count', 0.38, 0.390, 0.11);
+	DistBox = AddCombo('Dist', 0.50, 0.390, 0.14);
+	RepsBox = AddCombo('Reps', 0.65, 0.390, 0.14);
+	StartButton = AddButton('Start', 0.80, 0.387, 0.16, 0.062, StartText);
+
+	ProgressTabButton = AddButton('ProgressTab', 0.04, 0.480, 0.455, 0.050, ProgressTab);
+	DetailsTabButton = AddButton('DetailsTab', 0.505, 0.480, 0.455, 0.050, DetailsTab);
+
+	// --- the details page
+	OrderButton = AddButton('Order', 0.04, 0.580, 0.32, 0.055, "", true);
+	RestBox = AddCombo('Rest', 0.37, 0.583, 0.16, true);
+	DownButton = AddButton('Down', 0.54, 0.580, 0.42, 0.055, "", true);
+	AddDrillButton = AddButton('AddDrill', 0.04, 0.645, 0.49, 0.055, "", true);
+	ClearButton = AddButton('ClearList', 0.54, 0.645, 0.42, 0.055, ClearText, true);
+	GodButton = AddButton('God', 0.04, 0.780, 0.27, 0.055, "", true);
+	AmmoButton = AddButton('Ammo', 0.32, 0.780, 0.27, 0.055, "", true);
+	AddButton('Heal', 0.60, 0.780, 0.17, 0.055, HealText, true);
+	AddButton('Dosh', 0.78, 0.780, 0.18, 0.055, DoshText, true);
+	WaveBox = AddCombo('Wave', 0.04, 0.893, 0.10, true);
+	AddButton('StartWave', 0.15, 0.890, 0.24, 0.055, WaveText, true);
+	SceneBox = AddCombo('Scene', 0.41, 0.893, 0.37, true);
+	AddButton('StartScene', 0.79, 0.890, 0.17, 0.055, SceneText, true);
 
 	for (i = 0; i < KindCodes.Length; i++)
 		KindBox.Values.AddItem(KindName(KindCodes[i]));
-	KindBox.SelectedIndex = 0;
 	for (i = 1; i <= class'CD_Module_Training'.const.MAX_ZEDS; i++)
 		CountBox.Values.AddItem(string(i));
-	CountBox.SelectedIndex = 0;
 	for (i = 0; i < Distances.Length; i++)
 		DistBox.Values.AddItem(Distances[i] $ " m");
+	for (i = 0; i < RepCounts.Length; i++)
+		RepsBox.Values.AddItem(RepsName(RepCounts[i]));
+	for (i = 0; i < Rests.Length; i++)
+		RestBox.Values.AddItem(Repl(SecsText, "%n", string(Rests[i])));
 	DistBox.SelectedIndex = 1;
-
-	KFGUI_Button(FindComponentID('Start')).ButtonText = StartText;
-	KFGUI_Button(FindComponentID('Again')).ButtonText = AgainText;
-	KFGUI_Button(FindComponentID('Stop')).ButtonText = StopText;
-	KFGUI_Button(FindComponentID('Heal')).ButtonText = HealText;
-	KFGUI_Button(FindComponentID('Dosh')).ButtonText = DoshText;
-	KFGUI_Button(FindComponentID('StartWave')).ButtonText = WaveText;
-	KFGUI_Button(FindComponentID('StartScene')).ButtonText = SceneText;
+	RepsBox.SelectedIndex = 1;
+	RestBox.SelectedIndex = 1;
 
 	SceneBox.Values = GetCDPC().TrainScenes;
 	if (SceneBox.Values.Length == 0)
 		SceneBox.Values.AddItem(NoSceneText);
-	SceneBox.SelectedIndex = 0;
+	ReadSetup(GetCDPC().TrainSetup);
+	ShowPage(false);
 }
+
+/* However it closes, the loop it held goes on */
+function CloseMenu()
+{
+	Super.CloseMenu();
+	if (GetCDPC() != None)
+		GetCDPC().ServerTrain("closed");
+}
+
+protected function KFGUI_Button AddButton(name NewID, float X, float Y, float W, float H, string Text, optional bool bDetail)
+{
+	local KFGUI_Button B;
+
+	B = new(None) class'KFGUI_Button';
+	Place(B, NewID, X, Y, W, H, bDetail);
+	B.ButtonText = Text;
+	B.TextColor = MakeColor(255, 255, 255, 255);
+	B.OnClickLeft = ButtonClicked;
+	AddComponent(B);
+	return B;
+}
+
+protected function KFGUI_ComboBox AddCombo(name NewID, float X, float Y, float W, optional bool bDetail)
+{
+	local KFGUI_ComboBox B;
+
+	B = new(None) class'KFGUI_ComboBox';
+	Place(B, NewID, X, Y, W, 0.055, bDetail);
+	AddComponent(B);
+	return B;
+}
+
+private function Place(KFGUI_Base B, name NewID, float X, float Y, float W, float H, bool bDetail)
+{
+	B.ID = NewID;
+	B.XPosition = X;
+	B.YPosition = Y;
+	B.XSize = W;
+	B.YSize = H;
+	if (bDetail)
+		DetailParts.AddItem(B);
+}
+
+protected function ShowPage(bool bShowDetails)
+{
+	local int i;
+
+	bDetails = bShowDetails;
+	for (i = 0; i < DetailParts.Length; i++)
+		DetailParts[i].SetVisibility(bDetails);
+	ProgressTabButton.bSelected = !bDetails;
+	DetailsTabButton.bSelected = bDetails;
+}
+
+/* ---------------------------------------------------------------- the texts of a setup: "reps,rest,random,stopdown/SC+FP:2:15/..." */
 
 /* "SC+FP" -> the game's own names, "Scrake + Fleshpound" */
 function string KindName(string Codes)
@@ -70,16 +164,117 @@ function string KindName(string Codes)
 	return S;
 }
 
+function string RepsName(int N)
+{
+	return N > 0 ? Repl(RunsText, "%n", string(N)) : EndlessText;
+}
+
+/* "SC+FP:2:15" -> "Scrake + Fleshpound x2, 15 m" */
+function string DrillName(string S)
+{
+	local array<string> F;
+
+	ParseStringIntoArray(S, F, ":", false);
+	F.Length = 3;
+	return KindName(F[0]) $ " x" $ F[1] $ ", " $ F[2] $ " m";
+}
+
+/* All drills of a setup and how often; after Most drills only how many more */
+function string SetupName(string Setup, optional int Most = MAX_LIST)
+{
+	local array<string> L;
+	local string S;
+	local int i;
+
+	ParseStringIntoArray(Setup, L, "/", true);
+	for (i = 1; i < L.Length && i <= Most; i++)
+		S $= (i > 1 ? " / " : "") $ DrillName(L[i]);
+	if (L.Length - 1 > Most)
+		S $= " +" $ (L.Length - 1 - Most);
+	return S $ " - " $ RepsName(int(L[0]));
+}
+
+function string PresetName(int i)
+{
+	local array<string> L, F;
+
+	ParseStringIntoArray(Presets[i], L, "/", true);
+	if (L.Length > 2)
+		return MixText;
+	ParseStringIntoArray(L[1], F, ":", false);
+	if (int(F[1]) >= 10)
+		return TrashText;
+	return KindName(F[0]) $ (int(F[1]) > 1 ? " x" $ F[1] : "");
+}
+
+/* The boxes as they were at the last start; the zeds only when they are in the list */
+protected function ReadSetup(string Setup)
+{
+	local array<string> L, F;
+
+	ParseStringIntoArray(Setup, L, "/", true);
+	if (L.Length < 2)
+		return;
+	ParseStringIntoArray(L[0], F, ",", false);
+	F.Length = 4;
+	Pick(RepsBox, RepCounts.Find(int(F[0])));
+	Pick(RestBox, Rests.Find(int(F[1])));
+	bRandomOrder = F[2] == "1";
+	bStopWhenDown = F[3] == "1";
+	ParseStringIntoArray(L[1], F, ":", false);
+	F.Length = 3;
+	Pick(KindBox, KindCodes.Find(F[0]));
+	Pick(CountBox, int(F[1]) - 1);
+	Pick(DistBox, Distances.Find(int(F[2])));
+}
+
+private function Pick(KFGUI_ComboBox Combo, int Index)
+{
+	if (Index >= 0 && Index < Combo.Values.Length)
+		Combo.SelectedIndex = Index;
+}
+
+/* The drill in the boxes */
+protected function string ChosenDrill()
+{
+	return KindCodes[KindBox.SelectedIndex] $ ":" $ (CountBox.SelectedIndex + 1) $ ":" $ Distances[DistBox.SelectedIndex];
+}
+
+/* The boxes and the page of details, as one text */
+protected function string ChosenSetup()
+{
+	local string S;
+	local int i;
+
+	S = RepCounts[RepsBox.SelectedIndex] $ "," $ Rests[RestBox.SelectedIndex] $ "," $ (bRandomOrder ? 1 : 0) $ "," $ (bStopWhenDown ? 1 : 0);
+	if (DrillList.Length == 0)
+		return S $ "/" $ ChosenDrill();
+	for (i = 0; i < DrillList.Length; i++)
+		S $= "/" $ DrillList[i];
+	return S;
+}
+
+/* ---------------------------------------------------------------- drawing */
+
 function DrawMenu()
 {
 	local CD_PlayerController PC;
 	local float FontScalar, XL, YL;
-	local array<string> L;
+	local bool bLoop, bBusy;
 	local int i;
 
 	Super.DrawMenu();
 	PC = GetCDPC();
 	WindowTitle = Title;
+
+	bLoop = GetCDGRI().TrainInfo.LoopPhase != 0;
+	bBusy = bLoop || GetCDGRI().TrainInfo.Total != 0;
+	LastButton.SetVisibility(!bBusy && PC.TrainSetup != "");
+	ResumeButton.SetVisibility(bLoop);
+	NextButton.SetVisibility(bLoop);
+	StopButton.SetVisibility(bBusy);
+	if (LastButton.bVisible)
+		LastButton.ButtonText = Repl(LastSetupText, "%n", SetupName(PC.TrainSetup, 2));
 
 	if (WavesListed != PC.TrainWaves && PC.TrainWaves > 0)
 	{
@@ -89,43 +284,171 @@ function DrawMenu()
 			WaveBox.Values.AddItem(string(i));
 		WaveBox.SelectedIndex = WavesListed - 1;
 	}
+
+	Canvas.Font = Owner.CurrentStyle.PickFont(FontScalar);
+	Canvas.TextSize("ABC", XL, YL, FontScalar, FontScalar);
+	Label(QuickLabel, 0.04, 0.163, FontScalar);
+	Label(ZedLabel, 0.04, 0.367, FontScalar);
+	Label(CountLabel, 0.38, 0.367, ScaleToFit(CountLabel, 0.11, FontScalar));
+	Label(DistLabel, 0.50, 0.367, ScaleToFit(DistLabel, 0.14, FontScalar));
+	Label(RepsLabel, 0.65, 0.367, ScaleToFit(RepsLabel, 0.14, FontScalar));
+
+	if (bDetails)
+		DrawDetails(PC, FontScalar);
+	else
+		DrawProgress(PC, FontScalar, YL);
+}
+
+private function Label(string S, float X, float Y, float FontScalar, optional bool bBright)
+{
+	Canvas.DrawColor = bBright ? class'CDTheme'.default.Text : class'CDTheme'.default.TextMuted;
+	DrawTextShadowHLeftVCenter(S, X * CompPos[2], Y * CompPos[3], FontScalar);
+}
+
+protected function DrawDetails(CD_PlayerController PC, float FontScalar)
+{
+	local string S;
+	local int i;
+
+	OrderButton.ButtonText = bRandomOrder ? OrderRandomText : OrderInText;
+	DownButton.ButtonText = bStopWhenDown ? DownStopText : DownGoText;
+	AddDrillButton.ButtonText = Repl(Repl(AddText, "%n", string(DrillList.Length)), "%m", string(MAX_LIST));
+	AddDrillButton.bDisabled = DrillList.Length >= MAX_LIST;
+	ClearButton.bDisabled = DrillList.Length == 0;
 	GodButton.ButtonText = GodText $ ": " $ (PC.bTrainGod ? OnText : OffText);
 	AmmoButton.ButtonText = AmmoText $ ": " $ (PC.bTrainAmmo ? OnText : OffText);
 
-	Canvas.Font = Owner.CurrentStyle.PickFont(FontScalar);
-	Canvas.DrawColor = class'CDTheme'.default.TextMuted;
-	Canvas.TextSize("ABC", XL, YL, FontScalar, FontScalar);
-	DrawTextShadowHLeftVCenter(ZedLabel, 0.04 * CompPos[2], 0.077 * CompPos[3], FontScalar);
-	DrawTextShadowHLeftVCenter(CountLabel, 0.52 * CompPos[2], 0.077 * CompPos[3], FontScalar);
-	DrawTextShadowHLeftVCenter(DistLabel, 0.75 * CompPos[2], 0.077 * CompPos[3], FontScalar);
-	DrawTextShadowHLeftVCenter(AidLabel, 0.04 * CompPos[2], 0.336 * CompPos[3], FontScalar);
-	DrawTextShadowHLeftVCenter(WaveLabel, 0.04 * CompPos[2], 0.495 * CompPos[3], FontScalar);
-	DrawTextShadowHLeftVCenter(SceneLabel, 0.04 * CompPos[2], 0.660 * CompPos[3], FontScalar);
-	DrawTextShadowHLeftVCenter(LastLabel, 0.04 * CompPos[2], 0.830 * CompPos[3], FontScalar);
+	Label(OrderLabel, 0.04, 0.557, FontScalar);
+	Label(RestLabel, 0.37, 0.557, ScaleToFit(RestLabel, 0.16, FontScalar));
+	Label(DownLabel, 0.54, 0.557, FontScalar);
+	for (i = 0; i < DrillList.Length; i++)
+		S $= (i > 0 ? "  /  " : "") $ DrillName(DrillList[i]);
+	if (S != "")
+		Label(ListLabel $ ": " $ S, 0.04, 0.722, ScaleToFit(ListLabel $ ": " $ S, 0.92, FontScalar), true);
+	Label(AidLabel, 0.04, 0.759, ScaleToFit(AidLabel, 0.92, FontScalar));
+	Label(WaveLabel, 0.04, 0.866, ScaleToFit(WaveLabel, 0.35, FontScalar));
+	Label(SceneLabel, 0.41, 0.866, ScaleToFit(SceneLabel, 0.55, FontScalar));
+}
 
-	Canvas.DrawColor = class'CDTheme'.default.Text;
+/* The scale that keeps a line inside Width (of the window) */
+private function float ScaleToFit(string S, float Width, float FontScalar)
+{
+	local float XL, YL;
+
+	Canvas.TextSize(S, XL, YL, FontScalar, FontScalar);
+	return XL > Width * CompPos[2] ? FontScalar * Width * CompPos[2] / XL : FontScalar;
+}
+
+/* PC.TrainProgress: "drill|best|tenths|runs|passed|recent|before|score,score,..." of the drill played last */
+protected function DrawProgress(CD_PlayerController PC, float FontScalar, float YL)
+{
+	local array<string> F, Bars, L;
+	local float X, Y, W, H, Top;
+	local string S;
+	local int i, Diff;
+
+	ParseStringIntoArray(PC.TrainProgress, F, "|", false);
+	if (F.Length < 8 || int(F[3]) == 0)
+		Label(NoProgressText, 0.04, 0.575, ScaleToFit(NoProgressText, 0.92, FontScalar));
+	else
+	{
+		// "SC+FP x2, 15m": the game's names instead of the codes
+		i = InStr(F[0], " x");
+		S = i > 0 ? KindName(Left(F[0], i)) $ Mid(F[0], i) : F[0];
+		Label(S, 0.04, 0.565, ScaleToFit(S, 0.92, FontScalar), true);
+		if (int(F[1]) >= 0)
+		{
+			S = Repl(Repl(BestText, "%n", F[1]), "%s", class'CD_Module_Training'.static.Num(int(F[2]) / 10.0));
+			Label(S, 0.04, 0.605, ScaleToFit(S, 0.31, FontScalar), true);
+		}
+		if (int(F[5]) >= 0)
+		{
+			S = Repl(RecentText, "%n", F[5]);
+			if (int(F[6]) >= 0)
+			{
+				Diff = int(F[5]) - int(F[6]);
+				S $= " (" $ class'CD_TrainLoop'.static.Signed(Diff) $ ")";
+			}
+			Label(S, 0.36, 0.605, ScaleToFit(S, 0.33, FontScalar), true);
+		}
+		S = Repl(Repl(RateText, "%n", F[4]), "%m", F[3]);
+		Label(S, 0.70, 0.605, ScaleToFit(S, 0.26, FontScalar));
+
+		// the newest 20 scores, oldest first
+		ParseStringIntoArray(F[7], Bars, ",", true);
+		W = 0.92 * CompPos[2] / 20.0;
+		Top = 0.640 * CompPos[3];
+		H = 0.135 * CompPos[3];
+		Owner.CurrentStyle.FillBox(0.04 * CompPos[2], Top, 0.92 * CompPos[2], H, class'CDTheme'.default.Sunken);
+		for (i = 0; i < Bars.Length && i < 20; i++)
+		{
+			X = 0.04 * CompPos[2] + i * W;
+			Y = FMax(H * int(Bars[i]) / 100.0, 1.0);
+			Owner.CurrentStyle.FillBox(X + W * 0.12, Top + H - Y, W * 0.76, Y,
+				int(Bars[i]) >= int(F[1]) ? class'CDTheme'.default.Positive : class'CDTheme'.default.Accent);
+		}
+	}
+
+	Label(LastLabel, 0.04, 0.808, FontScalar);
 	ParseStringIntoArray(PC.TrainLast != "" ? PC.LocalizeSentence(PC.TrainLast) : NoLastText, L, "\n", true);
 	for (i = 0; i < L.Length; i++)
-		DrawTextShadowHLeftVCenter(L[i], 0.04 * CompPos[2], 0.880 * CompPos[3] + i * YL * 1.2, FontScalar);
+		Label(L[i], 0.04, 0.847 + i * YL * 1.2 / CompPos[3], ScaleToFit(L[i], 0.92, FontScalar), true);
 }
+
+/* ---------------------------------------------------------------- the buttons */
 
 function ButtonClicked(KFGUI_Button Sender)
 {
 	local CD_PlayerController PC;
+	local int i;
 
 	PC = GetCDPC();
+	if (Left(string(Sender.ID), 6) ~= "Preset")
+	{
+		i = int(Mid(string(Sender.ID), 6));
+		PC.StartTrainLoop(Presets[i]);
+		DoClose();
+		return;
+	}
 	switch (Sender.ID)
 	{
-		case 'Start':
-			PC.ServerTrain(KindCodes[KindBox.SelectedIndex] @ (CountBox.SelectedIndex + 1) @ Distances[DistBox.SelectedIndex]);
+		case 'Last':
+			PC.StartTrainLoop(PC.TrainSetup);
 			DoClose();
 			break;
-		case 'Again':
-			PC.ServerTrain("again");
+		case 'Resume':
+			PC.ServerTrain("resume");
+			DoClose();
+			break;
+		case 'Next':
+			PC.ServerTrain("next");
+			DoClose();
+			break;
+		case 'Start':
+			PC.StartTrainLoop(ChosenSetup());
 			DoClose();
 			break;
 		case 'Stop':
 			PC.ServerTrain("stop");
+			break;
+		case 'ProgressTab':
+			ShowPage(false);
+			break;
+		case 'DetailsTab':
+			ShowPage(true);
+			break;
+		case 'Order':
+			bRandomOrder = !bRandomOrder;
+			break;
+		case 'Down':
+			bStopWhenDown = !bStopWhenDown;
+			break;
+		case 'AddDrill':
+			if (DrillList.Length < MAX_LIST)
+				DrillList.AddItem(ChosenDrill());
+			break;
+		case 'ClearList':
+			DrillList.Length = 0;
 			break;
 		case 'God':
 			PC.ServerTrain("god");
@@ -156,157 +479,16 @@ function ButtonClicked(KFGUI_Button Sender)
 defaultproperties
 {
 	ID="TrainingMenu"
-	Version="1.0.0"
+	Version="2.0.0"
 	bHideNavigation=true
-	XPosition=0.27
-	YPosition=0.18
-	XSize=0.46
-	YSize=0.62
+	XPosition=0.24
+	YPosition=0.12
+	XSize=0.52
+	YSize=0.76
 
-	KindCodes=("SC","FP","QP","SC+FP","SC+FP+QP","HU","SI","HU+SI","BL","GF","CR","ST","CY","AL","BO","BA","TR")
+	KindCodes=("SC","FP","QP","SC+FP","SC+FP+QP","HU","SI","HU+SI","BL","GF","CR","ST","CY","AL","BO","BA","TR","CY+GF+CR")
 	Distances=(5,10,15,20,30)
-
-	Begin Object Class=KFGUI_ComboBox Name=KindSel
-		ID="Kind"
-		XPosition=0.04
-		YPosition=0.126
-		XSize=0.45
-		YSize=0.067
-	End Object
-	Components.Add(KindSel)
-
-	Begin Object Class=KFGUI_ComboBox Name=CountSel
-		ID="Count"
-		XPosition=0.52
-		YPosition=0.126
-		XSize=0.20
-		YSize=0.067
-	End Object
-	Components.Add(CountSel)
-
-	Begin Object Class=KFGUI_ComboBox Name=DistSel
-		ID="Dist"
-		XPosition=0.75
-		YPosition=0.126
-		XSize=0.21
-		YSize=0.067
-	End Object
-	Components.Add(DistSel)
-
-	Begin Object Class=KFGUI_Button Name=StartBtn
-		ID="Start"
-		XPosition=0.04
-		YPosition=0.222
-		XSize=0.36
-		YSize=0.076
-		OnClickLeft=ButtonClicked
-		TextColor=(R=255, G=255, B=255, A=255)
-	End Object
-	Components.Add(StartBtn)
-
-	Begin Object Class=KFGUI_Button Name=AgainBtn
-		ID="Again"
-		XPosition=0.42
-		YPosition=0.222
-		XSize=0.26
-		YSize=0.076
-		OnClickLeft=ButtonClicked
-		TextColor=(R=255, G=255, B=255, A=255)
-	End Object
-	Components.Add(AgainBtn)
-
-	Begin Object Class=KFGUI_Button Name=StopBtn
-		ID="Stop"
-		XPosition=0.70
-		YPosition=0.222
-		XSize=0.26
-		YSize=0.076
-		OnClickLeft=ButtonClicked
-		TextColor=(R=255, G=255, B=255, A=255)
-	End Object
-	Components.Add(StopBtn)
-
-	Begin Object Class=KFGUI_Button Name=GodBtn
-		ID="God"
-		XPosition=0.04
-		YPosition=0.382
-		XSize=0.27
-		YSize=0.076
-		OnClickLeft=ButtonClicked
-		TextColor=(R=255, G=255, B=255, A=255)
-	End Object
-	Components.Add(GodBtn)
-
-	Begin Object Class=KFGUI_Button Name=AmmoBtn
-		ID="Ammo"
-		XPosition=0.33
-		YPosition=0.382
-		XSize=0.27
-		YSize=0.076
-		OnClickLeft=ButtonClicked
-		TextColor=(R=255, G=255, B=255, A=255)
-	End Object
-	Components.Add(AmmoBtn)
-
-	Begin Object Class=KFGUI_Button Name=HealBtn
-		ID="Heal"
-		XPosition=0.62
-		YPosition=0.382
-		XSize=0.16
-		YSize=0.076
-		OnClickLeft=ButtonClicked
-		TextColor=(R=255, G=255, B=255, A=255)
-	End Object
-	Components.Add(HealBtn)
-
-	Begin Object Class=KFGUI_Button Name=DoshBtn
-		ID="Dosh"
-		XPosition=0.80
-		YPosition=0.382
-		XSize=0.16
-		YSize=0.076
-		OnClickLeft=ButtonClicked
-		TextColor=(R=255, G=255, B=255, A=255)
-	End Object
-	Components.Add(DoshBtn)
-
-	Begin Object Class=KFGUI_ComboBox Name=WaveSel
-		ID="Wave"
-		XPosition=0.04
-		YPosition=0.545
-		XSize=0.20
-		YSize=0.067
-	End Object
-	Components.Add(WaveSel)
-
-	Begin Object Class=KFGUI_Button Name=WaveBtn
-		ID="StartWave"
-		XPosition=0.27
-		YPosition=0.541
-		XSize=0.40
-		YSize=0.076
-		OnClickLeft=ButtonClicked
-		TextColor=(R=255, G=255, B=255, A=255)
-	End Object
-	Components.Add(WaveBtn)
-
-	Begin Object Class=KFGUI_ComboBox Name=SceneSel
-		ID="Scene"
-		XPosition=0.04
-		YPosition=0.710
-		XSize=0.62
-		YSize=0.067
-	End Object
-	Components.Add(SceneSel)
-
-	Begin Object Class=KFGUI_Button Name=SceneBtn
-		ID="StartScene"
-		XPosition=0.68
-		YPosition=0.706
-		XSize=0.28
-		YSize=0.076
-		OnClickLeft=ButtonClicked
-		TextColor=(R=255, G=255, B=255, A=255)
-	End Object
-	Components.Add(SceneBtn)
+	RepCounts=(5,10,20,0)
+	Rests=(2,3,5,10)
+	Presets=("10,3,0,0/SC:1:10","10,3,0,0/FP:1:15","10,3,1,0/SC:1:10/FP:1:15/SC+FP:2:15","10,3,0,0/HU+SI:4:20","10,3,0,0/CY+GF+CR:10:10")
 }

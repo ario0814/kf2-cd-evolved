@@ -54,6 +54,7 @@ var localized string DirState1, DirState2, DirState3, DirState4, DirPaceString, 
 var localized string ModeReturnsString, ModeNoReturnString, ModeRetryString;
 var localized string RushTitle, RushStageString, RushNextString, RushTimeString;
 var localized string TrainTitle, TrainHintString, TrainLeftString, TrainTimeString;
+var localized string TrainKeyString, TrainRunString, TrainRunEndlessString, TrainNowString, TrainResultString, TrainBestString, TrainLastString, TrainNextString, TrainPausedString, TrainReferenceString;
 var localized string CertHintString, CertStageString, CertDiffString; // #75
 var localized string ChaosTitle, ChaosWarnString, ChaosLeftString, ChaosMarkString;
 var localized string TeamHUDTitle, TeamHUDDeadString;
@@ -753,6 +754,7 @@ function DrawBossRush()
 function DrawTraining()
 {
 	local string Body;
+	local TrainHUDInfo Info;
 
 	if (CDGRI.TrainInfo.bCert)
 	{
@@ -770,12 +772,26 @@ function DrawTraining()
 		DrawContainer(class'CD_Templates'.static.DisplayName("cert"), Body, Canvas.ClipX * 0.023, Canvas.ClipY * 0.36);
 		return;
 	}
-	if (CDGRI.TrainInfo.Total == 0)
-		Body = TrainHintString;
-	else
-		Body = CDGRI.TrainInfo.What
-			$ "\n" $ TrainLeftString $ ": " $ CDGRI.TrainInfo.Alive $ " / " $ CDGRI.TrainInfo.Total
-			$ "\n" $ TrainTimeString $ ": " $ class'CD_Module_BossRush'.static.TimeText(CDGRI.TrainInfo.Secs);
+	Info = CDGRI.TrainInfo;
+	if (Info.Rep != 0)
+		Body = Repl(Repl(Info.Reps > 0 ? TrainRunString : TrainRunEndlessString, "%n", string(Info.Rep)), "%m", string(Info.Reps)) $ "\n";
+	if (Info.LoopPhase == 3)
+		Body $= TrainPausedString $ "\n";
+	if (Info.Total != 0)
+		Body $= Info.What
+			$ "\n" $ TrainLeftString $ ": " $ Info.Alive $ " / " $ Info.Total
+			$ "\n" $ TrainTimeString $ ": " $ class'CD_Module_BossRush'.static.TimeText(Info.Secs) $ "\n";
+	if (Info.Score >= 0)
+	{
+		Body $= Repl(Info.LoopPhase == 2 ? TrainNowString : TrainResultString, "%n", string(Info.Score)) $ (Info.bReference ? " " $ TrainReferenceString : "") $ "\n";
+		if (Info.LoopPhase != 2 && Info.Last >= 0)
+			Body $= Repl(TrainLastString, "%n", class'CD_TrainLoop'.static.Signed(Info.Score - Info.Last)) $ "\n";
+		if (Info.Best >= 0)
+			Body $= Repl(TrainBestString, "%n", string(Info.Best)) $ " (" $ class'CD_TrainLoop'.static.Signed(Info.Score - Info.Best) $ ")\n";
+	}
+	if (Info.LoopPhase == 1)
+		Body $= Repl(TrainNextString, "%n", string(Info.Next)) $ "\n";
+	Body $= CDPC.TrainKeyShown != '' ? Repl(TrainKeyString, "%k", string(CDPC.TrainKeyShown)) : TrainHintString;
 	DrawContainer(TrainTitle, Body, Canvas.ClipX * 0.023, Canvas.ClipY * 0.36);
 }
 

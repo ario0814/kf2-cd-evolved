@@ -142,6 +142,21 @@ function Tick1()
 
 /* ---------------------------------------------------------------- the commands (chat !cdtrain and the window) */
 
+/* A loop from the window (CD_TrainLoop.StartText); none in a trial */
+function string StartLoop( CD_PlayerController PC, string Setup )
+{
+	if ( PC == None || PC.PlayerReplicationInfo == None || PC.PlayerReplicationInfo.bOnlySpectator )
+	{
+		return "<local>CD_Module_Training.PlayersOnlyMsg</local>";
+	}
+	if ( Loop == None )
+	{
+		return "";
+	}
+	Scene = None;
+	return Loop.StartText( PC, Setup );
+}
+
 /* Returns the reply for this player */
 function string Command( CD_PlayerController PC, string Line )
 {
@@ -155,6 +170,11 @@ function string Command( CD_PlayerController PC, string Line )
 	ParseStringIntoArray( Line, P, " ", true );
 	if ( P.Length == 0 )
 	{
+		// the window holds the loop until it closes
+		if ( Loop != None )
+		{
+			Loop.Hold( PC );
+		}
 		SendState( PC, true );
 		return "";
 	}
@@ -166,6 +186,7 @@ function string Command( CD_PlayerController PC, string Line )
 				Loop.EndLoop( true );
 			}
 			EndDrill();
+			SendState( PC );
 			return "<local>CD_Module_Training.StoppedMsg</local>";
 		case "again":
 			return Scene != None ? Prepare( PC ) : Loop.Again( PC );
@@ -174,6 +195,15 @@ function string Command( CD_PlayerController PC, string Line )
 			return Loop.LoopLast( PC );
 		case "pause":
 			return Loop.TogglePause();
+		// the window's own words
+		case "resume":
+			Loop.Resume();
+			return "";
+		case "next":
+			return Loop.Skip();
+		case "closed":
+			Loop.Release( PC );
+			return "";
 		case "god":
 			PC.bGodMode = !PC.bGodMode;
 			SendState( PC );
@@ -948,6 +978,10 @@ function SendState( CD_PlayerController PC, optional bool bOpen )
 		}
 		PC.ClientTrainScenes( S );
 	}
+	if ( Loop != None )
+	{
+		PC.ClientTrainProgress( Loop.ProgressOf( PC ) );
+	}
 	PC.ClientTrainState( bOpen, PC.bGodMode, AmmoUsers.Find( PC ) != INDEX_NONE, Game.WaveMax - 1, PC.TrainLast );
 }
 
@@ -962,8 +996,14 @@ static function string Pct( int Part, int Whole )
 	return Whole <= 0 ? "-" : Min( 100, Round( 100.0 * Part / Whole ) ) $ "%";
 }
 
-/* What a trial adds to the HUD (CD_Module_Cert) */
-function AddHUDInfo( out TrainHUDInfo Info );
+/* What the loop adds to the HUD; a trial adds its own (CD_Module_Cert) */
+function AddHUDInfo( out TrainHUDInfo Info )
+{
+	if ( Loop != None )
+	{
+		Loop.AddHUDInfo( Info );
+	}
+}
 
 /* What the HUD shows (CD_GFxHudWrapper.DrawTraining) */
 function Publish()
