@@ -1,6 +1,6 @@
 # CD Evolved の主な機能
 
-2026-12-23 時点（v0.9.0）で実装済みの機能のまとめです。設定やコマンドの細かい書き方は README.md（英語）と、Web の「コマンド」ページにあります。今後の予定は ROADMAP.md にあります。
+2026-12-23 時点（v0.9.0）で実装済みの機能のまとめです。設定やコマンドの細かい書き方は REFERENCE.md（英語）と、Web の「コマンド」ページにあります。今後の予定は ROADMAP.md にあります。
 
 > **今後の拡張**：ここにある機能はすべて、今後「Classic」ファミリーとして v1.0.0 で仕上げます。そのあと、同じ mod に「Labs」（Roguelite・Chaos・Boss Rush など新しいルール）と「Training」（練習と Perk Certification）を足します。Labs は Roguelite・Chaos・Boss Rush・Hardcore（Extreme Hardcore を含む）・Casual・Director と、許可した組み合わせだけを同時に遊べる Custom Labs の最小限の形（MVP）まであり、Training は自由練習（Free Practice）と、全滅の場面にもう一度挑む機能、1人で受ける認定試験（Perk Certification、Gunslinger・Sharpshooter・SWAT）の最小限の形まであります。Web の戦績ページには、自分の試合から次の課題を出す Coach、同じ条件の試合と Wave ごとの時間を比べるゴースト、マップごとにクリアした一番難しい Tier を出すマップ攻略があります。決めごとは [ARCHITECTURE.md](ARCHITECTURE.md)、ルールは [LABS-RULES.md](LABS-RULES.md)、順番は [ROADMAP.md](ROADMAP.md) の K 節。
 
