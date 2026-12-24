@@ -35,6 +35,7 @@ $DiffNames = if ($ja) { @('ノーマル', 'ハード', 'スーサイダル', '�
 $LenNames  = if ($ja) { @('ショート (4 ウェーブ)', 'ミディアム (7 ウェーブ)', 'ロング (10 ウェーブ)') } else { @('Short (4 waves)', 'Medium (7 waves)', 'Long (10 waves)') }
 $StatsDir  = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'My Games\KillingFloor2\KFGame\Stats'
 $SaveFile  = Join-Path $PSScriptRoot 'CDEvolved-Solo.json'
+$PracticeMap = 'KF-CDTrainingCenter'   # the mod starts Free Practice on it by itself when played alone
 
 # ---- find the game through Steam ----
 function Find-KF2 {
@@ -73,9 +74,15 @@ function Get-Maps([string]$root) {
         if (Test-Path $cache) {
             $maps += Get-ChildItem $cache -Recurse -Filter 'KF-*.kfm' -ErrorAction SilentlyContinue | ForEach-Object { $_.BaseName }
         }
+        $dev = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'My Games\KillingFloor2\KFGame\Unpublished\BrewedPC'
+        if ($Unpublished -and (Test-Path $dev)) {
+            $maps += Get-ChildItem $dev -Recurse -Filter 'KF-*.kfm' -ErrorAction SilentlyContinue | ForEach-Object { $_.BaseName }
+        }
     }
-    $maps = @($maps | Where-Object { $_ -notmatch '(?i)^KF-(Default|MainMenu|Training|TutorialMap)' } | Sort-Object -Unique)
+    $practice = $maps -contains $PracticeMap
+    $maps = @($maps | Where-Object { $_ -ne $PracticeMap -and $_ -notmatch '(?i)^KF-(Default|MainMenu|Training|TutorialMap)' } | Sort-Object -Unique)
     if ($maps.Count -eq 0) { $maps = @('KF-BioticsLab', 'KF-BurningParis', 'KF-Outpost', 'KF-Prison', 'KF-VolterManor', 'KF-Farmhouse') }
+    if ($practice) { $maps = @($PracticeMap) + $maps }   # first in the list
     return $maps
 }
 
@@ -119,7 +126,8 @@ if (-not $Map) {
     $def = [Math]::Max(0, [array]::IndexOf($maps, $(if ($last) { $last.Map } else { 'KF-BioticsLab' })))
     Write-Host ''
     Write-Host (T 'Map:' 'マップ:')
-    $Map = $maps[(Read-Choice (T 'Number or part of the name' '番号か名前の一部') $maps $def)]
+    $names = @($maps | ForEach-Object { if ($_ -eq $PracticeMap) { T 'Practice area (loops, scores, no waves)' '練習場（くり返し練習とスコア。Wave なし）' } else { $_ } })
+    $Map = $maps[(Read-Choice (T 'Number or part of the name' '番号か名前の一部') $names $def)]
 }
 if ($Map -notmatch '^KF-') { $Map = "KF-$Map" }
 if ($Difficulty -lt 0) {
@@ -127,6 +135,8 @@ if ($Difficulty -lt 0) {
     Write-Host (T 'Difficulty:' '難易度:')
     $Difficulty = Read-Choice (T 'Number' '番号') $DiffNames $(if ($last) { [int]$last.Difficulty } else { 3 })
 }
+# the length means nothing on the practice map: long, so every wave of the cycle can be practiced
+if ($Length -lt 0 -and $Map -eq $PracticeMap) { $Length = 2 }
 if ($Length -lt 0) {
     Write-Host ''
     Write-Host (T 'Length:' '長さ:')
@@ -150,5 +160,8 @@ if ($root) {
     $link = 'steam://run/232090//' + (($url + $extra) -replace '\?', '%3F' -replace ' ', '%20') + '/'
     if ($WhatIf) { Write-Host $link; return }
     Start-Process $link
+}
+if ($Map -eq $PracticeMap) {
+    Write-Host (T 'Press Ready in the lobby; the practice window then opens by itself (L key opens it again).' 'ロビーで準備完了を押すと、練習の画面が自動で開きます（もう一度開くときは L キー）。')
 }
 Write-Host (T 'In the game: !cdm opens the CD menu, !cdh the beginner''s guide.' 'ゲームの中では、!cdm で CD メニュー、!cdh で初心者ガイドが開きます。')

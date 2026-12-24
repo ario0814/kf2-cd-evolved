@@ -161,7 +161,15 @@ static function string DrillOf( string Key )
 	return F.Length > 2 ? F[2] : "";
 }
 
-/* The newest key that is Like in everything but the drill, "" for none */
+static function string AreaOf( string Key )
+{
+	local array<string> F;
+
+	ParseStringIntoArray( Key, F, "^", false );
+	return F.Length > 4 ? F[4] : "";
+}
+
+/* The newest key that is Like in everything but the drill and the area, "" for none */
 static function string NewestKey( string Like )
 {
 	local array<string> F, G;
@@ -177,7 +185,7 @@ static function string NewestKey( string Like )
 		{
 			continue;
 		}
-		for ( k = 0; k < F.Length && ( k == 2 || F[k] == G[k] ); k++ ) {}
+		for ( k = 0; k < F.Length && ( k == 2 || k == 4 || F[k] == G[k] ); k++ ) {}
 		if ( k == F.Length )
 		{
 			return Key;
