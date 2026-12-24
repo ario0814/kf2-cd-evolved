@@ -6,7 +6,7 @@
 
 ม็อดเซิร์ฟเวอร์ Controlled Difficulty (CD) สำหรับ **Killing Floor 2** สานต่อความสามารถของ [CD - Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition) โดย asapi ซึ่งพัฒนาจาก [Controlled Difficulty](https://github.com/notblackout/kf2-controlled-difficulty) ต้นฉบับโดย Blackout และเพิ่มเมนูที่ใช้แทนคำสั่งแชต เครื่องมือฝึกซ้อม ตาราง Tier ของไซเคิลการเกิด สถิติละเอียด และการรองรับหลายภาษา สร้างขึ้นบนผลงานของนักพัฒนาที่สร้างและสานต่อ CD ดูที่[คำขอบคุณ](#credits)
 
-> **สถานะ: 0.9.0 ยังไม่เผยแพร่อย่างเป็นทางการ** ใช้งานได้ในโหมดเล่นคนเดียวและบนเซิร์ฟเวอร์ทดสอบ แต่ยังไม่ได้ทดสอบกับทีมเต็ม และยังไม่ได้ลงใน Steam Workshop
+> **สถานะ: 0.9.0 รุ่นเบต้า** ใช้งานได้ในโหมดเล่นคนเดียวและบนเซิร์ฟเวอร์ทดสอบ แต่ยังไม่ได้ทดสอบกับทีมเต็ม
 
 ![หน้าต้อนรับที่เปิดเมื่อเข้าเซิร์ฟเวอร์](docs/images/welcome.jpg)
 *หน้าต้อนรับที่เปิดเมื่อเข้าเซิร์ฟเวอร์*
@@ -108,7 +108,7 @@ WebAdmin ของ KF2 มีหน้าจัดการใหม่ที่
 
 ## การติดตั้ง
 
-**Steam Workshop:** ยังไม่มี เมื่อเผยแพร่แล้วจะใส่ลิงก์ไว้ที่นี่
+**Steam Workshop:** สมัครรับ [CD Evolved](https://steamcommunity.com/sharedfiles/filedetails/?id=3862165189) สำหรับเซิร์ฟเวอร์เฉพาะ ให้ตั้ง `ServerSubscribedWorkshopItems=3862165189` แล้วผู้เล่นจะดาวน์โหลดเองเมื่อเข้าร่วม
 
 **จากซอร์สโค้ด** (Windows ต้องมี Killing Floor 2 และ SDK):
 ```powershell

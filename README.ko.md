@@ -6,7 +6,7 @@
 
 **Killing Floor 2**용 Controlled Difficulty(CD) 서버 모드입니다. asapi의 [CD - Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition) 기능을 이어받았으며, 그 바탕은 Blackout의 원조 [Controlled Difficulty](https://github.com/notblackout/kf2-controlled-difficulty)입니다. 여기에 채팅 명령어 없이 쓰는 메뉴, 연습 도구, 스폰 사이클 Tier 표, 자세한 전적, 다국어 지원을 더했습니다. CD를 만들고 이어 온 개발자들의 작업 위에 만들어졌습니다. [감사의 말](#credits)을 참고하세요.
 
-> **현재 상태: 0.9.0, 정식 공개 전.** 솔로와 테스트 서버에서는 작동하지만 6인 파티로는 아직 시험하지 않았습니다. Steam 창작마당에도 아직 올리지 않았습니다.
+> **현재 상태: 0.9.0, 베타.** 솔로와 테스트 서버에서는 동작하지만, 정원이 찬 팀으로는 아직 시험하지 않았습니다.
 
 ![서버에 참가하면 열리는 환영 화면](docs/images/welcome.jpg)
 *서버에 참가하면 열리는 환영 화면*
@@ -108,7 +108,7 @@ KF2의 WebAdmin에 새 관리 화면(`/ServerAdmin/cde/v2/`)을 추가했습니�
 
 ## 설치
 
-**Steam 창작마당:** 아직 없습니다. 공개하면 여기에 링크를 올립니다.
+**Steam 창작마당:** [CD Evolved](https://steamcommunity.com/sharedfiles/filedetails/?id=3862165189)를 구독하세요. 전용 서버에서는 `ServerSubscribedWorkshopItems=3862165189`를 설정하면 참가하는 사람에게도 자동으로 다운로드됩니다.
 
 **소스에서 빌드** (Windows, Killing Floor 2와 SDK 필요):
 ```powershell

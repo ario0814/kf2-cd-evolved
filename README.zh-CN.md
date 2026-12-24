@@ -6,7 +6,7 @@
 
 **Killing Floor 2** 的 Controlled Difficulty（CD）服务器 mod。它继承了 asapi 的 [CD - Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition) 的功能，而后者基于 Blackout 的原版 [Controlled Difficulty](https://github.com/notblackout/kf2-controlled-difficulty)。在此之上，CD Evolved 增加了无需聊天命令的菜单、练习工具、刷怪循环 Tier 表、详细战绩和多语言支持。它建立在创造并延续 CD 的各位开发者的工作之上，详见[致谢](#credits)。
 
-> **当前状态：0.9.0，尚未正式发布。** 单人模式和测试服务器上可以运行，但尚未在满员队伍中测试。Steam 创意工坊项目也还没有上传。
+> **当前状态：0.9.0，测试版。** 单人模式和测试服务器上可以运行，但尚未在满员队伍中测试。
 
 ![加入服务器时打开的欢迎界面](docs/images/welcome.jpg)
 *加入服务器时打开的欢迎界面*
@@ -108,7 +108,7 @@ KF2 的 WebAdmin 新增了管理界面（`/ServerAdmin/cde/v2/`）。以前的 C
 
 ## 安装
 
-**Steam 创意工坊：** 尚未提供。发布后会在这里放上链接。
+**Steam 创意工坊：** 订阅 [CD Evolved](https://steamcommunity.com/sharedfiles/filedetails/?id=3862165189)。专用服务器请设置 `ServerSubscribedWorkshopItems=3862165189`，玩家加入时会自动下载。
 
 **从源代码构建** （Windows，需要 Killing Floor 2 及其 SDK）：
 ```powershell

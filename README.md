@@ -4,7 +4,7 @@
 
 A Controlled Difficulty (CD) server mod for **Killing Floor 2**. It carries on the features of [CD - Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition) by asapi, itself based on the original [Controlled Difficulty](https://github.com/notblackout/kf2-controlled-difficulty) by Blackout, and adds menus for what used to need a chat command, practice tools, a Tier list of spawn cycles, detailed stats and translations. It is built on the work of the developers who made and carried on CD: see [Credits and thanks](#credits).
 
-> **Status: 0.9.0, not released yet.** It works in solo and on a test server, but it has not been tested with a full team. The Steam Workshop item is not up yet.
+> **Status: 0.9.0, beta.** It works in solo and on a test server, but it has not been tested with a full team.
 
 ![The welcome screen](docs/images/welcome.jpg)
 *The welcome screen, which opens when you join*
@@ -106,7 +106,7 @@ KF2's WebAdmin gets a new admin app at `/ServerAdmin/cde/v2/`. It was drawn from
 
 ## Install
 
-**From the Steam Workshop:** not available yet. The link will be here once it is.
+**From the Steam Workshop:** subscribe to [CD Evolved](https://steamcommunity.com/sharedfiles/filedetails/?id=3862165189). On a dedicated server, set `ServerSubscribedWorkshopItems=3862165189`; players download it when they join.
 
 **From source** (Windows, with Killing Floor 2 and its SDK):
 ```powershell
