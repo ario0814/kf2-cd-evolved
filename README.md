@@ -9,36 +9,100 @@ A Controlled Difficulty (CD) server mod for **Killing Floor 2**. It carries on t
 ![The welcome screen](docs/images/welcome.jpg)
 *The welcome screen, which opens when you join*
 
-## What it adds
+## Design
+CD Evolved is one mod with three families. A server plays one of them.
 
-**Play without memorizing commands**
-- A CD menu (`!cdm`), a settings page that explains every setting (`!cdset`), and a command bar (`/`) that suggests commands as you type.
-- A welcome screen and a beginner's guide in the game (`!cdh`), in 8 languages.
-- Room profiles chosen by vote, and settings codes you can share as one line.
+| Family | What it is | Ranking |
+|---|---|---|
+| **Classic** (default) | Controlled Difficulty as you know it | Official ranking |
+| **Labs** | New rules to try, each one a template | A ranking of its own per template, except Casual and Custom Labs |
+| **Training** | Practice and trials | Never ranked |
 
-**Practice**
-- After a team wipe, vote to play the same wave again (`!cdretry`), or repeat one wave as often as you like (`!cdpractice`).
-- A practice HUD with the zeds alive and the next squads, and a death recap of your last 5 seconds.
+- **Classic comes first.** Labs and Training run only when the admin chooses them. Without them, a match is plain CD.
+- **Buttons as well as commands.** The chat commands still work, and what used to need one now has a menu with an explanation.
+- **Difficulty in numbers.** Every spawn cycle is scored by the same method, so two cycles can be compared.
+- **Fair records.** Runs with a retry, cheats, practice or settings changed mid-match do not rank, and the match says why.
+- **Your data stays on your server.** Nothing is sent out unless the admin sets it up.
+- **One look.** The same dark panels and single amber accent in the game and in the browser.
 
-**Know the cycle and your play**
-- Every spawn cycle is scored the same way and ranked from S to D, next to KF2's own Hell on Earth.
-- Damage, large zeds, contribution and per-perk numbers after each match, and web pages to go through them.
-- Leaderboards and a weekly challenge. Runs with a retry, cheats, practice or settings changed mid-match do not rank.
+## Features
 
-**Run a server**
-- WebAdmin pages for live status, settings, cycles, records, chat log and schedule.
-- Players who drop get their weapons and Dosh back when they rejoin, and their slot is held for a few minutes.
-- Chat log, word filter, reports, mute and ban. Optional chat translation and Discord posts, both off by default.
+### Menus and guidance
+- **CD menu** (`!cdm`), with a **settings page** that explains every setting (`!cdset`), an **actions page** for votes, trader and ready (`!cdact`), and a page that lists and runs every command.
+- **Command bar** (`/`): suggests commands and values as you type, and understands typos. In chat, the up and down keys bring back what you typed before.
+- **Welcome screen** (`!cdw`) and a **beginner's guide** in the game (`!cdh`).
+- **Room profiles** chosen by vote (`!cdprofile`), and **settings codes** that share a whole setup as one line (`!cdcode`, `!cdload`).
+- **Map vote** (`!mv`) that shows how each map has gone on this server: win rate, average wave, where teams wipe.
 
-**Try something new** (first versions, off by default)
-- **Labs**: Roguelite, Chaos, Boss Rush, Hardcore, Casual, Director and mixes of them.
-- **Training**: call the zeds you want, play a team wipe again, or take a Perk Certification.
+### Practice
+- **Wave retry** (`!cdretry`): after a team wipe, vote to play the same wave again with the weapons and Dosh you had.
+- **Practice mode** (`!cdpractice`): repeat one wave. Without a number, it picks the wave this server wipes on most.
+- **Practice HUD**: the zeds alive, the large ones, and the next squads.
+- **Death recap**: what hit you in your last 5 seconds.
 
-It also fixes the crash in the first wave after a map change.
+### Spawn cycles and difficulty
+- **Score and Tier** from S to D for every cycle, next to KF2's own Hell on Earth (`!cdscore`).
+- **Results on your server**: matches, win rate, deaths and player ratings per cycle (`!cdrate`).
+- **Your own cycles** without recompiling, with a web editor that scores them as you type.
+- **Automatic difficulty**, off by default: Adaptive follows how the team is doing, Progressive rises after each wave. Cycles can also be generated from a seed.
+- **Room rules**: headshots only, no zed time, zed speed and damage, several bosses, zed replacement, one-zed waves, spawn locations.
+
+### Stats and analysis
+- **After each match**: damage taken, large zeds, trends per wave, weapons, Dosh, and a contribution rating on four axes (clearing, large zeds, support, survival) measured against your perk. Commando and Field Medic get numbers of their own.
+- **Why the team wiped**: a timeline with the likely causes, and which direction was under the most pressure.
+- **On the web**: heatmaps, a 2D replay, a wave-by-wave comparison with similar matches, map progress, and a coach that suggests what to practice next. The coach uses fixed rules, not AI.
+- **Leaderboards** (`!cdlb`), a **weekly challenge** (`!cdweekly`) and **badges** (`!cdbadges`).
 
 | Tier list | Stats (sample data) |
 |---|---|
 | ![Tier list of spawn cycles](docs/images/tierlist.jpg) | ![A match on the stats page](docs/images/stats.jpg) |
+
+### Team and moderation
+- **Team Dosh** in trader time: who is short and who has some to spare for the weapons they plan to buy. A team HUD and a spectator HUD are there too.
+- **Rejoin**: a player who drops gets their weapons, armor and Dosh back. Their slot is held for a few minutes, and others wait in a queue.
+- **Chat log**, word filter, player reports (`!cdreport`), mute, kick and ban.
+
+### Labs (first versions)
+The numbers are provisional and will change with play.
+
+| Template | Rules |
+|---|---|
+| **Roguelite** | Pick one of three upgrades at each trader |
+| **Chaos** | One announced event per wave: large zeds, faster zeds or a bounty |
+| **Boss Rush** | Five bosses in a row, with a trader between them |
+| **Hardcore**, **Extreme Hardcore** | Few returns after death or none, less Dosh, dearer ammo, a short trader |
+| **Casual** | The team can try a lost wave again, twice per match |
+| **Director** | The pace of the spawns rises and rests with the team |
+| **Custom Labs** | Mixes of two templates that the admin allows |
+
+### Training (first version)
+- **Free Practice** (`!cdtrain`): call the zeds you want, how many and how far away, and see your time and accuracy.
+- **Play a wipe again**: start from about 25 seconds before the team went down. It is close to what happened, not an exact copy.
+- **Perk Certification**: fixed trials with grades from Bronze to Master. Gunslinger, Sharpshooter and SWAT so far.
+
+### WebAdmin, redesigned
+KF2's WebAdmin gets a new admin app at `/ServerAdmin/cde/v2/`. It was drawn from scratch, because the older CD pages were long, scattered and hard to search.
+
+- **Dashboard**: the match, the players, the server load and the quick actions on one screen.
+- **Game settings**: names and explanations first, ini keys second. Search, see what is not at its default, and apply all changes together.
+- **Spawn cycles, room profiles, game modes and schedule**: pick a cycle by Tier, choose Classic, Labs or Training, and switch profiles by day and hour.
+- **Server**: turn features on and off, edit the welcome screen in each language, and see who changed what, with a way back.
+- It works on a phone and in 8 languages. Map vote, players, chat and records still open the older pages (marked `v1`).
+
+| Game settings | Game modes |
+|---|---|
+| ![Game settings in the new WebAdmin](docs/images/admin-settings.jpg) | ![Game modes in the new WebAdmin](docs/images/admin-modes.jpg) |
+
+### Running a server
+- **Setup scripts** for Windows and Linux, and a launcher for solo play.
+- **Watchdog** that restarts a server that stops or hangs, with crash reports that leave out personal data. On Windows it can also restart for Workshop updates while nobody is playing.
+- **Settings check** (`!cdcheck`) for values that do not fit together, and a **change history** you can restore from (`!cdhistory`).
+- **Several servers on one screen**, a JSON status API, and Discord notices for clears and restarts.
+
+### Fixes
+- The crash in the first wave after a map change.
+- On and off settings saved in the game's language, which an English server could not read.
+- Requests from the menus that did not reach a dedicated server.
 
 ## Install
 
@@ -64,8 +128,11 @@ The game mode is `?Game=CDEvolved.CD_Survival`. Settings are in `KFCDEvolved.ini
 | `!mv` | vote for a map |
 | `/` | open the command bar |
 
-## Languages
-English and Japanese. Simplified and Traditional Chinese, Korean, Russian, Brazilian Portuguese and Thai are machine-assisted drafts that no native speaker has checked yet. Corrections are welcome as an issue or a pull request.
+## Languages and translation
+- **8 languages**: English, Japanese, Simplified and Traditional Chinese, Korean, Russian, Brazilian Portuguese and Thai. They cover the menus and messages in the game, the welcome screen, the beginner's guide and WebAdmin, including KF2's own WebAdmin pages. The web tools other than the guide are in six of them; Portuguese and Thai show English there.
+- **Each player sees their own.** The game follows KF2's language, the welcome screen has a language picker, and web pages follow the browser.
+- **Chat translation** (off by default): when players use different languages, each of them also gets the line in their own. With English, Japanese and Korean players in one room, a Japanese line reaches the others in English and in Korean. The admin picks MyMemory, Google Cloud Translation or Azure Translator, and each player can turn it off. While it is on, chat lines are sent to that service.
+- **State of the translations**: English and Japanese are maintained. The other six are machine-assisted drafts that no native speaker has checked yet. Corrections are welcome as an issue or a pull request.
 
 ## Privacy
 Nothing is sent to an outside server unless the server's admin turns on chat translation or Discord posts, or sets a record server. Match stats stay on the server as JSON files.
