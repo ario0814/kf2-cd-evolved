@@ -1,0 +1,17 @@
+<Window x:Class="CDOverlay.MiniWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="CD Mini" WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True"
+ Background="Transparent" ShowActivated="False" Focusable="False" IsHitTestVisible="False"
+ ShowInTaskbar="False" Topmost="True" Width="94" Height="32" WindowStartupLocation="Manual"
+ UseLayoutRounding="True" FontFamily="Bahnschrift">
+ <Border Background="#EB101821" BorderBrush="#77567E83" BorderThickness="1" CornerRadius="7">
+  <Grid Margin="8,0">
+   <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="40"/></Grid.ColumnDefinitions>
+   <TextBlock Text="CD" FontSize="17" FontWeight="Bold" Foreground="#60E4C6" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+   <Border Grid.Column="1" CornerRadius="4" Background="#283544" VerticalAlignment="Center" Height="20">
+    <TextBlock x:Name="KeyLabel" FontSize="13" Foreground="#F4F8FA" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+   </Border>
+  </Grid>
+ </Border>
+</Window>

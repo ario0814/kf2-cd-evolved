@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <DebugType>embedded</DebugType>
+    <!-- The only place for the version: window, settings menu, zip name and tag follow it. -->
+    <Version>0.1.0</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <Product>CD Evolved Command Overlay</Product>
+    <AssemblyTitle>CD Evolved Command Overlay</AssemblyTitle>
+    <Company>ario0814</Company>
+    <Copyright>GPL-3.0, see LICENSE and NOTICE.md</Copyright>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="$(IntermediateOutputPath)commands.json" LogicalName="commands.json" />
+    <EmbeddedResource Include="$(IntermediateOutputPath)cycles.json" LogicalName="cycles.json" />
+  </ItemGroup>
+  <Target Name="Catalog" BeforeTargets="PrepareForBuild">
+    <MakeDir Directories="$(IntermediateOutputPath)" />
+    <Exec Command="node catalog.cjs &quot;$(IntermediateOutputPath)commands.json&quot;" />
+  </Target>
+</Project>

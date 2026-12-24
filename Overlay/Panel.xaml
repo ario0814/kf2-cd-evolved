@@ -1,0 +1,439 @@
+<Window x:Class="CDOverlay.Panel" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="CD Evolved  /  Command Overlay" WindowStyle="None" ResizeMode="NoResize" Topmost="True" WindowStartupLocation="CenterScreen" Width="856" Height="574" Background="#10151C" Foreground="#F1F5F9" FontFamily="Yu Gothic UI" FontSize="14" PreviewKeyDown="OnKey">
+  <Window.Resources>
+    <SolidColorBrush x:Key="Mint" Color="#60E4C6" />
+    <SolidColorBrush x:Key="Muted" Color="#A3B3C5" />
+    <Style TargetType="Button">
+      <Setter Property="Foreground" Value="#E4EDF6" />
+      <Setter Property="Background" Value="#273343" />
+      <Setter Property="Padding" Value="12,6" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="B" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="5">
+              <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="B" Property="Opacity" Value=".74" />
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="B" Property="Opacity" Value=".8" />
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="B" Property="Opacity" Value=".4" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType="TextBox">
+      <Setter Property="Background" Value="#0F151D" />
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="CaretBrush" Value="White" />
+      <Setter Property="Padding" Value="10,6" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="BorderBrush" Value="#384959" />
+      <Setter Property="FontSize" Value="16" />
+      <Style.Triggers>
+        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+          <Setter Property="BorderBrush" Value="{StaticResource Mint}" />
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+    <Style TargetType="ScrollBar">
+      <Setter Property="Width" Value="8" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ScrollBar">
+            <Grid Background="#15202B">
+              <Track x:Name="PART_Track" IsDirectionReversed="True" Orientation="Vertical">
+                <Track.DecreaseRepeatButton>
+                  <RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" />
+                </Track.DecreaseRepeatButton>
+                <Track.Thumb>
+                  <Thumb>
+                    <Thumb.Template>
+                      <ControlTemplate TargetType="Thumb">
+                        <Border Background="#465C70" CornerRadius="4" />
+                      </ControlTemplate>
+                    </Thumb.Template>
+                  </Thumb>
+                </Track.Thumb>
+                <Track.IncreaseRepeatButton>
+                  <RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" />
+                </Track.IncreaseRepeatButton>
+              </Track>
+            </Grid>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType="ListBoxItem">
+      <Setter Property="Foreground" Value="#E2EAF2" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ListBoxItem">
+            <Border x:Name="Row" Background="Transparent" CornerRadius="5" Padding="12,8" Margin="0,1,5,1">
+              <ContentPresenter />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Row" Property="Background" Value="#263342" />
+              </Trigger>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="Row" Property="Background" Value="#173D3D" />
+                <Setter Property="Foreground" Value="{StaticResource Mint}" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+  <Border BorderThickness="1" BorderBrush="#374858" Background="#10151C">
+    <Grid>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="54" />
+        <RowDefinition Height="55" />
+        <RowDefinition />
+        <RowDefinition Height="39" />
+      </Grid.RowDefinitions>
+      <DockPanel Background="#19222E" MouseLeftButtonDown="MoveWindow" LastChildFill="False">
+        <Border Background="{StaticResource Mint}" Width="5" />
+        <TextBlock Foreground="{StaticResource Mint}" FontFamily="Bahnschrift" FontSize="21" FontWeight="Bold" VerticalAlignment="Center" Margin="17,0,9,0" Text="CD" />
+        <TextBlock FontFamily="Bahnschrift" FontSize="21" VerticalAlignment="Center" Text="EVOLVED" />
+        <TextBlock Foreground="{StaticResource Muted}" FontFamily="Bahnschrift" FontSize="13" Margin="14,4,0,0" VerticalAlignment="Center" Text="COMMAND OVERLAY" />
+        <TextBlock x:Name="VersionText" Foreground="{StaticResource Muted}" FontSize="12" Margin="10,4,0,0" VerticalAlignment="Center" />
+        <Button DockPanel.Dock="Right" Background="Transparent" Content="×" FontSize="22" Click="ExitPanel" ToolTip="終了" />
+        <Button DockPanel.Dock="Right" Background="Transparent" x:Name="MinimizeButton" Content="ミニ化  Esc" Click="HidePanel" />
+        <Button DockPanel.Dock="Right" Background="Transparent" Content="環境設定" Click="Options" />
+        <TextBlock x:Name="Connection" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,17,0" FontSize="13" />
+      </DockPanel>
+      <StackPanel x:Name="Navigation" Grid.Row="1" Orientation="Horizontal" Margin="16,11" />
+      <Grid x:Name="CommandPage" Grid.Row="2" Margin="16,0">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="41" />
+          <RowDefinition />
+        </Grid.RowDefinitions>
+        <StackPanel x:Name="Tabs" Orientation="Horizontal" Margin="0,0,0,9" />
+        <Grid Grid.Row="1">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="335" />
+            <ColumnDefinition Width="14" />
+            <ColumnDefinition />
+          </Grid.ColumnDefinitions>
+          <Grid>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="39" />
+              <RowDefinition Height="29" />
+              <RowDefinition />
+            </Grid.RowDefinitions>
+            <TextBox x:Name="Search" TextChanged="Filter" Padding="12,5,32,5" />
+            <TextBlock Margin="13,0" x:Name="Hint" Text="検索  /  直接入力  例  !cdmm 40" Foreground="{StaticResource Muted}" IsHitTestVisible="False" VerticalAlignment="Center" />
+            <Button Content="×" Background="Transparent" HorizontalAlignment="Right" Click="ClearSearch" FontSize="18" Padding="9,3" />
+            <TextBlock x:Name="Count" Grid.Row="1" Foreground="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" Margin="3,0" />
+            <ListBox x:Name="Results" Grid.Row="2" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="SelectCommand">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <StackPanel>
+                    <DockPanel>
+                      <TextBlock Text="{Binding Tag}" DockPanel.Dock="Right" Foreground="{StaticResource Muted}" FontSize="12" />
+                      <TextBlock Text="{Binding Name}" FontFamily="Consolas" FontWeight="Bold" FontSize="17" />
+                    </DockPanel>
+                    <TextBlock Margin="0,3,0,0" Text="{Binding Caption}" FontSize="13" Foreground="#CEDAE6" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </Grid>
+          <Border Grid.Column="2" Background="#19222E" CornerRadius="9" Padding="18,15">
+            <Grid>
+              <TextBlock x:Name="Empty" TextAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource Muted}" />
+              <Grid x:Name="Detail">
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition />
+                  <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <DockPanel>
+                  <Button DockPanel.Dock="Right" x:Name="Star" VerticalAlignment="Top" Click="Favorite" FontSize="20" Padding="9,2" ToolTip="お気に入り切替" />
+                  <StackPanel>
+                    <TextBlock x:Name="Heading" FontSize="25" FontFamily="Consolas" FontWeight="Bold" Foreground="{StaticResource Mint}" />
+                    <TextBlock x:Name="Meta" Margin="0,4,0,0" Foreground="#F6C778" FontSize="13" TextWrapping="Wrap" />
+                  </StackPanel>
+                </DockPanel>
+                <ScrollViewer x:Name="DetailsScroll" Grid.Row="1" Margin="0,9,0,8" VerticalScrollBarVisibility="Auto">
+                  <StackPanel Margin="0,0,6,0">
+                    <TextBlock x:Name="Description" TextWrapping="Wrap" LineHeight="21" />
+                    <TextBlock x:Name="Usage" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,6" FontSize="13" />
+                    <StackPanel x:Name="Picks" />
+                  </StackPanel>
+                </ScrollViewer>
+                <StackPanel Grid.Row="2">
+                  <Grid x:Name="Editor">
+                    <TextBox x:Name="Args" TextChanged="RefreshPreview" Height="36" Padding="10,4,34,4" />
+                    <TextBlock x:Name="ArgHint" IsHitTestVisible="False" Text="引数を入力" VerticalAlignment="Center" Margin="12,0" Foreground="{StaticResource Muted}" />
+                    <Button HorizontalAlignment="Right" Background="Transparent" Content="×" Click="ClearArgs" FontSize="18" Padding="9,2" />
+                  </Grid>
+                  <TextBlock MaxHeight="60" TextTrimming="CharacterEllipsis" x:Name="Preview" Margin="0,10,0,10" Foreground="{StaticResource Mint}" FontFamily="Consolas" FontSize="15" TextWrapping="Wrap" />
+                  <DockPanel>
+                    <Button Content="コピー" DockPanel.Dock="Left" Width="76" x:Name="Copy" Click="CopyLine" ToolTip="表示中の入力内容をコピー" Margin="0,0,10,0" />
+                    <Button x:Name="BindKey" Content="キー登録" Click="BindMenu" Margin="0,0,10,0" Width="86" DockPanel.Dock="Left" ToolTip="Ctrl + 数字に登録" />
+                    <Button x:Name="Send" Background="{StaticResource Mint}" Foreground="#0C2727" Padding="10,10" Click="Submit" />
+                  </DockPanel>
+                </StackPanel>
+              </Grid>
+            </Grid>
+          </Border>
+        </Grid>
+      </Grid>
+      <Grid x:Name="PresetPage" Grid.Row="2" Margin="16,0" Visibility="Collapsed">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="235" />
+          <ColumnDefinition Width="12" />
+          <ColumnDefinition />
+        </Grid.ColumnDefinitions>
+        <Border Background="#19222E" CornerRadius="8" Padding="16">
+          <DockPanel>
+            <TextBlock Text="保存済みプリセット" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10" DockPanel.Dock="Top" />
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Bottom" Margin="0,10,0,0">
+              <Button Content="新規" Click="NewPreset" Tag="" Margin="0,0,6,0" />
+              <Button Content="削除" Click="DeletePreset" Tag="" Margin="0,0,6,0" />
+            </StackPanel>
+            <ListBox BorderThickness="0" Background="Transparent" x:Name="PresetList" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="SelectPreset" />
+          </DockPanel>
+        </Border>
+        <Border Grid.Column="2" Background="#19222E" CornerRadius="8" Padding="16">
+          <StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="0">
+              <StackPanel Margin="0,0,9,0">
+                <TextBlock Text="プリセット名" Foreground="{StaticResource Muted}" FontSize="13" Margin="0,0,0,5" />
+                <TextBox x:Name="PresetName" Width="247" Height="34" />
+              </StackPanel>
+              <Button Height="34" VerticalAlignment="Bottom" Content="保存" Click="SavePreset" Tag="" Margin="0,0,6,0" Background="{StaticResource Mint}" Foreground="#10151C" />
+              <Button Height="34" VerticalAlignment="Bottom" Content="設定を照会  !cdcode" Click="AdminAction" Tag="cdcode" Margin="0,0,6,0" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,10,0,10">
+              <StackPanel Margin="0,0,9,0">
+                <TextBlock Text="SC" Foreground="{StaticResource Muted}" FontSize="13" Margin="0,0,0,5" />
+                <TextBox x:Name="FieldSC" Width="170" TextChanged="FieldsChanged" Height="34" />
+              </StackPanel>
+              <StackPanel Margin="0,0,9,0">
+                <TextBlock Text="MM" Foreground="{StaticResource Muted}" FontSize="13" Margin="0,0,0,5" />
+                <TextBox x:Name="FieldMM" Width="72" TextChanged="FieldsChanged" Height="34" />
+              </StackPanel>
+              <StackPanel Margin="0,0,9,0">
+                <TextBlock Text="WSF" Foreground="{StaticResource Muted}" FontSize="13" Margin="0,0,0,5" />
+                <TextBox x:Name="FieldWSF" Width="72" TextChanged="FieldsChanged" Height="34" />
+              </StackPanel>
+              <StackPanel Margin="0,0,9,0">
+                <TextBlock Text="SP" Foreground="{StaticResource Muted}" FontSize="13" Margin="0,0,0,5" />
+                <TextBox x:Name="FieldSP" Width="72" TextChanged="FieldsChanged" Height="34" />
+              </StackPanel>
+              <StackPanel Margin="0,0,9,0">
+                <TextBlock Text="CS" Foreground="{StaticResource Muted}" FontSize="13" Margin="0,0,0,5" />
+                <TextBox x:Name="FieldCS" Width="72" TextChanged="FieldsChanged" Height="34" />
+              </StackPanel>
+            </StackPanel>
+            <TextBlock Text="設定コード  •  下に貼り付けて編集可。空欄の項目は変更しません" Foreground="{StaticResource Muted}" FontSize="13" Margin="0,0,0,5" />
+            <TextBox x:Name="CodeText" TextWrapping="Wrap" Height="64" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" FontFamily="Consolas" TextChanged="CodeChanged" />
+            <StackPanel Orientation="Horizontal" Margin="0,9,0,11">
+              <Button Content="貼り付け" Click="PasteCode" Tag="" Margin="0,0,6,0" />
+              <Button Content="共有用コピー" Click="CopyCode" Tag="" Margin="0,0,6,0" />
+              <Button Content="適用を準備  !cdload" Click="ApplyCode" Tag="" Margin="0,0,6,0" Background="{StaticResource Mint}" Foreground="#10151C" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="0">
+              <TextBlock VerticalAlignment="Center" Text="比較元" Margin="0,0,10,0" />
+              <ComboBox x:Name="CompareFrom" Width="208" Height="29" SelectionChanged="CompareCodes" />
+              <TextBlock VerticalAlignment="Center" Foreground="{StaticResource Muted}" Text="   →   編集中のコード" />
+            </StackPanel>
+            <Border Background="#10151C" Padding="9,6" CornerRadius="4" Margin="0,7,0,0">
+              <ScrollViewer Height="80" VerticalScrollBarVisibility="Auto">
+                <TextBlock x:Name="Difference" TextWrapping="Wrap" LineHeight="20" />
+              </ScrollViewer>
+            </Border>
+          </StackPanel>
+        </Border>
+      </Grid>
+      <Grid x:Name="CyclePage" Grid.Row="2" Margin="16,0" Visibility="Collapsed">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="77" />
+          <RowDefinition />
+        </Grid.RowDefinitions>
+        <StackPanel Orientation="Horizontal" Margin="0">
+          <StackPanel Margin="0,0,9,0">
+            <TextBlock Text="サイクル名" Foreground="{StaticResource Muted}" FontSize="13" Margin="0,0,0,5" />
+            <TextBox x:Name="CycleQuery" Width="194" TextChanged="FilterCycles" Height="34" />
+          </StackPanel>
+          <StackPanel Margin="0,0,9,0">
+            <TextBlock Text="難易度" Foreground="{StaticResource Muted}" FontSize="13" Margin="0,0,0,5" />
+            <ComboBox x:Name="Tier" Height="34" Width="91" SelectionChanged="FilterCycles" />
+          </StackPanel>
+          <StackPanel Margin="0,0,9,0">
+            <TextBlock Text="対応 Wave 数" Foreground="{StaticResource Muted}" FontSize="13" Margin="0,0,0,5" />
+            <ComboBox x:Name="LengthFilter" Height="34" Width="129" SelectionChanged="FilterCycles" />
+          </StackPanel>
+          <StackPanel Margin="0,0,9,0">
+            <TextBlock Text="大型 最小" Foreground="{StaticResource Muted}" FontSize="13" Margin="0,0,0,5" />
+            <TextBox x:Name="MinLarge" Width="85" TextChanged="FilterCycles" Height="34" />
+          </StackPanel>
+          <StackPanel Margin="0,0,9,0">
+            <TextBlock Text="大型 最大" Foreground="{StaticResource Muted}" FontSize="13" Margin="0,0,0,5" />
+            <TextBox x:Name="MaxLarge" Width="85" TextChanged="FilterCycles" Height="34" />
+          </StackPanel>
+          <Button VerticalAlignment="Top" Height="34" Margin="0,22,6,0" Content="リセット" Click="ClearCycles" Tag="" />
+          <TextBlock x:Name="CycleCount" Foreground="{StaticResource Mint}" VerticalAlignment="Center" Margin="10,13,0,0" />
+        </StackPanel>
+        <Grid Grid.Row="1">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="453" />
+            <ColumnDefinition Width="13" />
+            <ColumnDefinition />
+          </Grid.ColumnDefinitions>
+          <DockPanel>
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Top" Margin="12,0,0,4">
+              <TextBlock Text="Tier" Width="46" FontSize="13" Foreground="{StaticResource Muted}" />
+              <TextBlock Text="名前" Width="209" FontSize="13" Foreground="{StaticResource Muted}" />
+              <TextBlock Text="Wave" Width="58" FontSize="13" Foreground="{StaticResource Muted}" />
+              <TextBlock Text="大型" Width="57" FontSize="13" Foreground="{StaticResource Muted}" />
+              <TextBlock Text="スコア" Width="55" FontSize="13" Foreground="{StaticResource Muted}" />
+            </StackPanel>
+            <ListBox x:Name="CycleList" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="PickCycle">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{Binding Tier}" Width="46" FontFamily="Consolas" FontSize="16" Foreground="#F6C778" FontWeight="Bold" />
+                    <TextBlock Text="{Binding ListTitle}" Width="209" TextTrimming="CharacterEllipsis" FontFamily="Consolas" FontSize="16" />
+                    <TextBlock Text="{Binding Waves.Length}" Width="58" FontFamily="Consolas" FontSize="16" />
+                    <TextBlock Text="{Binding Large}" Width="57" FontFamily="Consolas" FontSize="16" />
+                    <TextBlock Text="{Binding Score}" Width="55" FontFamily="Consolas" FontSize="16" />
+                  </StackPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </DockPanel>
+          <Border Grid.Column="2" Background="#19222E" CornerRadius="8" Padding="16">
+            <StackPanel>
+              <TextBlock x:Name="CycleName" Foreground="{StaticResource Mint}" FontSize="20" FontFamily="Consolas" FontWeight="Bold" />
+              <TextBlock x:Name="CycleSummary" Margin="0,7,0,9" FontSize="14" Foreground="#F6C778" />
+              <TextBlock x:Name="CycleZeds" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,9" />
+              <TextBlock Text="Wave 別の大型 ZED 数" Foreground="{StaticResource Muted}" FontSize="13" Margin="0,0,0,5" />
+              <UniformGrid x:Name="WaveTiles" Columns="5" Height="84" />
+              <TextBlock Text="推定値  •  HoE / WSF 12 / MM 32 / CS 6" Margin="0,9,0,12" FontSize="13" Foreground="{StaticResource Muted}" />
+              <StackPanel x:Name="CycleButtons">
+                <StackPanel Orientation="Horizontal" Margin="0">
+                  <Button Content="!cdsc を準備" Click="UseCycle" Tag="cdsc" Margin="0,0,6,0" Background="{StaticResource Mint}" Foreground="#10151C" />
+                  <Button Content="プリセットに反映" Click="UseCycle" Tag="preset" Margin="0,0,6,0" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                  <Button Content="スコアを照会" Click="UseCycle" Tag="cdscore" Margin="0,0,6,0" />
+                  <Button Content="分析" Click="UseCycle" Tag="cdsca" Margin="0,0,6,0" />
+                </StackPanel>
+              </StackPanel>
+            </StackPanel>
+          </Border>
+        </Grid>
+      </Grid>
+      <Grid x:Name="RecentPage" Grid.Row="2" Margin="16,0" Visibility="Collapsed">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="425" />
+          <ColumnDefinition Width="12" />
+          <ColumnDefinition />
+        </Grid.ColumnDefinitions>
+        <Border Background="#19222E" CornerRadius="8" Padding="16">
+          <DockPanel>
+            <TextBlock Text="入力履歴  /  最新30件" Foreground="{StaticResource Mint}" FontSize="17" FontWeight="SemiBold" DockPanel.Dock="Top" Margin="0,0,0,5" />
+            <TextBlock Text="ゲームに入力した内容です。確定前の操作も含みます。" Foreground="{StaticResource Muted}" FontSize="13" DockPanel.Dock="Top" Margin="0,0,0,9" />
+            <StackPanel DockPanel.Dock="Bottom" Margin="0,9,0,0" Orientation="Horizontal">
+              <Button Content="再利用" Click="Reuse" Tag="history" Margin="0,0,6,0" Background="{StaticResource Mint}" Foreground="#10151C" />
+              <Button Content="履歴消去" Click="ClearHistory" Tag="" Margin="0,0,6,0" />
+              <CheckBox x:Name="RecordHistory" Foreground="White" Content="履歴を保存" Click="ToggleHistory" VerticalAlignment="Center" Margin="9,0,0,0" />
+            </StackPanel>
+            <ListBox BorderThickness="0" Background="Transparent" x:Name="HistoryList" ScrollViewer.HorizontalScrollBarVisibility="Disabled" DisplayMemberPath="Display" MouseDoubleClick="UseHistory" />
+          </DockPanel>
+        </Border>
+        <Border Grid.Column="2" Background="#19222E" CornerRadius="8" Padding="16">
+          <DockPanel>
+            <TextBlock Text="クイックコマンド" FontWeight="SemiBold" FontSize="17" Foreground="{StaticResource Mint}" DockPanel.Dock="Top" Margin="0,0,0,5" />
+            <TextBlock Text="コマンド画面の「キー登録」で引数ごと割り当て" FontSize="13" Foreground="{StaticResource Muted}" DockPanel.Dock="Top" Margin="0,0,0,9" />
+            <StackPanel DockPanel.Dock="Bottom" Margin="0,9,0,0" Orientation="Horizontal">
+              <Button Content="編集" Click="Reuse" Tag="slot" Margin="0,0,6,0" />
+              <Button Content="割り当て解除" Click="Unbind" Tag="" Margin="0,0,6,0" />
+            </StackPanel>
+            <ListBox BorderThickness="0" Background="Transparent" x:Name="Slots" ScrollViewer.HorizontalScrollBarVisibility="Disabled" DisplayMemberPath="Label" />
+          </DockPanel>
+        </Border>
+      </Grid>
+      <Grid x:Name="AdminPage" Grid.Row="2" Margin="16,0" Visibility="Collapsed">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="176" />
+          <RowDefinition Height="12" />
+          <RowDefinition />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition />
+          <ColumnDefinition Width="12" />
+          <ColumnDefinition />
+        </Grid.ColumnDefinitions>
+        <Border Background="#19222E" CornerRadius="8" Padding="16">
+          <StackPanel>
+            <TextBlock FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource Mint}" Text="トレーダー" Margin="0,0,0,12" />
+            <StackPanel Orientation="Horizontal" Margin="0">
+              <Button Content="一時停止" Click="AdminAction" Tag="cdpt" Margin="0,0,6,0" />
+              <Button Content="再開" Click="AdminAction" Tag="cdupt" Margin="0,0,6,0" />
+              <Button Content="スキップ" Click="AdminAction" Tag="cdst" Margin="0,0,6,0" Background="{StaticResource Mint}" Foreground="#10151C" />
+            </StackPanel>
+            <TextBlock Margin="0,15,0,0" Text="スキップには CD 管理者権限が必要です。" Foreground="{StaticResource Muted}" />
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="2" Background="#19222E" CornerRadius="8" Padding="16">
+          <StackPanel>
+            <TextBlock FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource Mint}" Text="Wave 変更  /  KF2 管理者" Margin="0,0,0,12" />
+            <StackPanel Orientation="Horizontal" Margin="0">
+              <TextBox x:Name="WaveNumber" Margin="0,0,8,0" Width="72" Height="34" />
+              <Button Content="指定 Wave へ" Click="AdminAction" Tag="Admin SetWave" Margin="0,0,6,0" Background="{StaticResource Mint}" Foreground="#10151C" />
+              <Button Content="現在の Wave を終了" Click="AdminAction" Tag="Admin EndCurrentWave" Margin="0,0,6,0" />
+            </StackPanel>
+            <TextBlock Margin="0,15,0,0" Text="変更は試合記録に残ります。" Foreground="{StaticResource Muted}" />
+          </StackPanel>
+        </Border>
+        <Border Grid.Row="2" Background="#19222E" CornerRadius="8" Padding="16">
+          <StackPanel>
+            <TextBlock FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource Mint}" Text="設定を復元  /  CD 管理者" Margin="0,0,0,12" />
+            <StackPanel Orientation="Horizontal" Margin="0">
+              <Button Content="変更履歴を確認  !cdhistory" Click="AdminAction" Tag="cdhistory" Margin="0,0,6,0" />
+            </StackPanel>
+            <TextBlock Text="最新の変更は 1 です。ゲーム内の履歴番号を指定します。" TextWrapping="Wrap" Margin="0,13,0,9" Foreground="{StaticResource Muted}" />
+            <StackPanel Orientation="Horizontal" Margin="0">
+              <TextBox x:Name="RestoreNumber" Margin="0,0,8,0" Width="72" Height="34" />
+              <Button Content="変更前に戻す" Click="AdminAction" Tag="cdrestore" Margin="0,0,6,0" Background="{StaticResource Mint}" Foreground="#10151C" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+        <Border Grid.Row="2" Grid.Column="2" Background="#19222E" CornerRadius="8" Padding="16">
+          <StackPanel>
+            <TextBlock FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource Mint}" Text="権限とサーバー" Margin="0,0,0,12" />
+            <StackPanel Orientation="Horizontal" Margin="0">
+              <Button Content="権限確認" Click="AdminAction" Tag="cdal" Margin="0,0,6,0" />
+              <Button Content="管理メニュー" Click="AdminAction" Tag="cdam" Margin="0,0,6,0" />
+              <Button Content="状態" Click="AdminAction" Tag="cdhealth" Margin="0,0,6,0" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,13,0,0">
+              <Button Content="管理者コマンド一覧  →" Click="OpenAdminCatalog" Tag="" Margin="0,0,6,0" />
+            </StackPanel>
+            <TextBlock Margin="0,14,0,0" TextWrapping="Wrap" Text="各ボタンで入力内容を準備します。権限はサーバーが判定します。" Foreground="{StaticResource Muted}" />
+          </StackPanel>
+        </Border>
+      </Grid>
+      <DockPanel Grid.Row="3" Margin="18,0" VerticalAlignment="Center">
+        <TextBlock x:Name="Keys" DockPanel.Dock="Right" Foreground="{StaticResource Muted}" FontSize="12" />
+        <TextBlock x:Name="Status" TextTrimming="CharacterEllipsis" Foreground="#BBCCDC" FontSize="13" />
+      </DockPanel>
+    </Grid>
+  </Border>
+</Window>
