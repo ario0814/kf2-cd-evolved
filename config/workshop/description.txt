@@ -19,7 +19,7 @@ In [b]PCServer-KFEngine.ini[/b] ([b]LinuxServer-KFEngine.ini[/b] on Linux):
 DownloadManagers=OnlineSubsystemSteamworks.SteamWorkshopDownload
 
 [OnlineSubsystemSteamworks.KFWorkshopSteamworks]
-ServerSubscribedWorkshopItems=<this item's ID>
+ServerSubscribedWorkshopItems=3862165189
 [/code]
 Players download it when they join. The source has setup scripts for Windows and Linux.
 

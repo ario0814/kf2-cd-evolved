@@ -21,7 +21,7 @@
   To upload (Steam must be running, signed in to an account that owns Killing Floor 2):
      Copy-Item dist\workshop.txt '<Documents>\My Games\KillingFloor2\cde-workshop.txt'
      & '<KF2Root>\Binaries\WorkshopUserTool.exe' cde-workshop.txt
-  The tool only reads a file in My Games\KillingFloor2, and the item is public at once.
+  The tool only reads a file in My Games\KillingFloor2. A new item starts private.
 
 .EXAMPLE
   .\tools\Make-Dist.ps1 -Build
@@ -170,4 +170,4 @@ if ($dirty.Count) {
 Write-Host ''
 Write-Host 'Upload (not done by this script):'
 Write-Host "  Copy-Item '$(Join-Path $Dist 'workshop.txt')' '$(Join-Path (Split-Path $UserGameDir) 'cde-workshop.txt')'"
-Write-Host "  & '$(Join-Path $KF2Root 'Binaries\WorkshopUserTool.exe')' 'cde-workshop.txt'   # public at once"
+Write-Host "  & '$(Join-Path $KF2Root 'Binaries\WorkshopUserTool.exe')' 'cde-workshop.txt'"
