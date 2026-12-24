@@ -393,7 +393,7 @@ OnUnitActiveSec=1min
 WantedBy=timers.target
 "
 for pair in "$HEALTH_UNIT_NAME|HEALTH_UNIT_TEXT" "$HEALTH_TIMER_NAME|HEALTH_TIMER_TEXT"; do
-    F="$DIR/${pair%%|*}"; T="${!pair##*|}"
+    F="$DIR/${pair%%|*}"; T="${pair##*|}"; T="${!T}"
     if [ ! -f "$F" ] || [ "$(cat "$F")"$'\n' != "$T" ]; then
         printf '%s' "$T" > "$F"; note_changed "$F"
     fi
