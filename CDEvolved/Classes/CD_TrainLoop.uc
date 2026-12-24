@@ -109,17 +109,26 @@ function SetArea( string S )
 {
 	local int i;
 
-	Area = "";
+	Area = AreaFor( S );
+	for ( i = 0; i < Drills.Length; i++ )
+	{
+		Drills[i].Meters = MetersIn( Area, Drills[i].Meters );
+	}
+}
+
+function string AreaFor( string S )
+{
 	if ( Module.Areas == None )
 	{
-		return;
+		return "";
 	}
-	Area = Module.Areas.Has( S ) ? Caps( S ) : ( Module.Areas.Has( "TAKEDOWN" ) ? "TAKEDOWN" : "" );
-	for ( i = 0; i < Drills.Length && Area != ""; i++ )
-	{
-		// named and scored by the distance there is, not by the one asked for
-		Drills[i].Meters = Module.Areas.NearestRow( class'CD_TrainArea'.static.Base( Area ), Drills[i].Meters );
-	}
+	return Module.Areas.Has( S ) ? Caps( S ) : ( Module.Areas.Has( "TAKEDOWN" ) ? "TAKEDOWN" : "" );
+}
+
+/* A drill is named and scored by the distance there is, not by the one asked for */
+function int MetersIn( string InArea, int Meters )
+{
+	return InArea == "" ? Meters : Module.Areas.NearestRow( class'CD_TrainArea'.static.Base( InArea ), Meters );
 }
 
 function bool ReadDrill( string S, out LoopDrill D )
@@ -517,15 +526,55 @@ function name PerkOf( CD_PlayerController PC )
 
 function string KeyFor( CD_PlayerController PC, string Drill, int N, bool bAmmo )
 {
+	return KeyIn( PC, Area, Drill, N, bAmmo );
+}
+
+function string KeyIn( CD_PlayerController PC, string InArea, string Drill, int N, bool bAmmo )
+{
 	local UniqueNetId Id;
 
 	Id = PC.PlayerReplicationInfo.UniqueId;
 	return class'CD_TrainRecord'.static.MakeKey( class'OnlineSubsystem'.static.UniqueNetIdToString( Id ),
-		Drill, WorldInfo.GetMapName( true ), Area, PerkOf( PC ), Module.Conditions(), N, bAmmo );
+		Drill, WorldInfo.GetMapName( true ), InArea, PerkOf( PC ), Module.Conditions(), N, bAmmo );
 }
 
-/* For the window: this player's numbers of the drill played last, here or in an earlier match on this map with
-   this perk. "drill|best|tenths|runs|passed|recent|before|score,score,...|area", "" for none */
+/* The loop that the window's first button starts again (PC.TrainShown): the key of its drill played last, or of
+   its first drill when none has been played with this perk. "" when there is no such loop */
+function string ShownKey( CD_PlayerController PC )
+{
+	local array<string> L, F, Keys;
+	local LoopDrill D;
+	local string A, S;
+	local int i;
+
+	ParseStringIntoArray( PC.TrainShown, L, "/", true );
+	if ( L.Length < 2 )
+	{
+		return "";
+	}
+	ParseStringIntoArray( L[0], F, ",", false );
+	F.Length = 5;
+	A = AreaFor( F[4] );
+	for ( i = 1; i < L.Length && i <= MAX_DRILLS; i++ )
+	{
+		if ( ReadDrill( L[i], D ) )
+		{
+			S = class'CD_Module_Training'.static.NameDrill( D.Kinds, D.Count, MetersIn( A, D.Meters ) );
+			Keys.AddItem( KeyIn( PC, A, S, 1, false ) );
+			Keys.AddItem( KeyIn( PC, A, S, 1, true ) );
+		}
+	}
+	if ( Keys.Length == 0 )
+	{
+		return "";
+	}
+	S = class'CD_TrainRecord'.static.NewestOf( Keys );
+	return S != "" ? S : Keys[0];
+}
+
+/* For the window: this player's numbers of the drill being played, or of the one its first button starts again,
+   from this match or an earlier one on this map with this perk.
+   "drill|best|tenths|runs|passed|recent|before|score,score,...|area", "" for none */
 function string ProgressOf( CD_PlayerController PC )
 {
 	local TrainStats St;
@@ -533,7 +582,11 @@ function string ProgressOf( CD_PlayerController PC )
 	local int i;
 
 	i = Players.Find( 'PC', PC );
-	Key = ( i == INDEX_NONE ) ? "" : Players[i].Key;
+	Key = IsOn() ? "" : ShownKey( PC );
+	if ( Key == "" && i != INDEX_NONE )
+	{
+		Key = Players[i].Key;
+	}
 	if ( Key == "" )
 	{
 		Key = class'CD_TrainRecord'.static.NewestKey( KeyFor( PC, "", 1, false ) );

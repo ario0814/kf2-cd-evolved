@@ -348,6 +348,9 @@ function Freeze( KFPawn_Monster Z )
 	if ( AI != None )
 	{
 		AI.bCanTeleportCloser = false;
+		// the game kills or moves a zed that has not got anywhere for five seconds
+		AI.StuckCheckInterval = 3600.0;
+		AI.StuckPossiblityThreshhold = 1000000.0;
 		AI.DoPauseAI( 3600.0, true, true, false );
 	}
 }

@@ -15,6 +15,11 @@
     .\Start-CDSolo.ps1 -Map KF-BioticsLab -Difficulty 3 -Length 2
     .\Start-CDSolo.ps1 -Stats              # open the folder with the match files
 
+  -Unpublished plays the packages you built or copied yourself. Someone who is
+  also subscribed to the Workshop item gets that item's texts copied over the
+  game's Localization folder at every start; with -Unpublished the texts of
+  ..\Localization are put there and kept until the game closes.
+
   Difficulty: 0 Normal, 1 Hard, 2 Suicidal, 3 Hell on Earth
   Length:     0 Short (4 waves), 1 Medium (7), 2 Long (10)
 #>
@@ -24,7 +29,8 @@ param(
     [ValidateRange(0, 2)][int]$Length = -1,
     [switch]$Stats,
     [switch]$Unpublished,   # developers: load the packages from Unpublished
-    [switch]$WhatIf         # print the command line instead of starting the game
+    [switch]$WhatIf,        # print the command line instead of starting the game
+    [switch]$KeepTexts      # used by the script itself, see Start-KeepTexts
 )
 
 $ErrorActionPreference = 'Stop'
@@ -36,6 +42,47 @@ $LenNames  = if ($ja) { @('ショート (4 ウェーブ)', 'ミディアム (7 �
 $StatsDir  = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'My Games\KillingFloor2\KFGame\Stats'
 $SaveFile  = Join-Path $PSScriptRoot 'CDEvolved-Solo.json'
 $PracticeMap = 'KF-CDTrainingCenter'   # the mod starts Free Practice on it by itself when played alone
+
+# ---- the texts of a build of your own ----
+$TextsFrom = Join-Path (Split-Path $PSScriptRoot) 'Localization'
+$TextsTo   = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'My Games\KillingFloor2\KFGame\Localization'
+
+# The hidden second copy of this script: puts the texts in place and keeps them open for reading, so that
+# nothing can write over them. It ends, and lets go of them, when the game has closed or never came.
+function Invoke-KeepTexts {
+    $held = @()
+    try {
+        foreach ($f in Get-ChildItem $TextsFrom -Recurse -File) {
+            $to = Join-Path $TextsTo $f.FullName.Substring($TextsFrom.Length + 1)
+            New-Item -ItemType Directory -Force (Split-Path $to) | Out-Null
+            if (Test-Path $to) { Set-ItemProperty $to IsReadOnly $false }
+            Copy-Item $f.FullName $to -Force
+            $held += [IO.File]::Open($to, 'Open', 'Read', 'Read')
+        }
+        $until = (Get-Date).AddMinutes(3)   # Steam may ask something first
+        while (-not (Get-Process KFGame -ErrorAction SilentlyContinue) -and (Get-Date) -lt $until) { Start-Sleep 1 }
+        while (Get-Process KFGame -ErrorAction SilentlyContinue) { Start-Sleep 2 }
+    } finally {
+        $held | ForEach-Object { $_.Close() }
+    }
+}
+
+# Starts it and waits until the last file is held. The game starts either way.
+function Start-KeepTexts {
+    $last = Get-ChildItem $TextsFrom -Recurse -File -ErrorAction SilentlyContinue | Select-Object -Last 1
+    if (-not $last) { return }
+    $shell = (Get-Process -Id $PID).Path
+    Start-Process $shell -WindowStyle Hidden -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -KeepTexts"
+    $to = Join-Path $TextsTo $last.FullName.Substring($TextsFrom.Length + 1)
+    for ($i = 0; $i -lt 40; $i++) {
+        Start-Sleep -Milliseconds 250
+        if (-not (Test-Path $to)) { continue }
+        try { [IO.File]::Open($to, 'Open', 'ReadWrite', 'ReadWrite').Close() } catch { return }
+    }
+    Write-Host (T 'The texts could not be kept in place; the game may show those of the Workshop version.' '文字のファイルを固定できませんでした。Workshop の版の文字が出ることがあります。') -ForegroundColor DarkYellow
+}
+
+if ($KeepTexts) { Invoke-KeepTexts; return }
 
 # ---- find the game through Steam ----
 function Find-KF2 {
@@ -150,6 +197,8 @@ $url = "${Map}?Game=CDEvolved.CD_Survival?Difficulty=${Difficulty}?GameLength=${
 $extra = if ($Unpublished) { ' -useunpublished' } else { '' }
 Write-Host ''
 Write-Host ("{0} {1} / {2} / {3}" -f (T 'Starting' '起動します:'), $Map, $DiffNames[$Difficulty], $LenNames[$Length]) -ForegroundColor Green
+
+if ($Unpublished -and -not $WhatIf) { Start-KeepTexts }
 
 if ($root) {
     $exe = Join-Path $root 'Binaries\Win64\KFGame.exe'
