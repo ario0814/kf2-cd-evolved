@@ -1,0 +1,318 @@
+using System;
+using System.IO;
+using System.Collections.Generic;
+using System.Text.Json;
+using System.Linq;
+using System.Threading;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+
+namespace CDOverlay;
+
+public partial class Panel
+{
+    [STAThread]
+    public static int Main(string[] args)
+    {
+        var app = new Application();
+        if (args.Contains("--test")) {
+            string report=Path.Combine(AppContext.BaseDirectory,"test.txt");
+            try {
+                new Panel(true).Regressions();
+                new Panel(true).Test(true);
+                new Panel(true).Test(false);
+                File.WriteAllText(report,"PASS: say in F3 and Talk key, settings from older versions, admin changes stay manual, renamed commands, argument suggestions, chat/console routing, chat key mapping, desktop mini fallback, game/desktop transitions, presets, code comparison/splitting, cycle data, history, shortcuts, admin drafts, mini window styles and corners, native window, Win32 input layout, target gate, catalog, permissions, validation, command composition, search, UI render");
+                return 0;
+            } catch (Exception e) { File.WriteAllText(report,e.ToString()); return 1; }
+        }
+        using var mutex=new Mutex(true,@"Local\CDEvolvedOverlay",out bool first);
+        if (!first) { MessageBox.Show("起動済みです。タスクトレイから開けます。","CD Overlay"); return 0; }
+        var panel=new Panel();
+        app.MainWindow=panel;
+        app.ShutdownMode=ShutdownMode.OnMainWindowClose;
+        app.Startup+=(_,_)=>panel.StartOverlay(args.Contains("--mini"));
+        return app.Run();
+    }
+
+    // Reports every failure at once, so a catalog update shows all that it broke.
+    // Uses made-up preferences only; nothing is sent to the game.
+    void Regressions()
+    {
+        var failed=new List<string>();
+        void Check(bool condition,string label) { if (!condition) failed.Add(label); }
+        Command Get(string id) => catalog.Single(c=>c.Id==id);
+
+        // The server lets anyone ask, but only an admin change (CD_ChatCommander.uc).
+        foreach (bool talk in new[]{false,true}) {
+        var quick=new Preferences { Quick=true, UseTalk=talk };
+        foreach (var (id,change) in new[]{ ("cdschedule","off"), ("cdschedule","add sat,sun 20:00 23:00 hard"),
+            ("cdtemplate","default roguelite"), ("cdtemplate","publish chaos"), ("cdfeature","badges off"),
+            ("cdhold","clear"), ("cdrules","all"), ("cdmuc","5"), ("cdaoc","true") }) {
+            Check(!Get(id).Plan(change,quick).AutoEnter,$"auto enter on admin change: {id} {change}, talk {talk}");
+            Check(Get(id).Plan("",quick).AutoEnter,"query stays quick: "+id);
+            Check(Get(id).InAdmin,"missing from admin list: "+id);
+        }
+        // Enter must depend on the command only, never on the way it is typed.
+        foreach (var c in catalog) foreach (string args in new[]{"","change"})
+            Check(c.Plan(args,quick).AutoEnter==(!c.Console && !c.Manual(args)),$"auto enter rule: {c.Id} {args}, talk {talk}");
+        }
+
+        // Files from before the choice existed move to F3, which also works in the lobby.
+        foreach (string old in new[]{
+            """{"Stars":[],"Quick":false,"BarKey":3,"OpenKey":10}""",
+            """{"Stars":["cdmm"],"Quick":true,"ChatKey":"U","BarKey":6,"OpenKey":9,"Shortcuts":{"1":{"Name":"!cdmm","Args":"40"}}}"""}) {
+            var moved=Preferences.Parse(old);
+            Check(moved is { UseTalk:false } && Get("cdinfo").Plan("",moved).Text=="say !cdinfo" &&
+                Get("cdinfo").Plan("",moved).OpenKey==111+moved.BarKey,"old settings use say");
+        }
+        var kept=Preferences.Parse("""{"Stars":["cdmm"],"Quick":true,"ChatKey":"U","BarKey":6,"OpenKey":9,"Shortcuts":{"1":{"Name":"!cdmm","Args":"40"}}}""")!;
+        Check(kept is { Quick:true, ChatKey:"U", BarKey:6, OpenKey:9 } && kept.Stars.Contains("cdmm") && kept.Shortcuts[1].Args=="40","old settings kept");
+        kept.UseTalk=true;
+        kept=Preferences.Parse(JsonSerializer.Serialize(kept))!;
+        Check(kept.UseTalk && Get("cdinfo").Plan("",kept)==new EntryPlan(0x55,"全体チャット  U","!cdinfo",true),"chosen Talk key survives a restart");
+        Check(Preferences.Parse("""{"Stars":[],"BarKey":10,"OpenKey":10}""")==null,"reject a shared key");
+
+        // Lines and stars saved before a command got a new main name.
+        prefs.Quick=false;
+        foreach (string old in new[]{"!cdwelcome","!cdwc","!CDWELCOME","!cdw"})
+            Check(Stage(new(old,"")) && selected?.Id=="cdw" && Preview.Text=="say !cdw","recall "+old);
+        Check(Stage(new("!cdmaxmonsters","40")) && selected?.Id=="cdmm" && Preview.Text=="say !cdmm 40","recall setting alias");
+        Check(Stage(new("!notlisted","x")) && selected?.Id=="custom" && Preview.Text=="say !notlisted x","recall unlisted");
+        Check(!Stage(new("NotListed","")),"reject unknown console line");
+        var saved=JsonSerializer.Deserialize<Preferences>("""
+            {"Stars":["cdwelcome","cdmm","gone"],
+             "Shortcuts":{"1":{"Name":"!cdwelcome","Args":""},"2":{"Name":"!notlisted","Args":"x"},"3":{"Name":"Admin SetWave","Args":"5"}},
+             "History":[{"Name":"!cdw","Args":""},{"Name":"!cdmm","Args":"40"},{"Name":"!cdwelcome","Args":""}]}
+            """)!;
+        for (int pass=1; pass<=2; pass++) {
+            saved.Upgrade(catalog);
+            Check(saved.Stars.SetEquals(["cdw","cdmm","gone"]),"star ids, pass "+pass);
+            Check(saved.Shortcuts[1]==new SavedLine("!cdw","") && saved.Shortcuts[2]==new SavedLine("!notlisted","x")
+                && saved.Shortcuts[3]==new SavedLine("Admin SetWave","5"),"shortcut names, pass "+pass);
+            Check(saved.History.SequenceEqual([new("!cdw",""),new("!cdmm","40")]),"history names, pass "+pass);
+        }
+
+        // Suggestions must be values the server takes, not the words that stand for them.
+        string[] placeholders=["profile","template","string","zeds","waveX","wsfX","reason...","0-60"];
+        foreach (var c in catalog)
+            foreach (var word in c.Choices.SelectMany(x=>x).Intersect(placeholders)) Check(false,$"placeholder offered: {c.Id} {word}");
+        Check(Get("cdtrain").Choices[0].Contains("wave") && !Get("cdpractice").Choices[0].Contains("wave"),"wave suggestion");
+        Check(Get("cdtemplate").Choices[1].Contains("wave") && Get("cdtemplate").Choices[1].Contains("chaos+hardcore"),"template suggestions");
+
+        if (failed.Count>0) throw new Exception("Regressions:\n"+string.Join("\n",failed));
+    }
+
+    void Test(bool talk)
+    {
+        void Check(bool condition,string label) { if (!condition) throw new Exception(label); }
+        Command Get(string id) => catalog.Single(c=>c.Id==id);
+        Check(VersionText.Text.StartsWith("v"+version.ToString(3)) && version>new Version(0,0,0,0) && version!=new Version(1,0,0,0),"version shown");
+        prefs.UseTalk=talk;
+        string say=talk ? "" : "say ";
+        Check(Game.ValidLayout,"Win32 input alignment");
+        var hwnd=new System.Windows.Interop.WindowInteropHelper(this).EnsureHandle();
+        Check(hwnd!=0 && !Game.IsGame(hwnd),"window and target gate");
+        var badge=new MiniWindow();
+        new System.Windows.Interop.WindowInteropHelper(badge).EnsureHandle();
+        Check(badge.PassiveMode && !badge.ShowActivated && !badge.ShowInTaskbar && !badge.IsHitTestVisible,"mini focus and clicks");
+        Check(MiniWindow.Offset(1920,1080,94,32,0)==(16,16),"top left");
+        Check(MiniWindow.Offset(1920,1080,94,32,1)==(1810,16),"top right");
+        Check(MiniWindow.Offset(1920,1080,94,32,2)==(16,1032),"bottom left");
+        Check(MiniWindow.Offset(1920,1080,94,32,3)==(1810,1032),"bottom right");
+        badge.SetLabel(10,true);
+        Render("mini",badge);
+        // Exercise Show/Hide over our own hidden test window with a fully transparent badge.
+        var invisible=new Preferences { MiniOpacity=0 };
+        badge.Sync(hwnd,invisible,true);
+        Check(badge.IsVisible && badge.PassiveMode && Game.GetForegroundWindow()!=new System.Windows.Interop.WindowInteropHelper(badge).Handle,
+            "mini show without taking focus");
+        badge.Sync(0,invisible,true);
+        Check(!badge.IsVisible,"auto mini hidden on switch");
+        // A manual minimize must keep a visible, clickable native window even with no game.
+        badge.Sync(0,invisible,false,hwnd);
+        Check(badge.IsVisible && badge.OnScreen && !badge.PassiveMode && badge.IsHitTestVisible
+            && badge.KeyLabel.Text=="開く","desktop fallback");
+        Render("desktop-mini",badge);
+        badge.Sync(hwnd,invisible,true,hwnd);
+        Check(badge.OnScreen && badge.PassiveMode && !badge.IsHitTestVisible && badge.KeyLabel.Text=="F10","pass through when playing");
+        badge.Sync(0,invisible,false,hwnd);
+        Check(badge.OnScreen && !badge.PassiveMode && badge.IsHitTestVisible,"return to desktop");
+        invisible.Mini=false;
+        badge.Sync(hwnd,invisible,true);
+        Check(!badge.IsVisible,"mini disabled");
+        badge.Close();
+        handle=hwnd;
+        prefs.MiniOpacity=0;
+        desktopMini=true;
+        SyncMini(0);
+        Check(mini.Value.OnScreen && mini.Value.IsHitTestVisible,"panel manual minimize without game");
+        mini.Value.Close();
+        prefs.MiniOpacity=75;
+        var strokes=Game.MapText(hwnd,"!cdinfo");
+        Check(strokes.Length==7 && strokes[1].Key=='C' && strokes[6].Key=='O',"chat keystrokes");
+        ushort chatKey=(ushort)(talk ? 0x54 : 0x72);
+        Check(Get("cdinfo").Plan("",prefs)==new EntryPlan(chatKey,talk ? "全体チャット  T" : "コンソール  F3",say+"!cdinfo",false),"chat key and text");
+        Check(Get("cdst").Plan("",prefs).OpenKey==chatKey && Get("cdam").Plan("",prefs).OpenKey==chatKey,"admin chat commands");
+        Check(Get("AdminLogin").Plan("",prefs)==new EntryPlan(0x72,"コンソール  F3","AdminLogin ",false),"F3 and console text");
+        var rebound=new Preferences { ChatKey="U", BarKey=6, Quick=true, UseTalk=talk };
+        foreach (var command in catalog) {
+            var plan=command.Plan("",rebound);
+            Check(plan.OpenKey==(command.Console || !talk ? 0x75 : 0x55) &&
+                plan.Text==(command.Console ? "" : say)+command.Line(""),"route "+command.Name);
+            Check(!command.Console || !plan.AutoEnter,"manual console");
+            Check(command.Console!=plan.Text.StartsWith(say+"!"),"command prefix "+command.Name);
+        }
+        Check(catalog.Length>=130,"catalog");
+        Check(Get("ImAdmin").Plan("",prefs).Text=="ImAdmin" && Get("ImAdmin").Manual(""),"CD console");
+        Check(Get("AddAuthorityInfo").Validate("STEAM_0:1:123 3")==""
+            && Get("AddAuthorityInfo").Validate("STEAM_0:1:123 9")!="","level");
+        Check(Get("Admin SetWave").Plan("4",prefs).Text=="Admin SetWave 4" &&
+            Get("Admin SetWave").Validate("0")!="","wave");
+        Check(Get("cdmm").Plan("40",prefs).Text==say+"!cdmm 40","setting");
+        Check(Get("cdsc").Choices[0].Contains("tier:A"),"cycles");
+        Check(Command.Normalize("　ｔｅｓｔ　１ ")=="test 1","fullwidth");
+        Check(Get("cdfeature").Manual("badges off") && Get("cdhold").Manual("clear"),"conditional");
+        Check(Get("AdminLogin").Validate("abc")!="" && Get("AdminLogin").Plan("",prefs).Text=="AdminLogin ","login");
+        Check(Get("Kick").Plan("John",prefs).Text=="Kick John","console");
+        Check(Get("cdinfo").Validate("boss|exit")!="" && Get("Admin").Validate("a\nb")!="" &&
+            Get("Admin").Validate("AdminLogin abc")!="" && Get("cdinfo").Validate(new string('a',128))!="","invalid");
+        foreach (var c in catalog) {
+            ShowDetails(c);
+            Check(!c.Admin || c.Manual(""),"admin auto "+c.Id);
+            Check(!c.Conditional || c.Manual("change"),"conditional auto "+c.Id);
+            Check(Preview.Text==c.Plan("",prefs).Text,"preview "+c.Id);
+        }
+        Choose("情報");
+        Search.Text="バージョン";
+        Check(selected?.Id=="cdversion","Japanese");
+        Choose("設定");
+        Search.Text="!cdmaxmonsters";
+        Check(selected?.Id=="cdmm","alias");
+        Args.Text="４８";
+        Check(Preview.Text==say+"!cdmm 48","preview");
+        Choose("管理者");
+        Check(Results.Items.Count>=30,"admin tab");
+        Search.Text="cdfeature";
+        SetArg("badges",0); SetArg("off",1);
+        Check(Preview.Text==say+"!cdfeature badges off" && Send.IsEnabled,"multiple arguments");
+        Connection.Text="●  KF2 検出";
+        Connection.Foreground=Mint;
+        Keys.Text="F10  開閉     ↑↓  選択     Tab  引数     Ctrl+C  コピー";
+        Search.Clear();
+        Results.SelectedItem=Get("cdfeature");
+        SetArg("badges",0); SetArg("off",1);
+        Render("admin");
+        Choose("すべて");
+        Search.Text="！ｃｄｍｍ　４０";
+        Check(Preview.Text==say+"!cdmm 40","inline");
+        Search.Text="!cdft scoreboard off";
+        Check(Preview.Text==say+"!cdfeature scoreboard off","inline alias");
+        Search.Text="!custom ";
+        Check(Preview.Text==say+"!custom","custom without arguments");
+        Search.Text="!custom arg";
+        Check(Preview.Text==say+"!custom arg" && selected!.Manual("arg"),"manual custom");
+        Choose("すべて");
+        Render("home");
+        Keys.Text="F10  開閉";
+        CodeText.Text="!cdload cde1/maxmonsters=44/tt=60";
+        FieldMM.Text="42";
+        Check(TryCode(out var converted) && converted=="cde1/tt=60/mm=42","alias edit");
+        var standard="cde1/sc=ts_mig_v2/mm=40/wsf=12/sp=0.8/cs=8";
+        var withExtra=standard+"/ap=true";
+        var other=codes.Parse("!cdload cde1/maxmonsters=32/cs=6/wsf=12");
+        Check(other["mm"]=="32" && Codes.Compare(other,codes.Parse(standard)).Length==4,"compare aliases");
+        foreach (var bad in new[]{"mm=","mm=32/mm=35","cde1/mm=32|quit","xx=34","cde1"}) {
+            try { codes.Parse(bad); throw new Exception("accepted "+bad); } catch (FormatException) { }
+        }
+        var longCode="cde1/"+string.Join("/",Enumerable.Range(0,22).Select(i=>"aa"+i+"=true"));
+        var pieces=CodeParts(longCode).ToList();
+        Check(pieces.Count==2 && pieces.All(s=>Get("cdload").Validate(s)=="") &&
+            pieces[0]+pieces[1][4..]==longCode,"split");
+        Navigate(Presets);
+        prefs.Presets["練習用"]="cde1/sc=ts_mig_v2/mm=32/wsf=12/sp=1/cs=6/ap=true";
+        prefs.Presets["週末の固定メンバー"]=withExtra;
+        RefreshPresets("週末の固定メンバー");
+        CompareFrom.SelectedItem="練習用";
+        Check(FieldMM.Text=="40" && FieldSC.Text=="ts_mig_v2" && Difference.Text.Contains("32"),"read preset");
+        FieldMM.Text="48";
+        Check(TryCode(out var revised) && codes.Parse(revised)["ap"]=="true" && codes.Parse(revised)["mm"]=="48","edit preset");
+        Render("presets");
+        ApplyCode(this,new());
+        Check(selected?.Id=="cdload" && Arguments==revised && !Auto,"load preset");
+        Check(cycles.Length>=229 && cycles.All(x=>x.Waves.Sum()==x.Large && x.Large==x.Sc+x.Fp+x.Qp),"cycle data");
+        Navigate(Cycles);
+        LengthFilter.SelectedIndex=3;
+        Tier.SelectedIndex=2;
+        MinLarge.Text="450";
+        MaxLarge.Text="450";
+        CycleQuery.Text="TS_MIG";
+        Check(CycleList.SelectedItem is Cycle {Name:"ts_mig_v2", Tier:"A", Large:450},"cycle filter");
+        MinLarge.Text="451";
+        Check(CycleList.Items.Count==0,"range");
+        ClearCycles(this,new());
+        Check(CycleList.Items.Count>=79,"all cycles");
+        CycleList.SelectedItem=cycles.Single(x=>x.Name=="ts_mig_v2" && x.Waves.Length==10);
+        CycleList.ScrollIntoView(CycleList.SelectedItem);
+        Render("cycles");
+        UseCycle(new Button {Tag="cdsc"},new());
+        Check(selected?.Id=="cdsc" && Arguments=="ts_mig_v2","cycle to command");
+        for (int i=1;i<=33;i++) prefs.Remember(new("!cdmm",i.ToString()));
+        Check(prefs.History.Count==30 && prefs.History.Last().Args=="4","history cap");
+        prefs.History.Clear();
+        foreach (string name in new[]{"AdminLogin","Admin","!cdreport"}) prefs.Remember(new(name,"hidden"));
+        Check(prefs.History.Count==0,"privacy");
+        prefs.KeepHistory=false;
+        prefs.Remember(new("!cdinfo","boss"));
+        Check(prefs.History.Count==0,"history disabled");
+        prefs.KeepHistory=true;
+        prefs.Remember(new("!cdmm","40"));
+        prefs.Remember(new("!cdsc","ts_mig_v2"));
+        prefs.Remember(new("!cdinfo","full"));
+        prefs.Remember(new("!cdinfo","full"));
+        prefs.Shortcuts[1]=prefs.History[0];
+        prefs.Shortcuts[2]=new("Admin SetWave","5");
+        var copy=JsonSerializer.Deserialize<Preferences>(JsonSerializer.Serialize(prefs))!;
+        Check(copy.History.Count==3 && copy.Presets.Count==2 && copy.Shortcuts[1].Args=="full","persistence");
+        Navigate(Recent);
+        Render("recent");
+        Reuse(new Button {Tag="history"},new());
+        Check(selected?.Id=="cdinfo" && Arguments=="full","history reuse");
+        prefs.Quick=true;
+        Check(Stage(copy.Shortcuts[2]) && Arguments=="5" && selected?.Id=="Admin SetWave" && !Auto,"admin shortcut");
+        Check(Stage(new("!custom","test")) && !Auto && Arguments=="test","custom shortcut");
+        Navigate(Admin);
+        RestoreNumber.Text="1";
+        WaveNumber.Text="5";
+        Render("manage");
+        AdminAction(new Button {Tag="cdrestore"},new());
+        Check(Preview.Text==say+"!cdrestore 1" && !Auto,"admin restore");
+        AdminAction(new Button {Tag="cdst"},new());
+        Check(Preview.Text==say+"!cdst" && !Auto,"admin skip");
+        AdminAction(new Button {Tag="Admin SetWave"},new());
+        Check(Preview.Text=="Admin SetWave 5" && !Auto,"admin wave");
+        handle=hwnd;
+        RegisterSlots(true);
+        try {
+            Check(prefs.Shortcuts.Keys.All(k=>registeredSlots.Contains(k) || conflicts.Contains(k)),"hotkey registration");
+            Check(registeredSlots.Count+conflicts.Count==2,"only assigned keys");
+        } finally { RegisterSlots(false); }
+        Check(registeredSlots.Count==0 && conflicts.Count==0,"hotkey cleanup");
+    }
+    void Render(string name, Window? source=null)
+    {
+        source??=this;
+        double width=source.Width, height=source.Height;
+        var root=(FrameworkElement)source.Content;
+        root.Measure(new Size(width,height));
+        root.Arrange(new Rect(0,0,width,height));
+        root.UpdateLayout();
+        var bmp=new RenderTargetBitmap((int)width,(int)height,96,96,PixelFormats.Pbgra32);
+        bmp.Render(root);
+        var encoder=new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bmp));
+        using var file=File.Create(Path.Combine(AppContext.BaseDirectory,name+".png"));
+        encoder.Save(file);
+    }
+}

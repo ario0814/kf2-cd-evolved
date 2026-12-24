@@ -1,0 +1,5 @@
+bin/
+obj/
+release/
+# local handoff notes: paths and test records of one PC
+CLAUDE_HANDOFF.md
