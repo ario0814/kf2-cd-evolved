@@ -79,9 +79,18 @@ Os números são provisórios e vão mudar conforme o jogo.
 
 ### Training (primeira versão)
 - **Treino livre** (tecla `L` ou `!cdtrain`): aperte um botão e os Zeds voltam várias vezes. Cada tentativa recebe uma pontuação pelo tempo, precisão, tiros na cabeça e dano recebido, e a janela mostra seu melhor resultado e seu progresso.
-- **Mapa de treino** `KF-CDTrainingCenter`, incluído no item do Workshop: abra sozinho, clique em Pronto no lobby e a janela de treino abre sozinha. Zeds grandes, campo de tiro, corpo a corpo e corredores.
 - **Rejogar uma derrota**: começa cerca de 25 segundos antes da queda da equipe. É uma situação parecida, não uma cópia exata.
 - **Certificação de classe**: provas fixas com notas de Bronze a Master. Por enquanto, Pistoleiro, Atirador de Elite e SWAT.
+
+#### O mapa de treino, incluído no CD Evolved
+`KF-CDTrainingCenter` é o mapa próprio do CD Evolved, feito só para os recursos de treino dele. Não é um item separado: faz parte do item do CD Evolved no Workshop, e quem assina o mod já recebe o mapa.
+
+- **Abra sozinho**, clique em Pronto no lobby e a janela de treino abre sozinha. A página [Play solo](https://ario0814.github.io/kf2-cd-evolved/page/guide.html#solo) inicia o mapa sem o console.
+- **Salas** para Zeds grandes, campo de tiro, corpo a corpo e corredores, com a distância marcada no chão.
+- **Servidores** recebem o mapa com o mod, mas ele não aparece na votação de mapas a menos que o administrador o adicione.
+- Os arquivos do mapa não estão neste repositório, e ele não está sob a GPL: veja [os termos](NOTICE.md).
+
+![O mapa de treino, com a distância marcada no chão](docs/images/practice-map.jpg)
 
 ### WebAdmin redesenhado
 O WebAdmin do KF2 ganhou um novo painel de administração (`/ServerAdmin/cde/v2/`). Ele foi refeito do zero porque as páginas antigas do CD eram longas, espalhadas e difíceis de pesquisar.
@@ -164,6 +173,6 @@ O Combined Edition também usa código de: [RPW Mod](https://github.com/Iramok/K
 Obrigado aos jogadores da comunidade CD que escreveram os ciclos de spawn. Cada ciclo mantém o nome do autor; eles foram reunidos de: [Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition), [SpawnCycler](https://github.com/tamari92/spawncycler) (tamari92), [Graphite Edition](https://github.com/graphite1/ControlledDifficulty_Graphite-Edition) (graphite1).
 
 ## Licença
-[GNU General Public License v3.0](LICENSE), a mesma do Combined Edition, do qual o CD Evolved é uma versão modificada. Os repositórios das edições anteriores a ele não informam licença. [NOTICE.md](NOTICE.md) lista os detentores dos direitos, o que foi alterado e o conteúdo de terceiros.
+[GNU General Public License v3.0](LICENSE), a mesma do Combined Edition, do qual o CD Evolved é uma versão modificada. Os repositórios das edições anteriores a ele não informam licença. [NOTICE.md](NOTICE.md) lista os detentores dos direitos, o que foi alterado e o conteúdo de terceiros. O mapa de treino do item do Workshop não está sob a GPL; ele tem termos próprios, também em NOTICE.md.
 
 Killing Floor 2 é da Tripwire Interactive. O CD Evolved não é feito, aprovado nem mantido pela Tripwire Interactive.

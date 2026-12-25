@@ -79,9 +79,18 @@ CD Evolved 是一個 mod，玩法分為三個系列。一個伺服器執行其�
 
 ### Training（初版）
 - **自由練習**（`L` 鍵或 `!cdtrain`）：按一個按鈕，Zed 就會反覆出現。每次根據用時、命中率、爆頭和承受傷害給出得分，視窗會顯示你的最佳成績和進步。
-- **練習地圖** `KF-CDTrainingCenter`（包含在 Workshop 物品中）：單人開啟，在大廳按下準備後，練習視窗會自動開啟。可練習大型 Zed、射擊場、近戰和通道。
 - **重打團滅場面**：從隊伍倒下前約 25 秒開始。情況相近，但不是完全重現。
 - **職業考核**：內容固定的課題，評級從 Bronze 到 Master。目前有槍手、神槍手和 SWAT。
+
+#### CD Evolved 內建的練習專用地圖
+`KF-CDTrainingCenter` 是專為 CD Evolved 的練習功能製作的地圖。它不是單獨的物品，而是包含在 CD Evolved 的 Workshop 物品中：訂閱本 mod 即可取得地圖。
+
+- **單人開啟，在大廳按下準備後**，練習視窗會自動開啟。可從 [Play solo](https://ario0814.github.io/kf2-cd-evolved/page/guide.html#solo) 頁面開始，不需要主控台。
+- **房間**包括大型 Zed、射擊場、近戰和通道，地面上標有距離。
+- **伺服器**會隨 mod 一起取得該地圖，但除非管理員加入，否則不會出現在地圖投票中。
+- 地圖檔案不在本儲存庫中，也不適用 GPL。請參閱[使用條款](NOTICE.md)。
+
+![練習專用地圖，地面上標有距離](docs/images/practice-map.jpg)
 
 ### 重新設計的 WebAdmin
 KF2 的 WebAdmin 新增了管理介面（`/ServerAdmin/cde/v2/`）。以前的 CD 頁面又長又分散，難以尋找，所以從頭重新設計。
@@ -164,6 +173,6 @@ Combined Edition 還使用了以下 mod 的程式碼：[RPW Mod](https://github.
 感謝編寫生怪循環的 CD 社群玩家。每個循環都保留了作者名，收集自：[Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition), [SpawnCycler](https://github.com/tamari92/spawncycler) (tamari92), [Graphite Edition](https://github.com/graphite1/ControlledDifficulty_Graphite-Edition) (graphite1).
 
 ## 授權
-與 Combined Edition 相同，採用 [GNU General Public License v3.0](LICENSE)。CD Evolved 是 Combined Edition 的修改版。更早各版本的儲存庫沒有註明授權。著作權人、修改內容和他人的素材見 [NOTICE.md](NOTICE.md)。
+與 Combined Edition 相同，採用 [GNU General Public License v3.0](LICENSE)。CD Evolved 是 Combined Edition 的修改版。更早各版本的儲存庫沒有註明授權。著作權人、修改內容和他人的素材見 [NOTICE.md](NOTICE.md)。Workshop 物品中的練習專用地圖不適用 GPL，另有條款，同樣見 NOTICE.md。
 
 Killing Floor 2 是 Tripwire Interactive 的作品。CD Evolved 並非由 Tripwire Interactive 製作、認可或支援。

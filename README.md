@@ -77,9 +77,18 @@ The numbers are provisional and will change with play.
 
 ### Training (first version)
 - **Free Practice** (`L` key or `!cdtrain`): press one button and the zeds come again and again. Each run gets a score from your time, accuracy, headshots and the damage you took, and the window shows your best and your progress.
-- **Practice map** `KF-CDTrainingCenter`, included in the Workshop item: open it alone, press Ready, and the practice window opens by itself. Large zeds, a shooting range, melee and lanes.
 - **Play a wipe again**: start from about 25 seconds before the team went down. It is close to what happened, not an exact copy.
 - **Perk Certification**: fixed trials with grades from Bronze to Master. Gunslinger, Sharpshooter and SWAT so far.
+
+#### The practice map, built into CD Evolved
+`KF-CDTrainingCenter` is CD Evolved's own map, made only for its practice features. It is part of the CD Evolved Workshop item, not an item of its own: subscribe to the mod and you have the map.
+
+- **Start it alone**, press Ready, and the practice window opens by itself. The [Play solo](https://ario0814.github.io/kf2-cd-evolved/page/guide.html#solo) page starts it without the console.
+- **Rooms** for large zeds, a shooting range, melee and lanes, with the distance marked on the floor.
+- **Servers** get it with the mod, but it is not in the map vote unless the admin adds it.
+- Its files are not in this repository, and it is not under the GPL: see [the terms](NOTICE.md).
+
+![The practice map in action, distances marked on the floor](docs/images/practice-map.jpg)
 
 ### WebAdmin, redesigned
 KF2's WebAdmin gets a new admin app at `/ServerAdmin/cde/v2/`. It was drawn from scratch, because the older CD pages were long, scattered and hard to search.
@@ -163,6 +172,6 @@ Combined Edition also uses code from [RPW Mod](https://github.com/Iramok/KF2mods
 Thank you to the players of the CD community who wrote the spawn cycles. Each cycle keeps its author's name; they were collected from [Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition), [SpawnCycler](https://github.com/tamari92/spawncycler) (tamari92), [Graphite Edition](https://github.com/graphite1/ControlledDifficulty_Graphite-Edition) (graphite1).
 
 ## License
-[GNU General Public License v3.0](LICENSE), like Combined Edition, of which CD Evolved is a modified version. The repositories of the editions before it state no license. [NOTICE.md](NOTICE.md) lists the copyright holders, what was changed, and the content by others.
+[GNU General Public License v3.0](LICENSE), like Combined Edition, of which CD Evolved is a modified version. The repositories of the editions before it state no license. [NOTICE.md](NOTICE.md) lists the copyright holders, what was changed, and the content by others. The practice map in the Workshop item is not under the GPL; it has its own terms, also in NOTICE.md.
 
 Killing Floor 2 is by Tripwire Interactive. CD Evolved is not made, endorsed or supported by Tripwire Interactive.

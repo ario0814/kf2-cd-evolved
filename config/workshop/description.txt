@@ -5,7 +5,7 @@ It works in solo and on a dedicated server. A full team, practice with several p
 [b]Every feature, with pictures, in 8 languages:[/b] {{SOURCE_URL}}
 
 [h1]Practice alone - nothing to learn first[/h1]
-This item includes [b]KF-CDTrainingCenter[/b], a map made for solo practice.
+[b]KF-CDTrainingCenter[/b] is CD Evolved's own practice map, built into this item. There is no other item to subscribe to.
 [list]
 [*] Press Ready. The practice window opens by itself.
 [*] Press one button. The zeds come again and again, and health, armor and ammo are filled before every run.

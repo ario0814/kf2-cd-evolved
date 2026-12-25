@@ -77,9 +77,18 @@ CD Evolved は1つの mod で、遊び方を3つのファミリーに分けて�
 
 ### Training（最初の版）
 - **自由練習**（`L` キーか `!cdtrain`）：ボタンを1つ押すと、Zed がくり返し出てきます。1回ごとに、時間・命中率・ヘッドショット・受けたダメージからスコアが出て、自己ベストと上達が画面で分かります。
-- **練習用マップ** `KF-CDTrainingCenter`（Workshop のアイテムに同梱）：ひとりで開いて準備完了を押すと、練習の画面がひとりでに開きます。大型処理、射撃場、近接、通路で練習できます。
 - **全滅場面の再挑戦**：チームが倒れる約25秒前から始められます。完全な再現ではなく、近い状況を作ります。
 - **パークの認定試験**：内容の決まった課題で、Bronze〜Master のグレードが付きます。今はガンスリンガー、シャープシューター、SWAT の3つです。
+
+#### CD Evolved に内包する練習専用マップ
+`KF-CDTrainingCenter` は、CD Evolved の練習機能のためだけに作った専用マップです。単独のアイテムではなく、CD Evolved の Workshop アイテムに入っています。mod をサブスクライブすれば、マップも一緒に入ります。
+
+- **ひとりで開いて準備完了を押すと**、練習の画面がひとりでに開きます。[ソロで遊ぶ](https://ario0814.github.io/kf2-cd-evolved/page/guide.html#solo)のページから、コンソールを使わずに始められます。
+- **部屋**は、大型処理、射撃場、近接、通路の4種類です。床に距離の目盛りが出ます。
+- **サーバー**にも mod と一緒に入りますが、管理者が足さない限り、マップ投票には出ません。
+- マップのファイルはこのリポジトリにはなく、GPL の対象でもありません。[利用条件](NOTICE.md)をご覧ください。
+
+![練習専用マップ。床に距離の目盛りが出る](docs/images/practice-map.jpg)
 
 ### WebAdmin の刷新
 KF2 の WebAdmin に、新しい管理画面（`/ServerAdmin/cde/v2/`）を加えました。以前の CD のページは長く、あちこちに分かれ、探しにくかったので、一から作り直しました。
@@ -163,6 +172,6 @@ Combined Edition には、次の mod のコードも使われています：[RPW
 スポーンサイクルを作った CD コミュニティの皆さんにも感謝します。サイクルには作者名を残してあります。集めた元：[Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition), [SpawnCycler](https://github.com/tamari92/spawncycler) (tamari92), [Graphite Edition](https://github.com/graphite1/ControlledDifficulty_Graphite-Edition) (graphite1).
 
 ## ライセンス
-Combined Edition と同じ [GNU General Public License v3.0](LICENSE) です。CD Evolved は Combined Edition の改変版です。それより前の版のリポジトリには、ライセンスの記載がありません。著作権者、変更点、ほかの人の素材は [NOTICE.md](NOTICE.md) にまとめてあります。
+Combined Edition と同じ [GNU General Public License v3.0](LICENSE) です。CD Evolved は Combined Edition の改変版です。それより前の版のリポジトリには、ライセンスの記載がありません。著作権者、変更点、ほかの人の素材は [NOTICE.md](NOTICE.md) にまとめてあります。Workshop のアイテムに入っている練習専用マップは GPL の対象ではなく、別の条件です（これも NOTICE.md にあります）。
 
 Killing Floor 2 は Tripwire Interactive の作品です。CD Evolved は Tripwire Interactive が作ったものではなく、承認やサポートも受けていません。
