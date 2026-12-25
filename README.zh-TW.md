@@ -36,6 +36,16 @@ CD Evolved 是一個 mod，玩法分為三個系列。一個伺服器執行其�
 - 透過投票選擇的**房間設定檔**（`!cdprofile`），以及用一行文字分享整套設定的**設定代碼**（`!cdcode`、`!cdload`）。
 - **地圖投票**（`!mv`）：顯示每張地圖在本伺服器的勝率、平均到達波次和最常團滅的波次。
 
+### CD Evolved 內建的指令懸浮視窗（Windows，測試版）
+CD Evolved 專用的 Windows 小程式：在遊戲中按 `F10`，從清單選擇指令，程式會替你輸入到遊戲裡。
+
+- **不必背指令**：可依用途搜尋，並附有說明和範例。還有收藏、歷史記錄、設定預設組和生怪循環比較。
+- **由你確認**：檢查遊戲中的文字後按 Enter。也可以開啟自動按 Enter，但變更設定和管理指令一律需要手動確認。
+- **[下載](https://github.com/ario0814/kf2-cd-evolved/releases/latest/download/CDEvolved-Overlay.zip)**，解壓縮 zip 後執行 `CDOverlay.exe`，並將 KF2 設為無邊框視窗。Workshop 物品無法包含 Windows 程式，因此需要另外下載。介面為英文和日文，原始碼在 [`Overlay/`](Overlay/README.md)。
+- **使用前請注意**：它只送出按鍵，不讀取遊戲記憶體、不修改檔案，也不連線。Steam 的協議禁止巨集等自動化操作，本程式未獲 Valve 或 Tripwire 認可，無法保證帳號不受影響。程式沒有數位簽章，Windows 可能會顯示警告。
+
+![指令懸浮視窗](docs/images/overlay.jpg)
+
 ### 練習
 - **重打波次**（`!cdretry`）：團滅後可投票重打同一波，武器和 Dosh 恢復到該波開始時。
 - **練習模式**（`!cdpractice`）：反覆打同一波。不寫波次時，會選擇本伺服器團滅最多的一波。

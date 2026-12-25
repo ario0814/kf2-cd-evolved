@@ -36,6 +36,16 @@ O CD Evolved é um único mod com três famílias de modos. Cada servidor roda u
 - **Perfis de sala** escolhidos por voto (`!cdprofile`) e **códigos de configuração** que compartilham tudo em uma linha (`!cdcode`, `!cdload`).
 - **Votação de mapa** (`!mv`): mostra, para cada mapa neste servidor, a taxa de vitória, a onda média alcançada e as ondas em que as equipes mais caem.
 
+### O overlay de comandos, parte do CD Evolved (Windows, beta)
+Um pequeno aplicativo do CD Evolved para Windows: aperte `F10` sobre o jogo, escolha um comando na lista e o aplicativo o digita no jogo para você.
+
+- **Nada para decorar**: busque pelo que o comando faz, com explicação e exemplos. Há também favoritos, histórico, predefinições de configurações e comparação dos ciclos de spawn.
+- **Você confirma**: confira o texto no jogo e aperte Enter. Dá para deixar o aplicativo apertar Enter, mas nunca para configurações ou comandos de administrador.
+- **[Baixe](https://github.com/ario0814/kf2-cd-evolved/releases/latest/download/CDEvolved-Overlay.zip)**, extraia o zip e execute `CDOverlay.exe`. Deixe o KF2 em janela sem bordas. É um download separado, porque um item do Workshop não pode conter um aplicativo do Windows. A interface está em inglês e japonês, e o código-fonte está em [`Overlay/`](Overlay/README.md).
+- **Antes de usar**: ele só envia teclas. Não lê a memória do jogo, não altera arquivos e não usa a rede. O acordo do Steam proíbe macros e outras automações, e nem a Valve nem a Tripwire aprovaram este aplicativo, então não há garantia de que sua conta não seja afetada. Ele não tem assinatura digital, e o Windows pode mostrar um aviso.
+
+![O overlay de comandos](docs/images/overlay.jpg)
+
 ### Treino
 - **Repetir a onda** (`!cdretry`): depois que a equipe cai, vote para jogar a mesma onda de novo com as armas e o Dosh do início dela.
 - **Modo de treino** (`!cdpractice`): repete uma onda. Sem número, escolhe aquela em que este servidor mais cai.

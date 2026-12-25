@@ -4,7 +4,7 @@ Killing Floor 2 の CD コマンドを、一覧から選んで入力できる Wi
 
 ## 1分で始める
 
-1. [Releases](https://github.com/ario0814/kf2-cd-evolved/releases) から `CDEvolvedOverlay-（版）-win-x64.zip` をダウンロードし、すべて展開します。
+1. [Releases](https://github.com/ario0814/kf2-cd-evolved/releases) から `CDEvolved-Overlay.zip` をダウンロードし、すべて展開します。
 2. `CDOverlay.exe` をダブルクリックします。.NET のインストールは不要です。
 3. KF2 を「ボーダレス」表示にして CD のサーバーに入り、**F10** を押します。
 4. コマンドを選んで緑のボタンを押します。画面下に入った文字を確かめて **Enter** を押せば完了です。

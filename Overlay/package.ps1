@@ -11,7 +11,8 @@ try {
     $changes = git status --porcelain -- . ../page ../cycles ../LICENSE ../NOTICE.md
     if ($changes -and !$Draft) { throw "Commit these first, or use -Draft:`n$($changes -join "`n")" }
 
-    $name = "CDEvolvedOverlay-$version-win-x64" + $(if ($Draft) { '-draft' })
+    # The same name in every release: the READMEs link to releases/latest/download.
+    $name = 'CDEvolved-Overlay' + $(if ($Draft) { '-draft' })
     $dist = Join-Path $PSScriptRoot 'dist'
     $build = Join-Path $dist 'build'
     $stage = Join-Path $dist $name

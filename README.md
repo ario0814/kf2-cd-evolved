@@ -34,6 +34,16 @@ CD Evolved is one mod with three families. A server plays one of them.
 - **Room profiles** chosen by vote (`!cdprofile`), and **settings codes** that share a whole setup as one line (`!cdcode`, `!cdload`).
 - **Map vote** (`!mv`) that shows how each map has gone on this server: win rate, average wave, where teams wipe.
 
+### The command overlay, built into CD Evolved (Windows, beta)
+A small Windows app of CD Evolved's own: press `F10` over the game, pick a command from a list, and the app types it into the game for you.
+
+- **Nothing to memorize**: search by what a command does, with an explanation and examples. Favorites, history, presets of settings and a comparison of the spawn cycles are in it too.
+- **You confirm**: check the text in the game and press Enter. The app can press Enter for you if you turn that on, but never for settings or admin commands.
+- **[Download it](https://github.com/ario0814/kf2-cd-evolved/releases/latest/download/CDEvolved-Overlay.zip)**, extract the zip and run `CDOverlay.exe`. Set KF2 to Borderless. It is a separate download, because a Workshop item cannot carry a Windows app. The app is in English and Japanese, and its source is in [`Overlay/`](Overlay/README.md).
+- **Before you use it**: it only sends key presses. It does not read the game's memory, change its files or use the network. Steam's agreement forbids macros and other automation, and neither Valve nor Tripwire has approved this app, so there is no guarantee that your account is unaffected. It is not code-signed, so Windows may show a warning.
+
+![The command overlay](docs/images/overlay.jpg)
+
 ### Practice
 - **Wave retry** (`!cdretry`): after a team wipe, vote to play the same wave again with the weapons and Dosh you had.
 - **Practice mode** (`!cdpractice`): repeat one wave. Without a number, it picks the wave this server wipes on most.

@@ -39,7 +39,10 @@ changed by ario0814 since 2026-12-15. Among the changes:
   [roadmap](docs/ROADMAP.md) are added (translations, settings pages, practice HUD, stats,
   tier list, WebAdmin pages, chat moderation, welcome screen and others);
 - the records are no longer sent to the Combined Edition record server;
-- the crash on map change is fixed by spawning the game's own zed classes.
+- the crash on map change is fixed by spawning the game's own zed classes;
+- `Overlay/` is new: a Windows app that types CD commands, under the same license. Its zip on
+  GitHub Releases names its commit in `SOURCE.txt` and carries the notices of the .NET runtime
+  that is inside the exe.
 
 Every change, with its date, is in the git history: `git log 0071bcb..`, and
 `git diff --stat 0071bcb` lists the changed files. Files that came from Combined Edition keep

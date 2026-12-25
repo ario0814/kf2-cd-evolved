@@ -52,6 +52,9 @@
 
 ---
 
+### コマンドオーバーレイ（Windows アプリ、ベータ）
+- `Overlay/`：ゲーム中に `F10` で開き、一覧から選んだコマンドをゲームに入力する CD Evolved 専用のアプリ。日本語と英語。Workshop のアイテムには入れられないため、GitHub のリリースに `CDEvolved-Overlay.zip` として付ける。使い方と規約についての注意は [Overlay/README.md](../Overlay/README.md)。
+
 ## 3. 練習
 
 | 機能 | 内容 |

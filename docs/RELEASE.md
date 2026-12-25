@@ -100,9 +100,9 @@ sudo apt install python3 curl lib32gcc-s1 lib32stdc++6      # SteamCMD に 32 �
 - `kf2-cdevolved-1.service`（systemd）も書く。`--systemd` を付けて sudo で実行すると登録し、マシンの起動時に立ち上げ、落ちたら15秒後に再起動する。`--ufw` で ufw のポートも開ける。VPS のパケットフィルターは別に開ける。
 
 ## 5. 公開後
-- GitHub にリリースを作り、起動ツールを付ける。サイトの「ソロで遊ぶ」と README は `releases/latest/download/CDEvolved-Solo.zip` を指しているので、**どのリリースにも同じ名前で付ける**（付け忘れるとリンクが切れる）。プレリリースにすると `latest` にならない。
+- GitHub にリリースを作り、起動ツールとオーバーレイ（コミットして push したあとに `Overlay\package.ps1` で作る `Overlay\dist\CDEvolved-Overlay.zip`）を付ける。README は `releases/latest/download/CDEvolved-Overlay.zip` も指している。サイトの「ソロで遊ぶ」と README は `releases/latest/download/CDEvolved-Solo.zip` を指しているので、**どのリリースにも同じ名前で付ける**（付け忘れるとリンクが切れる）。プレリリースにすると `latest` にならない。
   ```powershell
-  gh release create vX.Y.Z dist\CDEvolved-Solo.zip --title 'CD Evolved X.Y.Z (beta)' --notes-file <変更点のファイル>
+  gh release create vX.Y.Z dist\CDEvolved-Solo.zip Overlay\dist\CDEvolved-Overlay.zip Overlay\dist\CDEvolved-Overlay.zip.sha256 --title 'CD Evolved X.Y.Z (beta)' --notes-file <変更点のファイル>
   ```
 - 公開範囲を「公開」に切り替える。
 - 説明文を変えたら、Steam のアイテムのページにも反映する（`config/workshop/description.txt` とずれないようにする）。
