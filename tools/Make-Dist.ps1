@@ -15,7 +15,8 @@
        LICENSE.txt, NOTICE.txt, SOURCE.txt (GPL-3.0: the notices, and the commit and URL of the
        source of this build)
        BrewedPC\Maps\*.kfm with -MapDir: the cooked maps of that folder. They are not in this
-       repository, so SOURCE.txt records the SHA-256 of each one.
+       repository and not under the GPL, so SOURCE.txt records the SHA-256 of each one and points
+       to their terms in NOTICE.txt.
      CDEvolvedWeb.<ext> is left out: it is compiled into CD_WebDict.uc and not read at run time.
      dist\server\Web gets the files a server serves from KFGame\Web (the welcome screen pictures
      from config\web); they are not part of the Workshop item, New-CDServer.ps1 copies them.
@@ -152,6 +153,7 @@ if ($maps.Count) {
         # of the copy, so the record is of what is uploaded
         $mapLines += "  $($m.Name)  $((Get-FileHash (Join-Path $mapsTo $m.Name) -Algorithm SHA256).Hash)"
     }
+    $mapLines += 'The maps are separate works and are not under the GPL. NOTICE.txt has their terms.'
 }
 
 foreach ($dir in Get-ChildItem (Join-Path $RepoRoot 'Localization') -Directory) {

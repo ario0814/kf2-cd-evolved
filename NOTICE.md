@@ -45,6 +45,21 @@ Every change, with its date, is in the git history: `git log 0071bcb..`, and
 `git diff --stat 0071bcb` lists the changed files. Files that came from Combined Edition keep
 their names, except for the package folders above.
 
+## The practice map
+
+`KF-CDTrainingCenter.kfm` comes with the Workshop item. It is a separate work, it is **not** under
+the GPL, and its editable files are not published. It is not in this repository; `SOURCE.txt` in
+the item records its SHA-256.
+
+- Copyright (C) 2026 ario0814: the layout and the target points. All rights reserved, except that
+  you may play the map, alone or on a server, and pass on unchanged copies free of charge together
+  with these terms. You may not sell it, change it, or use it or parts of it in another map or mod.
+- The floor, wall and trader pod models and the materials are stock assets of Killing Floor 2 and
+  belong to Tripwire Interactive.
+- No model, texture, sound or font by anyone else is used.
+- These terms do not limit what the Killing Floor 2 EULA and the Steam terms say about content
+  made for the game.
+
 ## Content by others
 
 - **Spawn cycles** (`CDEvolvedCycles/Classes`, `cycles/`): written by players of the CD
