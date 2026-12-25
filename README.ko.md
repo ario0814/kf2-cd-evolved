@@ -79,9 +79,18 @@ CD Evolved는 하나의 모드이며, 플레이 방식을 세 가지 계열로 �
 
 ### Training(첫 버전)
 - **자유 연습**(`L` 키 또는 `!cdtrain`): 버튼 하나를 누르면 Zed가 반복해서 나옵니다. 매번 시간, 명중률, 헤드샷, 받은 피해로 점수가 나오고, 최고 기록과 향상을 창에서 볼 수 있습니다.
-- **연습용 맵** `KF-CDTrainingCenter`(Workshop 아이템에 포함): 혼자 열고 로비에서 준비를 누르면 연습 창이 저절로 열립니다. 대형 Zed, 사격장, 근접, 통로에서 연습할 수 있습니다.
 - **전멸 장면 재도전**: 팀이 쓰러지기 약 25초 전부터 시작합니다. 비슷한 상황이며 완전한 재현은 아닙니다.
 - **퍽 인증 시험**: 내용이 정해진 과제로 Bronze부터 Master까지 등급을 받습니다. 현재 건슬링어, 샤프슈터, SWAT이 있습니다.
+
+#### CD Evolved에 내장된 연습 전용 맵
+`KF-CDTrainingCenter`는 CD Evolved의 연습 기능만을 위해 만든 전용 맵입니다. 별도 아이템이 아니라 CD Evolved Workshop 아이템에 들어 있어, 모드를 구독하면 맵도 함께 받습니다.
+
+- **혼자 열고 로비에서 준비를 누르면** 연습 창이 저절로 열립니다. [Play solo](https://ario0814.github.io/kf2-cd-evolved/page/guide.html#solo) 페이지에서 콘솔 없이 시작할 수 있습니다.
+- **방**은 대형 Zed, 사격장, 근접, 통로가 있으며 바닥에 거리가 표시됩니다.
+- **서버**에도 모드와 함께 들어가지만, 관리자가 추가하지 않으면 맵 투표에 나오지 않습니다.
+- 맵 파일은 이 저장소에 없으며 GPL 대상이 아닙니다. [이용 조건](NOTICE.md)을 참고하세요.
+
+![연습 전용 맵, 바닥에 거리가 표시됨](docs/images/practice-map.jpg)
 
 ### 새로 만든 WebAdmin
 KF2의 WebAdmin에 새 관리 화면(`/ServerAdmin/cde/v2/`)을 추가했습니다. 이전의 CD 페이지는 길고 흩어져 있어 찾기 어려웠기 때문에 처음부터 다시 만들었습니다.
@@ -164,6 +173,6 @@ Combined Edition은 다음 모드의 코드도 사용합니다: [RPW Mod](https:
 스폰 사이클을 만든 CD 커뮤니티 플레이어 여러분께도 감사드립니다. 사이클마다 제작자 이름을 남겨 두었으며, 수집한 곳은 다음과 같습니다: [Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition), [SpawnCycler](https://github.com/tamari92/spawncycler) (tamari92), [Graphite Edition](https://github.com/graphite1/ControlledDifficulty_Graphite-Edition) (graphite1).
 
 ## 라이선스
-Combined Edition과 같은 [GNU General Public License v3.0](LICENSE)입니다. CD Evolved는 Combined Edition의 수정판입니다. 그 이전 판들의 저장소에는 라이선스 표시가 없습니다. 저작권자, 변경 내용, 다른 사람의 자료는 [NOTICE.md](NOTICE.md)에 있습니다.
+Combined Edition과 같은 [GNU General Public License v3.0](LICENSE)입니다. CD Evolved는 Combined Edition의 수정판입니다. 그 이전 판들의 저장소에는 라이선스 표시가 없습니다. 저작권자, 변경 내용, 다른 사람의 자료는 [NOTICE.md](NOTICE.md)에 있습니다. Workshop 아이템에 들어 있는 연습 전용 맵은 GPL 대상이 아니며 별도 조건이 적용됩니다(NOTICE.md 참고).
 
 Killing Floor 2는 Tripwire Interactive의 작품입니다. CD Evolved는 Tripwire Interactive가 만들거나 승인하거나 지원하는 모드가 아닙니다.

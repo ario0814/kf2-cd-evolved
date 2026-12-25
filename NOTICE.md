@@ -47,7 +47,8 @@ their names, except for the package folders above.
 
 ## The practice map
 
-`KF-CDTrainingCenter.kfm` comes with the Workshop item. It is a separate work, it is **not** under
+`KF-CDTrainingCenter.kfm` is CD Evolved's own map, made only for its practice features, and it comes
+inside the CD Evolved Workshop item. It is a separate work, it is **not** under
 the GPL, and its editable files are not published. It is not in this repository; `SOURCE.txt` in
 the item records its SHA-256.
 
