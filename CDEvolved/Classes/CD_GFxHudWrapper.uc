@@ -72,7 +72,7 @@ var localized string ModeReturnsString, ModeNoReturnString, ModeRetryString;
 var localized string RushTitle, RushStageString, RushNextString, RushTimeString;
 var localized string TrainTitle, TrainHintString, TrainLeftString, TrainTimeString;
 var localized string TrainKeyString, TrainRunString, TrainRunEndlessString, TrainNowString, TrainResultString, TrainBestString, TrainLastString, TrainNextString, TrainPausedString, TrainReferenceString;
-var localized string CertHintString, CertStageString, CertDiffString; // #75
+var localized string CertHintString, CertKeyString, CertStageString, CertDiffString; // #75
 var localized string ChaosTitle, ChaosWarnString, ChaosLeftString, ChaosMarkString;
 var localized string TeamHUDTitle, TeamHUDDeadString;
 var localized string PracticeHUDTitle, PracticeAliveString, PracticeLargeString, PracticeRemainingString;
@@ -780,7 +780,7 @@ function DrawTraining()
 	if (CDGRI.TrainInfo.bCert)
 	{
 		if (CDGRI.TrainInfo.Stages == 0)
-			Body = CertHintString;
+			Body = CDPC.TrainKeyShown != '' ? Repl(CertKeyString, "%k", string(CDPC.TrainKeyShown)) : CertHintString;
 		else
 		{
 			Body = CDGRI.TrainInfo.What
