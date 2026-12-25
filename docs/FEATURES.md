@@ -253,7 +253,7 @@
 | `tools/Make-Dist.ps1` | Workshop にアップロードする一式（パッケージ、翻訳、説明文、プレビュー画像、ライセンス、ソースの場所）を作る |
 | `tools/Run-Checks.ps1` | ビルド、翻訳チェック、Web のテストを一括で実行する |
 | `tools/Start-CDFleet.ps1`（配布物では `server/Fleet/`） | 複数のサーバーの状態を1画面で見る（見るだけ、自分の PC でだけ開ける）。人数・Wave・tick・版の違い・設定の違い・応答なし。`CDEvolved-Fleet.json` にサーバーを書く |
-| `tools/CDEvolved-Solo.bat`（配布物では `solo/`） | ソロで遊ぶ。ダブルクリックしてマップ・難易度・長さを選ぶと、CD のソロが始まる（コンソール不要、前回の選択を覚える） |
+| `tools/CDEvolved-Solo.bat`（配布物では `solo/`） | ソロで遊ぶ。ダブルクリックして「練習」か「試合」を選ぶと始まる（コンソール不要、前回の選択を覚える）。CD Evolved が入っていなければ Workshop のページを開いてダウンロードを待ち、Steam が動いていなければ起動する。デスクトップのショートカットも作れる。GitHub のリリースで zip を配る |
 
 ---
 

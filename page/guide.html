@@ -62,12 +62,39 @@
       <section class="g-sec" id="solo">
         <h2 data-i18n="g.solo.h">Play solo</h2>
         <div class="prac">
-          <div>
-            <h3 data-i18n="g.prac.h">Practice alone</h3>
-            <p data-i18n-html="g.prac.d"></p>
-            <p class="muted" data-i18n="g.solo.note"></p>
-          </div>
-          <a class="cta primary" id="prac-go" href="#solo" data-i18n="g.prac.go">Start practicing</a>
+          <h3 data-i18n="g.prac.h">Practice alone</h3>
+          <p data-i18n-html="g.prac.d"></p>
+          <ol class="prac-steps">
+            <li>
+              <h4 data-i18n="g.prac.s1">Subscribe</h4>
+              <p data-i18n-html="g.prac.s1d"></p>
+              <p class="prac-act"><a class="cta" href="steam://url/CommunityFilePage/3862165189" data-i18n="g.prac.sub">Open in Steam</a>
+              <a class="more" href="https://steamcommunity.com/sharedfiles/filedetails/?id=3862165189" target="_blank" rel="noopener" data-i18n="g.prac.web">open it in the browser</a></p>
+            </li>
+            <li>
+              <h4 data-i18n="g.prac.s2">Wait for the download</h4>
+              <p data-i18n-html="g.prac.s2d"></p>
+            </li>
+            <li>
+              <h4 data-i18n="g.prac.s3">Start</h4>
+              <p data-i18n-html="g.prac.s3d"></p>
+              <p class="prac-act"><a class="cta primary" id="prac-go" href="#solo" data-i18n="g.prac.go">Start practicing</a></p>
+              <p class="muted" data-i18n="g.solo.note"></p>
+            </li>
+          </ol>
+          <details>
+            <summary data-i18n="g.help.h">If it does not start</summary>
+            <ul>
+              <li data-i18n-html="g.help.1"></li>
+              <li data-i18n-html="g.help.2"></li>
+              <li data-i18n-html="g.help.3"></li>
+            </ul>
+          </details>
+          <details>
+            <summary data-i18n="g.tool.h">Start tool for Windows</summary>
+            <p data-i18n-html="g.tool.d"></p>
+            <p><a class="cta" href="https://github.com/ario0814/kf2-cd-evolved/releases/latest/download/CDEvolved-Solo.zip" data-i18n="g.tool.go">Download the start tool</a></p>
+          </details>
         </div>
         <h3 class="g-h3" data-i18n="g.prac.match">Play a match</h3>
         <p data-i18n-html="g.solo.p"></p>

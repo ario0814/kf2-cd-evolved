@@ -83,7 +83,7 @@ The numbers are provisional and will change with play.
 #### The practice map, built into CD Evolved
 `KF-CDTrainingCenter` is CD Evolved's own map, made only for its practice features. It is part of the CD Evolved Workshop item, not an item of its own: subscribe to the mod and you have the map.
 
-- **Start it alone**, press Ready, and the practice window opens by itself. The [Play solo](https://ario0814.github.io/kf2-cd-evolved/page/guide.html#solo) page starts it without the console.
+- **Start it alone**, press Ready, and the practice window opens by itself. The [Play solo](https://ario0814.github.io/kf2-cd-evolved/page/guide.html#solo) page starts it without the console. It also has a [start tool for Windows](https://github.com/ario0814/kf2-cd-evolved/releases/latest/download/CDEvolved-Solo.zip) that checks the install, waits for the download and makes desktop shortcuts.
 - **Rooms** for large zeds, a shooting range, melee and lanes, with the distance marked on the floor.
 - **Servers** get it with the mod, but it is not in the map vote unless the admin adds it.
 - Its files are not in this repository, and it is not under the GPL: see [the terms](NOTICE.md).

@@ -85,7 +85,7 @@ Os números são provisórios e vão mudar conforme o jogo.
 #### O mapa de treino, incluído no CD Evolved
 `KF-CDTrainingCenter` é o mapa próprio do CD Evolved, feito só para os recursos de treino dele. Não é um item separado: faz parte do item do CD Evolved no Workshop, e quem assina o mod já recebe o mapa.
 
-- **Abra sozinho**, clique em Pronto no lobby e a janela de treino abre sozinha. A página [Play solo](https://ario0814.github.io/kf2-cd-evolved/page/guide.html#solo) inicia o mapa sem o console.
+- **Abra sozinho**, clique em Pronto no lobby e a janela de treino abre sozinha. A página [Play solo](https://ario0814.github.io/kf2-cd-evolved/page/guide.html#solo) inicia o mapa sem o console. Há também uma [ferramenta de início para Windows](https://github.com/ario0814/kf2-cd-evolved/releases/latest/download/CDEvolved-Solo.zip) que confere a instalação, espera o download e cria atalhos na área de trabalho.
 - **Salas** para Zeds grandes, campo de tiro, corpo a corpo e corredores, com a distância marcada no chão.
 - **Servidores** recebem o mapa com o mod, mas ele não aparece na votação de mapas a menos que o administrador o adicione.
 - Os arquivos do mapa não estão neste repositório, e ele não está sob a GPL: veja [os termos](NOTICE.md).

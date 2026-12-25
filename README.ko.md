@@ -85,7 +85,7 @@ CD Evolved는 하나의 모드이며, 플레이 방식을 세 가지 계열로 �
 #### CD Evolved에 내장된 연습 전용 맵
 `KF-CDTrainingCenter`는 CD Evolved의 연습 기능만을 위해 만든 전용 맵입니다. 별도 아이템이 아니라 CD Evolved Workshop 아이템에 들어 있어, 모드를 구독하면 맵도 함께 받습니다.
 
-- **혼자 열고 로비에서 준비를 누르면** 연습 창이 저절로 열립니다. [Play solo](https://ario0814.github.io/kf2-cd-evolved/page/guide.html#solo) 페이지에서 콘솔 없이 시작할 수 있습니다.
+- **혼자 열고 로비에서 준비를 누르면** 연습 창이 저절로 열립니다. [Play solo](https://ario0814.github.io/kf2-cd-evolved/page/guide.html#solo) 페이지에서 콘솔 없이 시작할 수 있습니다. 설치를 확인하고 다운로드를 기다리며 바탕 화면 바로 가기를 만드는 [Windows용 시작 도구](https://github.com/ario0814/kf2-cd-evolved/releases/latest/download/CDEvolved-Solo.zip)도 있습니다.
 - **방**은 대형 Zed, 사격장, 근접, 통로가 있으며 바닥에 거리가 표시됩니다.
 - **서버**에도 모드와 함께 들어가지만, 관리자가 추가하지 않으면 맵 투표에 나오지 않습니다.
 - 맵 파일은 이 저장소에 없으며 GPL 대상이 아닙니다. [이용 조건](NOTICE.md)을 참고하세요.
