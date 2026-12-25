@@ -252,7 +252,7 @@ if [ "$MODE" = cd ]; then
         PKG="$(cd "$LOCAL_PACKAGE" && pwd)"
         [ -f "$PKG/BrewedPC/CDEvolved.u" ] || die "$PKG/BrewedPC/CDEvolved.u not found. Make the package with tools/Make-Dist.ps1 first."
         mkdir -p "$DIR/KFGame/BrewedPC/CDEvolved"
-        cp -f "$PKG/BrewedPC/"* "$DIR/KFGame/BrewedPC/CDEvolved/"
+        cp -rf "$PKG/BrewedPC/"* "$DIR/KFGame/BrewedPC/CDEvolved/"
         if [ -d "$PKG/Localization" ]; then
             for d in "$PKG/Localization"/*/; do
                 lang="$(basename "$d")"
