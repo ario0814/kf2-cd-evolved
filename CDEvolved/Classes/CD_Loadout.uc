@@ -58,6 +58,7 @@ static function ApplyLoadout(KFPawn_Human KFP, PlayerReplicationInfo PRI, SavedL
 	local KFWeapon KFW;
 	local Inventory Inv, NextInv;
 	local int w;
+	local bool bWasInfinite;
 
 	KFIM = KFInventoryManager(KFP.InvManager);
 
@@ -78,6 +79,10 @@ static function ApplyLoadout(KFPawn_Human KFP, PlayerReplicationInfo PRI, SavedL
 		KFIM.RemoveFromInventory(Inv);
 		Inv.Destroy();
 	}
+	// Every one of them, even if the perk of now carries less than the one of then: a weapon that does not
+	// fit would be gone. KF2 drops what is too much the next time it looks (KFPerk.CheckForOverWeight).
+	bWasInfinite = KFIM.bInfiniteWeight;
+	KFIM.bInfiniteWeight = true;
 	for (w = 0; w < CP.Weapons.Length; w++)
 	{
 		KFW = KFWeapon(KFIM.CreateInventory(CP.Weapons[w].WeaponClass, true));
@@ -88,6 +93,9 @@ static function ApplyLoadout(KFPawn_Human KFP, PlayerReplicationInfo PRI, SavedL
 		if (CP.Weapons[w].UpgradeIndex > 0)
 		{
 			KFW.SetWeaponUpgradeLevel(CP.Weapons[w].UpgradeIndex);
+			// The upgrade's own weight is not counted by itself, but it is taken off when the weapon goes.
+			// Without this the count (a byte) falls below 0, to 255: nothing could be carried any more.
+			KFIM.AddCurrentCarryBlocks(KFW.static.GetUpgradeWeight(CP.Weapons[w].UpgradeIndex));
 		}
 		KFW.AmmoCount[0] = CP.Weapons[w].Ammo[0];
 		KFW.AmmoCount[1] = CP.Weapons[w].Ammo[1];
@@ -97,6 +105,7 @@ static function ApplyLoadout(KFPawn_Human KFP, PlayerReplicationInfo PRI, SavedL
 		KFW.ClientForceSecondaryAmmoUpdate(KFW.AmmoCount[1]);
 		KFW.bNetDirty = true;
 	}
+	KFIM.bInfiniteWeight = bWasInfinite;
 	KFIM.GrenadeCount = CP.Grenades;
 	KFIM.bNetDirty = true;
 	KFIM.SwitchToBestWeapon(true);
