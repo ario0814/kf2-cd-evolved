@@ -80,6 +80,7 @@ defaultproperties
 	ID="CertMenu"
 	Version="1.0.0"
 	bHideNavigation=true
+	bTrainKeyCloses=true
 	XPosition=0.26
 	YPosition=0.22
 	XSize=0.48

@@ -23,6 +23,12 @@ struct FitEntry
 };
 var transient array<FitEntry> FitCache;
 
+/* A key that nothing else took, for the page in front (see KF2GUIController.ReceivedInputKey). True: used */
+function bool PageKeyPressed(name Key)
+{
+	return false;
+}
+
 function DrawMenu()
 {
 	if (!bNoBackground)

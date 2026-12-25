@@ -96,6 +96,7 @@ var config string TrainSetup;               // the loop started last (CD_TrainLo
 var name TrainKeyShown;                     // the key as it works now: '' when the player has bound it to something else
 var string TrainProgress;                   // CD_TrainLoop.ProgressOf
 var string TrainShown;                      // on the server: TrainSetup, for the numbers in the window
+var bool bTrainChosen;                      // on the server: TrainShown is the drill in the window's boxes, shown during a loop too
 var bool bTrainGod, bTrainAmmo;
 var int TrainWaves;
 var string TrainLast;
@@ -2409,13 +2410,15 @@ reliable server function ServerTrainLoop(string Setup)
 	if (M == None)
 		return;
 	TrainShown = Left(Setup, 200);
+	bTrainChosen = false;
 	S = M.StartLoop(self, TrainShown);
 	if (S != "")
 		LocalizedClientMessage(S);
 }
 
-/* From xUI_TrainingMenu when it opens: the numbers of the loop that its first button starts */
-reliable server function ServerTrainShown(string Setup)
+/* From xUI_TrainingMenu when it opens: the numbers of the loop that its first button starts;
+   bChosen: another drill was picked in its boxes */
+reliable server function ServerTrainShown(string Setup, optional bool bChosen)
 {
 	local CD_Survival CD;
 	local CD_Module_Training M;
@@ -2425,6 +2428,7 @@ reliable server function ServerTrainShown(string Setup)
 	if (M == None || M.Loop == None)
 		return;
 	TrainShown = Left(Setup, 200);
+	bTrainChosen = bChosen;
 	ClientTrainProgress(M.Loop.ProgressOf(self));
 }
 

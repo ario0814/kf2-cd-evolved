@@ -188,7 +188,7 @@ function PostRender()
 			if((CDGRI.ModeInfo.Kind != 0 || CDGRI.DirInfo.Kind != 0) && !CDGRI.bMatchIsOver)
 				DrawModePanels();
 
-			if(CDGRI.TrainInfo.bOn && CDGRI.bTraderIsOpen && !CDGRI.bMatchIsOver)
+			if(CDGRI.TrainInfo.bOn && CDGRI.bTraderIsOpen && !CDGRI.bMatchIsOver && !StandardScoresOpen())
 				DrawTraining();
 
 			if(CDGRI.bTraderIsOpen && !CDGRI.bMatchIsOver && !CDPC.bHideTeamPlan)
@@ -816,10 +816,17 @@ function DrawTraining()
 	DrawContainer(TrainTitle, Body, Canvas.ClipX * 0.023, Canvas.ClipY * 0.36);
 }
 
-/* A window of the game or of CD, the trader's too, or the scoreboard */
+/* KF2's own scoreboard (UseVanillaScoreboard, or CD's is off on this server). Its widget knows: bShowScores is never set in KF2 */
+function bool StandardScoresOpen()
+{
+	return HudMovie != None && HudMovie.GfxScoreBoardPlayer != None && HudMovie.GfxScoreBoardPlayer.ScoreboardWidget != None
+		&& HudMovie.GfxScoreBoardPlayer.ScoreboardWidget.bUpdateScoreboard;
+}
+
+/* A window of the game or of CD, the trader's too, or a scoreboard */
 function bool AnythingIsOpen()
 {
-	return GUIController.bIsInMenuState || Scoreboard.bVisible || CDPC.bCinematicMode
+	return GUIController.bIsInMenuState || Scoreboard.bVisible || StandardScoresOpen() || CDPC.bCinematicMode
 		|| (CDPC.MyGFxManager != None && CDPC.MyGFxManager.bMenusOpen);
 }
 

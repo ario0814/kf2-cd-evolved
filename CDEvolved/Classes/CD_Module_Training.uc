@@ -199,6 +199,8 @@ function string Command( CD_PlayerController PC, string Line )
 		// the window holds the loop until it closes
 		if ( Loop != None )
 		{
+			// opened during a loop, it shows the drill being played, until another one is picked
+			PC.bTrainChosen = PC.bTrainChosen && !Loop.IsOn();
 			Loop.Hold( PC );
 		}
 		SendState( PC, true );
