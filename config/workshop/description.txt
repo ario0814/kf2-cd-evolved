@@ -27,6 +27,10 @@ The map is for playing alone. Servers do not get it in their map vote unless the
 [*] In game: [b]!cdm[/b] opens the CD menu, [b]/[/b] the command bar, [b]!cdh[/b] the beginner's guide, [b]!cdw[/b] the welcome screen, [b]!mv[/b] the map vote.
 [/list]
 
+[h1]Command overlay for Windows (beta, optional)[/h1]
+A small app of CD Evolved's own. Press F10 over the game, pick a command from a list, and the app types it for you. You check it and press Enter. A Workshop item cannot carry a Windows app, so it is a separate download on GitHub, with its source: {{SOURCE_URL}}/tree/main/Overlay
+It only sends key presses. Steam's agreement forbids macros and other automation, and neither Valve nor Tripwire has approved this app, so use it at your own risk. The mod does not need it.
+
 [h1]Dedicated server[/h1]
 In [b]PCServer-KFEngine.ini[/b] ([b]LinuxServer-KFEngine.ini[/b] on Linux):
 [code]
