@@ -79,6 +79,7 @@ Os números são provisórios e vão mudar conforme o jogo.
 
 ### Training (primeira versão)
 - **Treino livre** (tecla `L` ou `!cdtrain`): aperte um botão e os Zeds voltam várias vezes. Cada tentativa recebe uma pontuação pelo tempo, precisão, tiros na cabeça e dano recebido, e a janela mostra seu melhor resultado e seu progresso.
+- **Mapa de treino** `KF-CDTrainingCenter`, incluído no item do Workshop: abra sozinho, clique em Pronto no lobby e a janela de treino abre sozinha. Zeds grandes, campo de tiro, corpo a corpo e corredores.
 - **Rejogar uma derrota**: começa cerca de 25 segundos antes da queda da equipe. É uma situação parecida, não uma cópia exata.
 - **Certificação de classe**: provas fixas com notas de Bronze a Master. Por enquanto, Pistoleiro, Atirador de Elite e SWAT.
 
