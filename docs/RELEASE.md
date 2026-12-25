@@ -8,7 +8,7 @@ CD Evolved は、ほかのスクリプト mod と同じく Steam Workshop で配
   - 配布物は、コミットして push した状態から作る。`SOURCE.txt` にビルド元のコミット（とその URL）が入る。4つのパッケージフォルダに未コミット・未追跡の `.uc`・`.uci`・`.upk` があると `Make-Dist.ps1` は止まる（KFEditor はフォルダにある `.uc` を全部コンパイルするので、公開したソースと mod の中身が食い違う）。ほかの未コミットの変更と、push していないコミットは警告する。自分で試すだけなら `-DevOnly` で続けられるが、`workshop.txt` を作らないのでアップロードできない。
   - リリースごとにタグを付けて push する（例：`git tag v0.1.0` → `git push origin v0.1.0`）。
   - 配布物には `LICENSE.txt`（GPL-3.0 本文）、`NOTICE.txt`（著作権者、変更した旨と日付、ほかの人の素材）、`SOURCE.txt` が入る。中身は [NOTICE.md](../NOTICE.md)。
-- [ ] **バージョン**：`CDEvolved/CD_BuildInfo.uci` の `CD_VERSION`（今は 0.10.0。版の付け方は下の「バージョン」）と `CD_AUTHOR_TIMESTAMP`。
+- [ ] **バージョン**：`CDEvolved/CD_BuildInfo.uci` の `CD_VERSION`（今は 0.10.1。版の付け方は下の「バージョン」）と `CD_AUTHOR_TIMESTAMP`。
 - [ ] **説明文**：`config/workshop/description.txt`（BBCode）。英語だけで書く（ほかの言語は GitHub の README）。Steam の上限は 8000 **バイト**（日本語は1文字3バイト）。ダブルクォート `"` は使えない（アップロードツールが `"` で区切って読むため）。`{{VERSION}}` と `{{SOURCE_URL}}` は自動で埋まる。
 - [ ] **プレビュー画像**：`config/workshop/preview.jpg`（1280×720、1MB 未満。Steam の枠は 16:9）。作り直すときは `python tools/Make-WorkshopPreview.py config/workshop/preview.jpg`。
 - [ ] **翻訳**：韓国語・繁体字中国語・ロシア語は AI の下訳。説明文にもそう書いてある。
