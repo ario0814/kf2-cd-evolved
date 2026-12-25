@@ -1,8 +1,23 @@
 [h1]CD Evolved {{VERSION}} (beta)[/h1]
-A Controlled Difficulty (CD) server mod for Killing Floor 2. It carries on the features of the original [url=https://steamcommunity.com/sharedfiles/filedetails/?id=738484519]Controlled Difficulty[/url] by Blackout and of [url=https://steamcommunity.com/sharedfiles/filedetails/?id=2862691598]CD - Combined Edition[/url] by asapi, and adds menus, practice tools, a Tier list of spawn cycles, detailed stats, new game modes, a new WebAdmin and translations.
+A Controlled Difficulty (CD) server mod for Killing Floor 2. It carries on the features of the original [url=https://steamcommunity.com/sharedfiles/filedetails/?id=738484519]Controlled Difficulty[/url] by Blackout and of [url=https://steamcommunity.com/sharedfiles/filedetails/?id=2862691598]CD - Combined Edition[/url] by asapi, and adds solo practice, menus, a Tier list of spawn cycles, detailed stats, new game modes, a new WebAdmin and translations.
 
-It works in solo and on a dedicated server, but it has not been tested with a full team yet.
+It works in solo and on a dedicated server. A full team, practice with several players and the load on a server have not been tested yet.
 [b]Every feature, with pictures, in 8 languages:[/b] {{SOURCE_URL}}
+
+[h1]Practice alone - nothing to learn first[/h1]
+This item includes [b]KF-CDTrainingCenter[/b], a map made for solo practice.
+[list]
+[*] Press Ready. The practice window opens by itself.
+[*] Press one button. The zeds come again and again, and health, armor and ammo are filled before every run.
+[*] The [b]L[/b] key opens and closes the window. You need no commands and no settings.
+[/list]
+Choose the zeds, how many and the distance, and practice against large zeds, on a shooting range, in melee or in lanes. Every run gets a score from your time, accuracy, headshots and the damage you took, and the window shows your best and your progress. The goal times behind the score are provisional and may change.
+
+To start it, close the game, open the [url=https://ario0814.github.io/kf2-cd-evolved/page/guide.html#solo]Play solo[/url] page and press Start practicing. Or paste this line into the console:
+[code]
+open KF-CDTrainingCenter?Game=CDEvolved.CD_Survival
+[/code]
+The map is for playing alone. Servers do not get it in their map vote unless the admin adds it.
 
 [h1]Start[/h1]
 [list]
@@ -30,21 +45,21 @@ The setup scripts in the source (Windows and Linux) do all of this at each start
 [h1]Features[/h1]
 [list]
 [*] [b]Menus and guidance[/b]: a settings page that explains every setting ([b]!cdset[/b]), buttons for what used to need a command ([b]!cdact[/b]), command suggestions as you type, room profiles by vote, settings codes to share.
-[*] [b]Practice[/b]: play a lost wave again by vote ([b]!cdretry[/b]), repeat one wave ([b]!cdpractice[/b]), a practice HUD and a death recap.
+[*] [b]Practice in a normal match[/b]: play a lost wave again by vote ([b]!cdretry[/b]), repeat one wave ([b]!cdpractice[/b]), a practice HUD and a death recap.
 [*] [b]Spawn cycles[/b]: every cycle scored the same way and ranked S to D, next to KF2's own Hell on Earth ([b]!cdscore[/b]). Your own cycles without recompiling.
 [*] [b]Difficulty[/b]: optional Adaptive and Progressive modes, and room rules such as headshots only, zed speed and several bosses.
 [*] [b]Stats[/b]: damage, large zeds, weapons, Dosh and contribution after each match, why the team wiped, heatmaps and a 2D replay on the web. Leaderboards ([b]!cdlb[/b]), a weekly challenge and badges. Runs with a retry, cheats, practice or settings changed mid-match do not rank.
 [*] [b]Team and moderation[/b]: weapons and Dosh back when you rejoin, a held slot, chat log, word filter, reports ([b]!cdreport[/b]), mute, kick and ban.
 [*] [b]WebAdmin, redesigned[/b]: dashboard, settings, cycles, game modes, schedule, welcome screen and change history at [b]/ServerAdmin/cde/v2/[/b].
-[*] [b]Fixed[/b]: the crash in the first wave after a map change.
+[*] [b]Fixed[/b]: the crash in the first wave after a map change, and spare weapons that could not be sold or brought all at once.
 [/list]
 
 [h1]New game modes (first versions, off by default)[/h1]
 [list]
 [*] [b]Labs[/b]: Roguelite, Chaos, Boss Rush, Hardcore, Casual, Director, and mixes of them.
-[*] [b]Training[/b]: call the zeds you want ([b]!cdtrain[/b]), play a team wipe again, or take a Perk Certification.
+[*] [b]Training[/b]: Free Practice on any map, a team wipe played again, or a Perk Certification.
 [/list]
-The admin chooses them in WebAdmin. Without that, every match is Classic CD.
+The admin chooses them in WebAdmin. Without that, every match is Classic CD, except when you play the practice map alone.
 
 [h1]Languages and privacy[/h1]
 [list]
@@ -59,3 +74,4 @@ Thank you to [b]Blackout[/b] for creating Controlled Difficulty, to everyone who
 This is an unofficial, free mod. It is not made, endorsed or supported by Tripwire Interactive or its licensors, licensees or suppliers.
 
 GNU General Public License v3.0, like Combined Edition. Source code: {{SOURCE_URL}}
+The map KF-CDTrainingCenter is not under the GPL: it is free to play, but may not be changed, sold or reused. Terms: NOTICE.txt.
