@@ -572,7 +572,7 @@ function string ShownKey( CD_PlayerController PC )
 	return S != "" ? S : Keys[0];
 }
 
-/* For the window: this player's numbers of the drill being played, or of the one its first button starts again,
+/* For the window: this player's numbers of the drill picked in its boxes, of the one being played, or of the one its first button starts again,
    from this match or an earlier one on this map with this perk.
    "drill|best|tenths|runs|passed|recent|before|score,score,...|area", "" for none */
 function string ProgressOf( CD_PlayerController PC )
@@ -582,7 +582,7 @@ function string ProgressOf( CD_PlayerController PC )
 	local int i;
 
 	i = Players.Find( 'PC', PC );
-	Key = IsOn() ? "" : ShownKey( PC );
+	Key = ( IsOn() && !PC.bTrainChosen ) ? "" : ShownKey( PC );
 	if ( Key == "" && i != INDEX_NONE )
 	{
 		Key = Players[i].Key;

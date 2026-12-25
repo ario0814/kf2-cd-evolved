@@ -5,6 +5,7 @@ var localized string Title;
 var localized string CloseButtonText;
 var protected string Version;
 var protected bool bHideNavigation;
+var protected bool bTrainKeyCloses;   // the key that opens it during Training (CD_PlayerController.TrainMenuKey) closes it too
 
 var protected xUI_Navigation Navigation;
 var protected xUI_Navigation_Right RightNavigation;
@@ -26,6 +27,20 @@ function DrawMenu()
 {
 	Super.DrawMenu();
 	WindowTitle = Title @ "v" $ Version;
+}
+
+function bool PageKeyPressed(name Key)
+{
+	if (!bTrainKeyCloses || GetCDPC().TrainKeyShown == '' || Key != GetCDPC().TrainKeyShown)
+	{
+		return false;
+	}
+	// not with the press that opened it, nor a second one made while it was opening
+	if (GetCDPC().WorldInfo.RealTimeSeconds - OpenStartTime > 0.25)
+	{
+		UserPressedEsc();
+	}
+	return true;
 }
 
 function CD_PlayerController GetCDPC()

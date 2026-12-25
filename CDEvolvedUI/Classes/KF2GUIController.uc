@@ -820,6 +820,13 @@ simulated function bool ReceivedInputKey(int ControllerId, name Key, EInputEvent
 			return true;
 		}
 
+		// a key of the page in front: not while a text is typed, a list is open or something is dragged (a tooltip is no reason)
+		if (Event == IE_Pressed && KeyboardFocus == None && !bForceConsoleInput && ActiveMenus.Length > 0
+			&& (InputFocus == None || KFGUI_Tooltip(InputFocus) != None) && ActiveMenus[0].PageKeyPressed(Key))
+		{
+			return true;
+		}
+
 		//	Related to Console
 		if(bForceConsoleInput)
         {

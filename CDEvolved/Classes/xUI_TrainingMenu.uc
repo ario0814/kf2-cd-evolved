@@ -9,7 +9,7 @@
 //
 // A loop is sent as one text (CD_PlayerController.StartTrainLoop, read by
 // CD_TrainLoop.StartText); the other buttons send the words of !cdtrain.
-// The window opens with the L key, from the CD menu or with !cdtrain, and holds
+// The window opens and closes with the L key, opens from the CD menu or with !cdtrain, and holds
 // a running loop while it is open.
 //=============================================================================
 
@@ -104,6 +104,10 @@ function InitMenu()
 	FillDistances(10);
 	RepsBox.SelectedIndex = 1;
 	RestBox.SelectedIndex = 1;
+
+	KindBox.OnComboChanged = DrillChanged;
+	CountBox.OnComboChanged = DrillChanged;
+	DistBox.OnComboChanged = DrillChanged;
 
 	SceneBox.Values = GetCDPC().TrainScenes;
 	if (SceneBox.Values.Length == 0)
@@ -218,6 +222,13 @@ function string AreaName(string Code)
 function AreaChanged(KFGUI_ComboBox Sender)
 {
 	FillDistances(DistValues[DistBox.SelectedIndex]);
+	DrillChanged(Sender);
+}
+
+/* Another drill is in the boxes: the progress page shows that one, also while a loop waits for the window to close */
+function DrillChanged(KFGUI_ComboBox Sender)
+{
+	GetCDPC().ServerTrainShown(ChosenOptions() $ "/" $ ChosenDrill(), true);
 }
 
 /* The distances of the chosen area, the nearest to Want selected */
@@ -375,14 +386,20 @@ protected function string ChosenDrill()
 	return KindCodes[KindBox.SelectedIndex] $ ":" $ (CountBox.SelectedIndex + 1) $ ":" $ DistValues[DistBox.SelectedIndex];
 }
 
+/* How it is played and where: the first part of a setup */
+protected function string ChosenOptions()
+{
+	return RepCounts[RepsBox.SelectedIndex] $ "," $ Rests[RestBox.SelectedIndex] $ "," $ (bRandomOrder ? 1 : 0) $ "," $ (bStopWhenDown ? 1 : 0)
+		$ (AreaBox != None ? "," $ AreaCode(AreaBox.SelectedIndex) : "");
+}
+
 /* The boxes and the page of details, as one text */
 protected function string ChosenSetup()
 {
 	local string S;
 	local int i;
 
-	S = RepCounts[RepsBox.SelectedIndex] $ "," $ Rests[RestBox.SelectedIndex] $ "," $ (bRandomOrder ? 1 : 0) $ "," $ (bStopWhenDown ? 1 : 0)
-		$ (AreaBox != None ? "," $ AreaCode(AreaBox.SelectedIndex) : "");
+	S = ChosenOptions();
 	if (DrillList.Length == 0)
 		return S $ "/" $ ChosenDrill();
 	for (i = 0; i < DrillList.Length; i++)
@@ -623,6 +640,7 @@ defaultproperties
 	ID="TrainingMenu"
 	Version="2.0.0"
 	bHideNavigation=true
+	bTrainKeyCloses=true
 	XPosition=0.24
 	YPosition=0.12
 	XSize=0.52
