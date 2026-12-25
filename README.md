@@ -149,7 +149,7 @@ The game mode is `?Game=CDEvolved.CD_Survival`. Settings are in `KFCDEvolved.ini
 | `/` | open the command bar |
 
 ## Languages and translation
-- **8 languages**: English, Japanese, Simplified and Traditional Chinese, Korean, Russian, Brazilian Portuguese and Thai. They cover the menus and messages in the game, the welcome screen, the beginner's guide and WebAdmin, including KF2's own WebAdmin pages. The web tools other than the guide are in six of them; Portuguese and Thai show English there.
+- **7 languages in the game**: English, Japanese, Simplified and Traditional Chinese, Korean, Russian and Brazilian Portuguese. The menus and messages follow the language Killing Floor 2 runs in. The welcome screen, the beginner's guide and WebAdmin, including KF2's own WebAdmin pages, are also in Thai, which Killing Floor 2 itself does not have. The web tools other than the guide are in six languages; Portuguese and Thai show English there.
 - **Each player sees their own.** The game follows KF2's language, the welcome screen has a language picker, and web pages follow the browser.
 - **Chat translation** (off by default): when players use different languages, each of them also gets the line in their own. With English, Japanese and Korean players in one room, a Japanese line reaches the others in English and in Korean. The admin picks MyMemory, Google Cloud Translation or Azure Translator, and each player can turn it off. While it is on, chat lines are sent to that service.
 - **State of the translations**: English and Japanese are maintained. The other six are machine-assisted drafts that no native speaker has checked yet. Corrections are welcome as an issue or a pull request.

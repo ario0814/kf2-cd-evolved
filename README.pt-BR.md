@@ -150,7 +150,7 @@ O modo de jogo é `?Game=CDEvolved.CD_Survival` e as configurações ficam em `K
 | `/` | abrir a barra de comandos |
 
 ## Idiomas e tradução
-- **8 idiomas**: inglês, japonês, chinês simplificado e tradicional, coreano, russo, português do Brasil e tailandês. Eles cobrem os menus e mensagens do jogo, a tela de boas-vindas, o guia para iniciantes e o WebAdmin, incluindo as páginas do próprio KF2. As outras ferramentas web estão em seis deles; em português e tailandês elas aparecem em inglês.
+- **7 idiomas no jogo**: inglês, japonês, chinês simplificado e tradicional, coreano, russo e português do Brasil. Os menus e mensagens seguem o idioma do Killing Floor 2. A tela de boas-vindas, o guia para iniciantes e o WebAdmin, incluindo as páginas do próprio KF2, também estão em tailandês, idioma que o KF2 não tem. As outras ferramentas web estão em seis idiomas; em português e tailandês elas aparecem em inglês.
 - **Cada jogador vê o seu.** O jogo segue o idioma do KF2, a tela de boas-vindas permite escolher, e as páginas web seguem o navegador.
 - **Tradução do chat** (desligada por padrão): quando os jogadores usam idiomas diferentes, cada um também recebe a mensagem no seu. Em uma sala com inglês, japonês e coreano, uma frase em japonês chega aos outros em inglês e em coreano. O administrador escolhe MyMemory, Google Cloud Translation ou Azure Translator, e cada jogador pode desligar a sua. Enquanto estiver ligada, as mensagens do chat são enviadas a esse serviço.
 - **Situação das traduções**: inglês e japonês são mantidos. Os outros seis são rascunhos feitos com ajuda de tradução automática que nenhum falante nativo revisou ainda. Correções são bem-vindas por Issue ou Pull Request.
