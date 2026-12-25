@@ -6,7 +6,7 @@
 
 **Killing Floor 2**용 Controlled Difficulty(CD) 서버 모드입니다. asapi의 [CD - Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition) 기능을 이어받았으며, 그 바탕은 Blackout의 원조 [Controlled Difficulty](https://github.com/notblackout/kf2-controlled-difficulty)입니다. 여기에 채팅 명령어 없이 쓰는 메뉴, 연습 도구, 스폰 사이클 Tier 표, 자세한 전적, 다국어 지원을 더했습니다. CD를 만들고 이어 온 개발자들의 작업 위에 만들어졌습니다. [감사의 말](#credits)을 참고하세요.
 
-> **현재 상태: 0.9.1, 베타.** 솔로와 테스트 서버에서는 동작하지만, 정원이 찬 팀으로는 아직 시험하지 않았습니다.
+> **현재 상태: 0.10.0, 베타.** 솔로와 테스트 서버에서는 동작하지만, 정원이 찬 팀으로는 아직 시험하지 않았습니다.
 
 ![서버에 참가하면 열리는 환영 화면](docs/images/welcome.jpg)
 *서버에 참가하면 열리는 환영 화면*
