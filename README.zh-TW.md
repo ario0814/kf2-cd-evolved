@@ -85,7 +85,7 @@ CD Evolved 是一個 mod，玩法分為三個系列。一個伺服器執行其�
 #### CD Evolved 內建的練習專用地圖
 `KF-CDTrainingCenter` 是專為 CD Evolved 的練習功能製作的地圖。它不是單獨的物品，而是包含在 CD Evolved 的 Workshop 物品中：訂閱本 mod 即可取得地圖。
 
-- **單人開啟，在大廳按下準備後**，練習視窗會自動開啟。可從 [Play solo](https://ario0814.github.io/kf2-cd-evolved/page/guide.html#solo) 頁面開始，不需要主控台。
+- **單人開啟，在大廳按下準備後**，練習視窗會自動開啟。可從 [Play solo](https://ario0814.github.io/kf2-cd-evolved/page/guide.html#solo) 頁面開始，不需要主控台。還有一個 [Windows 啟動工具](https://github.com/ario0814/kf2-cd-evolved/releases/latest/download/CDEvolved-Solo.zip)，可檢查安裝、等待下載並建立桌面捷徑。
 - **房間**包括大型 Zed、射擊場、近戰和通道，地面上標有距離。
 - **伺服器**會隨 mod 一起取得該地圖，但除非管理員加入，否則不會出現在地圖投票中。
 - 地圖檔案不在本儲存庫中，也不適用 GPL。請參閱[使用條款](NOTICE.md)。

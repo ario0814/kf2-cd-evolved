@@ -184,6 +184,9 @@ foreach ($f in 'index.html', 'fleet.js', 'fleet.css') { Copy-Item (Join-Path $Re
 # dist\solo: double-click launcher for a solo match (map, difficulty, length from a menu)
 New-Item -ItemType Directory -Force (Join-Path $Dist 'solo') | Out-Null
 foreach ($f in 'CDEvolved-Solo.bat', 'Start-CDSolo.ps1') { Copy-Item (Join-Path $RepoRoot "tools\$f") (Join-Path $Dist "solo\$f") }
+Copy-Item (Join-Path $RepoRoot 'LICENSE') (Join-Path $Dist 'solo\LICENSE.txt')
+# the same as a zip, for the GitHub release: the Workshop item cannot carry it to players
+Compress-Archive -Path (Join-Path $Dist 'solo\*') -DestinationPath (Join-Path $Dist 'CDEvolved-Solo.zip') -Force
 $sourceLine = if ($SourceUrl) { $SourceUrl } else { '(not published yet)' }
 # GPL-3.0: the build must match published source, so name the commit it was built from
 $commit = (git -C $RepoRoot rev-parse HEAD).Trim()

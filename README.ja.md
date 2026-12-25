@@ -83,7 +83,7 @@ CD Evolved は1つの mod で、遊び方を3つのファミリーに分けて�
 #### CD Evolved に内包する練習専用マップ
 `KF-CDTrainingCenter` は、CD Evolved の練習機能のためだけに作った専用マップです。単独のアイテムではなく、CD Evolved の Workshop アイテムに入っています。mod をサブスクライブすれば、マップも一緒に入ります。
 
-- **ひとりで開いて準備完了を押すと**、練習の画面がひとりでに開きます。[ソロで遊ぶ](https://ario0814.github.io/kf2-cd-evolved/page/guide.html#solo)のページから、コンソールを使わずに始められます。
+- **ひとりで開いて準備完了を押すと**、練習の画面がひとりでに開きます。[ソロで遊ぶ](https://ario0814.github.io/kf2-cd-evolved/page/guide.html#solo)のページから、コンソールを使わずに始められます。入っているかを確かめ、ダウンロードを待ち、デスクトップにショートカットも作る [Windows 用の起動ツール](https://github.com/ario0814/kf2-cd-evolved/releases/latest/download/CDEvolved-Solo.zip)もあります。
 - **部屋**は、大型処理、射撃場、近接、通路の4種類です。床に距離の目盛りが出ます。
 - **サーバー**にも mod と一緒に入りますが、管理者が足さない限り、マップ投票には出ません。
 - マップのファイルはこのリポジトリにはなく、GPL の対象でもありません。[利用条件](NOTICE.md)をご覧ください。
