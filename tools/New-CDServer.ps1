@@ -187,7 +187,7 @@ if ($WorkshopId) {
     if (-not (Test-Path (Join-Path $brewed 'CDEvolved.u'))) { throw "$brewed\CDEvolved.u not found. Make the package with tools\Make-Dist.ps1 first." }
     $dest = Join-Path $ServerDir 'KFGame\BrewedPC\CDEvolved'
     New-Item -ItemType Directory -Force $dest | Out-Null
-    Copy-Item (Join-Path $brewed '*') $dest -Force
+    Copy-Item (Join-Path $brewed '*') $dest -Recurse -Force
     $loc = Join-Path $pkg 'Localization'
     if (Test-Path $loc) {
         Get-ChildItem $loc -Directory | ForEach-Object {

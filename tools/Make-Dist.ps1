@@ -14,6 +14,8 @@
        Localization\<LANG>\CDEvolved.<ext>, CDEvolvedContent.<ext>
        LICENSE.txt, NOTICE.txt, SOURCE.txt (GPL-3.0: the notices, and the commit and URL of the
        source of this build)
+       BrewedPC\Maps\*.kfm with -MapDir: the cooked maps of that folder. They are not in this
+       repository, so SOURCE.txt records the SHA-256 of each one.
      CDEvolvedWeb.<ext> is left out: it is compiled into CD_WebDict.uc and not read at run time.
      dist\server\Web gets the files a server serves from KFGame\Web (the welcome screen pictures
      from config\web); they are not part of the Workshop item, New-CDServer.ps1 copies them.
@@ -30,8 +32,13 @@
   -DevOnly goes on with uncommitted code, for a test server of your own. That output cannot be
   uploaded by mistake: there is no workshop.txt, and dist\NOT-FOR-RELEASE.txt and SOURCE.txt say why.
 
+  -OutDir puts everything in another folder and leaves dist\ alone. That folder is emptied first, so
+  it must be new, empty or made by this script.
+
 .EXAMPLE
   .\tools\Make-Dist.ps1 -Build
+.EXAMPLE
+  .\tools\Make-Dist.ps1 -Build -MapDir <folder with the cooked KF-CDTrainingCenter.kfm>
 .EXAMPLE
   .\tools\Make-Dist.ps1 -Build -DevOnly
 #>
@@ -44,6 +51,10 @@ param(
     [string]$SourceUrl = 'https://github.com/ario0814/kf2-cd-evolved',
     [string]$Title = 'CD Evolved',
     [string]$Tags = 'GameModes',
+    # a folder with the cooked .kfm files to put in the item
+    [string]$MapDir,
+    # where to put everything instead of dist\
+    [string]$OutDir,
     [switch]$Build,
     # go on although the package folders hold uncommitted code; the output is not for release
     [switch]$DevOnly
@@ -53,7 +64,7 @@ $ErrorActionPreference = 'Stop'
 $RepoRoot = Split-Path $PSScriptRoot -Parent
 $Packages = @('CDEvolvedUI', 'CDEvolvedCycles', 'CDEvolved', 'CDEvolvedContent')
 $Script = Join-Path $UserGameDir 'Unpublished\BrewedPC\Script'
-$Dist = Join-Path $RepoRoot 'dist'
+$Dist = if ($OutDir) { $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutDir).TrimEnd('\', '/') } else { Join-Path $RepoRoot 'dist' }
 $Package = Join-Path $Dist 'package'
 $WorkshopDir = Join-Path $RepoRoot 'config\workshop'
 
@@ -74,6 +85,26 @@ function Assert-Committed([string]$When) {
     }
     throw "Uncommitted code in the package folders ($When): it would be in the build but not in the published source.`n$list`nCommit it or move it out of the folder. For a test of your own, use -DevOnly."
 }
+# the output folder is emptied below: never one that holds something else
+if ($OutDir -and (Test-Path $Dist)) {
+    if (-not (Test-Path $Dist -PathType Container)) { throw "-OutDir $Dist is a file." }
+    if (@(Get-ChildItem $Dist -Force).Count -and -not (Test-Path (Join-Path $Dist 'package\SOURCE.txt'))) {
+        throw "-OutDir $Dist is not empty and was not made by this script. Give a new or empty folder."
+    }
+}
+$maps = @()
+if ($MapDir) {
+    if (-not (Test-Path $MapDir -PathType Container)) { throw "-MapDir $MapDir is not a folder." }
+    $maps = @(Get-ChildItem $MapDir -File -Filter *.kfm | Sort-Object Name)
+    if (-not $maps.Count) { throw "-MapDir $MapDir has no .kfm file." }
+}
+# the Workshop text must not promise a map that is not in the item
+foreach ($m in [regex]::Matches((Get-Content (Join-Path $WorkshopDir 'description.txt') -Raw -Encoding UTF8), '\bKF-CD\w+') | ForEach-Object Value | Sort-Object -Unique) {
+    if ($maps.BaseName -contains $m) { continue }
+    if (-not $DevOnly) { throw "description.txt names the map $m, but it is not in the package. Give its folder with -MapDir." }
+    Write-Warning "description.txt names the map $m, but it is not in the package (-MapDir)."
+}
+
 Assert-Committed 'before the build'
 
 if ($Build) {
@@ -94,8 +125,8 @@ foreach ($p in $Packages) {
     $t = (Get-Item $u).LastWriteTime
     if (-not $oldest -or $t -lt $oldest) { $oldest = $t }
 }
-$newer = Get-ChildItem $RepoRoot -Recurse -File -Include *.uc, *.uci |
-    Where-Object { $_.FullName -match '\\CDEvolved(UI|Cycles|Content)?\\' -and $_.LastWriteTime -gt $oldest }
+$newer = $Packages | ForEach-Object { Get-ChildItem (Join-Path $RepoRoot $_) -Recurse -File -Include *.uc, *.uci } |
+    Where-Object { $_.LastWriteTime -gt $oldest }
 # a file taken out (or added with an old date) changes no file's time, only its folder's
 $newer = @($newer) + @($Packages | ForEach-Object { Get-Item (Join-Path $RepoRoot "$_\Classes") } | Where-Object { $_.LastWriteTime -gt $oldest })
 if ($newer) {
@@ -111,6 +142,17 @@ if (Test-Path $Dist) { Remove-Item $Dist -Recurse -Force }
 New-Item -ItemType Directory -Force (Join-Path $Package 'BrewedPC') | Out-Null
 foreach ($p in $Packages) { Copy-Item (Join-Path $Script "$p.u") (Join-Path $Package 'BrewedPC') }
 Copy-Item $sound (Join-Path $Package 'BrewedPC')
+$mapLines = @()
+if ($maps.Count) {
+    $mapsTo = Join-Path $Package 'BrewedPC\Maps'
+    New-Item -ItemType Directory -Force $mapsTo | Out-Null
+    $mapLines = @('', 'Maps in this build, made outside this repository (SHA-256):')
+    foreach ($m in $maps) {
+        Copy-Item $m.FullName $mapsTo
+        # of the copy, so the record is of what is uploaded
+        $mapLines += "  $($m.Name)  $((Get-FileHash (Join-Path $mapsTo $m.Name) -Algorithm SHA256).Hash)"
+    }
+}
 
 foreach ($dir in Get-ChildItem (Join-Path $RepoRoot 'Localization') -Directory) {
     $files = Get-ChildItem $dir.FullName -File | Where-Object { $_.BaseName -in @('CDEvolved', 'CDEvolvedContent') }
@@ -160,6 +202,7 @@ if ($DevOnly) { $commitLine += "`r`nDEVELOPMENT BUILD (-DevOnly): not for releas
     'copyright holders, what was changed and when, and the content by others.'
     "Source code: $sourceLine"
     $commitLine
+    $mapLines
 ) | Set-Content (Join-Path $Package 'SOURCE.txt') -Encoding UTF8
 Copy-Item (Join-Path $RepoRoot 'NOTICE.md') (Join-Path $Package 'NOTICE.txt')
 
@@ -200,6 +243,7 @@ Write-Host "CD Evolved $Version, put together in $Dist"
 Get-ChildItem $Package -Recurse -File | ForEach-Object {
     '  {0,-48} {1,10:N0}' -f $_.FullName.Substring($Package.Length + 1), $_.Length
 } | Write-Host
+$mapLines | Where-Object { $_ } | Write-Host
 $total = (Get-ChildItem $Package -Recurse -File | Measure-Object Length -Sum).Sum
 Write-Host ('  total {0:N1} MB (the Workshop limit is 180 MB)' -f ($total / 1MB))
 if (-not $SourceUrl -or $desc.Contains('{{SOURCE_URL}}')) {

@@ -92,6 +92,15 @@ kbd {
 @media (max-width: 860px) { .g-cols { grid-template-columns: 1fr; } }
 .more { color: var(--accent); }
 .muted { color: var(--muted); }
+.prac {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px;
+  margin: 0 0 22px; padding: 16px 18px; background: var(--raised); border: 1px solid var(--border); border-left: 3px solid var(--accent);
+}
+.prac > div { flex: 1 1 420px; }
+.prac h3 { margin: 0 0 6px; font-size: 16px; }
+.prac p { margin: 0; }
+.prac p.muted { margin-top: 6px; font-size: 13px; }
+.solo-form select:disabled { opacity: 0.5; }
 .solo-form { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; margin: 6px 0 12px; }
 .solo-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
 .solo-form select { min-width: 150px; }

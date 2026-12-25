@@ -80,6 +80,8 @@
     'KF-Moonbase', 'KF-Netherhold', 'KF-Nightmare', 'KF-Nuked', 'KF-Outpost', 'KF-PowerCore_Holdout', 'KF-Prison',
     'KF-Rig', 'KF-Sanitarium', 'KF-SantasWorkshop', 'KF-ShoppingSpree', 'KF-Spillway', 'KF-SteamFortress',
     'KF-Subduction', 'KF-TheDescent', 'KF-TragicKingdom', 'KF-VolterManor', 'KF-ZedLanding'];
+  // comes with the mod; alone on it, the mod starts Free Practice by itself (CD_Survival.ResolveMatchContext)
+  const PRACTICE = 'KF-CDTrainingCenter';
   const DIFFS = ['Normal', 'Hard', 'Suicidal', 'Hell on Earth'];
   const soloOptions = () => ({ map: $('solo-map').value, d: $('solo-diff').value, l: $('solo-len').value });
   function soloURL(o) {
@@ -93,6 +95,8 @@
     $('solo-url').textContent = soloURL(o);
     $('solo-cmd').textContent = soloCommand(o);
     $('solo-go').href = soloURL(o);
+    $('solo-len').disabled = o.map === PRACTICE;   // no waves there
+    $('prac-go').href = soloURL({ map: PRACTICE, d: o.d, l: o.l });
   }
   function fill(sel, items, keep) {
     sel.innerHTML = items.map(([v, label]) => '<option value="' + esc(v) + '">' + esc(label) + '</option>').join('');
@@ -100,7 +104,7 @@
   }
   function renderSolo() {
     const cur = $('solo-map').value ? soloOptions() : { map: 'KF-BioticsLab', d: '3', l: '2' };
-    fill($('solo-map'), MAPS.map((m) => [m, m.slice(3)]), cur.map);
+    fill($('solo-map'), [[PRACTICE, t('g.prac.map')]].concat(MAPS.map((m) => [m, m.slice(3)])), cur.map);
     fill($('solo-diff'), DIFFS.map((n, i) => [String(i), n]), cur.d);
     fill($('solo-len'), [0, 1, 2].map((i) => [String(i), t('g.solo.len' + i)]), cur.l);
     updateSolo();

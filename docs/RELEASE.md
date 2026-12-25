@@ -30,6 +30,9 @@ CD Evolved は、ほかのスクリプト mod と同じく Steam Workshop で配
 ```powershell
 .\tools\Make-Dist.ps1 -Build
 ```
+
+マップも入れるときは `-MapDir <Cook 済みの .kfm があるフォルダ>` を付ける。`package\BrewedPC\Maps` にコピーし、SHA-256 を `SOURCE.txt` に書く。説明文に `KF-CD…` のマップ名があるのに入っていないときは止まる。`-OutDir <フォルダ>` を付けると、`dist` に触らず別の場所に作る（試すとき用）。
+
 `dist\`（git 管理外）に次ができる。アップロードはしない。
 - `dist\package\`：Workshop アイテムの中身
   - `BrewedPC\`：`CDEvolvedUI.u`、`CDEvolvedCycles.u`、`CDEvolved.u`、`CDEvolvedContent.u`、`CombinedSound.upk`
