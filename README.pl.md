@@ -4,7 +4,7 @@
 
 Serwerowy mod Controlled Difficulty (CD) do **Killing Floor 2**. Kontynuuje funkcje [CD - Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition) autorstwa asapi, opartego na oryginalnym [Controlled Difficulty](https://github.com/notblackout/kf2-controlled-difficulty) autorstwa Blackout, i dodaje menu do tego, co dotąd wymagało komendy czatu, narzędzia treningowe, listę Tier dla spawn cycle, szczegółowe statystyki i tłumaczenia. Powstał dzięki pracy twórców, którzy stworzyli i rozwijali CD: zobacz [Autorzy i podziękowania](#credits).
 
-> **Stan: 0.10.0, beta.** Działa solo i na serwerze testowym, ale nie był testowany z pełną drużyną.
+> **Stan: 0.11.0, beta.** Działa solo i na serwerze testowym, ale nie był testowany z pełną drużyną.
 
 ![Ekran powitalny](docs/images/welcome.jpg)
 *Ekran powitalny, który otwiera się po dołączeniu*
@@ -87,6 +87,7 @@ Liczby są tymczasowe i zmienią się wraz z rozgrywką.
 
 ### Training (pierwsza wersja)
 - **Wolny trening** (klawisz `L` lub `!cdtrain`): naciśnij jeden przycisk, a zety będą przychodzić raz za razem. Każde podejście dostaje wynik za czas, celność, strzały w głowę i otrzymane obrażenia, a okno pokazuje twój rekord i postępy.
+- **Kurs dla każdej specjalizacji**: dziesięć specjalizacji, po trzy poziomy, z wypożyczoną bronią. Aby zaliczyć, ukończ 5 z 6 podejść. Potem dostaniesz z powrotem własną broń.
 - **Rozegraj porażkę ponownie**: zacznij około 25 sekund przed upadkiem drużyny. To przybliżenie tego, co się stało, a nie dokładna kopia.
 - **Certyfikacja specjalizacji**: stałe próby z ocenami od brązu do mistrza. Na razie Rewolwerowiec, Strzelec wyborowy i SWAT.
 

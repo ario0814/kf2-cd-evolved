@@ -12,6 +12,7 @@ It works in solo and on a dedicated server. A full team, practice with several p
 [*] The [b]L[/b] key opens and closes the window. You need no commands and no settings.
 [/list]
 Choose the zeds, how many and the distance, and practice against large zeds, on a shooting range, in melee or in lanes. Every run gets a score from your time, accuracy, headshots and the damage you took, and the window shows your best and your progress. The goal times behind the score are provisional and may change.
+[b]Perk courses[/b]: ten perks, three levels each, with the weapons lent to you. Clear 5 of 6 runs to pass.
 
 To start it, close the game, open the [url=https://ario0814.github.io/kf2-cd-evolved/page/guide.html#solo]Play solo[/url] page and press Start practicing. Or paste this line into the console:
 [code]
