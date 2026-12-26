@@ -258,40 +258,15 @@ function bool IsOpen( vector Eye, int Yaw, float Far )
 function LendTrial( CD_PlayerController PC, int i, vector Loc, int Yaw )
 {
 	local KFPawn_Human P;
-	local SavedLoadout Own, L;
-	local SavedWeapon W;
+	local array< class<KFWeapon> > Weapons;
 	local rotator R;
-	local string N;
-	local int k;
 
 	P = KFPawn_Human( PC.Pawn );
-	class'CD_Loadout'.static.CaptureLoadout( P, PC.PlayerReplicationInfo, Own );
 	Team.Length = 0;
 	Team.Add( 1 );
 	Team[0].PC = PC;
-	Team[0].Own = Own;
-	Team[0].bOwn = true;
-
-	for ( k = 0; k < Own.Weapons.Length; k++ )
-	{
-		N = Caps( string( Own.Weapons[k].WeaponClass.Name ) );
-		if ( InStr( N, "SYRINGE" ) != INDEX_NONE || InStr( N, "WELDER" ) != INDEX_NONE || InStr( N, "KNIFE" ) != INDEX_NONE )
-		{
-			W = Own.Weapons[k];
-			L.Weapons.AddItem( W );
-		}
-	}
-	W.WeaponClass = Trials[i].Weapon;
-	W.UpgradeIndex = 0;
-	W.Ammo[0] = Trials[i].Weapon.default.MagazineCapacity[0];
-	W.Ammo[1] = 0;
-	W.SpareAmmo[0] = Trials[i].Weapon.default.SpareAmmoCapacity[0];
-	W.SpareAmmo[1] = 0;
-	L.Weapons.AddItem( W );
-	L.Dosh = PC.PlayerReplicationInfo.Score;
-	L.Armor = P.MaxArmor;
-	L.Grenades = 0;
-	class'CD_Loadout'.static.ApplyLoadout( P, PC.PlayerReplicationInfo, L );
+	Weapons.AddItem( Trials[i].Weapon );
+	LendWeapons( PC, Weapons );
 	P.Health = P.HealthMax;
 	MoveNear( P, Loc );
 	R.Yaw = Yaw;

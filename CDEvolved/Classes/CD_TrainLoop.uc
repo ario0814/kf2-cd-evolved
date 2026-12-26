@@ -11,9 +11,13 @@
 // so runs can be compared; that is not an aid. Runs with an aid that changes
 // the result (god mode, healing in the run, cheats) show a score "for
 // reference" and are not kept. Ammo that refills during the run is kept apart.
+//
+// A course (CD_TrainCourse) is a loop of three drills played with lent weapons:
+// they are lent when it begins and go back in EndLoop, the only way out of a
+// loop. Its runs have their own keys, and enough cleared ones pass the level.
 //=============================================================================
 class CD_TrainLoop extends Info
-	DependsOn( CD_Module_Training, CD_TrainRecord, CD_GameReplicationInfo );
+	DependsOn( CD_Module_Training, CD_TrainRecord, CD_TrainCourse, CD_GameReplicationInfo );
 
 const MAX_DRILLS = 5;
 const MAX_REPS = 999;
@@ -66,11 +70,16 @@ var float RestEnds, RunBegan;
 var int Runs, Passes;
 var bool bHeld;            // it waits only because its player has the window open
 var bool bUnsaved;         // runs that are not in the file yet
+var int Course;            // the level being played, 0: free practice. Only the caller borrows and passes
+var name CoursePerk;
+var int CoursePasses;      // cleared without an aid
+var bool bCoursePassed;
 var bool bLoop;            // false: a single drill (the old !cdtrain sc 1 10)
 
 /* ---------------------------------------------------------------- start and stop */
 
-/* "reps,rest,random,stopdown,area/zeds:count:meters/..." from the window. Returns the reply */
+/* "reps,rest,random,stopdown,area/zeds:count:meters/..." from the window, or a course: "reps,rest,0,0,,level",
+   of which only the level counts. Returns the reply */
 function string StartText( CD_PlayerController PC, string Text )
 {
 	local array<string> L, F;
@@ -78,6 +87,10 @@ function string StartText( CD_PlayerController PC, string Text )
 	local LoopDrill D;
 	local int i;
 
+	if ( class'CD_TrainCourse'.static.LevelOf( Text ) != 0 )
+	{
+		return StartCourse( PC, class'CD_TrainCourse'.static.LevelOf( Text ) );
+	}
 	ParseStringIntoArray( Text, L, "/", true );
 	if ( L.Length < 2 || L.Length > MAX_DRILLS + 1 )
 	{
@@ -101,7 +114,46 @@ function string StartText( CD_PlayerController PC, string Text )
 	bRandom = F[2] == "1" && Drills.Length > 1;
 	bStopWhenDown = F[3] == "1";
 	bLoop = true;
+	Course = 0;
 	return Begin( PC );
+}
+
+/* A level of the course of the perk PC has now, with the weapons it lends */
+function string StartCourse( CD_PlayerController PC, int Level )
+{
+	local CourseLevel L;
+	local array< class<KFWeapon> > Weapons;
+	local LoopDrill D;
+	local string S;
+	local int i;
+
+	if ( !class'CD_TrainCourse'.static.Read( PerkOf( PC ), Level, L, Weapons ) )
+	{
+		return "<local>CD_TrainCourse.NoCourseMsg</local>";
+	}
+	EndLoop( false );
+	Drills.Length = 0;
+	for ( i = 0; i < L.Drills.Length; i++ )
+	{
+		ReadDrill( L.Drills[i], D );
+		Drills.AddItem( D );
+	}
+	SetArea( L.Area );
+	Reps = class'CD_TrainCourse'.const.RUNS;
+	Rest = class'CD_TrainCourse'.const.REST;
+	bRandom = false;
+	bStopWhenDown = false;
+	bLoop = true;
+	Course = Level;
+	CoursePerk = PerkOf( PC );
+	S = Begin( PC );
+	if ( Phase == LP_Idle )
+	{
+		return S;
+	}
+	Module.LendWeapons( PC, Weapons, true );
+	LogInternal( "Training: course " $ CoursePerk $ " " $ Level, 'CD' );
+	return "<local>CD_TrainCourse.StartMsg|@Level" $ Level $ "|" $ Reps $ "|" $ class'CD_TrainCourse'.const.NEEDED $ "</local>";
 }
 
 /* An area of the practice map; the takedown room when there is none in S. Any other map has none: where the player stands */
@@ -154,6 +206,10 @@ function string Again( CD_PlayerController PC )
 	if ( Drills.Length == 0 )
 	{
 		return "<local>CD_Module_Training.UsageMsg</local>";
+	}
+	if ( Course > 0 )
+	{
+		return StartCourse( PC, Course );
 	}
 	EndLoop( false );
 	return Begin( PC );
@@ -218,6 +274,7 @@ function string StartOne( CD_PlayerController PC, array<string> Kinds, int Count
 	bRandom = false;
 	bStopWhenDown = false;
 	bLoop = false;
+	Course = 0;
 	return Begin( PC );
 }
 
@@ -236,6 +293,8 @@ function string Begin( CD_PlayerController PC )
 	Rep = 0;
 	Runs = 0;
 	Passes = 0;
+	CoursePasses = 0;
+	bCoursePassed = false;
 	bPauseNext = false;
 	bHeld = false;
 	Cur = bRandom ? Rand( Drills.Length ) : 0;
@@ -262,6 +321,7 @@ function EndLoop( bool bTell )
 	{
 		Module.Areas.SendBack();
 	}
+	Module.GiveBackAll( true );
 	Save();
 	if ( bTell )
 	{
@@ -398,7 +458,17 @@ function Tick4()
 {
 	local int i;
 
-	if ( Phase == LP_Idle || Phase == LP_Paused )
+	if ( Phase == LP_Idle )
+	{
+		return;
+	}
+	if ( Course > 0 && Caller != None && PerkOf( Caller ) != CoursePerk )
+	{
+		EndLoop( true );
+		Caller.LocalizedClientMessage( "<local>CD_TrainCourse.PerkChangedMsg</local>" );
+		return;
+	}
+	if ( Phase == LP_Paused )
 	{
 		return;
 	}
@@ -526,16 +596,17 @@ function name PerkOf( CD_PlayerController PC )
 
 function string KeyFor( CD_PlayerController PC, string Drill, int N, bool bAmmo )
 {
-	return KeyIn( PC, Area, Drill, N, bAmmo );
+	return KeyIn( PC, Area, Drill, N, bAmmo, PC == Caller ? Course : 0 );
 }
 
-function string KeyIn( CD_PlayerController PC, string InArea, string Drill, int N, bool bAmmo )
+/* A course's runs, with lent weapons, are never compared with the ones of the same drill with own weapons */
+function string KeyIn( CD_PlayerController PC, string InArea, string Drill, int N, bool bAmmo, int InCourse )
 {
 	local UniqueNetId Id;
 
 	Id = PC.PlayerReplicationInfo.UniqueId;
 	return class'CD_TrainRecord'.static.MakeKey( class'OnlineSubsystem'.static.UniqueNetIdToString( Id ),
-		Drill, WorldInfo.GetMapName( true ), InArea, PerkOf( PC ), Module.Conditions(), N, bAmmo );
+		Drill, WorldInfo.GetMapName( true ), InArea, PerkOf( PC ), Module.Conditions() $ ( InCourse > 0 ? " c" $ InCourse : "" ), N, bAmmo );
 }
 
 /* The loop that the window's first button starts again (PC.TrainShown): the key of its drill played last, or of
@@ -544,24 +615,40 @@ function string ShownKey( CD_PlayerController PC )
 {
 	local array<string> L, F, Keys;
 	local LoopDrill D;
+	local CourseLevel C;
+	local array< class<KFWeapon> > Weapons;
 	local string A, S;
-	local int i;
+	local int i, Level;
 
 	ParseStringIntoArray( PC.TrainShown, L, "/", true );
+	Level = class'CD_TrainCourse'.static.LevelOf( PC.TrainShown );
+	if ( Level > 0 && class'CD_TrainCourse'.static.Read( PerkOf( PC ), Level, C, Weapons ) )
+	{
+		// the drills are the course's own, after its options in L[0]
+		L.Length = 1;
+		for ( i = 0; i < C.Drills.Length; i++ )
+		{
+			L.AddItem( C.Drills[i] );
+		}
+	}
+	else
+	{
+		Level = 0;
+	}
 	if ( L.Length < 2 )
 	{
 		return "";
 	}
 	ParseStringIntoArray( L[0], F, ",", false );
 	F.Length = 5;
-	A = AreaFor( F[4] );
+	A = AreaFor( Level > 0 ? C.Area : F[4] );
 	for ( i = 1; i < L.Length && i <= MAX_DRILLS; i++ )
 	{
 		if ( ReadDrill( L[i], D ) )
 		{
 			S = class'CD_Module_Training'.static.NameDrill( D.Kinds, D.Count, MetersIn( A, D.Meters ) );
-			Keys.AddItem( KeyIn( PC, A, S, 1, false ) );
-			Keys.AddItem( KeyIn( PC, A, S, 1, true ) );
+			Keys.AddItem( KeyIn( PC, A, S, 1, false, Level ) );
+			Keys.AddItem( KeyIn( PC, A, S, 1, true, Level ) );
 		}
 	}
 	if ( Keys.Length == 0 )
@@ -574,7 +661,7 @@ function string ShownKey( CD_PlayerController PC )
 
 /* For the window: this player's numbers of the drill picked in its boxes, of the one being played, or of the one its first button starts again,
    from this match or an earlier one on this map with this perk.
-   "drill|best|tenths|runs|passed|recent|before|score,score,...|area", "" for none */
+   "drill|best|tenths|runs|passed|recent|before|score,score,...|area|difficulty|difficulties of other records|course", "" for none */
 function string ProgressOf( CD_PlayerController PC )
 {
 	local TrainStats St;
@@ -601,7 +688,65 @@ function string ProgressOf( CD_PlayerController PC )
 		S $= ( i > 0 ? "," : "" ) $ St.Scores[i];
 	}
 	return class'CD_TrainRecord'.static.DrillOf( Key ) $ "|" $ St.Best $ "|" $ St.BestTenths $ "|" $ St.Runs $ "|" $ St.Passed
-		$ "|" $ St.Recent $ "|" $ St.Before $ "|" $ S $ "|" $ class'CD_TrainRecord'.static.AreaOf( Key );
+		$ "|" $ St.Recent $ "|" $ St.Before $ "|" $ S $ "|" $ class'CD_TrainRecord'.static.AreaOf( Key )
+		$ "|" $ class'CD_TrainRecord'.static.DifficultyOf( Key ) $ "|" $ class'CD_TrainRecord'.static.OtherDifficulties( Key )
+		$ "|" $ class'CD_TrainRecord'.static.CourseOf( Key );
+}
+
+function string IdOf( CD_PlayerController PC )
+{
+	local UniqueNetId Id;
+
+	Id = PC.PlayerReplicationInfo.UniqueId;
+	return class'OnlineSubsystem'.static.UniqueNetIdToString( Id );
+}
+
+/* For the window's course page */
+function SendCourses( CD_PlayerController PC )
+{
+	PC.ClientTrainCourses( !class'CD_TrainRecord'.static.HasAny( IdOf( PC ) ), class'CD_TrainRecord'.static.PassText( IdOf( PC ) ) );
+}
+
+/* A cleared run of a course; an aid makes it one for reference only */
+function CountCourse()
+{
+	local int i;
+
+	i = Players.Find( 'PC', Caller );
+	if ( Course == 0 || i == INDEX_NONE || Players[i].bAssist )
+	{
+		return;
+	}
+	CoursePasses++;
+	if ( CoursePasses >= class'CD_TrainCourse'.const.NEEDED && !bCoursePassed )
+	{
+		bCoursePassed = true;
+		class'CD_TrainRecord'.static.AddPass( IdOf( Caller ), CoursePerk, Course, int( Module.Game.GameDifficulty ), TimeStamp() );
+		bUnsaved = true;
+		LogInternal( "Training: course " $ CoursePerk $ " " $ Course $ " passed", 'CD' );
+	}
+}
+
+/* The end of a course: passed or not, and what comes next. "" when it was stopped before that was decided */
+function string CourseText()
+{
+	local string S;
+
+	if ( Course == 0 || ( !bCoursePassed && Rep < Reps ) )
+	{
+		return "";
+	}
+	S = "|@Level" $ Course $ "|" $ Runs $ "|" $ CoursePasses;
+	if ( !bCoursePassed )
+	{
+		return "<local>CD_TrainCourse.FailMsg" $ S $ "|" $ class'CD_TrainCourse'.const.NEEDED $ "</local>\n";
+	}
+	S = "<local>CD_TrainCourse.PassMsg" $ S $ "</local>";
+	if ( Course < class'CD_TrainCourse'.const.LEVELS )
+	{
+		S $= " <local>CD_TrainCourse.NextMsg|@Level" $ ( Course + 1 ) $ "</local>";
+	}
+	return S $ "\n";
 }
 
 /* From the module, before it reports and clears Team and Targets: "pass", "down" or "time" */
@@ -625,6 +770,10 @@ function RepEnded( string Result )
 		{
 			ScoreRun( i, Result, WorldInfo.TimeSeconds - RunBegan );
 		}
+	}
+	if ( Result == "pass" )
+	{
+		CountCourse();
 	}
 	if ( Runs % SAVE_EVERY == 0 )
 	{
@@ -754,10 +903,11 @@ function Summary()
 	{
 		if ( Players[i].PC != None )
 		{
-			Players[i].PC.TrainLast = "<local>CD_TrainLoop.SummaryMsg|" $ Runs $ "|" $ Passes $ "|"
+			Players[i].PC.TrainLast = ( Players[i].PC == Caller ? CourseText() : "" ) $ "<local>CD_TrainLoop.SummaryMsg|" $ Runs $ "|" $ Passes $ "|"
 				$ ( Players[i].Passed > 0 ? string( Round( float( Players[i].Sum ) / Players[i].Passed ) ) : "-" ) $ "|"
 				$ ( Players[i].Top >= 0 ? string( Players[i].Top ) : "-" ) $ "</local>";
 			Players[i].PC.LocalizedClientMessage( Players[i].PC.TrainLast );
+			SendCourses( Players[i].PC );
 			Module.SendState( Players[i].PC );
 		}
 	}

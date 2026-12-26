@@ -12,8 +12,8 @@ function Callback_ReadyClicked( bool bReady )
 defaultproperties
 {
 	SubWidgetBindings.(3)=(WidgetName="overviewContainer",WidgetClass=class'CD_GFxStartContainer_InGameOverview')
+	SubWidgetBindings.(5)=(WidgetName="weeklyContainerMC",WidgetClass=class'CD_GFxWeeklyObjectivesContainer')
 	// SubWidgetBindings.Remove((WidgetName="dailyContainerMC",WidgetClass=class'KFGFxDailyObjectivesContainer'))
-	// SubWidgetBindings.Remove((WidgetName="weeklyContainerMC",WidgetClass=class'KFGFxWeeklyObjectivesContainer'))
 	// SubWidgetBindings.Remove((WidgetName="missionObjectivesContainerMC",WidgetClass=class'KFGFxMissionObjectivesContainer'))
 	// SubWidgetBindings.Remove((WidgetName="collapsedMissionObjectivesMC",WidgetClass=class'KFGFxCollapsedObjectivesContainer'))
    	// SubWidgetBindings.Remove((WidgetName="specialEventContainerMC",WidgetClass=class'KFGFxSpecialeventObjectivesContainer'))

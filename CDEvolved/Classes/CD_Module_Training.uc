@@ -33,12 +33,19 @@ struct DrillPlayer
 	var CD_PlayerController PC;
 	var int Fired, Hit, Head;  // the counters when the zeds came
 	var int Hurt;              // health and armor lost since
-	var SavedLoadout Own;      // a scene lends other weapons: what the player had
-	var bool bOwn;
+};
+/* Someone who carries lent weapons (a scene, a trial, a course) and what they own. Kept until it is back in
+   their hands: a player without a living pawn gets it with the next one (PlayerSpawned) */
+struct Borrower
+{
+	var CD_PlayerController PC;
+	var SavedLoadout Own;
+	var bool bCourse;          // for the whole course, not for one drill; the Dosh comes back too
 };
 
 var array<DrillBest> Bests; // of the wipes; the drills' are in CD_TrainRecord
 var array<DrillPlayer> Team;
+var array<Borrower> Lent;
 var array<KFPawn_Monster> Targets;
 var array<CD_PlayerController> AmmoUsers;
 
@@ -127,9 +134,31 @@ function PlayerLeft( Controller C )
 	{
 		Team.Remove( i, 1 );
 	}
+	// gone for good here: CD_RejoinRestore has saved what they own (OwnLoadout)
+	i = Lent.Find( 'PC', CD_PlayerController(C) );
+	if ( i != INDEX_NONE )
+	{
+		Lent.Remove( i, 1 );
+	}
 	if ( Caller == C )
 	{
 		Caller = None;
+	}
+}
+
+/* Nobody dies here, but if a borrower came to a new pawn some other way, their own things are waiting */
+function PlayerSpawned( Controller C )
+{
+	local int i;
+
+	i = Lent.Find( 'PC', CD_PlayerController(C) );
+	if ( i != INDEX_NONE )
+	{
+		if ( Lent[i].bCourse )
+		{
+			StopLoop();
+		}
+		GiveBack( CD_PlayerController(C) );
 	}
 }
 
@@ -259,6 +288,11 @@ function string Command( CD_PlayerController PC, string Line )
 			{
 				PC.PlayerReplicationInfo.Score = 10000;
 				PC.PlayerReplicationInfo.bForceNetUpdate = true;
+			}
+			i = Lent.Find( 'PC', PC );
+			if ( i != INDEX_NONE )
+			{
+				Lent[i].Own.Dosh = FMax( Lent[i].Own.Dosh, 10000 );
 			}
 			return "<local>CD_Module_Training.DoshMsg</local>";
 		case "scene":
@@ -434,7 +468,6 @@ function PlaceTeam()
 function Lend( CD_PlayerController PC, int Health, vector Loc, int Yaw, SavedLoadout L )
 {
 	local KFPawn_Human P;
-	local SavedLoadout Own;
 	local rotator R;
 	local int i;
 
@@ -442,11 +475,7 @@ function Lend( CD_PlayerController PC, int Health, vector Loc, int Yaw, SavedLoa
 	i = Team.Length;
 	Team.Add( 1 );
 	Team[i].PC = PC;
-	class'CD_Loadout'.static.CaptureLoadout( P, PC.PlayerReplicationInfo, Own );
-	Team[i].Own = Own;
-	Team[i].bOwn = true;
-	L.Dosh = PC.PlayerReplicationInfo.Score;
-	class'CD_Loadout'.static.ApplyLoadout( P, PC.PlayerReplicationInfo, L );
+	LendLoadout( PC, L );
 	P.Health = Clamp( Health, 1, P.HealthMax );
 	if ( SameMap() && MoveNear( P, Loc ) )
 	{
@@ -480,22 +509,120 @@ function bool MoveNear( Pawn P, vector Loc )
 	return false;
 }
 
-/* The recorded weapons go back, the player's own return; the Dosh stays as it is */
-function GiveBack( int i )
+/* ---------------------------------------------------------------- lent weapons */
+
+/* PC carries L until GiveBack. What they own is kept once: lending again never keeps lent weapons as their own */
+function LendLoadout( CD_PlayerController PC, SavedLoadout L, optional bool bCourse )
 {
 	local KFPawn_Human P;
+	local SavedLoadout Own;
+	local KFWeapon W;
+	local int i;
 
-	if ( !Team[i].bOwn || Team[i].PC == None )
+	P = KFPawn_Human( PC.Pawn );
+	i = Lent.Find( 'PC', PC );
+	if ( i == INDEX_NONE )
+	{
+		// what was bought with the trader still open is handed over when it closes: before it is kept
+		if ( KFInventoryManager( P.InvManager ) != None && KFInventoryManager( P.InvManager ).bServerTraderMenuOpen )
+		{
+			PC.ClientCloseTrader();
+			KFInventoryManager( P.InvManager ).ServerCloseTraderMenu();
+		}
+		class'CD_Loadout'.static.CaptureLoadout( P, PC.PlayerReplicationInfo, Own );
+		i = Lent.Length;
+		Lent.Add( 1 );
+		Lent[i].PC = PC;
+		Lent[i].Own = Own;
+		LogInternal( "Training: lends weapons, own " $ class'CD_Loadout'.static.Describe( Own ), 'CD' );
+	}
+	Lent[i].bCourse = bCourse;
+	L.Dosh = PC.PlayerReplicationInfo.Score;
+	class'CD_Loadout'.static.ApplyLoadout( P, PC.PlayerReplicationInfo, L );
+	if ( P.InvManager != None )
+	{
+		foreach P.InvManager.InventoryActors( class'KFWeapon', W )
+		{
+			W.bDropOnDeath = false;
+		}
+	}
+}
+
+/* The tools stay, the rest is Weapons, full */
+function LendWeapons( CD_PlayerController PC, array< class<KFWeapon> > Weapons, optional bool bCourse )
+{
+	local SavedLoadout Own;
+
+	if ( !OwnLoadout( PC, Own ) )
+	{
+		class'CD_Loadout'.static.CaptureLoadout( KFPawn_Human( PC.Pawn ), PC.PlayerReplicationInfo, Own );
+	}
+	LendLoadout( PC, class'CD_Loadout'.static.LentSet( Own, Weapons ), bCourse );
+}
+
+/* The lent weapons go, the player's own return. After a course the Dosh does too, else it stays as it is */
+function GiveBack( CD_PlayerController PC )
+{
+	local KFPawn_Human P;
+	local SavedLoadout Own;
+
+	P = PC != None ? KFPawn_Human( PC.Pawn ) : None;
+	if ( P == None || !P.IsAliveAndWell() || !OwnLoadout( PC, Own ) )
 	{
 		return;
 	}
-	Team[i].bOwn = false;
-	P = KFPawn_Human( Team[i].PC.Pawn );
-	if ( P != None && P.IsAliveAndWell() )
+	Lent.Remove( Lent.Find( 'PC', PC ), 1 );
+	class'CD_Loadout'.static.ApplyLoadout( P, PC.PlayerReplicationInfo, Own );
+	class'CD_Loadout'.static.CaptureLoadout( P, PC.PlayerReplicationInfo, Own );
+	LogInternal( "Training: gave back, now " $ class'CD_Loadout'.static.Describe( Own ), 'CD' );
+}
+
+/* After a drill, or after the course too */
+function GiveBackAll( bool bCourses )
+{
+	local int i;
+
+	for ( i = Lent.Length - 1; i >= 0; i-- )
 	{
-		Team[i].Own.Dosh = Team[i].PC.PlayerReplicationInfo.Score;
-		class'CD_Loadout'.static.ApplyLoadout( P, Team[i].PC.PlayerReplicationInfo, Team[i].Own );
+		if ( Lent[i].PC == None )
+		{
+			Lent.Remove( i, 1 );
+		}
+		else if ( bCourses || !Lent[i].bCourse )
+		{
+			GiveBack( Lent[i].PC );
+		}
 	}
+}
+
+function bool Borrows( Controller C )
+{
+	return C != None && Lent.Find( 'PC', CD_PlayerController(C) ) != INDEX_NONE;
+}
+
+function bool InCourse( Controller C )
+{
+	local int i;
+
+	i = Lent.Find( 'PC', CD_PlayerController(C) );
+	return C != None && i != INDEX_NONE && Lent[i].bCourse;
+}
+
+function bool OwnLoadout( Controller C, out SavedLoadout L )
+{
+	local int i;
+
+	if ( !Borrows( C ) )
+	{
+		return false;
+	}
+	i = Lent.Find( 'PC', CD_PlayerController(C) );
+	L = Lent[i].Own;
+	if ( !Lent[i].bCourse && C.PlayerReplicationInfo != None )
+	{
+		L.Dosh = C.PlayerReplicationInfo.Score;
+	}
+	return true;
 }
 
 function SpawnSceneZeds()
@@ -925,10 +1052,7 @@ function EndDrill()
 	{
 		Areas.Release();
 	}
-	for ( i = 0; i < Team.Length; i++ )
-	{
-		GiveBack( i );
-	}
+	GiveBackAll( false );
 	Team.Length = 0;
 	Publish();
 }
@@ -1010,7 +1134,8 @@ function Refill( CD_PlayerController PC )
 		W.AddAmmo( W.GetMaxAmmoAmount( 0 ) );
 		W.AddSecondaryAmmo( W.GetMaxAmmoAmount( 1 ) );
 	}
-	if ( KFInventoryManager( PC.Pawn.InvManager ) != None )
+	// a course lends no grenades
+	if ( KFInventoryManager( PC.Pawn.InvManager ) != None && !InCourse( PC ) )
 	{
 		KFInventoryManager( PC.Pawn.InvManager ).AddGrenades( 100 );
 	}
@@ -1034,6 +1159,10 @@ function SendState( CD_PlayerController PC, optional bool bOpen )
 	}
 	if ( Loop != None )
 	{
+		if ( bOpen )
+		{
+			Loop.SendCourses( PC );
+		}
 		PC.ClientTrainProgress( Loop.ProgressOf( PC ) );
 	}
 	PC.ClientTrainState( bOpen, PC.bGodMode, AmmoUsers.Find( PC ) != INDEX_NONE, Game.WaveMax - 1, PC.TrainLast );
@@ -1100,6 +1229,7 @@ function RestoreAll()
 		Loop = None;
 	}
 	EndDrill();
+	GiveBackAll( true );
 	ClearTimer( 'Tick1' );
 	AmmoUsers.Length = 0;
 	foreach WorldInfo.AllControllers( class'CD_PlayerController', PC )

@@ -101,6 +101,8 @@ var bool bTrainGod, bTrainAmmo;
 var int TrainWaves;
 var string TrainLast;
 var array<string> CertRows;      // #75: per trial "best time;grade;tries", for xUI_CertMenu
+var bool bTrainFirst;            // no practice record yet: the window opens on the courses
+var string TrainPasses;          // CD_TrainRecord.PassText
 var array<string> TrainAreas;    // CD_TrainArea.ListText, empty but on the practice map
 var array<string> TrainScenes;   // #70: the wipes that can be played again, "id map: zeds"
 
@@ -1059,13 +1061,35 @@ reliable server function ForceToSellWeap(Weapon Weap)
 	SellWeapFor(SoldItem, Weap);
 }
 
+/* Server: the weapons are lent for a practice (Training) */
+function bool IsBorrowing()
+{
+	return CD_Survival(WorldInfo.Game) != None && CD_Survival(WorldInfo.Game).IsBorrowing(self);
+}
+
+/* No trader with lent weapons: they would be sold, and what is bought would be gone when they go back */
+function OpenTraderMenu(optional bool bForce=false)
+{
+	if(Role == ROLE_Authority && IsBorrowing())
+	{
+		LocalizedClientMessage("<local>CD_TrainCourse.LentMsg</local>");
+		return;
+	}
+	super.OpenTraderMenu(bForce);
+}
+
+reliable server function ServerSetEnablePurchases(bool bEnalbe)
+{
+	super.ServerSetEnablePurchases(bEnalbe && !IsBorrowing());
+}
+
 /* Server only.  Not a server function on purpose: a client must not choose the
    item that sets the price. */
 function SellWeapFor(STraderItem SoldItem, Weapon Weap)
 {
 	local KFInventoryManager KFIM;
 
-	if(Role < ROLE_Authority || Pawn == none)
+	if(Role < ROLE_Authority || Pawn == none || IsBorrowing())
 		return;
 
 	KFIM = KFInventoryManager(Pawn.InvManager);
@@ -2361,6 +2385,18 @@ reliable client function ClientTrainScenes(string S)
 reliable client function ClientTrainProgress(string S)
 {
 	TrainProgress = S;
+}
+
+/* The server closed the trader (weapons are being lent): the window too, it would stay open and do nothing */
+reliable client function ClientCloseTrader()
+{
+	CloseTraderMenu();
+}
+
+reliable client function ClientTrainCourses(bool bFirst, string Passes)
+{
+	bTrainFirst = bFirst;
+	TrainPasses = Passes;
 }
 
 reliable client function ClientTrainAreas(string S)

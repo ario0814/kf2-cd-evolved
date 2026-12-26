@@ -6,7 +6,7 @@
 
 **Killing Floor 2** 的 Controlled Difficulty（CD）伺服器 mod。它繼承了 asapi 的 [CD - Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition) 的功能，而後者以 Blackout 的原版 [Controlled Difficulty](https://github.com/notblackout/kf2-controlled-difficulty) 為基礎。在此之上，CD Evolved 加入了不必輸入聊天指令的選單、練習工具、生怪循環 Tier 表、詳細戰績和多語言支援。它建立在創造並延續 CD 的各位開發者的成果之上，詳見[致謝](#credits)。
 
-> **目前狀態：0.10.1，測試版。** 單人模式和測試伺服器上可以運作，但尚未在滿員隊伍中測試。
+> **目前狀態：0.10.0，測試版。** 單人模式和測試伺服器上可以運作，但尚未在滿員隊伍中測試。
 
 ![加入伺服器時開啟的歡迎畫面](docs/images/welcome.jpg)
 *加入伺服器時開啟的歡迎畫面*
