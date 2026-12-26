@@ -18,6 +18,10 @@ function PlayerReplicationInfo RegisterDroppedPickup(CD_DroppedPickup KFDP, Play
 	local int i;
 	local class<KFWeapon> KFWC;
 
+	// Nobody is left to own it: the player is leaving, or the map is
+	if (DroppedBy == None)
+		return None;
+
 	// We check for class here because
 	// dual weapons set single class
 	// after this is called

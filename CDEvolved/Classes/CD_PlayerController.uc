@@ -45,6 +45,9 @@ var name PendingPerk;                 // perk detail (#37) seen this match, for 
 var array<float> PendingPerkStats;
 var bool bMatchHistorySaved;   // this match is in MatchHistory (a new controller every map)
 const MATCH_HISTORY_MAX = 20;
+const PROFILE_PERK = 105;       // KFID_SavedPerkIndex (KFProfileSettings.uci)
+const BASE_PERKS = 6;           // PerkList: the usual six are first
+var config name LastExtraPerk;  // one of the other four, when the player chose it last; the profile keeps one of the six
 
 var config int IniVer;
 var config string AlphaGlitter;
@@ -199,6 +202,7 @@ var array<CD_SkillInfo> SkillRestrictions;
 var array<CD_WeaponInfo> WeaponRestrictions;
 var array<PlayerReplicationInfo> MuteChatTargets;
 var bool bRequireLv25;
+var bool bReadingProfile;
 var bool bAntiOvercap;
 var bool bAuthReceived;
 var byte DownloadStage;
@@ -215,6 +219,7 @@ var localized string LevelRestrictionMsg;
 var localized string LevelRequirementMsg;
 var localized string PerkRestrictionMsg;
 var localized string AuthorityErrorMsg;
+var localized string PerkNotOfferedMsg;
 var localized string SkillRestrictionMsg;
 var localized string BannedString;
 var localized string WeaponRestrictionMsg;
@@ -418,24 +423,218 @@ reliable server function ServerSynchServerIP(string ServerIP){
 	CD_Survival(WorldInfo.Game).SynchServerIP(ServerIP);
 }
 
-// CD removes four perks from PerkList, but the saved perk index comes from the
-// Steam profile in the game's 10-perk order: index 7 (Sharpshooter) pointed
-// past the end of the list and logged "PerkList out of bounds".  Map it by
-// perk class first.
+/* ------------------------------------------------------------------ the perks (0.11.0)
+   PerkList always holds all ten, the usual six first, so a perk has the same number in every match and
+   on every server; what this match offers is in KFGRI.PerksAvailableData (CD_Survival.AllowedPerks), and
+   the screens show only that. The number in the Steam profile is only ever one of the six: KF2 itself, and
+   CD without the others, would read a higher one as another perk. One of the other four is remembered
+   by its name instead (LastExtraPerk). */
+
+/* The perk to start with. The profile's number can be KF2's own (6 to 9: map it by class) or CD's. */
 simulated function byte CheckCurrentPerkAllowed()
 {
 	local int i;
 
-	if ( SavedPerkIndex >= PerkList.Length )
+	i = SavedPerkIndex;
+	if ( bReadingProfile && i >= BASE_PERKS && i < class'KFPlayerController'.default.PerkList.Length )
 	{
-		i = INDEX_NONE;
-		if ( SavedPerkIndex < class'KFPlayerController'.default.PerkList.Length )
-		{
-			i = PerkList.Find( 'PerkClass', class'KFPlayerController'.default.PerkList[SavedPerkIndex].PerkClass );
-		}
-		SavedPerkIndex = (i == INDEX_NONE) ? 0 : byte(i);
+		i = PerkList.Find( 'PerkClass', class'KFPlayerController'.default.PerkList[i].PerkClass );
 	}
-	return super.CheckCurrentPerkAllowed();
+	// (a host's own choice is not that of the others)
+	if ( LastExtraPerk != '' && LocalPlayer( Player ) != None )
+	{
+		for ( SavedPerkIndex = BASE_PERKS; SavedPerkIndex < PerkList.Length; SavedPerkIndex++ )
+		{
+			if ( PerkList[SavedPerkIndex].PerkClass.Name == LastExtraPerk && IsPerkOffered( PerkList[SavedPerkIndex].PerkClass ) )
+			{
+				return SavedPerkIndex;
+			}
+		}
+	}
+	if ( i < 0 || i >= PerkList.Length || !IsPerkOffered( PerkList[i].PerkClass ) )
+	{
+		i = 0;
+		while ( i < PerkList.Length - 1 && !IsPerkOffered( PerkList[i].PerkClass ) )
+		{
+			i++;
+		}
+	}
+	SavedPerkIndex = byte( i );
+	return SavedPerkIndex;
+}
+
+/* Reading the profile leaves its perk as it is: a perk that this match does not offer is back in the next one */
+function OnReadProfileSettingsComplete( byte LocalUserNum, bool bWasSuccessful )
+{
+	local int Kept;
+
+	StoredLocalUserNum = LocalUserNum;
+	Kept = GetProfilePerk();
+	bReadingProfile = true;
+	super.OnReadProfileSettingsComplete( LocalUserNum, bWasSuccessful );
+	bReadingProfile = false;
+	SetProfilePerk( Kept );
+}
+
+/* A client gets the match's list of perks after it may have read the profile: choose again */
+function UpdatePerkOnInit()
+{
+	local int Kept;
+
+	Kept = GetProfilePerk();
+	if ( Kept != INDEX_NONE )
+	{
+		SavedPerkIndex = byte( Kept );
+		bReadingProfile = true;
+	}
+	super.UpdatePerkOnInit();
+	bReadingProfile = false;
+	SetProfilePerk( Kept );
+	SettlePerk();
+}
+
+/* The server was already told another perk (before the list arrived): tell it the right one */
+function SettlePerk()
+{
+	if ( IsLocalController() && Pawn == None && CurrentPerk != None && CurrentPerk.Class != PerkList[SavedPerkIndex].PerkClass )
+	{
+		RequestPerkChange( SavedPerkIndex );
+	}
+}
+
+/* Can this perk be chosen in this match? Before the match's list is known: the usual six */
+function bool IsPerkOffered( class<KFPerk> Perk )
+{
+	local KFGameReplicationInfo KFGRI;
+
+	KFGRI = KFGameReplicationInfo( WorldInfo.GRI );
+	return ( KFGRI != None ) ? KFGRI.IsPerkAllowed( Perk ) : !IsExtraPerk( Perk );
+}
+
+/* One of the four that are off unless the server offers them */
+function bool IsExtraPerk( class<KFPerk> Perk )
+{
+	return PerkList.Find( 'PerkClass', Perk ) >= BASE_PERKS;
+}
+
+/* One of the four in a practice alone: the rules for a server's players do not stop it there */
+function bool IsPracticeOnlyPerk( class<KFPerk> Perk )
+{
+	return WorldInfo.NetMode == NM_Standalone && CD_Survival( WorldInfo.Game ) != None && CD_Survival( WorldInfo.Game ).MatchFamily == "training"
+		&& IsExtraPerk( Perk );
+}
+
+/* The perk number in the Steam profile; INDEX_NONE without a profile */
+function int GetProfilePerk()
+{
+	local KFProfileSettings Profile;
+
+	if ( OnlineSub == None || OnlineSub.PlayerInterface == None )
+	{
+		return INDEX_NONE;
+	}
+	Profile = KFProfileSettings( OnlineSub.PlayerInterface.GetProfileSettings( StoredLocalUserNum ) );
+	return ( Profile != None ) ? Profile.GetProfileInt( PROFILE_PERK ) : INDEX_NONE;
+}
+
+function SetProfilePerk( int Number )
+{
+	if ( Number != INDEX_NONE && GetProfilePerk() != Number )
+	{
+		KFProfileSettings( OnlineSub.PlayerInterface.GetProfileSettings( StoredLocalUserNum ) ).SetProfileSettingValueInt( PROFILE_PERK, Number );
+	}
+}
+
+/* The player chose this perk in a menu. Kept: the profile's number from before. One of the four is
+   remembered by name and leaves the profile alone. */
+function NotePerkChoice( int PerkIndex, int Kept )
+{
+	local name Extra;
+
+	if ( PerkIndex >= BASE_PERKS )
+	{
+		Extra = PerkList[PerkIndex].PerkClass.Name;
+		SetProfilePerk( Kept );
+	}
+	if ( Extra != LastExtraPerk )
+	{
+		LastExtraPerk = Extra;
+		SaveConfig();
+	}
+}
+
+/* The windows that work per perk (auto trader, restrictions) have a button for each of the ten: show
+   those of this match in one row from X, W wide. Last: one more button at the end of the row.
+   True if the window showed a perk that this match does not offer: it is on the first one now. */
+function bool LayoutPerkButtons( KFGUI_MultiComponent Window, float X, float W, optional name Last )
+{
+	local KFGUI_Button Btn;
+	local class<KFPerk> Perk;
+	local int i, n, Slots;
+	local float Size;
+	local bool bMoved;
+
+	Slots = ( Last != '' ) ? 1 : 0;
+	bMoved = WeapUIInfo.Perk != None && !IsPerkOffered( WeapUIInfo.Perk );
+	for ( i = 0; i < PerkList.Length; i++ )
+	{
+		Slots += IsPerkOffered( PerkList[i].PerkClass ) ? 1 : 0;
+	}
+	n = 0;
+	Size = ( W - 0.01 * ( Slots - 1 ) ) / Slots;
+	for ( i = 0; i < PerkList.Length; i++ )
+	{
+		Perk = PerkList[i].PerkClass;
+		Btn = KFGUI_Button( Window.FindComponentID( PerkButtonID( Perk ) ) );
+		if ( Btn == None )
+		{
+			continue;
+		}
+		Btn.bVisible = IsPerkOffered( Perk );
+		if ( !Btn.bVisible )
+		{
+			continue;
+		}
+		if ( bMoved && n == 0 )
+		{
+			WeapUIInfo.Perk = Perk;
+		}
+		Btn.XPosition = X + n * ( Size + 0.01 );
+		Btn.XSize = Size;
+		Btn.bDisabled = WeapUIInfo.Perk == Perk;
+		Btn.bSelected = Btn.bDisabled;
+		Btn.OverlayTexture.Texture = Perk.default.PerkIcon;
+		Btn.OverlayTexture.UL = 256;
+		Btn.OverlayTexture.VL = 256;
+		n++;
+	}
+	if ( Last != '' )
+	{
+		Btn = KFGUI_Button( Window.FindComponentID( Last ) );
+		Btn.XPosition = X + n * ( Size + 0.01 );
+		Btn.XSize = Size;
+	}
+	return bMoved;
+}
+
+static function name PerkButtonID( class<KFPerk> Perk )
+{
+	return name( Mid( string( Perk.Name ), 7 ) );
+}
+
+/* The perk of one of those buttons; None for any other button */
+function class<KFPerk> PerkOfButton( name ButtonID )
+{
+	local int i;
+
+	for ( i = 0; i < PerkList.Length; i++ )
+	{
+		if ( PerkButtonID( PerkList[i].PerkClass ) == ButtonID )
+		{
+			return PerkList[i].PerkClass;
+		}
+	}
+	return None;
 }
 
 reliable client function SetupCycleList()
@@ -721,7 +920,11 @@ function bool HideMessage(string S, PlayerReplicationinfo PRI)
  *	RPW
  * ============================================================================================================================== */
 
-function StartJudge(){ SetTimer(0.1f, true, 'JudgePlayers'); }
+function StartJudge()
+{
+	SettlePerk();
+	SetTimer(0.1f, true, 'JudgePlayers');
+}
 
 function JudgePlayers()
 {
@@ -763,7 +966,7 @@ function RestrictPlayer()
 	Perk = GetPerk().GetPerkClass();
 
 	//	LevelRestriction
-	if(IsRestrictedLevel(GetPerk().GetLevel()))
+	if(IsRestrictedLevel(GetPerk().GetLevel(), Perk))
 	{
 		if(!bRestrict)
 			ShowConnectionProgressPopup(PMT_ConnectionFailure, LevelRestrictionMsg, LevelRequirementMsg);
@@ -771,6 +974,16 @@ function RestrictPlayer()
 		if(!TrySwitchPerk())
 			TryExterminate();
 
+		bRestrict = true;
+	}
+
+	//	A perk that this match does not offer (only the player's own game knows and changes the choice)
+	else if(IsLocalController() && !IsPerkOffered(Perk))
+	{
+		if(!bRestrict)
+			ShowConnectionProgressPopup(PMT_ConnectionFailure, PerkRestrictionMsg, PerkNotOfferedMsg $ Perk.default.PerkName);
+
+		TrySwitchPerk();
 		bRestrict = true;
 	}
 
@@ -816,7 +1029,7 @@ function bool TrySwitchPerk(optional out byte PerkIndex)
 {
 	for(PerkIndex=0; PerkIndex<PerkList.length; PerkIndex++)
 	{
-		if(!IsRestrictedLevel(PerkList[PerkIndex].PerkLevel) && !IsRestrictedPerk(PerkList[PerkIndex].PerkClass))
+		if(IsPerkOffered(PerkList[PerkIndex].PerkClass) && !IsRestrictedLevel(PerkList[PerkIndex].PerkLevel, PerkList[PerkIndex].PerkClass) && !IsRestrictedPerk(PerkList[PerkIndex].PerkClass))
 		{
 			RequestPerkChange(PerkIndex);
 			return true;
@@ -826,14 +1039,18 @@ function bool TrySwitchPerk(optional out byte PerkIndex)
 	return false;
 }
 
-function bool IsRestrictedLevel(byte PerkLevel)
+/* The rules for a server's players do not stop the four other perks in a solo practice */
+function bool IsRestrictedLevel(byte PerkLevel, optional class<KFPerk> Perk)
 {
-	return bRequireLv25 && 25 > PerkLevel;
+	return bRequireLv25 && 25 > PerkLevel && !IsPracticeOnlyPerk(Perk);
 }
 
 function bool IsRestrictedPerk(class<KFPerk> Perk)
 {
 	local int i;
+
+	if(IsPracticeOnlyPerk(Perk))
+		return false;
 
 	for(i=0; i<PerkRestrictions.length; i++)
 	{
@@ -1027,7 +1244,7 @@ function bool IsListedPerkWeap(class<KFWeaponDefinition> WeapDef)
 		{
 			for(k=0; k<PerkList.length; k++)
 			{
-				if(PerkList[k].PerkClass == TraderItems.SaleItems[i].AssociatedPerkClasses[j])
+				if(PerkList[k].PerkClass == TraderItems.SaleItems[i].AssociatedPerkClasses[j] && IsPerkOffered(PerkList[k].PerkClass))
 					return true;
 			}
 		}
@@ -3192,4 +3409,8 @@ defaultproperties
 	PerkList.Remove((PerkClass=class'KFPerk_Demolitionist'))
 	PerkList.Remove((PerkClass=class'KFPerk_Firebug'))
 	PerkList.Remove((PerkClass=class'KFPerk_Survivalist'))
+	PerkList.Add((PerkClass=class'KFPerk_Berserker'))
+	PerkList.Add((PerkClass=class'KFPerk_Demolitionist'))
+	PerkList.Add((PerkClass=class'KFPerk_Firebug'))
+	PerkList.Add((PerkClass=class'KFPerk_Survivalist'))
 }

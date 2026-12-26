@@ -394,7 +394,7 @@
     ['CatHealth', 'trashhpfakes scrakehpfakes fleshpoundhpfakes quarterpoundhpfakes bosshpfakes'],
     ['CatZeds', 'zedspeed zeddamage zedreplace specialwave albinoalphas albinocrawlers albinogorefasts disablerobots fleshpoundragespawns headshotonly nozedtime'],
     ['CatBoss', 'boss bosscount bossdifficulty disableboss disablebossminions'],
-    ['CatPlayers', 'tradertime autopause enablereadysystem startingweapontier startwithfullammo startwithfullarmor startwithfullgrenade countheadshotsperpellet sharestats rejoinrestore rejoinholdminutes'],
+    ['CatPlayers', 'tradertime autopause enablereadysystem startingweapontier startwithfullammo startwithfullarmor startwithfullgrenade countheadshotsperpellet sharestats rejoinrestore rejoinholdminutes allowedperks'],
     ['CatAdaptive', 'difficultymode startdifficulty difficultyseed cyclesource progressiveendless loopwaves']
   ].map(function (c) { return { key: c[0], opts: c[1].split(' ') }; });
   var HIDDEN_OPTS = ['disabledfeatures'];   // the Features screen sets it
@@ -472,19 +472,34 @@
       $('#sList', main).innerHTML = html || '<div class="empty">' + t('NoMatch') + '</div>';
     }
 
+    // a value as people read it: the names of the perks
+    function shownVal(s, v) { return s.perks ? v.toLowerCase().split(',').map(function (p) { return tx('Perk_' + p); }).join(', ') : v; }
+
     function chips(s) {
       var v = val(s), out = '';
-      if (pend[s.i] != null) { out += '<span class="chip acc">' + t('ChipChanged', s.next, v) + '</span>'; }
-      else if (!same(s.next, s.cur)) { out += '<span class="chip out">' + t('ChipStaged', s.cur, s.next) + '</span>'; }
+      if (pend[s.i] != null) { out += '<span class="chip acc">' + t('ChipChanged', shownVal(s, s.next), shownVal(s, v)) + '</span>'; }
+      else if (!same(s.next, s.cur)) { out += '<span class="chip out">' + t('ChipStaged', shownVal(s, s.cur), shownVal(s, s.next)) + '</span>'; }
+      if (s.perks && !same(s.next, s.match)) { out += '<span class="chip out">' + t('PerkNextMap') + '</span>'; }
       if (s.def !== '' && !same(v, s.def)) { out += '<span class="chip">' + t('ChipNonDefault') + '</span>'; }
       return out;
+    }
+
+    // perks: a check box for each; the last one cannot be turned off
+    function perkBoxes(s, v) {
+      var on = v.toLowerCase().split(',');
+      return '<div class="perks" role="group" aria-label="' + esc(s.opt) + '">' + s.perks.split(',').map(function (p) {
+        var is = on.indexOf(p) >= 0, last = is && on.length === 1;
+        return '<label class="chk"' + (last ? ' title="' + esc(tx('PerkLast')) + '"' : '') + '><input type="checkbox" data-perk="' + p + '" data-pi="' + s.i + '"' + (is ? ' checked' : '') + (last ? ' disabled' : '') + '> ' + t('Perk_' + p) + '</label>';
+      }).join('') + '</div>';
     }
 
     function control(s) {
       var v = val(s), id = 'in' + s.i;
       if (!s.w) { return '<div class="row"><span class="mono">' + esc(s.cur) + '</span><span class="chip">' + t('IniOnly') + '</span></div>'; }
       var html;
-      if (isBool(s)) {
+      if (s.perks) {
+        html = perkBoxes(s, v);
+      } else if (isBool(s)) {
         html = '<div class="row">' + sw(same(v, 'true'), 'data-bool="' + s.i + '" aria-label="' + esc(s.opt) + '"') + '<span class="mono muted">' + esc(v) + '</span></div>';
       } else if (s.list && s.choices.length <= 3) {
         html = '<div class="seg" role="group" aria-label="' + esc(s.opt) + '">' + s.choices.map(function (c) { return '<button type="button" data-seg="' + s.i + '" data-v="' + esc(c) + '" class="' + (same(c, v) ? 'on' : '') + '">' + esc(c) + '</button>'; }).join('') + '</div>';
@@ -498,7 +513,9 @@
       }
       if (s.opt.toLowerCase() === 'spawncycle') { html += '<a class="def" href="#/cycles" style="text-decoration:none">' + t('NavCycles') + ' \u2192</a>'; }
       if (s.dyn) { html += '<button class="btn sm" type="button" data-tbl="' + s.i + '">' + t('TableBtn') + '</button><div id="tbl' + s.i + '"></div>'; }
-      if (s.def !== '' && !same(v, s.def)) { html += '<button class="def" type="button" data-def="' + s.i + '">' + t('DefaultBtn', s.def) + '</button>'; }
+      if (s.def !== '' && !same(v, s.def)) {
+        html += '<button class="def" type="button" data-def="' + s.i + '">' + t('DefaultBtn', shownVal(s, s.def)) + '</button>';
+      }
       return html;
     }
 
@@ -527,6 +544,14 @@
     function edit(e) {
       var el = e.target;
       if (el.hasAttribute('data-i')) { setVal(byI(el.getAttribute('data-i')), el.value.trim(), false); return; }
+      if (el.hasAttribute('data-perk')) {
+        if (e.type !== 'change') { return; }
+        var ps = byI(el.getAttribute('data-pi')), key = el.getAttribute('data-perk'), on = val(ps).toLowerCase().split(',');
+        setVal(ps, ps.perks.split(',').filter(function (p) { return p === key ? el.checked : on.indexOf(p) >= 0; }).join(','), true);
+        var again = $('[data-perk="' + key + '"]', main);
+        if (again) { again.focus(); }
+        return;
+      }
       var w = el.closest('[data-wp]');
       if (w) { tableToValue(byI(w.getAttribute('data-wp'))); }
     }

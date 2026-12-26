@@ -686,8 +686,8 @@ defaultproperties
     PerkList[3]=(PerkClass=class'KFPerk_FieldMedic')
     PerkList[4]=(PerkClass=class'KFPerk_Demolitionist')
     PerkList[5]=(PerkClass=class'KFPerk_Firebug')
-    PerkList.Add((PerkClass=class'KFPerk_Gunslinger'))
-    PerkList.Add((PerkClass=class'KFPerk_Sharpshooter'))
-    PerkList.Add((PerkClass=class'KFPerk_Swat'))
-    PerkList.Add((PerkClass=class'KFPerk_Survivalist'))
+    PerkList[6]=(PerkClass=class'KFPerk_Gunslinger')
+    PerkList[7]=(PerkClass=class'KFPerk_Sharpshooter')
+    PerkList[8]=(PerkClass=class'KFPerk_Swat')
+    PerkList[9]=(PerkClass=class'KFPerk_Survivalist')
 }

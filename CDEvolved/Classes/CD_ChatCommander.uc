@@ -315,7 +315,7 @@ function ResolveChat( CD_PlayerController CDPC, string CommandString, bool bSkip
 	if ( n >= 1 && Call.Tokens[n] == "all" )
 	{
 		Fit = FindChatCommand( T0, n - 1, Named );
-		if ( Fit != INDEX_NONE && CanShare(Fit, n - 1) )
+		if ( Fit != INDEX_NONE && CanShare(Fit, n - 1) && !SetsAll(T0, n, AuthLevel) )
 		{
 			bShare = true;
 			Call.Tokens.Remove( n, 1 );
@@ -419,17 +419,36 @@ private function bool IsPrivateCall( int Index, int ParamCount )
 // command itself (!cdrules all).
 private function bool CanShare( int Index, int ParamCount )
 {
+	if ( TakesAll(Index) )
+	{
+		return false;
+	}
+	return ChatCommands[Index].ViewKind == VIEW_LOOKUP ||
+		(ChatCommands[Index].ViewKind == VIEW_LOOKUP_BARE && ParamCount == 0);
+}
+
+private function bool TakesAll( int Index )
+{
 	local int i;
 
 	for ( i = 0; i < ChatCommands[Index].ParamHints.Length; i++ )
 	{
 		if ( InStr("|" $ ChatCommands[Index].ParamHints[i] $ "|", "|all|") != INDEX_NONE )
 		{
-			return false;
+			return true;
 		}
 	}
-	return ChatCommands[Index].ViewKind == VIEW_LOOKUP ||
-		(ChatCommands[Index].ViewKind == VIEW_LOOKUP_BARE && ParamCount == 0);
+	return false;
+}
+
+// "!cdboss all", "!cdperks all": a setting's look-up has the same name as the
+// command that sets it.  From someone who may set it, "all" is the value.
+private function bool SetsAll( const string CmdName, int ParamCount, byte AuthLevel )
+{
+	local int Index, Named;
+
+	Index = FindChatCommand( CmdName, ParamCount, Named );
+	return Index != INDEX_NONE && TakesAll(Index) && AuthLevel >= ChatCommands[Index].AuthLevel;
 }
 
 private function string ProblemMessage( const out ChatCall Call )

@@ -92,6 +92,9 @@ event PostBeginPlay()
     SetTimer(10800.0, false, 'AutoRefresh');    
 }
 
+/* Every perk has weapons to look at here */
+function bool OffersEveryPerk(){ return true; }
+
 function ShowPostGameMenu(){ ConsoleCommand("disconnect"); }
 
 function StartMatch()

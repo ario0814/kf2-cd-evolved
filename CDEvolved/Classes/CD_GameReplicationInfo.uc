@@ -148,6 +148,16 @@ replication
 		MatchFamily, MatchTemplate, MatchRuleset, bMatchRanked, RankOff, ChaosInfo, RushInfo, TrainInfo, ModeInfo, DirInfo, MatchMix;
 }
 
+/* The list of perks arrived: the local player's own controller can still be on its way
+   (it reads the list itself when the profile is read) */
+simulated function UpdatePerksAvailable()
+{
+	if ( KFPlayerController( GetALocalPlayerController() ) != None )
+	{
+		super.UpdatePerksAvailable();
+	}
+}
+
 /* Boss Rush (#67): every stage is a boss wave, the trader time between them is not */
 simulated function bool IsBossWave()
 {

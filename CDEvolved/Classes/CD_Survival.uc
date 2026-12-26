@@ -167,6 +167,9 @@ var config string DifficultyAdjust;    // knobs the load changes: "MM,CS,SP,WSF"
 var config bool bHideDifficultyHUD;
 // feature flags (#16), restriction modes (#4), loop (#5), zed modifiers (#9), spawn volumes (#10)
 var config string DisabledFeatures;
+var config string AllowedPerks;        // the perks players can choose, from the next map; see CD_BasicSetting_AllowedPerks
+var string MatchPerks;                 // AllowedPerks when this map started: what this match offers
+var const array<string> PerkIds;       // the names used in AllowedPerks, in the order of CD_PlayerController.PerkList
 var config string EnabledFeatures;     // features that are off unless listed: autoupdate (#54); see CD_Features
 var config string NoZedTime;
 var bool bNoZedTime;
@@ -231,7 +234,7 @@ var CD_BasicSetting EnableReadySystemSetting;
 var CD_BasicSetting ShareStatsSetting;
 var CD_BasicSetting RejoinRestoreSetting, RejoinHoldMinutesSetting;
 var CD_BasicSetting DifficultyModeSetting, CycleSourceSetting, StartDifficultySetting, DifficultySeedSetting, ProgressiveEndlessSetting;
-var CD_BasicSetting DisabledFeaturesSetting, NoZedTimeSetting, HeadshotOnlySetting, ZedSpeedSetting,
+var CD_BasicSetting AllowedPerksSetting, DisabledFeaturesSetting, NoZedTimeSetting, HeadshotOnlySetting, ZedSpeedSetting,
 	ZedDamageSetting, BossCountSetting, LoopWavesSetting, ExcludedVolumesSetting,
 	ZedReplaceSetting, SpecialWaveSetting, FakesModeSetting, VolumeWeightsSetting;
 var CD_BasicSetting ZedsTeleportCloserSetting;
@@ -596,6 +599,7 @@ event InitGame( string Options, out string ErrorMessage )
 	SetupGRI();
 
 	ParseCDGameOptions( Options );
+	MatchPerks = AllowedPerks;
 	ResolveMatchContext( Options );
 	if(ParseOption(Options, "EnableLog") != "1"){
 		DisableLogging();
@@ -1100,6 +1104,39 @@ function PublishMatchContext()
 	}
 }
 
+/* The perks this match offers, in KF2's own replicated list. Set before anybody joins, so that the
+   profile's perk is checked against it from the start. */
+function InitGameReplicationInfo()
+{
+	local KFGameReplicationInfo.PerkAvailableData D;
+
+	super.InitGameReplicationInfo();
+	D.bPerksAvailableLimited = !OffersEveryPerk();
+	D.bCommandoAvailable = OffersPerk( "commando" );
+	D.bSupportAvailable = OffersPerk( "support" );
+	D.bFieldMedicAvailable = OffersPerk( "fieldmedic" );
+	D.bGunslingerAvailable = OffersPerk( "gunslinger" );
+	D.bSharpshooterAvailable = OffersPerk( "sharpshooter" );
+	D.bSwatAvailable = OffersPerk( "swat" );
+	D.bBerserkerAvailable = OffersPerk( "berserker" );
+	D.bDemolitionistAvailable = OffersPerk( "demolitionist" );
+	D.bFirebugAvailable = OffersPerk( "firebug" );
+	D.bSurvivalistAvailable = OffersPerk( "survivalist" );
+	KFGameReplicationInfo( GameReplicationInfo ).PerksAvailableData = D;
+	`cdlog( "Perks: " $ ( D.bPerksAvailableLimited ? MatchPerks : "all" ) );
+}
+
+/* A practice alone has all ten perks, whatever AllowedPerks says */
+function bool OffersEveryPerk()
+{
+	return WorldInfo.NetMode == NM_Standalone && MatchFamily == "training";
+}
+
+function bool OffersPerk( string Id )
+{
+	return OffersEveryPerk() || InStr( "," $ MatchPerks $ ",", "," $ Id $ "," ) != INDEX_NONE;
+}
+
 /* Why the match is off its ranking now, for the clients (CD_Leaderboard.OffReasons); every 2 seconds */
 function UpdateRankInfo()
 {
@@ -1234,6 +1271,9 @@ function SetupBasicSettings()
 
 	DisabledFeaturesSetting = new(self) class'CD_BasicSetting_DisabledFeatures';
 	RegisterBasicSetting( DisabledFeaturesSetting );
+
+	AllowedPerksSetting = new(self) class'CD_BasicSetting_AllowedPerks';
+	RegisterBasicSetting( AllowedPerksSetting );
 
 	NoZedTimeSetting = new(self) class'CD_BasicSetting_NoZedTime';
 	RegisterBasicSetting( NoZedTimeSetting );
@@ -3358,7 +3398,8 @@ private function DisplayDynamicSettingSummaryInChat()
 function NoteSettingChange( string Setting, string Before, string After )
 {
 	// ranking rule 2 (#60): a change of the challenge during the match
-	if ( WaveNum > 0 && !IsInState('MatchEnded') && IsCompetitiveSetting( Setting ) )
+	// (AllowedPerks waits for the next map: this match keeps its perks)
+	if ( WaveNum > 0 && !IsInState('MatchEnded') && IsCompetitiveSetting( Setting ) && !( Setting ~= "AllowedPerks" ) )
 	{
 		bCompetitiveChangeMidMatch = true;
 		if ( InStr( "," $ CompetitiveChangesMidMatch $ ",", "," $ Setting $ "," ) == INDEX_NONE )
@@ -3407,7 +3448,7 @@ function string CompetitiveExtras()
 		{
 			continue;
 		}
-		Val = AllSettings[i].GetCurrentIndicator();
+		Val = ( OptName ~= "AllowedPerks" ) ? MatchPerks : AllSettings[i].GetCurrentIndicator();
 		BS = CD_BasicSetting( AllSettings[i] );
 		DS = CD_DynamicSetting( AllSettings[i] );
 		if ( BS != None )
@@ -4811,6 +4852,7 @@ function TickZedTime( float DeltaTime )
 defaultproperties
 {
 	SpawnPace=1.0
+	PerkIds=("commando","support","fieldmedic","gunslinger","sharpshooter","swat","berserker","demolitionist","firebug","survivalist")
 	FeatureNames=("scoreboard","deathrecap","leaderboard","badges","profilevote","replay")
 	NonCompetitiveSettings=("AutoPause","EnableReadySystem","ShareStats","RejoinRestore","RejoinHoldMinutes","DisabledFeatures","EnabledFeatures","ChatTranslation","CountHeadshotsPerPellet","ServerFamily","PublishedTemplates","DefaultTemplate","CustomMixes")
 	RecordedElsewhere=("SpawnCycle","MaxMonsters","CohortSize","WaveSizeFakes","SpawnMod","SpawnPoll","ScrakeHPFakes","FleshpoundHPFakes","QuarterPoundHPFakes","TrashHPFakes","AlbinoAlphas","AlbinoCrawlers","AlbinoGorefasts","DisableRobots","FleshpoundRageSpawns","StartingWeaponTier","StartwithFullAmmo","StartwithFullArmor","StartwithFullGrenade","ZedsTeleportCloser","DifficultyMode","CycleSource","StartDifficulty","DifficultySeed","ProgressiveEndless")

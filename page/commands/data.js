@@ -1181,6 +1181,20 @@
      "write": true
     },
     {
+     "id": "cdperks",
+     "names": [
+      "!cdallowedperks",
+      "!cdperks"
+     ],
+     "cat": "settings",
+     "group": "other",
+     "option": "AllowedPerks",
+     "dynamic": false,
+     "values": "all|commando,support,fieldmedic,gunslinger,sharpshooter,swat,berserker,demolitionist,firebug,survivalist",
+     "read": true,
+     "write": true
+    },
+    {
      "id": "cdnzt",
      "names": [
       "!cdnozedtime",
@@ -1661,6 +1675,10 @@
       "name": "Disabled Features",
       "help": "CD features turned off in this room, comma-separated: scoreboard, deathrecap, leaderboard, badges, profilevote, replay. none keeps all on."
      },
+     "AllowedPerks": {
+      "name": "Allowed Perks",
+      "help": "The perks players can choose. A change takes effect from the next map: a match in progress keeps its perks. At least one stays on, and an empty list means the usual six. A solo practice always offers all ten."
+     },
      "NoZedTime": {
       "name": "No ZED Time",
       "help": "true turns ZED time off for the whole match."
@@ -1870,6 +1888,10 @@
      "DisabledFeatures": {
       "name": "無効にする機能",
       "help": "この部屋でオフにするCDの機能をカンマ区切りで指定します（scoreboard, deathrecap, leaderboard, badges, profilevote, replay）。none ですべてオン。"
+     },
+     "AllowedPerks": {
+      "name": "選べるPerk",
+      "help": "プレイヤーが選べるPerkです。変更は次のマップから反映され、進行中の試合のPerkは変わりません。最低1つは残り、空にすると標準の6つに戻ります。ソロの練習では、この設定に関係なく10種類すべてを選べます。"
      },
      "NoZedTime": {
       "name": "Zed Timeを無効化",

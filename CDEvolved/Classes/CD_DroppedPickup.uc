@@ -31,7 +31,7 @@ simulated function SetPickupMesh(PrimitiveComponent NewPickupMesh)
 		OriginalOwner = PickupTracker.RegisterDroppedPickup(Self, PlayerController(Instigator.Controller));
 
 		// Not in solo unless debug is enabled
-		if (WorldInfo.NetMode != NM_Standalone || (CD_Survival(PickupTracker.Owner) != None))
+		if (OriginalOwner != None && (WorldInfo.NetMode != NM_Standalone || (CD_Survival(PickupTracker.Owner) != None)))
 			OriginalOwnerPlayerName = OriginalOwner.GetHumanReadableName();
 	}
 }
