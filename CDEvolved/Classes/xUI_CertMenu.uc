@@ -51,8 +51,8 @@ function DrawMenu()
 	Canvas.Font = Owner.CurrentStyle.PickFont(FontScalar);
 	Canvas.TextSize("ABC", XL, YL, FontScalar, FontScalar);
 	Canvas.DrawColor = class'CDTheme'.default.TextMuted;
-	DrawTextShadowHLeftVCenter(HintText, 0.04 * CompPos[2], 0.085 * CompPos[3], FontScalar);
-	DrawTextShadowHLeftVCenter(RuleText, 0.04 * CompPos[2], 0.140 * CompPos[3], FontScalar);
+	DrawTextShadowHLeftFit(HintText, 0.04 * CompPos[2], 0.085 * CompPos[3], 0.93 * CompPos[2], FontScalar);
+	DrawTextShadowHLeftFit(RuleText, 0.04 * CompPos[2], 0.140 * CompPos[3], 0.93 * CompPos[2], FontScalar);
 	DrawTextShadowHLeftVCenter(LastLabel, 0.04 * CompPos[2], 0.735 * CompPos[3], FontScalar);
 	Canvas.DrawColor = class'CDTheme'.default.Text;
 	ParseStringIntoArray(PC.TrainLast != "" ? PC.LocalizeSentence(PC.TrainLast) : NoLastText, L, "\n", true);

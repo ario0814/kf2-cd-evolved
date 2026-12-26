@@ -73,6 +73,17 @@ function DrawTextShadowHLeftVCenter(string Str, float XPos, float YPos, float Fo
 	Owner.CurrentStyle.DrawTextShadow(Str, XPos, YPos, 1, FontScalar);
 }
 
+/* Str from XPos, smaller when it is wider than MaxWidth (down to 60 %) */
+function DrawTextShadowHLeftFit(string Str, float XPos, float YPos, float MaxWidth, float FontScalar)
+{
+	local float TextWidth, TextHeight, FitHeight, Fit;
+
+	Canvas.TextSize(Str, TextWidth, TextHeight, FontScalar, FontScalar);
+	Fit = (TextWidth > MaxWidth && MaxWidth > 0) ? FMax(MaxWidth / TextWidth * 0.99, 0.6) : 1.f;
+	FitHeight = TextHeight * Fit;
+	Owner.CurrentStyle.DrawTextShadow(Str, XPos, YPos + (TextHeight - FitHeight) * 0.5, 1, FontScalar * Fit);
+}
+
 function DrawTextShadowHRightVCenter(string Str, float XPos, float YPos, float BoxWidth, float FontScalar)
 {
 	local float TextWidth;

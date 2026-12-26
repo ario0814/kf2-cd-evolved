@@ -51,6 +51,8 @@ D.commands.forEach((c) => { byId[c.id] = c; });
 function commandLine(lang, id) {
   const c = byId[id];
   if (!c) throw new Error('the guide lists an unknown command: ' + id);
+  // a setting has no summary: its short name and what it is called, as on the web page
+  if (c.option) return HI + settingChat(c.option) + DEF + '  ' + settingName(lang, c.option);
   const CMD = require('../commands/i18n.js').CMD;
   const pair = (CMD[lang] && CMD[lang][id]) || CMD.en[id] || [c.desc || ''];
   return HI + c.names[0] + DEF + '  ' + pair[0];

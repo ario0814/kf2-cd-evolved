@@ -400,6 +400,12 @@ static final function string HtmlChar(int Code)
 	return "&#" $ Code $ ";";
 }
 
+/* Esc, for a value shown in a cell: a comma list may wrap after each comma */
+static final function string EscList(coerce string S)
+{
+	return Repl(Esc(S), ",", ",<wbr>");
+}
+
 // Text from the game (player names, values, cycle names) as HTML: the
 // special characters and everything outside ASCII as character references.
 static final function string Esc(coerce string S)
@@ -597,7 +603,7 @@ final function string StyleBlock()
 	S $= ".cde table.cde-t tr.cur td{background:rgba(227,163,58,.1)}";
 	S $= ".cde tr.def{display:none}.cde.showdef tr.def{display:table-row}";
 	S $= ".cde td.num,.cde th.num{text-align:right;white-space:nowrap}";
-	S $= ".cde td.val{white-space:nowrap}";
+	S $= ".cde td.val{white-space:nowrap}.cde tr.srow td.val,.cde tr.srow button.cde-btn{white-space:normal;text-align:left}.cde tr.srow button.cde-btn{height:auto;line-height:1.45}";
 	S $= ".cde td.mono{font-family:Consolas,monospace;white-space:nowrap}";
 	S $= ".cde td.code{font-family:Consolas,monospace;word-break:break-all;font-size:12px}";
 	S $= ".cde td.key{white-space:nowrap;color:#eee}";
@@ -1395,8 +1401,8 @@ final function string SettingRow(CD_Survival CD, int i, StructChatCommand scc)
 	{
 		S $= " <span class=\"muted\">" $ T("AcceptsText") $ " " $ Esc(Hint) $ "</span>";
 	}
-	S $= "</span></td><td class=\"val\">" $ Esc(Cur) $ "</td><td class=\"val\">";
-	S $= (Next != Cur) ? "<span class=\"staged\">" $ Esc(Next) $ "</span>" : "<span class=\"muted\">-</span>";
+	S $= "</span></td><td class=\"val\">" $ EscList(Cur) $ "</td><td class=\"val\">";
+	S $= (Next != Cur) ? "<span class=\"staged\">" $ EscList(Next) $ "</span>" : "<span class=\"muted\">-</span>";
 	S $= "</td><td>";
 
 	ParseStringIntoArray(Hint, Tokens, "|", true);
@@ -1452,7 +1458,7 @@ final function string SettingRow(CD_Survival CD, int i, StructChatCommand scc)
 	S $= "<input type=\"hidden\" name=\"o" $ i $ "\" value=\"" $ Esc(Next) $ "\"/></td><td>";
 	if (Def != "")
 	{
-		S $= "<button class=\"cde-btn sec small\" type=\"button\" data-for=\"" $ Id $ "\" data-def=\"" $ Esc(Def) $ "\" title=\"" $ T("ResetRowHelp") $ "\">" $ Esc(Def) $ "</button>";
+		S $= "<button class=\"cde-btn sec small\" type=\"button\" data-for=\"" $ Id $ "\" data-def=\"" $ Esc(Def) $ "\" title=\"" $ T("ResetRowHelp") $ "\">" $ EscList(Def) $ "</button>";
 	}
 	else
 	{

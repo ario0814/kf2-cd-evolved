@@ -175,7 +175,7 @@ function SectionClicked(int Row, bool bRight, int MouseX, int MouseY)
 
 function DrawSection(Canvas C, int Row, float YOffset, float Height, float Width, bool bFocus)
 {
-	local float FS, XL, YL;
+	local float FS, XL, YL, Fit;
 
 	if (Row == Picked)
 	{
@@ -190,8 +190,11 @@ function DrawSection(Canvas C, int Row, float YOffset, float Height, float Width
 	FS *= 0.95;
 	C.TextSize("Ag", XL, YL, FS, FS);
 	C.DrawColor = (Row == Picked) ? class'CDTheme'.default.Accent : class'CDTheme'.default.Text;
-	C.SetPos(YL * 0.6, YOffset + (Height - YL) * 0.5);
-	C.DrawText(Clip(C, Heads[Row], Width - YL * 1.0, FS), false, FS, FS);
+	// a long title gets smaller first; only past that it is cut
+	C.TextSize(Heads[Row], XL, Fit, FS, FS);
+	Fit = (XL > Width - YL) ? FMax((Width - YL) / XL * 0.99, 0.7) : 1.f;
+	C.SetPos(YL * 0.6, YOffset + (Height - YL * Fit) * 0.5);
+	C.DrawText(Clip(C, Heads[Row], Width - YL, FS * Fit), false, FS * Fit, FS * Fit);
 }
 
 protected function string Clip(Canvas C, string S, float W, float FS)

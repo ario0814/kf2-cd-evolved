@@ -494,13 +494,19 @@ function DrawMenu()
 		MenuButton.ButtonText = U("BtnMenu");
 		Y += BH * 0.8 + YL * 0.3;
 		Canvas.DrawColor = Fade(class'CDTheme'.default.TextDisabled, A);
-		Sc = FS * 0.8;
-		Owner.CurrentStyle.DrawTextShadow(PC.HasWelcomeGuide() ? U("WebNote") : "", RX + Pad, Y, 1, Sc);
-		// small "copy URL" chip at the right end of that line
 		S = (CopiedTime > 0 && PC.WorldInfo.RealTimeSeconds - CopiedTime < 2.5) ? U("Copied") : U("BtnCopyURL");
 		Canvas.Font = Owner.CurrentStyle.PickFont(BS);   // the font the button draws its text with
 		Canvas.TextSize(S, CW, BL, BS, BS);
 		Place(CopyButton, RX + RW - Pad - CW * 1.25, Y - BL * 0.15, CW * 1.25, BL * 1.25);
+		// the line about the web version ends before the "copy URL" chip
+		Canvas.Font = Owner.CurrentStyle.PickFont(FS);
+		Sc = FS * 0.8;
+		Canvas.TextSize(U("WebNote"), TW, H, Sc, Sc);
+		if (TW > W - CW * 1.25 - YL * 0.4)
+		{
+			Sc *= FMax((W - CW * 1.25 - YL * 0.4) / TW, 0.6);
+		}
+		Owner.CurrentStyle.DrawTextShadow(PC.HasWelcomeGuide() ? U("WebNote") : "", RX + Pad, Y, 1, Sc);
 		CopyButton.ButtonText = S;
 		Y += YL * 1.3;
 		// as many quick start lines as fit in the panel
