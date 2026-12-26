@@ -8,7 +8,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <DebugType>embedded</DebugType>
     <!-- The only place for the version: window, settings menu, zip name and tag follow it. -->
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Product>CD Evolved Command Overlay</Product>
     <AssemblyTitle>CD Evolved Command Overlay</AssemblyTitle>

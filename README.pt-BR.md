@@ -6,7 +6,7 @@
 
 Um mod de servidor Controlled Difficulty (CD) para **Killing Floor 2**. Ele dá continuidade ao [CD - Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition), de asapi, que por sua vez se baseia no [Controlled Difficulty](https://github.com/notblackout/kf2-controlled-difficulty) original, de Blackout, e acrescenta menus para o que antes exigia comandos de chat, ferramentas de treino, uma Tier list dos ciclos de spawn, estatísticas detalhadas e traduções. Ele se apoia no trabalho dos desenvolvedores que criaram e continuaram o CD: veja os [agradecimentos](#credits).
 
-> **Situação: 0.10.0, beta.** Funciona no modo solo e em um servidor de teste, mas ainda não foi testado com uma equipe completa.
+> **Situação: 0.11.0, beta.** Funciona no modo solo e em um servidor de teste, mas ainda não foi testado com uma equipe completa.
 
 ![A tela de boas-vindas, que abre ao entrar no servidor](docs/images/welcome.jpg)
 *A tela de boas-vindas, que abre ao entrar no servidor*
@@ -89,6 +89,7 @@ Os números são provisórios e vão mudar conforme o jogo.
 
 ### Training (primeira versão)
 - **Treino livre** (tecla `L` ou `!cdtrain`): aperte um botão e os Zeds voltam várias vezes. Cada tentativa recebe uma pontuação pelo tempo, precisão, tiros na cabeça e dano recebido, e a janela mostra seu melhor resultado e seu progresso.
+- **Um curso para cada classe**: dez classes, três níveis cada, com armas emprestadas. Conclua 5 de 6 tentativas para passar. No fim, suas armas voltam para você.
 - **Rejogar uma derrota**: começa cerca de 25 segundos antes da queda da equipe. É uma situação parecida, não uma cópia exata.
 - **Certificação de classe**: provas fixas com notas de Bronze a Master. Por enquanto, Pistoleiro, Atirador de Elite e SWAT.
 

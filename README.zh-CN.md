@@ -6,7 +6,7 @@
 
 **Killing Floor 2** 的 Controlled Difficulty（CD）服务器 mod。它继承了 asapi 的 [CD - Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition) 的功能，而后者基于 Blackout 的原版 [Controlled Difficulty](https://github.com/notblackout/kf2-controlled-difficulty)。在此之上，CD Evolved 增加了无需聊天命令的菜单、练习工具、刷怪循环 Tier 表、详细战绩和多语言支持。它建立在创造并延续 CD 的各位开发者的工作之上，详见[致谢](#credits)。
 
-> **当前状态：0.10.0，测试版。** 单人模式和测试服务器上可以运行，但尚未在满员队伍中测试。
+> **当前状态：0.11.0，测试版。** 单人模式和测试服务器上可以运行，但尚未在满员队伍中测试。
 
 ![加入服务器时打开的欢迎界面](docs/images/welcome.jpg)
 *加入服务器时打开的欢迎界面*
@@ -89,6 +89,7 @@ CD Evolved 专用的 Windows 小程序：在游戏中按 `F10`，从列表中选
 
 ### Training（初版）
 - **自由练习**（`L` 键或 `!cdtrain`）：按一个按钮，Zed 就会反复出现。每次根据用时、命中率、爆头和承受伤害给出得分，窗口会显示你的最佳成绩和进步。
+- **每个职业的课程**：十个职业各有三个级别，武器可借用。6 次中成功 5 次即为合格，结束后会归还您自己的武器。
 - **重打团灭场面**：从队伍倒下前约 25 秒开始。情况相近，但不是完全复现。
 - **职业考核**：内容固定的课题，评级从 Bronze 到 Master。目前有枪手、神枪手和 SWAT。
 

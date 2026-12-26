@@ -4,7 +4,7 @@
 
 Un mod de serveur Controlled Difficulty (CD) pour **Killing Floor 2**. Il reprend les fonctions de [CD - Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition) d'asapi, lui-même basé sur le [Controlled Difficulty](https://github.com/notblackout/kf2-controlled-difficulty) original de Blackout, et ajoute des menus pour ce qui demandait une commande de chat, des outils d'entraînement, une liste des Tiers des spawn cycles, des stats détaillées et des traductions. Il repose sur le travail des développeurs qui ont créé et poursuivi CD : voir [Crédits et remerciements](#credits).
 
-> **Statut : 0.10.0, bêta.** Il fonctionne en solo et sur un serveur de test, mais il n'a pas été testé avec une équipe complète.
+> **Statut : 0.11.0, bêta.** Il fonctionne en solo et sur un serveur de test, mais il n'a pas été testé avec une équipe complète.
 
 ![L'écran d'accueil](docs/images/welcome.jpg)
 *L'écran d'accueil, qui s'ouvre à votre arrivée*
@@ -87,6 +87,7 @@ Les chiffres sont provisoires et évolueront avec le jeu.
 
 ### Training (première version)
 - **Free Practice** (touche `L` ou `!cdtrain`) : appuyez sur un bouton et les zeds reviennent encore et encore. Chaque essai reçoit un score selon votre temps, votre précision, vos tirs à la tête et les dégâts subis, et la fenêtre affiche votre record et vos progrès.
+- **Un parcours par classe** : dix classes, trois niveaux chacune, avec des armes prêtées. Réussissez 5 essais sur 6 pour valider. Vos armes vous sont rendues ensuite.
 - **Rejouer une défaite** : reprenez environ 25 secondes avant la chute de l'équipe. C'est proche de ce qui s'est passé, pas une copie exacte.
 - **Perk Certification** : des épreuves fixes avec des rangs de Bronze à Master. Flingueur, Tireur d'élite et SWAT pour l'instant.
 

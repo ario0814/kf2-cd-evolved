@@ -31,6 +31,7 @@ CD Evolved has three families in one mod: Classic (the CD you know), Labs (new r
   - Before every run health, armor, magazines, spare ammo and grenades are filled. A run ends when the zeds are dead, when you go down (you are healed) or after 120 seconds.
   - Score, 0 to 100: speed against a goal time, accuracy, headshots and damage taken, weighted by perk. The goal times and weights are not measured yet and may change. Runs with god mode, a heal during the run or cheats show a score "for reference" and are not kept.
   - Picking other zeds, another number, distance or area shows that drill's progress at once, or that there is none yet.
+  - Course: ten perks, three levels each. A level plays 3 drills in order, twice each (6 runs, 3 seconds between them), with weapons lent for it; clearing 5 runs passes. The lent weapons are ones the trader sells to everyone (no DLC), and your own weapons come back at the end. The difficulty of the levels has not been tuned by players yet.
   - The newest 600 runs are kept in `KFCDEvolvedTraining.ini` on the machine that runs the match, and compared only with runs of the same player, drill, map, area, perk, conditions (such as difficulty) and number of players.
   - Chat: `!cdtrain sc+fp 4 15` (once), `again`, `loop`, `pause`, `stop`, `god`, `ammo`, `heal`, `dosh`, `wave N`, `scene`.
   - The key: `CDTrainMenuKey <key>` in the console (`None` for no key). It works only in a Training match, not while you type in the chat, and not when you have bound that key to something else yourself. KFInput.ini is not changed.

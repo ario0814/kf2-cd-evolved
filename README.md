@@ -4,7 +4,7 @@
 
 A Controlled Difficulty (CD) server mod for **Killing Floor 2**. It carries on the features of [CD - Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition) by asapi, itself based on the original [Controlled Difficulty](https://github.com/notblackout/kf2-controlled-difficulty) by Blackout, and adds menus for what used to need a chat command, practice tools, a Tier list of spawn cycles, detailed stats and translations. It is built on the work of the developers who made and carried on CD: see [Credits and thanks](#credits).
 
-> **Status: 0.10.0, beta.** It works in solo and on a test server, but it has not been tested with a full team.
+> **Status: 0.11.0, beta.** It works in solo and on a test server, but it has not been tested with a full team.
 
 ![The welcome screen](docs/images/welcome.jpg)
 *The welcome screen, which opens when you join*
@@ -87,6 +87,7 @@ The numbers are provisional and will change with play.
 
 ### Training (first version)
 - **Free Practice** (`L` key or `!cdtrain`): press one button and the zeds come again and again. Each run gets a score from your time, accuracy, headshots and the damage you took, and the window shows your best and your progress.
+- **A course for each perk**: ten perks, three levels each, with the weapons lent to you. Clear 5 of 6 runs to pass. Your own weapons come back afterwards.
 - **Play a wipe again**: start from about 25 seconds before the team went down. It is close to what happened, not an exact copy.
 - **Perk Certification**: fixed trials with grades from Bronze to Master. Gunslinger, Sharpshooter and SWAT so far.
 
