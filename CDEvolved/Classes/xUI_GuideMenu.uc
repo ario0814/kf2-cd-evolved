@@ -55,7 +55,11 @@ protected function string GuideLang()
 		case "ko":    return "KOR";
 		case "ru":    return "RUS";
 		case "pt-BR": return "PTB";
-		case "th":    return "THA";
+		case "fr":    return "FRA";
+		case "it":    return "ITA";
+		case "de":    return "DEU";
+		case "es":    return "ESN";
+		case "pl":    return "POL";
 		case "en":    return "INT";
 	}
 	L = Caps(GetLanguage());
@@ -67,7 +71,11 @@ protected function string GuideLang()
 		case "KOR":
 		case "RUS":
 		case "PTB":
-		case "THA":
+		case "FRA":
+		case "ITA":
+		case "DEU":
+		case "ESN":
+		case "POL":
 			return L;
 	}
 	return "INT";

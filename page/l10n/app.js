@@ -14,7 +14,7 @@
 
   const PAGE = 150;
   const STORE = 'cde.l10n.';
-  const HTML_LANG = { CHN: 'zh-CN', CHT: 'zh-TW', JPN: 'ja', KOR: 'ko', PTB: 'pt-BR', RUS: 'ru', THA: 'th' };
+  const HTML_LANG = { CHN: 'zh-CN', CHT: 'zh-TW', DEU: 'de', ESN: 'es', FRA: 'fr', ITA: 'it', JPN: 'ja', KOR: 'ko', POL: 'pl', PTB: 'pt-BR', RUS: 'ru' };
   const st = { lang: '', pkg: '', sec: '', q: '', state: 'todo', shown: PAGE };
   let S = null;
   let list = [];
@@ -26,7 +26,7 @@
 
   // the page language switch of a page opened on its own (hidden inside the frame)
   const uiSel = $('ui-lang');
-  I.ALL_LANGS.forEach(([c, label]) => { const o = document.createElement('option'); o.value = c; o.textContent = label; uiSel.appendChild(o); });
+  I.LANGS.forEach(([c, label]) => { const o = document.createElement('option'); o.value = c; o.textContent = label; uiSel.appendChild(o); });
   uiSel.value = I.lang;
   uiSel.addEventListener('change', () => I.setLang(uiSel.value));
 

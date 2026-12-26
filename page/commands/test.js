@@ -1,6 +1,6 @@
 /* Tests for the Commands page and the guide:  node commands/test.js
    - data.js is what build.js makes from the mod source now (not stale)
-   - every command and setting has its text in all six languages
+   - every command and setting has its text in every language
    - the examples, the guide's lists and its <code>!command</code> links name real commands
    - every data-i18n key of commands.html and guide.html exists
    - CD_GuideWebFiles.uc (tools/Make-GuideWeb.ps1) decodes to the standalone pages */
@@ -96,10 +96,10 @@ it('the examples and who-overrides name real commands', () => {
   Object.keys(C.SETTING_EXAMPLES).forEach((o) => assert.ok(D.settings.some((s) => s.option === o), 'SETTING_EXAMPLES ' + o));
 });
 
-it('the guide is in Brazilian Portuguese and Thai too, every key with the same markup', () => {
+it('the guide is in every language, every key with the same markup', () => {
   const keys = Object.keys(G.dict.en);
-  const tags = (s) => (String(s).match(/<[^>]+>/g) || []).join('');
-  I.EXTRA.map((x) => x[0]).forEach((l) => {
+  const tags = (s) => (String(s).match(/<[^>]+>/g) || []).sort().join('');
+  LANGS.forEach((l) => {
     assert.ok(G.dict[l], l + ' missing');
     assert.deepStrictEqual(keys.filter((k) => !(k in G.dict[l])), [], l + ' is missing keys');
     keys.forEach((k) => assert.strictEqual(tags(G.dict[l][k]), tags(G.dict.en[k]), `${l} ${k}: markup differs`));
@@ -107,7 +107,7 @@ it('the guide is in Brazilian Portuguese and Thai too, every key with the same m
 });
 
 it('the guide links and lists only real commands and settings', () => {
-  I.ALL_CODES.forEach((l) => Object.entries(G.dict[l]).forEach(([k, v]) => {
+  LANGS.forEach((l) => Object.entries(G.dict[l]).forEach(([k, v]) => {
     const re = /<code(?![^>]*plain)[^>]*>(![\w]+)/g;
     let m;
     while ((m = re.exec(v))) assert.ok(allNames.has(m[1].toLowerCase()), `${l} ${k}: ${m[1]}`);
@@ -162,6 +162,8 @@ it('?lang= picks the language of a page opened on its own', () => {
   assert.strictEqual(load('?x=1&lang=zh-tw').lang, 'zh-TW');
   assert.strictEqual(load('?lang=zh').lang, 'zh-CN');
   assert.strictEqual(load('?lang=ru-RU').lang, 'ru');
+  assert.strictEqual(load('?lang=DEU').lang, 'de');
+  assert.strictEqual(load('?lang=es-MX').lang, 'es');
   assert.strictEqual(load('?lang=xx').lang, 'en');
   assert.strictEqual(load('').lang, 'en');
 });

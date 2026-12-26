@@ -28,17 +28,12 @@ function it(name, fn) {
 const read = (rel) => fs.readFileSync(path.join(PAGE, rel), 'utf8');
 const vars = (s) => (String(s).match(/\{\w+\}/g) || []).sort().join(' ');
 
-it('the languages are the six of the stats page, English first', () => {
-  assert.deepStrictEqual(I.CODES, ['en', 'ja', 'zh-CN', 'zh-TW', 'ko', 'ru']);
+it('the languages are the twelve of the stats page, English first', () => {
+  assert.deepStrictEqual(I.CODES, ['en', 'ja', 'fr', 'it', 'de', 'es', 'pl', 'pt-BR', 'ru', 'zh-CN', 'zh-TW', 'ko']);
   const root = {};
   new Function('self', read('stats/i18n.js'))(root);
   assert.deepStrictEqual(root.CDStatsI18n.LANGS.map((x) => x[0]), I.CODES);
   assert.deepStrictEqual(root.CDStatsI18n.LANGS.map((x) => x[1]), I.LANGS.map((x) => x[1]));
-});
-
-it('Brazilian Portuguese and Thai are offered as extra languages', () => {
-  assert.deepStrictEqual(I.ALL_CODES, [...I.CODES, 'pt-BR', 'th']);
-  I.EXTRA.forEach(([l]) => assert.ok(I.DICT[l]['shell.guide'], l + ' shell.guide'));
 });
 
 Object.entries(DICTS).forEach(([name, d]) => {

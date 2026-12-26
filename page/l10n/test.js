@@ -1,6 +1,6 @@
 /* Tests for the translation review (ROADMAP #30):  node l10n/test.js
    - the model of l10n.html: hash, states and staleness, placeholders, the edits and the saved file
-   - the page's text in all six languages, and the Translations tab of the frame
+   - the page's text in every language, and the Translations tab of the frame
    - tools/loc-review.js import on a temporary copy of Localization/JPN/CDEvolved.jpn
      (encoding, line endings, insertion, review records, refusals), then export, and the
      review summary of tools/Check-Localization.ps1 on that copy (when pwsh is installed) */
@@ -181,7 +181,7 @@ it('every key l10n.html and l10n/app.js use exists', () => {
   assert.ok(used.size > 30, 'found the keys in use (' + used.size + ')');
 });
 
-it('the frame has a Translations tab after Guide, in all six languages', () => {
+it('the frame has a Translations tab after Guide, in every language', () => {
   I.CODES.forEach((l) => assert.ok(I.DICT[l]['shell.l10n'], l + ' shell.l10n'));
   assert.strictEqual(I.DICT.en['shell.l10n'], 'Translations');
   const js = read('shell/shell.js');

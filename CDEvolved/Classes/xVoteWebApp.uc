@@ -282,7 +282,6 @@ final function int LangFromHeader(string Header)
 				case "ko": Code = "KOR"; break;
 				case "ru": Code = "RUS"; break;
 				case "pt": Code = "PTB"; break;
-				case "th": Code = "THA"; break;
 				case "de": Code = "DEU"; break;
 				case "fr": Code = "FRA"; break;
 				case "es": Code = "ESN"; break;
@@ -1293,7 +1292,7 @@ final function int CategoryOf(string OptionName)
 			return 3;
 		case "tradertime": case "autopause": case "enablereadysystem": case "startingweapontier":
 		case "startwithfullammo": case "startwithfullarmor": case "startwithfullgrenade": case "countheadshotsperpellet":
-		case "sharestats": case "rejoinrestore": case "rejoinholdminutes":
+		case "sharestats": case "rejoinrestore": case "rejoinholdminutes": case "allowedperks":
 			return 4;
 	}
 	return 5;

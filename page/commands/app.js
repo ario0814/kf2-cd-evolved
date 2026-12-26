@@ -199,7 +199,7 @@
 
   // the language switch of a page opened on its own (hidden inside the frame)
   const sel = $('lang');
-  I.ALL_LANGS.forEach(([c, label]) => { const o = document.createElement('option'); o.value = c; o.textContent = label; sel.appendChild(o); });
+  I.LANGS.forEach(([c, label]) => { const o = document.createElement('option'); o.value = c; o.textContent = label; sel.appendChild(o); });
   sel.value = I.lang;
   sel.addEventListener('change', () => I.setLang(sel.value));
 

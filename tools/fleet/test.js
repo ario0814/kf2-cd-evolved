@@ -46,6 +46,6 @@ it('languages: every one has every text, and the browser language picks one', ()
     keys.forEach(k => assert.strictEqual(ph(F.TEXT[l][k]), ph(F.TEXT.en[k]), l + ' ' + k));
     assert.strictEqual(F.TEXT[l].days.split(',').length, 7);
   });
-  assert.deepStrictEqual(['ja-JP', 'zh-Hant-TW', 'zh-CN', 'pt-BR', 'ru'].map(F.pickLang), ['ja', 'zh-TW', 'zh-CN', 'en', 'ru']);
+  assert.deepStrictEqual(['ja-JP', 'zh-Hant-TW', 'zh-CN', 'pt-BR', 'ru'].map(F.pickLang), ['ja', 'zh-TW', 'zh-CN', 'pt-BR', 'ru']);
 });
 console.log('all passed (' + n + ')');

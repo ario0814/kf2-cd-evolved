@@ -1,6 +1,6 @@
 # CD Evolved
 
-[English](README.md) | [日本語](README.ja.md) | [简体中文](README.zh-CN.md) | **繁體中文** | [한국어](README.ko.md) | [Русский](README.ru.md) | [Português (Brasil)](README.pt-BR.md) | [ไทย](README.th.md)
+[English](README.md) | [日本語](README.ja.md) | [Français](README.fr.md) | [Italiano](README.it.md) | [Deutsch](README.de.md) | [Español](README.es.md) | [Polski](README.pl.md) | [Português (Brasil)](README.pt-BR.md) | [Русский](README.ru.md) | [简体中文](README.zh-CN.md) | **繁體中文** | [한국어](README.ko.md)
 
 > 本頁由機器輔助翻譯，尚未經母語者校對。內容以英文版為準。
 
@@ -41,7 +41,7 @@ CD Evolved 專用的 Windows 小程式：在遊戲中按 `F10`，從清單選擇
 
 - **不必背指令**：可依用途搜尋，並附有說明和範例。還有收藏、歷史記錄、設定預設組和生怪循環比較。
 - **由你確認**：檢查遊戲中的文字後按 Enter。也可以開啟自動按 Enter，但變更設定和管理指令一律需要手動確認。
-- **[下載](https://github.com/ario0814/kf2-cd-evolved/releases/latest/download/CDEvolved-Overlay.zip)**，解壓縮 zip 後執行 `CDOverlay.exe`，並將 KF2 設為無邊框視窗。Workshop 物品無法包含 Windows 程式，因此需要另外下載。介面為英文和日文，原始碼在 [`Overlay/`](Overlay/README.md)。
+- **[下載](https://github.com/ario0814/kf2-cd-evolved/releases/latest/download/CDEvolved-Overlay.zip)**，解壓縮 zip 後執行 `CDOverlay.exe`，並將 KF2 設為無邊框視窗。Workshop 物品無法包含 Windows 程式，因此需要另外下載。介面支援與 mod 相同的 12 種語言，原始碼在 [`Overlay/`](Overlay/README.md)。
 - **使用前請注意**：它只送出按鍵，不讀取遊戲記憶體、不修改檔案，也不連線。Steam 的協議禁止巨集等自動化操作，本程式未獲 Valve 或 Tripwire 認可，無法保證帳號不受影響。程式沒有數位簽章，Windows 可能會顯示警告。
 
 ![指令懸浮視窗](docs/images/overlay.jpg)
@@ -109,7 +109,7 @@ KF2 的 WebAdmin 新增了管理介面（`/ServerAdmin/cde/v2/`）。以前的 C
 - **遊戲設定**：以名稱和說明為主，ini 鍵名為輔。可以搜尋、只看非預設的設定，並一次套用所有變更。
 - **循環、房間設定檔、遊戲模式和排程**：依 Tier 選循環，切換 Classic、Labs 或 Training，並按星期和時段更換設定檔。
 - **伺服器**：開關各項功能，編輯各語言的歡迎畫面，查看誰改了什麼並可還原。
-- 可在手機上使用，支援 8 種語言。地圖投票、玩家、聊天和記錄仍會開啟舊頁面（標有 `v1`）。
+- 可在手機上使用，支援 12 種語言。地圖投票、玩家、聊天和記錄仍會開啟舊頁面（標有 `v1`）。
 
 | 遊戲設定 | 遊戲模式 |
 |---|---|
@@ -119,6 +119,7 @@ KF2 的 WebAdmin 新增了管理介面（`/ServerAdmin/cde/v2/`）。以前的 C
 - 適用於 Windows 和 Linux 的**安裝指令碼**，以及單人遊戲啟動工具。
 - **監視程式**：伺服器停止或卡死時自動重新啟動，當機報告會去除個人資訊。在 Windows 上，還可以在無人遊玩時重新啟動以更新 Workshop 內容。
 - 找出不合理數值的**設定檢查**（`!cdcheck`），以及可還原的**變更歷史**（`!cdhistory`）。
+- **選擇玩家可用的職業**。預設開啟通常的六個，可在 WebAdmin 中或用 `!cdperks` 加入狂戰士、殲滅、縱火狂和生存者。單人練習一律提供全部十個。
 - **在一個畫面中查看多個伺服器**、JSON 狀態 API，以及通關和重新啟動的 Discord 通知。
 
 ### 修正
@@ -150,10 +151,10 @@ KF2 的 WebAdmin 新增了管理介面（`/ServerAdmin/cde/v2/`）。以前的 C
 | `/` | 開啟指令列 |
 
 ## 語言與翻譯
-- **遊戲內支援 7 種語言**：英語、日語、簡體中文、繁體中文、韓語、俄語和巴西葡萄牙語。選單和訊息會依 KF2 的語言顯示。歡迎畫面、新手指南以及 WebAdmin（包括 KF2 內建的頁面）另提供 KF2 本身沒有的泰語。除指南外的網頁工具支援六種語言，葡萄牙語和泰語顯示英文。
+- **支援 12 種語言**：英語、日語、法語、義大利語、德語、西班牙語（西班牙）、波蘭語、巴西葡萄牙語、俄語、簡體中文、繁體中文和韓語。遊戲內的選單和訊息、歡迎畫面、新手指南、WebAdmin（包括 KF2 內建的頁面）、網頁工具和指令 overlay 都支援這些語言。
 - **每位玩家看到自己的語言。** 遊戲內跟隨 KF2 的語言，歡迎畫面可自行選擇，網頁跟隨瀏覽器。
 - **聊天翻譯**（預設關閉）：玩家使用不同語言時，每個人還會收到自己語言的譯文。例如房間裡有英語、日語和韓語玩家時，一句日語會以英語和韓語分別顯示給另外兩人。管理員可選擇 MyMemory、Google Cloud Translation 或 Azure Translator，每位玩家也可以自行關閉。開啟期間，聊天內容會傳送到該服務。
-- **翻譯狀態**：英語和日語持續維護。其餘六種是機器輔助的初稿，尚未經母語者檢查。歡迎透過 Issue 或 Pull Request 指正。
+- **翻譯狀態**：英語和日語持續維護。其餘十種是機器輔助的初稿，尚未經母語者檢查。歡迎透過 Issue 或 Pull Request 指正。
 
 ## 隱私
 除非伺服器管理員啟用聊天翻譯、Discord 通知或設定紀錄伺服器，否則不會向外部伺服器傳送任何內容。比賽資料以 JSON 檔案保存在伺服器上。

@@ -21,13 +21,18 @@ public partial class Panel
         if (args.Contains("--test")) {
             string report=Path.Combine(AppContext.BaseDirectory,"test.txt");
             try {
+                // Every language is tried, so that one run lists all the texts to shorten.
+                var failures=new List<string>();
                 foreach (string language in L.Languages) {
-                    L.Use(language);
-                    new Panel(true).Regressions();
-                    new Panel(true).Test(true);
-                    new Panel(true).Test(false);
-                    new Panel(true).LanguageTest();
+                    try {
+                        L.Use(language);
+                        new Panel(true).Regressions();
+                        new Panel(true).Test(true);
+                        new Panel(true).Test(false);
+                        new Panel(true).LanguageTest();
+                    } catch (Exception e) { failures.Add(language+": "+e); }
                 }
+                if (failures.Count>0) throw new Exception(string.Join("\n",failures));
                 File.WriteAllText(report,"PASS in "+string.Join(", ",L.Languages)+": every text in every language, texts fit their frames, same Enter rules in every language, say in F3 and Talk key, Japanese input off while typing, settings from older versions, admin changes stay manual, renamed commands, argument suggestions, chat/console routing, chat key mapping, desktop mini fallback, game/desktop transitions, presets, code comparison/splitting, cycle data, history, shortcuts, admin drafts, mini window styles and corners, native window, Win32 input layout, target gate, catalog, permissions, validation, command composition, search, UI render");
                 return 0;
             } catch (Exception e) { File.WriteAllText(report,e.ToString()); return 1; }
@@ -221,7 +226,7 @@ public partial class Panel
             Check(Preview.Text==c.Plan("",prefs).Text,"preview "+c.Id);
         }
         Choose("info");
-        Search.Text=L.Language=="ja" ? "バージョン" : "version";
+        Search.Text=Get("cdversion").Texts[L.Language].Summary;
         Check(selected?.Id=="cdversion","search by description");
         Choose("settings");
         Search.Text="!cdmaxmonsters";
@@ -346,7 +351,7 @@ public partial class Panel
         foreach (var c in catalog) foreach (string l in L.Languages) {
             var text=c.Texts.GetValueOrDefault(l);
             Check(text is { Hints: not null } && text.Summary!="" && text.Help!="",$"text of {c.Id}, {l}");
-            Check(l=="ja" || text==null || !(text.Summary+text.Help+string.Concat(text.Hints ?? [])).Any(ch=>ch is >='\u3040' and <='\u9fff'),$"Japanese in {c.Id}, {l}");
+            Check(l=="ja" || text==null || !(text.Summary+text.Help+string.Concat(text.Hints ?? [])).Any(ch=>ch is >='\u3041' and <='\u30fa' || !l.StartsWith("zh") && ch is >='\u3400' and <='\u9fff'),$"Japanese in {c.Id}, {l}");
         }
         // Enter, the key and the typed text, in every language and with every choice of the way in.
         foreach (var c in catalog) foreach (string args in new[]{"","change"}) foreach (bool quick in new[]{false,true}) foreach (bool talk in new[]{false,true}) {
@@ -359,7 +364,7 @@ public partial class Panel
 
         // The choice: saved, else Windows, else English. Older files have none.
         string By(string culture,string? saved=null) => L.Pick(saved,System.Globalization.CultureInfo.GetCultureInfo(culture));
-        Check(By("ja-JP")=="ja" && By("en-US")=="en" && By("fr-FR")=="en" && By("ja-JP","en")=="en" && By("en-US","ja")=="ja","first language");
+        Check(By("ja-JP")=="ja" && By("en-US")=="en" && By("fr-CA")=="fr" && By("pl-PL")=="pl" && By("sv-SE")=="en" && By("zh-HK")=="zh-TW" && By("pt-PT")=="pt-BR" && By("ja-JP","en")=="en" && By("en-US","ja")=="ja","first language");
         Check(Preferences.Parse("""{"Stars":[],"BarKey":3,"OpenKey":10}""") is { Language:null },"file without a language");
         Check(Preferences.Parse("""{"Stars":[],"BarKey":3,"OpenKey":10,"Language":"xx"}""") is { Language:null },"unknown language");
         Check(Preferences.Parse(JsonSerializer.Serialize(new Preferences { Language="en" })) is { Language:"en" },"language saved");

@@ -28,7 +28,8 @@ const UC_OUT = path.join(CLASSES, 'CD_CommandCatalog.uc');
 // page language -> Localization folder and file extension
 const LANGS = [
   ['en', 'INT', ['INT', 'int']], ['ja', 'JPN', ['jpn']], ['zh-CN', 'CHN', ['chn']],
-  ['zh-TW', 'CHT', ['cht']], ['ko', 'KOR', ['kor']], ['ru', 'RUS', ['rus']]
+  ['zh-TW', 'CHT', ['cht']], ['ko', 'KOR', ['kor']], ['ru', 'RUS', ['rus']],
+  ['pt-BR', 'PTB', ['ptb']], ['fr', 'FRA', ['fra']], ['it', 'ITA', ['ita']], ['de', 'DEU', ['deu']], ['es', 'ESN', ['esn']], ['pl', 'POL', ['pol']]
 ];
 const CATEGORY = { Info: 'info', 'Server Interact': 'server', 'Client Interact': 'client', Omake: 'fun' };
 // CD_ChatCommander: who sees a command's line and reply

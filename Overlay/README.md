@@ -19,9 +19,9 @@ Killing Floor 2 の CD コマンドを、一覧から選んで入力できる Wi
 
 **規約について**　Steam の利用規約は、マクロなどの自動操作を禁じています。このアプリは、ボタンやキーを1回押すごとにコマンドを1行入力するだけですが、Valve や Tripwire が認めたものではありません。即時送信とクイックキー（Ctrl + 数字）は、自分で Enter を押す使い方よりマクロに近くなります。Steam や KF2 のアカウントに影響がないとは保証できません。使うかどうかは自分で判断してください。
 
-**言語**　画面は日本語と英語です。最初は Windows の表示言語に合わせ、日本語以外なら英語になります。「環境設定」の「言語 / Language」で切り替えられます。
+**言語**　画面は mod と同じ12言語です（日本語、英語、フランス語、イタリア語、ドイツ語、スペイン語、ポーランド語、ポルトガル語（ブラジル）、ロシア語、中国語（簡体字・繁体字）、韓国語）。最初は Windows の表示言語に合わせ、対応していない言語なら英語になります。「環境設定」の「言語 / Language」で切り替えられます。
 
-**In English**　This app types CD commands into Killing Floor 2 for you. The app is in English and Japanese. It starts in the display language of Windows (English if that is not Japanese), and you can switch under Options > 言語 / Language. Press F10, pick a command, press the green button, check the text, then press Enter in the game. If you turn on "Send general commands at once" in Options, the app also presses Enter for you. It is off by default. Actions such as pausing the trader or voting are then sent without a check. Commands that change settings and admin commands are never confirmed automatically. Steam's agreement forbids macros and other automation. This app types one line per click or key press, but neither Valve nor Tripwire has approved it. Sending at once and the Ctrl + number shortcuts are closer to a macro than pressing Enter yourself. There is no guarantee that using the app will not affect your Steam or KF2 account. Use it at your own discretion.
+**In English**　This app types CD commands into Killing Floor 2 for you. The app is in the same 12 languages as the mod: English, Japanese, French, Italian, German, Spanish, Polish, Brazilian Portuguese, Russian, Simplified and Traditional Chinese, and Korean. It starts in the display language of Windows (English if it has no such language), and you can switch under Options > 言語 / Language. Press F10, pick a command, press the green button, check the text, then press Enter in the game. If you turn on "Send general commands at once" in Options, the app also presses Enter for you. It is off by default. Actions such as pausing the trader or voting are then sent without a check. Commands that change settings and admin commands are never confirmed automatically. Steam's agreement forbids macros and other automation. This app types one line per click or key press, but neither Valve nor Tripwire has approved it. Sending at once and the Ctrl + number shortcuts are closer to a macro than pressing Enter yourself. There is no guarantee that using the app will not affect your Steam or KF2 account. Use it at your own discretion.
 
 **削除**　展開したフォルダーと `%LOCALAPPDATA%\CDEvolvedOverlay`、`%TEMP%\.net\CDOverlay` を消します。
 
@@ -141,6 +141,6 @@ Tier と大型数は Web の tierlist/scoring.js を使って、HoE / WSF 12 / M
 
 画面の文字は texts.json に言語ごとにまとめています。コマンドと設定の説明は page/commands の翻訳を使います。言語を足すときは、texts.json のすべての項目にその言語を足します。抜けや、コードにあって texts.json にない項目があると、ビルドはエラーで止まります。
 
-`CDOverlay.exe --test` はすべての検査を日本語と英語の両方で行います。翻訳の抜け、文字のはみ出し、Enter の判定が言語で変わらないこと、画面生成、権限ごとの手動確定、入力検証、設定コード変換と比較、履歴、キー登録と解除、サイクル集計、管理者ボタン、Windows 入力構造体などを検査します。release 内に test.txt、home.png、admin.png、mini.png、desktop-mini.png、presets.png、cycles.png、recent.png、manage.png と、英語の画面（home-en.png など）を出力します。画像は接続表示を含むテスト用表示です。ゲームへのキー入力やサーバーでの実行は行いません。
+`CDOverlay.exe --test` はすべての検査を全言語で行います。翻訳の抜け、文字のはみ出し、Enter の判定が言語で変わらないこと、画面生成、権限ごとの手動確定、入力検証、設定コード変換と比較、履歴、キー登録と解除、サイクル集計、管理者ボタン、Windows 入力構造体などを検査します。release 内に test.txt、home.png、admin.png、mini.png、desktop-mini.png、presets.png、cycles.png、recent.png、manage.png と、ほかの言語の画面（home-en.png など）を出力します。画像は接続表示を含むテスト用表示です。ゲームへのキー入力やサーバーでの実行は行いません。
 
 ライセンスはリポジトリ直下の LICENSE と NOTICE.md を参照してください。

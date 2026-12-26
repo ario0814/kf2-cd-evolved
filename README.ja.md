@@ -1,6 +1,6 @@
 # CD Evolved
 
-[English](README.md) | **日本語** | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [한국어](README.ko.md) | [Русский](README.ru.md) | [Português (Brasil)](README.pt-BR.md) | [ไทย](README.th.md)
+[English](README.md) | **日本語** | [Français](README.fr.md) | [Italiano](README.it.md) | [Deutsch](README.de.md) | [Español](README.es.md) | [Polski](README.pl.md) | [Português (Brasil)](README.pt-BR.md) | [Русский](README.ru.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [한국어](README.ko.md)
 
 **Killing Floor 2** の Controlled Difficulty（CD）サーバー mod です。asapi 氏の [CD - Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition) の機能を引き継いでいます。その元になったのは、Blackout 氏の元祖 [Controlled Difficulty](https://github.com/notblackout/kf2-controlled-difficulty) です。そこに、コマンドを打たずに操作できるメニュー、練習用の機能、スポーンサイクルの Tier 表、詳しい戦績、多言語対応を加えました。CD を作り、受け継いできた開発者の皆さんの仕事の上に成り立っています（[前任の開発者への感謝](#credits)）。
 
@@ -39,7 +39,7 @@ CD Evolved 専用の小さな Windows アプリです。ゲーム中に `F10` �
 
 - **覚えることはありません**：したいことの言葉で検索でき、説明と例が付いています。お気に入り、履歴、設定のプリセット、サイクルの比較もあります。
 - **確定は自分で**：ゲームに入った文字を確かめて Enter を押します。設定をオンにすると Enter も任せられますが、設定の変更と管理用のコマンドは自動では確定しません。
-- **[ダウンロード](https://github.com/ario0814/kf2-cd-evolved/releases/latest/download/CDEvolved-Overlay.zip)** して zip を展開し、`CDOverlay.exe` を起動します。KF2 は「ボーダレス」にします。Workshop のアイテムには Windows アプリを入れられないため、別のダウンロードです。画面は日本語と英語で、ソースコードは [`Overlay/`](Overlay/README.md) にあります。
+- **[ダウンロード](https://github.com/ario0814/kf2-cd-evolved/releases/latest/download/CDEvolved-Overlay.zip)** して zip を展開し、`CDOverlay.exe` を起動します。KF2 は「ボーダレス」にします。Workshop のアイテムには Windows アプリを入れられないため、別のダウンロードです。画面は mod と同じ12言語に対応し、ソースコードは [`Overlay/`](Overlay/README.md) にあります。
 - **使う前に**：キー入力を送るだけで、ゲームのメモリは読まず、ファイルも変えず、通信もしません。Steam の利用規約はマクロなどの自動操作を禁じており、このアプリは Valve や Tripwire が認めたものではありません。アカウントに影響がないとは保証できません。電子署名がないため、Windows の警告が出ることがあります。
 
 ![コマンドオーバーレイ](docs/images/overlay-ja.jpg)
@@ -107,7 +107,7 @@ KF2 の WebAdmin に、新しい管理画面（`/ServerAdmin/cde/v2/`）を加�
 - **ゲーム設定**：設定の名前と説明が主役で、ini のキーは脇に添えています。検索、既定値と違う設定の絞り込み、変更のまとめての適用ができます。
 - **サイクル・部屋プロファイル・ゲームモード・スケジュール**：Tier からサイクルを選び、Classic・Labs・Training を切り替え、曜日と時間帯でプロファイルを変えられます。
 - **サーバー**：機能のオン/オフ、言語ごとのウェルカム画面の編集、だれが何を変えたかの履歴と復元。
-- スマホでも使え、8言語に対応しています。マップ投票、プレイヤー、チャット、記録は、まだ以前のページが開きます（`v1` の印）。
+- スマホでも使え、12言語に対応しています。マップ投票、プレイヤー、チャット、記録は、まだ以前のページが開きます（`v1` の印）。
 
 | ゲーム設定（英語表示） | ゲームモード（英語表示） |
 |---|---|
@@ -117,6 +117,7 @@ KF2 の WebAdmin に、新しい管理画面（`/ServerAdmin/cde/v2/`）を加�
 - Windows と Linux の**設置スクリプト**と、ソロ用の起動ツール。
 - 止まったり固まったりしたサーバーを再起動する**見張り**。クラッシュ報告からは個人情報を除きます。Windows では、だれも遊んでいないときに Workshop の更新を入れて再起動もできます。
 - かみ合わない値を見つける**設定のチェック**（`!cdcheck`）と、元に戻せる**変更履歴**（`!cdhistory`）。
+- **使えるパークを選べます**。標準はいつもの6つで、WebAdmin か `!cdperks` で Berserker、Demolitionist、Firebug、Survivalist を足せます。ソロの練習では、いつでも10種類すべてを使えます。
 - **複数のサーバーを1画面**で確認できる画面、JSON の状態 API、クリアと再起動の Discord 通知。
 
 ### 直した不具合
@@ -149,10 +150,10 @@ KF2 の WebAdmin に、新しい管理画面（`/ServerAdmin/cde/v2/`）を加�
 | `/` | コマンドバーを開く |
 
 ## 言語と翻訳
-- **ゲーム内は7言語に対応**：英語、日本語、中国語（簡体・繁体）、韓国語、ロシア語、ポルトガル語（ブラジル）。メニューとメッセージは、KF2 の言語に合わせて表示します。ウェルカム画面、初心者ガイド、WebAdmin（KF2 本体のページも含む）では、KF2 本体にないタイ語も選べます。ガイド以外の Web ツールは6言語で、ポルトガル語とタイ語では英語で表示します。
+- **12言語に対応**：日本語、英語、フランス語、イタリア語、ドイツ語、スペイン語（スペイン）、ポーランド語、ポルトガル語（ブラジル）、ロシア語、中国語（簡体字・繁体字）、韓国語。ゲーム内のメニューとメッセージ、ウェルカム画面、初心者ガイド、WebAdmin（KF2 本体のページも含む）、Web ツール、コマンド overlay のすべてで使えます。
 - **それぞれの言語で表示。** ゲーム内は KF2 の言語、ウェルカム画面は画面内で選んだ言語、Web ページはブラウザの言語に合わせます。
 - **チャットの自動翻訳**（既定はオフ）：言語の違うプレイヤーがいると、それぞれの言語の訳も届きます。日本語・英語・韓国語の人がいる部屋で日本語で話すと、ほかの2人には英語訳と韓国語訳が出ます。翻訳サービスは MyMemory、Google Cloud Translation、Azure Translator から管理者が選び、プレイヤーは自分の分をオフにできます。オンの間は、チャットの文がそのサービスに送られます。
-- **翻訳の状態**：英語と日本語は手入れを続けています。ほかの6言語は機械翻訳をもとにした下訳で、ネイティブの確認はまだです。直したほうがよい訳は、Issue か Pull Request で教えてください。
+- **翻訳の状態**：英語と日本語は手入れを続けています。ほかの10言語は機械翻訳をもとにした下訳で、ネイティブの確認はまだです。直したほうがよい訳は、Issue か Pull Request で教えてください。
 
 ## 外部への送信
 サーバーの管理者がチャット翻訳・Discord への投稿・記録サーバーを設定しない限り、外部のサーバーには何も送りません。試合の記録は、サーバーの中に JSON で残ります。

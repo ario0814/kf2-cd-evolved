@@ -35,7 +35,12 @@ public sealed class L : INotifyPropertyChanged
     public static string Pick(string? saved,CultureInfo? windows=null)
     {
         windows??=CultureInfo.CurrentUICulture;
-        return new[]{saved,windows.Name,windows.TwoLetterISOLanguageName}.FirstOrDefault(l=>Languages.Contains(l)) ?? "en";
+        string near=windows.TwoLetterISOLanguageName switch {
+            "zh" => new[]{"TW","HK","MO","Hant"}.Any(windows.Name.Contains) ? "zh-TW" : "zh-CN",
+            "pt" => "pt-BR",
+            var two => two
+        };
+        return new[]{saved,windows.Name,near}.FirstOrDefault(l=>Languages.Contains(l)) ?? "en";
     }
     static Dictionary<string,Dictionary<string,string>> Read()
     {

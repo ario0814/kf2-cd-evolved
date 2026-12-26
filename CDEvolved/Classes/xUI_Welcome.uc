@@ -17,7 +17,7 @@
 //=============================================================================
 class xUI_Welcome extends KFGUI_Page;
 
-var protected KFGUI_Button LangButtons[8];
+var protected KFGUI_Button LangButtons[12];
 var protected KFGUI_Button GuideButton, CommandsButton, MenuButton, PlayButton, HideButton;
 var protected KFGUI_Button LinkButtons[6];
 var protected array<string> LinkURLs;  // of the buttons shown, in order
@@ -46,9 +46,9 @@ struct WrapEntry
 };
 var protected transient array<WrapEntry> WrapCache;
 
-var const string LangCodes[8];
-var const string LangFolders[8];
-var const string LangNames[8];
+var const string LangCodes[12];
+var const string LangFolders[12];
+var const string LangNames[12];
 
 function InitMenu()
 {
@@ -400,7 +400,7 @@ function DrawMenu()
 
 	DrawHero(PC, PX, PY, PW, HH, T, A, FS, YL);
 
-	// language chips, top right of the picture: as wide as the longest name
+	// language chips in two rows, top right of the picture: as wide as the longest name
 	CW = YL * 3.6;
 	for (i = 0; i < ArrayCount(LangButtons); i++)
 	{
@@ -409,7 +409,8 @@ function DrawMenu()
 	}
 	for (i = 0; i < ArrayCount(LangButtons); i++)
 	{
-		Place(LangButtons[i], PX + PW - Pad - (ArrayCount(LangButtons) - i) * (CW + Owner.CurrentStyle.Px(4)), PY + Pad * 0.8, CW, YL * 1.35);
+		Place(LangButtons[i], PX + PW - Pad - (i < 6 ? 6 - i : ArrayCount(LangButtons) - i) * (CW + Owner.CurrentStyle.Px(4)),
+			PY + Pad * 0.8 + (i < 6 ? 0.f : YL * 1.35 + Owner.CurrentStyle.Px(4)), CW, YL * 1.35);
 		LangButtons[i].bSelected = (i == LangIndex());
 	}
 
@@ -618,7 +619,7 @@ protected function DrawHero(CD_PlayerController PC, float X, float Y, float W, f
 			MakeColor(16, 19, 24, byte(235 * F * F * A)));
 	}
 	// shade at the top for the chips
-	Owner.CurrentStyle.FillBox(X, Y, W, H * 0.16, MakeColor(16, 19, 24, byte(90 * A)));
+	Owner.CurrentStyle.FillBox(X, Y, W, H * 0.28, MakeColor(16, 19, 24, byte(90 * A)));
 
 	// tag line and name
 	Canvas.DrawColor = Fade(class'CDTheme'.default.Accent, A);
@@ -930,26 +931,38 @@ defaultproperties
 	bUnique=true
 	LangCodes(0)="en"
 	LangCodes(1)="ja"
-	LangCodes(2)="zh-CN"
-	LangCodes(3)="zh-TW"
-	LangCodes(4)="ko"
-	LangCodes(5)="ru"
-	LangCodes(6)="pt-BR"
-	LangCodes(7)="th"
+	LangCodes(2)="fr"
+	LangCodes(3)="it"
+	LangCodes(4)="de"
+	LangCodes(5)="es"
+	LangCodes(6)="pl"
+	LangCodes(7)="pt-BR"
+	LangCodes(8)="ru"
+	LangCodes(9)="zh-CN"
+	LangCodes(10)="zh-TW"
+	LangCodes(11)="ko"
 	LangFolders(0)="INT"
 	LangFolders(1)="JPN"
-	LangFolders(2)="CHN"
-	LangFolders(3)="CHT"
-	LangFolders(4)="KOR"
-	LangFolders(5)="RUS"
-	LangFolders(6)="PTB"
-	LangFolders(7)="THA"
+	LangFolders(2)="FRA"
+	LangFolders(3)="ITA"
+	LangFolders(4)="DEU"
+	LangFolders(5)="ESN"
+	LangFolders(6)="POL"
+	LangFolders(7)="PTB"
+	LangFolders(8)="RUS"
+	LangFolders(9)="CHN"
+	LangFolders(10)="CHT"
+	LangFolders(11)="KOR"
 	LangNames(0)="English"
 	LangNames(1)="%u65E5%u672C%u8A9E"
-	LangNames(2)="%u7B80%u4F53%u4E2D%u6587"
-	LangNames(3)="%u7E41%u9AD4%u4E2D%u6587"
-	LangNames(4)="%uD55C%uAD6D%uC5B4"
-	LangNames(5)="%u0420%u0443%u0441%u0441%u043A%u0438%u0439"
-	LangNames(6)="Portugu%u00EAs"
-	LangNames(7)="%u0E44%u0E17%u0E22"
+	LangNames(2)="Fran%u00E7ais"
+	LangNames(3)="Italiano"
+	LangNames(4)="Deutsch"
+	LangNames(5)="Espa%u00F1ol"
+	LangNames(6)="Polski"
+	LangNames(7)="Portugu%u00EAs"
+	LangNames(8)="%u0420%u0443%u0441%u0441%u043A%u0438%u0439"
+	LangNames(9)="%u7B80%u4F53%u4E2D%u6587"
+	LangNames(10)="%u7E41%u9AD4%u4E2D%u6587"
+	LangNames(11)="%uD55C%uAD6D%uC5B4"
 }
