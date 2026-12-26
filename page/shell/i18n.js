@@ -2,10 +2,8 @@
    cycle editor and the frame). Each tool registers its own dictionary with add().
    The language is kept in localStorage 'cde.lang' (English when nothing is saved)
    and the frame tells its tools when it changes (postMessage {cde:true, lang}),
-   so they redraw in place. Korean, Traditional Chinese and Russian are
-   machine-assisted drafts, like the rest of the mod's text in those languages.
-   Brazilian Portuguese and Thai (EXTRA) are offered too: the guide is translated,
-   the other tools show English there.
+   so they redraw in place. All but English and Japanese are machine-assisted
+   drafts, like the rest of the mod's text in those languages.
 
    Markup:  data-i18n="key"             text of the element
             data-i18n-html="key"        inner HTML (only for our own dictionary text)
@@ -18,32 +16,30 @@
 })(typeof self !== 'undefined' ? self : this, function (win) {
   'use strict';
   const LANGS = [
-    ['en', 'English'], ['ja', '日本語'], ['zh-CN', '简体中文'], ['zh-TW', '繁體中文'], ['ko', '한국어'], ['ru', 'Русский']
+    ['en', 'English'], ['ja', '日本語'], ['fr', 'Français'], ['it', 'Italiano'], ['de', 'Deutsch'], ['es', 'Español'], ['pl', 'Polski'],
+    ['pt-BR', 'Português (BR)'], ['ru', 'Русский'], ['zh-CN', '简体中文'], ['zh-TW', '繁體中文'], ['ko', '한국어']
   ];
   const CODES = LANGS.map((l) => l[0]);
-  // languages only some tools translate (the guide); the rest of a page shows English
-  const EXTRA = [['pt-BR', 'Português (BR)'], ['th', 'ไทย']];
-  const ALL_LANGS = LANGS.concat(EXTRA);
-  const ALL_CODES = ALL_LANGS.map((l) => l[0]);
   const KEY = 'cde.lang';
   const DICT = {};
-  ALL_CODES.forEach((c) => { DICT[c] = {}; });
+  CODES.forEach((c) => { DICT[c] = {}; });
   const listeners = [];
 
   // ?lang=xx in the address (the game's welcome screen links with it) comes
   // first and is kept as the choice; the KF2 folder names (INT, JPN…) also work
-  const ALIAS = { int: 'en', jpn: 'ja', chn: 'zh-CN', cht: 'zh-TW', kor: 'ko', rus: 'ru', ptb: 'pt-BR', pt: 'pt-BR', tha: 'th' };
+  const ALIAS = { int: 'en', jpn: 'ja', chn: 'zh-CN', cht: 'zh-TW', kor: 'ko', rus: 'ru', ptb: 'pt-BR', pt: 'pt-BR',
+    fra: 'fr', ita: 'it', deu: 'de', esn: 'es', esl: 'es', pol: 'pl' };
   function fromAddress() {
     try {
       const m = /[?&]lang=([\w-]+)/i.exec((win && win.location && win.location.search) || '');
       if (!m) return '';
       const v = m[1].toLowerCase();
-      const exact = ALL_CODES.find((c) => c.toLowerCase() === v);
+      const exact = CODES.find((c) => c.toLowerCase() === v);
       if (exact) return exact;
       if (ALIAS[v]) return ALIAS[v];
       if (v.startsWith('zh')) return /tw|hk|mo|hant/.test(v) ? 'zh-TW' : 'zh-CN';
       if (v.startsWith('pt')) return 'pt-BR';
-      return ALL_CODES.find((c) => c === v.slice(0, 2)) || '';
+      return CODES.find((c) => c === v.slice(0, 2)) || '';
     } catch (e) { return ''; }
   }
 
@@ -116,7 +112,7 @@
   }
 
   const api = {
-    LANGS, CODES, EXTRA, ALL_LANGS, ALL_CODES, DICT, add, t, has, apply, setLang, onChange, fromAddress,
+    LANGS, CODES, DICT, add, t, has, apply, setLang, onChange, fromAddress,
     get lang() { return lang; }
   };
 
@@ -124,12 +120,66 @@
   add({
     en: { 'shell.tools': 'Tools', 'shell.stats': 'Stats', 'shell.tierlist': 'Tier list', 'shell.analyzer': 'Analyzer', 'shell.editor': 'Cycle editor', 'shell.commands': 'Commands', 'shell.guide': 'Guide', 'shell.l10n': 'Translations', 'shell.language': 'Language' },
     ja: { 'shell.tools': 'ツール', 'shell.stats': '戦績', 'shell.tierlist': 'Tier list', 'shell.analyzer': 'アナライザー', 'shell.editor': 'サイクルエディター', 'shell.commands': 'コマンド', 'shell.guide': 'ガイド', 'shell.l10n': '翻訳', 'shell.language': '言語' },
+    fr: {
+      "shell.tools": "Outils",
+      "shell.stats": "Stats",
+      "shell.tierlist": "Liste des Tiers",
+      "shell.analyzer": "Analyseur",
+      "shell.editor": "Éditeur de cycles",
+      "shell.commands": "Commandes",
+      "shell.guide": "Guide",
+      "shell.l10n": "Traductions",
+      "shell.language": "Langue"
+    },
+    it: {
+      "shell.tools": "Strumenti",
+      "shell.stats": "Statistiche",
+      "shell.tierlist": "Elenco dei Tier",
+      "shell.analyzer": "Analizzatore",
+      "shell.editor": "Editor dei cicli",
+      "shell.commands": "Comandi",
+      "shell.guide": "Guida",
+      "shell.l10n": "Traduzioni",
+      "shell.language": "Lingua"
+    },
+    de: {
+      "shell.tools": "Tools",
+      "shell.stats": "Statistik",
+      "shell.tierlist": "Tier-Liste",
+      "shell.analyzer": "Analyse",
+      "shell.editor": "Cycle-Editor",
+      "shell.commands": "Befehle",
+      "shell.guide": "Anleitung",
+      "shell.l10n": "Übersetzungen",
+      "shell.language": "Sprache"
+    },
+    es: {
+      "shell.tools": "Herramientas",
+      "shell.stats": "Estadísticas",
+      "shell.tierlist": "Lista de Tier",
+      "shell.analyzer": "Analizador",
+      "shell.editor": "Editor de ciclos",
+      "shell.commands": "Comandos",
+      "shell.guide": "Guía",
+      "shell.l10n": "Traducciones",
+      "shell.language": "Idioma"
+    },
+    pl: {
+      "shell.tools": "Narzędzia",
+      "shell.stats": "Statystyki",
+      "shell.tierlist": "Lista Tier",
+      "shell.analyzer": "Analizator",
+      "shell.editor": "Edytor cykli",
+      "shell.commands": "Komendy",
+      "shell.guide": "Przewodnik",
+      "shell.l10n": "Tłumaczenia",
+      "shell.language": "Język"
+    },
     'zh-CN': { 'shell.tools': '工具', 'shell.stats': '战绩', 'shell.tierlist': 'Tier 列表', 'shell.analyzer': '分析器', 'shell.editor': '刷怪循环编辑器', 'shell.commands': '命令', 'shell.guide': '指南', 'shell.l10n': '翻译', 'shell.language': '语言' },
     'zh-TW': { 'shell.tools': '工具', 'shell.stats': '戰績', 'shell.tierlist': 'Tier 列表', 'shell.analyzer': '分析器', 'shell.editor': '刷怪循環編輯器', 'shell.commands': '指令', 'shell.guide': '指南', 'shell.l10n': '翻譯', 'shell.language': '語言' },
     ko: { 'shell.tools': '도구', 'shell.stats': '전적', 'shell.tierlist': '티어 리스트', 'shell.analyzer': '분석기', 'shell.editor': '사이클 편집기', 'shell.commands': '명령어', 'shell.guide': '가이드', 'shell.l10n': '번역', 'shell.language': '언어' },
     ru: { 'shell.tools': 'Инструменты', 'shell.stats': 'Статистика', 'shell.tierlist': 'Тир-лист', 'shell.analyzer': 'Анализатор', 'shell.editor': 'Редактор циклов', 'shell.commands': 'Команды', 'shell.guide': 'Руководство', 'shell.l10n': 'Переводы', 'shell.language': 'Язык' },
     'pt-BR': { 'shell.tools': 'Ferramentas', 'shell.stats': 'Estatísticas', 'shell.tierlist': 'Lista de Tiers', 'shell.analyzer': 'Analisador', 'shell.editor': 'Editor de ciclos', 'shell.commands': 'Comandos', 'shell.guide': 'Guia', 'shell.l10n': 'Traduções', 'shell.language': 'Idioma' },
-    th: { 'shell.tools': 'เครื่องมือ', 'shell.stats': 'สถิติ', 'shell.tierlist': 'รายการ Tier', 'shell.analyzer': 'ตัววิเคราะห์', 'shell.editor': 'ตัวแก้ไขไซเคิล', 'shell.commands': 'คำสั่ง', 'shell.guide': 'คู่มือ', 'shell.l10n': 'การแปล', 'shell.language': 'ภาษา' }
   });
   return api;
 });

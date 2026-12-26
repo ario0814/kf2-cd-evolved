@@ -10,7 +10,7 @@
    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="40"/></Grid.ColumnDefinitions>
    <TextBlock Text="CD" FontSize="17" FontWeight="Bold" Foreground="#60E4C6" VerticalAlignment="Center" HorizontalAlignment="Center"/>
    <Border Grid.Column="1" CornerRadius="4" Background="#283544" VerticalAlignment="Center" Height="20">
-    <TextBlock x:Name="KeyLabel" FontSize="13" Foreground="#F4F8FA" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+    <Viewbox StretchDirection="DownOnly" Margin="2,0"><TextBlock x:Name="KeyLabel" FontSize="13" Foreground="#F4F8FA"/></Viewbox>
    </Border>
   </Grid>
  </Border>

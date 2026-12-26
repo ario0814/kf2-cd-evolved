@@ -1,6 +1,6 @@
 # CD Evolved
 
-**English** | [日本語](README.ja.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [한국어](README.ko.md) | [Русский](README.ru.md) | [Português (Brasil)](README.pt-BR.md) | [ไทย](README.th.md)
+**English** | [日本語](README.ja.md) | [Français](README.fr.md) | [Italiano](README.it.md) | [Deutsch](README.de.md) | [Español](README.es.md) | [Polski](README.pl.md) | [Português (Brasil)](README.pt-BR.md) | [Русский](README.ru.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [한국어](README.ko.md)
 
 A Controlled Difficulty (CD) server mod for **Killing Floor 2**. It carries on the features of [CD - Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition) by asapi, itself based on the original [Controlled Difficulty](https://github.com/notblackout/kf2-controlled-difficulty) by Blackout, and adds menus for what used to need a chat command, practice tools, a Tier list of spawn cycles, detailed stats and translations. It is built on the work of the developers who made and carried on CD: see [Credits and thanks](#credits).
 
@@ -39,7 +39,7 @@ A small Windows app of CD Evolved's own: press `F10` over the game, pick a comma
 
 - **Nothing to memorize**: search by what a command does, with an explanation and examples. Favorites, history, presets of settings and a comparison of the spawn cycles are in it too.
 - **You confirm**: check the text in the game and press Enter. The app can press Enter for you if you turn that on, but never for settings or admin commands.
-- **[Download it](https://github.com/ario0814/kf2-cd-evolved/releases/latest/download/CDEvolved-Overlay.zip)**, extract the zip and run `CDOverlay.exe`. Set KF2 to Borderless. It is a separate download, because a Workshop item cannot carry a Windows app. The app is in English and Japanese, and its source is in [`Overlay/`](Overlay/README.md).
+- **[Download it](https://github.com/ario0814/kf2-cd-evolved/releases/latest/download/CDEvolved-Overlay.zip)**, extract the zip and run `CDOverlay.exe`. Set KF2 to Borderless. It is a separate download, because a Workshop item cannot carry a Windows app. The app is in the same 12 languages as the mod, and its source is in [`Overlay/`](Overlay/README.md).
 - **Before you use it**: it only sends key presses. It does not read the game's memory, change its files or use the network. Steam's agreement forbids macros and other automation, and neither Valve nor Tripwire has approved this app, so there is no guarantee that your account is unaffected. It is not code-signed, so Windows may show a warning.
 
 ![The command overlay](docs/images/overlay.jpg)
@@ -107,7 +107,7 @@ KF2's WebAdmin gets a new admin app at `/ServerAdmin/cde/v2/`. It was drawn from
 - **Game settings**: names and explanations first, ini keys second. Search, see what is not at its default, and apply all changes together.
 - **Spawn cycles, room profiles, game modes and schedule**: pick a cycle by Tier, choose Classic, Labs or Training, and switch profiles by day and hour.
 - **Server**: turn features on and off, edit the welcome screen in each language, and see who changed what, with a way back.
-- It works on a phone and in 8 languages. Map vote, players, chat and records still open the older pages (marked `v1`).
+- It works on a phone and in 12 languages. Map vote, players, chat and records still open the older pages (marked `v1`).
 
 | Game settings | Game modes |
 |---|---|
@@ -117,6 +117,7 @@ KF2's WebAdmin gets a new admin app at `/ServerAdmin/cde/v2/`. It was drawn from
 - **Setup scripts** for Windows and Linux, and a launcher for solo play.
 - **Watchdog** that restarts a server that stops or hangs, with crash reports that leave out personal data. On Windows it can also restart for Workshop updates while nobody is playing.
 - **Settings check** (`!cdcheck`) for values that do not fit together, and a **change history** you can restore from (`!cdhistory`).
+- **Choose which perks players can use**. The usual six are on, and Berserker, Demolitionist, Firebug and Survivalist can be added in WebAdmin or with `!cdperks`. Solo practice always has all ten.
 - **Several servers on one screen**, a JSON status API, and Discord notices for clears and restarts.
 
 ### Fixes
@@ -149,10 +150,10 @@ The game mode is `?Game=CDEvolved.CD_Survival`. Settings are in `KFCDEvolved.ini
 | `/` | open the command bar |
 
 ## Languages and translation
-- **7 languages in the game**: English, Japanese, Simplified and Traditional Chinese, Korean, Russian and Brazilian Portuguese. The menus and messages follow the language Killing Floor 2 runs in. The welcome screen, the beginner's guide and WebAdmin, including KF2's own WebAdmin pages, are also in Thai, which Killing Floor 2 itself does not have. The web tools other than the guide are in six languages; Portuguese and Thai show English there.
+- **12 languages**: English, Japanese, French, Italian, German, Spanish (Spain), Polish, Brazilian Portuguese, Russian, Simplified Chinese, Traditional Chinese and Korean. The menus and messages in the game, the welcome screen, the beginner's guide, WebAdmin (including KF2's own WebAdmin pages), the web tools and the command overlay are all in them.
 - **Each player sees their own.** The game follows KF2's language, the welcome screen has a language picker, and web pages follow the browser.
 - **Chat translation** (off by default): when players use different languages, each of them also gets the line in their own. With English, Japanese and Korean players in one room, a Japanese line reaches the others in English and in Korean. The admin picks MyMemory, Google Cloud Translation or Azure Translator, and each player can turn it off. While it is on, chat lines are sent to that service.
-- **State of the translations**: English and Japanese are maintained. The other six are machine-assisted drafts that no native speaker has checked yet. Corrections are welcome as an issue or a pull request.
+- **State of the translations**: English and Japanese are maintained. The other ten are machine-assisted drafts that no native speaker has checked yet. Corrections are welcome as an issue or a pull request.
 
 ## Privacy
 Nothing is sent to an outside server unless the server's admin turns on chat translation or Discord posts, or sets a record server. Match stats stay on the server as JSON files.

@@ -1091,7 +1091,7 @@
 
   /* ================================================================ welcome screen */
 
-  var WEB_TO_WELCOME = { INT: 'en', JPN: 'ja', CHN: 'zh-CN', CHT: 'zh-TW', KOR: 'ko', RUS: 'ru', PTB: 'pt-BR', THA: 'th' };
+  var WEB_TO_WELCOME = { INT: 'en', JPN: 'ja', CHN: 'zh-CN', CHT: 'zh-TW', KOR: 'ko', RUS: 'ru', PTB: 'pt-BR', FRA: 'fr', ITA: 'it', DEU: 'de', ESN: 'es', POL: 'pl' };
 
   PAGES.welcome = function () {
     var main, W = null, saved = '', tab = 'all';
@@ -1330,7 +1330,7 @@
   get('boot').then(function (b) {
     B = b;
     var wl = WEB_TO_WELCOME[b.lang];
-    document.documentElement.lang = wl || (b.lang === 'PTB' ? 'pt-BR' : b.lang === 'THA' ? 'th' : 'en');
+    document.documentElement.lang = wl || 'en';
     renderNav();
     route();
   }).catch(function (e) {

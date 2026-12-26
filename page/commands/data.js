@@ -1187,7 +1187,7 @@
       "!cdperks"
      ],
      "cat": "settings",
-     "group": "other",
+     "group": "players",
      "option": "AllowedPerks",
      "dynamic": false,
      "values": "all|commando,support,fieldmedic,gunslinger,sharpshooter,swat,berserker,demolitionist,firebug,survivalist",
@@ -2103,6 +2103,10 @@
       "name": "关闭的功能",
       "help": "本房间关闭的 CD 功能，用逗号分隔（scoreboard, deathrecap, leaderboard, badges, profilevote, replay）。none 表示全部开启。"
      },
+     "AllowedPerks": {
+      "name": "可选职业",
+      "help": "玩家可以选择的职业。更改从下一张地图开始生效，进行中的对局保持原有职业。至少保留一个，列表为空时恢复为通常的六个。单人练习始终提供全部十个。"
+     },
      "NoZedTime": {
       "name": "禁用丧尸时间",
       "help": "设为 true 时，整场比赛都不会触发丧尸时间。"
@@ -2312,6 +2316,10 @@
      "DisabledFeatures": {
       "name": "關閉的功能",
       "help": "本房間關閉的 CD 功能，以逗號分隔（scoreboard, deathrecap, leaderboard, badges, profilevote, replay）。none 表示全部開啟。"
+     },
+     "AllowedPerks": {
+      "name": "可選職業",
+      "help": "玩家可以選擇的職業。變更從下一張地圖開始生效，進行中的比賽維持原有職業。至少保留一個，清單為空時恢復為通常的六個。單人練習一律提供全部十個。"
      },
      "NoZedTime": {
       "name": "停用 Zed 時間",
@@ -2523,6 +2531,10 @@
       "name": "비활성화할 기능",
       "help": "이 방에서 끄는 CD 기능을 쉼표로 구분해 지정합니다 (scoreboard, deathrecap, leaderboard, badges, profilevote, replay). none이면 모두 켭니다."
      },
+     "AllowedPerks": {
+      "name": "선택 가능한 퍽",
+      "help": "플레이어가 고를 수 있는 퍽입니다. 변경은 다음 맵부터 적용되며, 진행 중인 경기의 퍽은 그대로입니다. 최소 하나는 켜져 있어야 하고, 비워 두면 기본 여섯 개로 돌아갑니다. 혼자 하는 연습에서는 항상 열 개를 모두 고를 수 있습니다."
+     },
      "NoZedTime": {
       "name": "제드 타임 없음",
       "help": "true면 경기 내내 제드 타임이 발생하지 않습니다."
@@ -2733,6 +2745,10 @@
       "name": "Отключённые функции",
       "help": "Функции CD, отключённые в комнате, через запятую (scoreboard, deathrecap, leaderboard, badges, profilevote, replay). none — всё включено."
      },
+     "AllowedPerks": {
+      "name": "Доступные перки",
+      "help": "Перки, которые могут выбирать игроки. Изменение действует со следующей карты: в текущем матче перки остаются прежними. Хотя бы один остаётся включённым, а пустой список означает обычные шесть. В одиночной тренировке всегда доступны все десять."
+     },
      "NoZedTime": {
       "name": "Без «Времени мутантов»",
       "help": "true отключает «Время мутантов» на весь матч."
@@ -2840,6 +2856,1290 @@
      "ZTSpawnSlowdown": {
       "name": "Замедление спавна в режиме «Время мутантов»",
       "help": "Во сколько раз увеличивается интервал спавна в режиме «Время мутантов» при ZTSpawnMode=clockwork. 1 — без изменения. Диапазон: 1–10."
+     }
+    },
+    "pt-BR": {
+     "AlbinoAlphas": {
+      "name": "Coágulos Alfa albinos",
+      "help": "false substitui Amotinados (Coágulos Alfa albinos) por Coágulos Alfa comuns."
+     },
+     "AlbinoCrawlers": {
+      "name": "Rastejadores albinos",
+      "help": "false substitui Rastejadores Elite (Rastejadores albinos) por Rastejadores comuns."
+     },
+     "AlbinoGorefasts": {
+      "name": "Chacinadores albinos",
+      "help": "false substitui Sangrentos (Chacinadores albinos) por Chacinadores comuns."
+     },
+     "AutoPause": {
+      "name": "Pausa automática no Comerciante",
+      "help": "true pausa a contagem do comerciante assim que o tempo do comerciante começa."
+     },
+     "Boss": {
+      "name": "Chefe",
+      "help": "Qual chefe aparece na leva do chefe: volter / patriarch / kfp / abomination / matriarch / cyst (um Cyst no lugar do chefe) / random / all (todos os cinco)."
+     },
+     "BossDifficulty": {
+      "name": "Dificuldade do Chefe",
+      "help": "Dificuldade usada para calcular a vida e o dano do chefe: 0=Normal, 1=Difícil, 2=Suicida, 3=Inferno na Terra."
+     },
+     "CountHeadshotsPerPellet": {
+      "name": "Tiros na cabeça por projétil",
+      "help": "true conta um headshot por projétil de escopeta que acerta a cabeça. Só muda as estatísticas (precisão e taxa de headshots)."
+     },
+     "DisableBoss": {
+      "name": "Pular leva do Chefe",
+      "help": "true pula a leva do chefe: a partida é vencida quando a última leva normal termina."
+     },
+     "DisableBossMinions": {
+      "name": "Sem lacaios do Chefe",
+      "help": "true impede que o chefe invoque lacaios."
+     },
+     "DisableRobots": {
+      "name": "Sem robôs",
+      "help": "true substitui R.E.D.A.s (robôs) por Esfoladores ou Perseguidores, e Esfoladores e Perseguidores nascem só nas versões comuns."
+     },
+     "DisableSpawners": {
+      "name": "Sem spawners (portas do Perseguidor)",
+      "help": "true desliga os spawners especiais do mapa (KFSpawner), então os Zeds vêm só dos pontos de spawn normais."
+     },
+     "EnableReadySystem": {
+      "name": "Confirmação de prontidão",
+      "help": "true permite que a equipe encerre a pausa do comerciante. Quando todos digitam !cdr, a contagem é retomada para a próxima leva."
+     },
+     "FleshpoundRageSpawns": {
+      "name": "Carniceiros nascem enfurecidos",
+      "help": "true permite que Carniceiros surjam enfurecidos com a mesma chance do jogo original. Com false, nunca surgem enfurecidos."
+     },
+     "StartingWeaponTier": {
+      "name": "Nível da arma inicial",
+      "help": "Nível das armas iniciais. 1-4."
+     },
+     "StartwithFullAmmo": {
+      "name": "Começar com munição cheia",
+      "help": "true faz você começar com munição cheia."
+     },
+     "StartwithFullArmor": {
+      "name": "Começar com armadura cheia",
+      "help": "true faz você começar com armadura cheia."
+     },
+     "StartwithFullGrenade": {
+      "name": "Começar com o máximo de granadas",
+      "help": "true faz você começar com o máximo de granadas."
+     },
+     "SpawnCycle": {
+      "name": "Ciclo de spawn",
+      "help": "Ordem em que os Zeds surgem em cada leva (ciclo de spawn). Use o nome de um ciclo, ini (ciclo definido no arquivo ini) ou unmodded (jogo original)."
+     },
+     "TraderTime": {
+      "name": "Tempo do Comerciante",
+      "help": "Duração do tempo do comerciante em segundos. Definido no ini; não pode ser mudado pelo chat nem por esta página."
+     },
+     "ZedsTeleportCloser": {
+      "name": "Zeds se teletransportam para perto",
+      "help": "true permite que Zeds distantes e fora de vista se teletransportem para mais perto dos jogadores, como no jogo original. false impede isso."
+     },
+     "ZTSpawnMode": {
+      "name": "Modo de spawn na Hora dos Zeds",
+      "help": "Como os Zeds surgem durante a Hora dos Zeds: clockwork aumenta o intervalo de spawn conforme ZTSpawnSlowdown e unmodded mantém o padrão do jogo."
+     },
+     "ShareStats": {
+      "name": "Compartilhar estatísticas",
+      "help": "true deixa os jogadores verem os números uns dos outros na tela de resultado. false mostra a cada jogador só os seus."
+     },
+     "RejoinRestore": {
+      "name": "Restaurar ao reconectar",
+      "help": "true: se a conexão cair, o jogador recupera a Grana, as armas (com melhorias e munição), as granadas e a armadura ao voltar à mesma partida. A vida não é preservada. O prazo em minutos é definido por RejoinKeepMinutes (KFCDEvolved.ini, 15 por padrão). false: reconexão padrão do KF2 com as armas iniciais."
+     },
+     "RejoinHoldMinutes": {
+      "name": "Vaga reservada (min)",
+      "help": "Minutos em que a vaga de um jogador cuja conexão caiu durante a partida fica reservada, para ele voltar depois de um travamento ou reinício. Enquanto isso, novos jogadores esperam na fila como espectadores e entram quando abre uma vaga (bJoinQueue no KFCDEvolved.ini); sem vaga de espectador, recebem o motivo de não poderem entrar. Requer RejoinRestore. 0: não reservar. !cdhold mostra as vagas reservadas e a fila; !cdhold clear (admin) as libera."
+     },
+     "DisabledFeatures": {
+      "name": "Recursos desativados",
+      "help": "Recursos do CD desativados nesta sala, separados por vírgula: scoreboard, deathrecap, leaderboard, badges, profilevote, replay. none mantém tudo ligado."
+     },
+     "AllowedPerks": {
+      "name": "Classes permitidas",
+      "help": "As classes que os jogadores podem escolher. Uma mudança vale a partir do próximo mapa: a partida em andamento mantém suas classes. Pelo menos uma fica ativa, e uma lista vazia equivale às seis de sempre. O treino solo sempre oferece todas as dez."
+     },
+     "NoZedTime": {
+      "name": "Sem Hora dos Zeds",
+      "help": "true desativa a Hora dos Zeds durante toda a partida."
+     },
+     "HeadshotOnly": {
+      "name": "Apenas tiros na cabeça",
+      "help": "true: acertos no corpo do Zed não causam dano, só headshots contam (explosões e fogo ainda causam)."
+     },
+     "ZedSpeed": {
+      "name": "Velocidade dos Zeds",
+      "help": "Multiplica a velocidade de movimento dos Zeds que nascerem de agora em diante (0.5-2.0)."
+     },
+     "ZedDamage": {
+      "name": "Dano dos Zeds",
+      "help": "Multiplica o dano que os Zeds causam aos jogadores (0.25-4.0)."
+     },
+     "BossCount": {
+      "name": "Quantidade de Chefes",
+      "help": "Quantos chefes a leva do chefe gera (1-5). Boss=all sempre tem cinco."
+     },
+     "LoopWaves": {
+      "name": "Levas em loop",
+      "help": "true com DisableBoss=true: após a última leva a partida recomeça da leva 1 (sem fim)."
+     },
+     "ExcludedVolumes": {
+      "name": "Volumes de spawn excluídos",
+      "help": "Volumes de spawn que os Zeds nunca usam. Separe os nomes por vírgulas (consulte a sobreposição de volumes). none permite todos."
+     },
+     "VolumeWeights": {
+      "name": "Pesos dos volumes de spawn",
+      "help": "Ajusta a chance de uso de cada volume de spawn. Separe os pares NAME:WEIGHT por vírgulas (KFSpawnVolume_12:2). none desativa o ajuste."
+     },
+     "ZedReplace": {
+      "name": "Substituição de Zeds",
+      "help": "Substitui um tipo de Zed por outro. Use pares FROM:TO separados por vírgulas com os códigos do ciclo (CY:CL, SC:FP). Não se aplica às levas de chefe."
+     },
+     "SpecialWave": {
+      "name": "Levas especiais",
+      "help": "Faz todos os Zeds da leva surgirem como um único tipo. Separe os pares WAVE:ZED por vírgulas (3:FP = leva 3 só com Carniceiros)."
+     },
+     "FakesMode": {
+      "name": "Modo de fakes",
+      "help": "ignore_humans: os valores de fakes são o número de jogadores. add_with_humans: os jogadores humanos são somados a eles."
+     },
+     "DifficultyMode": {
+      "name": "Modo de dificuldade",
+      "help": "classic: as configurações ficam como estão. adaptive: a carga da próxima leva sobe ou desce conforme a folga da equipe na última. progressive: a carga sobe a cada leva vencida. Vale a partir da próxima partida."
+     },
+     "CycleSource": {
+      "name": "Origem do ciclo",
+      "help": "existing: os esquadrões vêm de SpawnCycle. generated: os esquadrões de cada leva são criados a partir de modelos, com dificuldade baseada em StartDifficulty e na carga (DifficultySeed). A mudança vale a partir da próxima partida."
+     },
+     "StartDifficulty": {
+      "name": "Dificuldade inicial",
+      "help": "Carga inicial das partidas adaptive e progressive. custom mantém MaxMonsters, WaveSizeFakes e CohortSize como estão; easy, normal, hard e extreme usam valores prontos (MaxMonsters 16, 24, 32, 48). Também define a dificuldade das levas geradas."
+     },
+     "DifficultySeed": {
+      "name": "Semente do gerador",
+      "help": "Semente do ciclo gerado. 0 escolhe uma nova a cada partida; o mesmo número gera os mesmos esquadrões."
+     },
+     "ProgressiveEndless": {
+      "name": "Progressivo sem fim",
+      "help": "Com DifficultyMode=progressive: true volta à leva 1 depois da última (sem chefe) e continua subindo a carga até a equipe ser eliminada."
+     },
+     "BossHPFakes": {
+      "name": "Fakes de vida do Chefe",
+      "help": "Número de jogadores usado para calcular a vida do chefe (6 equivale à vida para 6 jogadores). 1-32."
+     },
+     "CohortSize": {
+      "name": "Tamanho da coorte",
+      "help": "Máximo de Zeds que podem surgir por verificação de spawn (a cada SpawnPoll). 0 desativa o modo de coortes e gera um esquadrão por vez."
+     },
+     "WaveSizeFakes": {
+      "name": "Fakes de tamanho da leva",
+      "help": "Número de jogadores usado para calcular a quantidade de Zeds em cada leva. 1-160."
+     },
+     "MaxMonsters": {
+      "name": "Máx. de monstros",
+      "help": "Número máximo de Zeds vivos no mapa ao mesmo tempo. 0 usa o valor do jogo original para o número de jogadores."
+     },
+     "SpawnMod": {
+      "name": "Mod de spawn",
+      "help": "Parcela do ajuste de intervalo de spawn do jogo que deve ser mantida (0-1). Com 0, só SpawnPoll define o ritmo. 1 mantém o ajuste original."
+     },
+     "SpawnPoll": {
+      "name": "Intervalo de verificação de spawn",
+      "help": "Segundos entre verificações de spawn. Quanto menor o valor, mais rápido os Zeds aparecem. 0.1-60."
+     },
+     "ScrakeHPFakes": {
+      "name": "Fakes de vida do Retalhador",
+      "help": "Número de jogadores usado para calcular a vida do Retalhador. 1-32."
+     },
+     "FleshpoundHPFakes": {
+      "name": "Fakes de vida do Carniceiro",
+      "help": "Número de jogadores usado para calcular a vida do Carniceiro. 1-32."
+     },
+     "QuarterPoundHPFakes": {
+      "name": "Fakes de vida do Meio-Quilo",
+      "help": "Número de jogadores usado para calcular a vida do Meio-Quilo (mini Carniceiro). 1-32."
+     },
+     "TrashHPFakes": {
+      "name": "Fakes de vida dos pequenos e médios",
+      "help": "Número de jogadores usado para calcular a vida dos Zeds pequenos e médios. 1-32."
+     },
+     "ZTSpawnSlowdown": {
+      "name": "Redução de spawn na Hora dos Zeds",
+      "help": "Com ZTSpawnMode=clockwork, indica por quanto multiplicar o intervalo de spawn durante a Hora dos Zeds. 1 mantém o intervalo normal. 1-10."
+     }
+    },
+    "fr": {
+     "AlbinoAlphas": {
+      "name": "Andouilles Alpha albinos",
+      "help": "false remplace les Émeutiers (Andouilles Alpha albinos) par des Andouilles Alpha ordinaires."
+     },
+     "AlbinoCrawlers": {
+      "name": "Lèche-bottes albinos",
+      "help": "false remplace les Lèche-bottes élite (Lèche-bottes albinos) par des Lèche-bottes ordinaires."
+     },
+     "AlbinoGorefasts": {
+      "name": "Éventreurs albinos",
+      "help": "false remplace les Égorgeurs (Éventreurs albinos) par des Éventreurs ordinaires."
+     },
+     "AutoPause": {
+      "name": "Pause auto de la marchande",
+      "help": "true met en pause le compte à rebours de la marchande dès son ouverture."
+     },
+     "Boss": {
+      "name": "Boss",
+      "help": "Le boss de la vague de boss : volter / patriarch / kfp / abomination / matriarch / cyst (un Kyste au lieu d'un boss) / random / all (les cinq)."
+     },
+     "BossDifficulty": {
+      "name": "Difficulté du boss",
+      "help": "La difficulté utilisée pour la santé et les dégâts du boss : 0=Normal, 1=Difficile, 2=Suicidaire, 3=Enfer sur Terre."
+     },
+     "CountHeadshotsPerPellet": {
+      "name": "Tirs à la tête par plomb",
+      "help": "true compte un tir à la tête pour chaque plomb de fusil à pompe. Seules les stats changent (précision, taux de tirs à la tête)."
+     },
+     "DisableBoss": {
+      "name": "Sans vague de boss",
+      "help": "true supprime la vague de boss : le match est gagné à la fin de la dernière vague normale."
+     },
+     "DisableBossMinions": {
+      "name": "Boss sans sbires",
+      "help": "true empêche le boss d'appeler des sbires."
+     },
+     "DisableRobots": {
+      "name": "Sans robots",
+      "help": "true remplace les R.E.D.A. (robots) par des Bogues ou des Rôdeuses, qui n'apparaissent eux-mêmes que dans leur version ordinaire."
+     },
+     "DisableSpawners": {
+      "name": "Sans générateurs (portes à Rôdeuses)",
+      "help": "true désactive les générateurs spéciaux de la carte (KFSpawner) : les zeds ne viennent que des points d'apparition normaux."
+     },
+     "EnableReadySystem": {
+      "name": "Système « Prêt »",
+      "help": "true permet à l'équipe de quitter la marchande en pause : quand tout le monde a tapé !cdr, la pause prend fin et la vague suivante arrive."
+     },
+     "FleshpoundRageSpawns": {
+      "name": "Barbacks enragés à l'apparition",
+      "help": "true laisse les Barbacks apparaître déjà enragés, avec la probabilité d'origine. false : jamais enragés à l'apparition."
+     },
+     "StartingWeaponTier": {
+      "name": "Niveau des armes de départ",
+      "help": "Le niveau des armes avec lesquelles vous commencez. 1-4."
+     },
+     "StartwithFullAmmo": {
+      "name": "Départ munitions pleines",
+      "help": "true : vous commencez avec toutes vos munitions."
+     },
+     "StartwithFullArmor": {
+      "name": "Départ armure pleine",
+      "help": "true : vous commencez avec une armure complète."
+     },
+     "StartwithFullGrenade": {
+      "name": "Départ grenades pleines",
+      "help": "true : vous commencez avec toutes vos grenades."
+     },
+     "SpawnCycle": {
+      "name": "Spawn cycle",
+      "help": "L'ordre d'apparition des zeds dans chaque vague (spawn cycle) : un nom de cycle, ini (le cycle écrit dans l'ini) ou unmodded (jeu d'origine)."
+     },
+     "TraderTime": {
+      "name": "Durée de la marchande",
+      "help": "Durée de la marchande en secondes. Se règle dans l'ini ; non modifiable depuis le chat ou cette page."
+     },
+     "ZedsTeleportCloser": {
+      "name": "Téléportation des zeds",
+      "help": "true laisse les zeds éloignés et hors de vue se rapprocher des joueurs (jeu d'origine). false l'empêche."
+     },
+     "ZTSpawnMode": {
+      "name": "Mode d'apparition en Zed Time",
+      "help": "L'apparition des zeds en Zed Time : clockwork la ralentit selon ZTSpawnSlowdown, unmodded est le jeu d'origine."
+     },
+     "ShareStats": {
+      "name": "Partage des stats",
+      "help": "true permet aux joueurs de voir les chiffres des autres sur l'écran des résultats. false ne montre à chacun que les siens."
+     },
+     "RejoinRestore": {
+      "name": "Récupération au retour",
+      "help": "true : un joueur déconnecté récupère son fric, ses armes (avec améliorations et munitions), ses grenades et son armure en rejoignant le même match. La santé n'est pas conservée. Gardé pendant RejoinKeepMinutes (KFCDEvolved.ini, 15 par défaut). false : retour standard de KF2 (armes de départ)."
+     },
+     "RejoinHoldMinutes": {
+      "name": "Place gardée (min)",
+      "help": "Minutes pendant lesquelles la place d'un joueur déconnecté en plein match est gardée, pour qu'il puisse revenir après un crash ou un redémarrage. En attendant, les nouveaux joueurs patientent en spectateurs dans la file d'attente et jouent dès qu'une place se libère (bJoinQueue dans KFCDEvolved.ini) ; s'il n'y a plus de place de spectateur, on leur dit pourquoi ils ne peuvent pas entrer. Nécessite RejoinRestore. 0 : aucune place gardée. !cdhold affiche les places gardées et la file ; !cdhold clear (admin) les libère."
+     },
+     "DisabledFeatures": {
+      "name": "Fonctions désactivées",
+      "help": "Fonctions CD désactivées dans ce salon, séparées par des virgules : scoreboard, deathrecap, leaderboard, badges, profilevote, replay. none les garde toutes."
+     },
+     "AllowedPerks": {
+      "name": "Classes autorisées",
+      "help": "Les classes que les joueurs peuvent choisir. Un changement prend effet à la carte suivante : une partie en cours garde ses classes. Au moins une reste activée, et une liste vide rétablit les six habituelles. L'entraînement en solo propose toujours les dix."
+     },
+     "NoZedTime": {
+      "name": "Sans ZED Time",
+      "help": "true désactive le ZED time pour tout le match."
+     },
+     "HeadshotOnly": {
+      "name": "Tirs à la tête seuls",
+      "help": "true : toucher le corps d'un zed ne fait aucun dégât, seuls les tirs à la tête comptent (les explosions et le feu font toujours des dégâts)."
+     },
+     "ZedSpeed": {
+      "name": "Vitesse des zeds",
+      "help": "Multiplie la vitesse de déplacement des zeds qui apparaissent à partir de maintenant (0.5-2.0)."
+     },
+     "ZedDamage": {
+      "name": "Dégâts des zeds",
+      "help": "Multiplie les dégâts que les zeds infligent aux joueurs (0.25-4.0)."
+     },
+     "BossCount": {
+      "name": "Nombre de boss",
+      "help": "Nombre de boss dans la vague de boss (1-5). Boss=all en a toujours cinq."
+     },
+     "LoopWaves": {
+      "name": "Vagues en boucle",
+      "help": "true avec DisableBoss=true : après la dernière vague, le match reprend à la vague 1 (sans fin)."
+     },
+     "ExcludedVolumes": {
+      "name": "Volumes d'apparition exclus",
+      "help": "Volumes d'apparition que les zeds n'utilisent jamais, noms séparés par des virgules (voir l'affichage des volumes). none les utilise tous."
+     },
+     "VolumeWeights": {
+      "name": "Poids des volumes d'apparition",
+      "help": "Rend des volumes d'apparition plus ou moins probables, NAME:WEIGHT séparés par des virgules (KFSpawnVolume_12:2). none le désactive."
+     },
+     "ZedReplace": {
+      "name": "Remplacement de zeds",
+      "help": "Les zeds d'un type apparaissent sous la forme d'un autre, FROM:TO séparés par des virgules avec les noms des cycles (CY:CL, SC:FP). Pas dans les vagues de boss."
+     },
+     "SpecialWave": {
+      "name": "Vagues spéciales",
+      "help": "Tous les zeds d'une vague sont du même type, WAVE:ZED séparés par des virgules (3:FP = que des Barbacks à la vague 3)."
+     },
+     "FakesMode": {
+      "name": "Mode des fakes",
+      "help": "ignore_humans : les valeurs fakes sont le nombre de joueurs. add_with_humans : les joueurs humains s'y ajoutent."
+     },
+     "DifficultyMode": {
+      "name": "Mode de difficulté",
+      "help": "classic : les paramètres restent tels quels. adaptive : la charge de la vague suivante monte ou descend selon la marge de l'équipe à la dernière vague. progressive : la charge monte après chaque vague terminée. Prend effet au prochain match."
+     },
+     "CycleSource": {
+      "name": "Source du cycle",
+      "help": "existing : les escouades viennent de SpawnCycle. generated : les escouades de chaque vague sont construites à partir de modèles, en visant une difficulté qui suit StartDifficulty et la charge (DifficultySeed). Prend effet au prochain match."
+     },
+     "StartDifficulty": {
+      "name": "Difficulté de départ",
+      "help": "Charge de départ des matchs adaptive et progressive. custom garde MaxMonsters, WaveSizeFakes et CohortSize tels quels ; easy, normal, hard et extreme utilisent des valeurs prédéfinies (MaxMonsters 16, 24, 32, 48). Fixe aussi la difficulté des vagues générées."
+     },
+     "DifficultySeed": {
+      "name": "Graine du générateur",
+      "help": "Graine du cycle généré. 0 en choisit une nouvelle à chaque match ; le même nombre redonne les mêmes escouades."
+     },
+     "ProgressiveEndless": {
+      "name": "Progressif sans fin",
+      "help": "Avec DifficultyMode=progressive : true revient à la vague 1 après la dernière vague (sans boss) et continue d'augmenter la charge jusqu'à l'élimination de l'équipe."
+     },
+     "BossHPFakes": {
+      "name": "HP fakes du boss",
+      "help": "La santé du boss est calculée comme s'il y avait ce nombre de joueurs (6 = santé pour 6 joueurs). 1-32."
+     },
+     "CohortSize": {
+      "name": "Taille de cohorte",
+      "help": "Le nombre maximal de zeds qui apparaissent à chaque vérification (toutes les SpawnPoll). 0 désactive le mode cohorte : une escouade à la fois."
+     },
+     "WaveSizeFakes": {
+      "name": "Fakes de taille de vague",
+      "help": "Le nombre de zeds de chaque vague est calculé comme s'il y avait ce nombre de joueurs. 1-160."
+     },
+     "MaxMonsters": {
+      "name": "Max de zeds",
+      "help": "Le nombre maximal de zeds en vie en même temps sur la carte. 0 utilise la valeur d'origine selon le nombre de joueurs."
+     },
+     "SpawnMod": {
+      "name": "Spawn Mod",
+      "help": "Part conservée de l'ajustement d'intervalle d'apparition propre au jeu (0-1). 0 n'en garde rien : SpawnPoll seul fixe le rythme. 1 = jeu d'origine."
+     },
+     "SpawnPoll": {
+      "name": "Spawn Poll",
+      "help": "Secondes entre deux vérifications d'apparition. Plus c'est petit, plus c'est rapide. 0.1-60."
+     },
+     "ScrakeHPFakes": {
+      "name": "HP fakes du Dingue",
+      "help": "La santé des Dingues est calculée comme s'il y avait ce nombre de joueurs. 1-32."
+     },
+     "FleshpoundHPFakes": {
+      "name": "HP fakes du Barback",
+      "help": "La santé des Barbacks est calculée comme s'il y avait ce nombre de joueurs. 1-32."
+     },
+     "QuarterPoundHPFakes": {
+      "name": "HP fakes du Bifteck",
+      "help": "La santé des Biftecks (mini-Barbacks) est calculée comme s'il y avait ce nombre de joueurs. 1-32."
+     },
+     "TrashHPFakes": {
+      "name": "HP fakes des petits zeds",
+      "help": "La santé des zeds autres que les grands (petits et moyens) est calculée comme s'il y avait ce nombre de joueurs. 1-32."
+     },
+     "ZTSpawnSlowdown": {
+      "name": "Ralentissement en Zed Time",
+      "help": "Avec ZTSpawnMode=clockwork, par combien l'intervalle d'apparition est multiplié en Zed Time. 1 = aucun ralentissement. 1-10."
+     }
+    },
+    "it": {
+     "AlbinoAlphas": {
+      "name": "Alfa albini",
+      "help": "false sostituisce i Rivoltosi (Clot Alfa albini) con normali Clot Alfa."
+     },
+     "AlbinoCrawlers": {
+      "name": "Crawler albini",
+      "help": "false sostituisce i Crawler Elite (Crawler albini) con normali Crawler."
+     },
+     "AlbinoGorefasts": {
+      "name": "Gorefast albini",
+      "help": "false sostituisce i Gorefiend (Gorefast albini) con normali Gorefast."
+     },
+     "AutoPause": {
+      "name": "Pausa automatica commerciante",
+      "help": "true mette in pausa il conto alla rovescia appena inizia la fase commerciante."
+     },
+     "Boss": {
+      "name": "Boss",
+      "help": "Il boss che compare nell'ondata del boss: volter / patriarch / kfp / abomination / matriarch / cyst (un Cyst al posto del boss) / random / all (tutti e cinque)."
+     },
+     "BossDifficulty": {
+      "name": "Difficoltà del boss",
+      "help": "La difficoltà usata per salute e danni del boss: 0=Normale, 1=Difficile, 2=Suicidio, 3=Inferno in Terra."
+     },
+     "CountHeadshotsPerPellet": {
+      "name": "Colpi alla testa per pallettone",
+      "help": "true conta un colpo alla testa per ogni pallettone. Cambiano solo le statistiche (precisione, percentuale di colpi alla testa)."
+     },
+     "DisableBoss": {
+      "name": "Salta ondata del boss",
+      "help": "true salta l'ondata del boss: la partita è vinta quando finisce l'ultima ondata normale."
+     },
+     "DisableBossMinions": {
+      "name": "Boss senza rinforzi",
+      "help": "true impedisce al boss di evocare rinforzi."
+     },
+     "DisableRobots": {
+      "name": "Senza robot",
+      "help": "true sostituisce gli E.D.A.R. (robot) con Husk o Stalker, e Husk e Stalker compaiono solo nella versione normale."
+     },
+     "DisableSpawners": {
+      "name": "Senza generatori (porte Stalker)",
+      "help": "true disattiva i generatori speciali della mappa (KFSpawner): gli Zed arrivano solo dai normali punti di spawn."
+     },
+     "EnableReadySystem": {
+      "name": "Sistema del pronto",
+      "help": "true permette alla squadra di uscire dalla pausa del commerciante: quando tutti scrivono !cdr, la pausa finisce e arriva la prossima ondata."
+     },
+     "FleshpoundRageSpawns": {
+      "name": "Fleshpound già infuriati",
+      "help": "true permette ai Fleshpound di comparire già infuriati, con la probabilità del gioco base. Con false non compaiono mai infuriati."
+     },
+     "StartingWeaponTier": {
+      "name": "Livello armi iniziali",
+      "help": "Il livello delle armi con cui inizi. 1-4."
+     },
+     "StartwithFullAmmo": {
+      "name": "Inizio con munizioni piene",
+      "help": "true ti fa iniziare con le munizioni al massimo."
+     },
+     "StartwithFullArmor": {
+      "name": "Inizio con armatura piena",
+      "help": "true ti fa iniziare con l'armatura al massimo."
+     },
+     "StartwithFullGrenade": {
+      "name": "Inizio con granate piene",
+      "help": "true ti fa iniziare con le granate al massimo."
+     },
+     "SpawnCycle": {
+      "name": "Spawn Cycle",
+      "help": "L'ordine degli Zed che compaiono in ogni ondata (spawn cycle): il nome di un ciclo, ini (il ciclo scritto nell'ini) o unmodded (gioco base)."
+     },
+     "TraderTime": {
+      "name": "Durata commerciante",
+      "help": "Durata della fase commerciante in secondi. Si imposta nell'ini; non si può cambiare dalla chat o da questa pagina."
+     },
+     "ZedsTeleportCloser": {
+      "name": "Zed teletrasportati vicino",
+      "help": "true permette agli Zed lontani e fuori vista di avvicinarsi ai giocatori (gioco base). false lo impedisce."
+     },
+     "ZTSpawnMode": {
+      "name": "Spawn nello Zed time",
+      "help": "Come compaiono gli Zed durante lo Zed time: clockwork rallenta lo spawn di ZTSpawnSlowdown, unmodded è come il gioco base."
+     },
+     "ShareStats": {
+      "name": "Statistiche condivise",
+      "help": "true permette ai giocatori di vedere i numeri degli altri nella schermata dei risultati. Con false ognuno vede solo i propri."
+     },
+     "RejoinRestore": {
+      "name": "Ripristino al rientro",
+      "help": "true: chi perde la connessione riottiene denaro, armi (con potenziamenti e munizioni), granate e armatura quando rientra nella stessa partita. La salute non viene conservata. Si conserva per RejoinKeepMinutes (KFCDEvolved.ini, 15 di base). false: rientro standard di KF2 (armi iniziali)."
+     },
+     "RejoinHoldMinutes": {
+      "name": "Posto riservato (min)",
+      "help": "Minuti in cui il posto di un giocatore resta riservato se perde la connessione a metà partita, così può tornare dopo un crash o un riavvio. Intanto i nuovi giocatori aspettano in coda come spettatori e giocano quando si libera un posto (bJoinQueue in KFCDEvolved.ini); se non restano posti da spettatore, viene detto loro perché non possono entrare. Richiede RejoinRestore. 0: nessun posto riservato. !cdhold mostra i posti riservati e la coda; !cdhold clear (admin) li libera."
+     },
+     "DisabledFeatures": {
+      "name": "Funzioni disattivate",
+      "help": "Funzioni CD disattivate in questa stanza, separate da virgole: scoreboard, deathrecap, leaderboard, badges, profilevote, replay. none le lascia tutte attive."
+     },
+     "AllowedPerks": {
+      "name": "Classi consentite",
+      "help": "Le classi che i giocatori possono scegliere. Una modifica vale dalla mappa successiva: la partita in corso mantiene le sue classi. Almeno una resta attiva e una lista vuota ripristina le sei abituali. La pratica in solitaria offre sempre tutte e dieci."
+     },
+     "NoZedTime": {
+      "name": "Senza Zed time",
+      "help": "true disattiva lo Zed time per tutta la partita."
+     },
+     "HeadshotOnly": {
+      "name": "Solo colpi alla testa",
+      "help": "true: i colpi al corpo degli Zed non fanno danni, contano solo quelli alla testa (esplosioni e fuoco fanno comunque danni)."
+     },
+     "ZedSpeed": {
+      "name": "Velocità Zed",
+      "help": "Moltiplica la velocità di movimento degli Zed che compaiono d'ora in poi (0.5-2.0)."
+     },
+     "ZedDamage": {
+      "name": "Danni Zed",
+      "help": "Moltiplica i danni degli Zed ai giocatori (0.25-4.0)."
+     },
+     "BossCount": {
+      "name": "Numero di boss",
+      "help": "Quanti boss compaiono nell'ondata del boss (1-5). Con Boss=all sono sempre cinque."
+     },
+     "LoopWaves": {
+      "name": "Ondate a ripetizione",
+      "help": "true con DisableBoss=true: dopo l'ultima ondata la partita riparte dall'ondata 1 (infinita)."
+     },
+     "ExcludedVolumes": {
+      "name": "Volumi di spawn esclusi",
+      "help": "Volumi di spawn che gli Zed non usano mai, nomi separati da virgole (vedi la vista dei volumi). none li usa tutti."
+     },
+     "VolumeWeights": {
+      "name": "Peso volumi di spawn",
+      "help": "Rende più o meno probabili i volumi di spawn, NOME:PESO separati da virgole (KFSpawnVolume_12:2). none lo disattiva."
+     },
+     "ZedReplace": {
+      "name": "Sostituzione Zed",
+      "help": "Gli Zed di un tipo compaiono come un altro, DA:A separati da virgole con i nomi dei cicli (CY:CL, SC:FP). Non nelle ondate del boss."
+     },
+     "SpecialWave": {
+      "name": "Ondate speciali",
+      "help": "Tutti gli Zed di un'ondata compaiono come un solo tipo, ONDATA:ZED separati da virgole (3:FP = ondata 3 tutta di Fleshpound)."
+     },
+     "FakesMode": {
+      "name": "Modalità fakes",
+      "help": "ignore_humans: i valori fakes sono il numero di giocatori. add_with_humans: i giocatori umani si aggiungono a quei valori."
+     },
+     "DifficultyMode": {
+      "name": "Modalità difficoltà",
+      "help": "classic: le impostazioni restano come sono. adaptive: il carico della prossima ondata sale o scende in base al margine della squadra nell'ultima. progressive: il carico sale dopo ogni ondata superata. Vale dalla prossima partita."
+     },
+     "CycleSource": {
+      "name": "Origine del ciclo",
+      "help": "existing: i gruppi vengono da SpawnCycle. generated: i gruppi di ogni ondata sono costruiti da modelli, puntando a una difficoltà che segue StartDifficulty e il carico (DifficultySeed). Vale dalla prossima partita."
+     },
+     "StartDifficulty": {
+      "name": "Difficoltà iniziale",
+      "help": "Carico iniziale delle partite adattive e progressive. custom mantiene MaxMonsters, WaveSizeFakes e CohortSize come impostati; easy, normal, hard ed extreme usano valori predefiniti (MaxMonsters 16, 24, 32, 48). Decide anche quanto sono difficili le ondate generate."
+     },
+     "DifficultySeed": {
+      "name": "Seme del generatore",
+      "help": "Seme del ciclo generato. 0 ne sceglie uno nuovo a ogni partita; lo stesso numero ridà gli stessi gruppi."
+     },
+     "ProgressiveEndless": {
+      "name": "Progressiva infinita",
+      "help": "Con DifficultyMode=progressive: true torna all'ondata 1 dopo l'ultima (senza boss) e continua ad alzare il carico finché la squadra non viene eliminata."
+     },
+     "BossHPFakes": {
+      "name": "HP Fakes boss",
+      "help": "La salute del boss è calcolata come se ci fosse questo numero di giocatori (6 significa salute da 6 giocatori). 1-32."
+     },
+     "CohortSize": {
+      "name": "Dimensione coorte",
+      "help": "Il massimo di Zed che possono comparire in un controllo di spawn (ogni SpawnPoll). 0 disattiva la modalità a coorti: compare un gruppo alla volta."
+     },
+     "WaveSizeFakes": {
+      "name": "Fakes dimensione ondata",
+      "help": "Il numero di Zed di ogni ondata è calcolato come se ci fosse questo numero di giocatori. 1-160."
+     },
+     "MaxMonsters": {
+      "name": "Zed massimi insieme",
+      "help": "Il massimo di Zed vivi insieme sulla mappa. 0 usa il valore del gioco base per il numero di giocatori."
+     },
+     "SpawnMod": {
+      "name": "Spawn Mod",
+      "help": "Quanto mantenere della regolazione dell'intervallo di spawn propria del gioco (0-1). 0 la elimina: solo SpawnPoll decide il ritmo di spawn. 1 è il gioco base."
+     },
+     "SpawnPoll": {
+      "name": "Spawn Poll",
+      "help": "Secondi tra i controlli di spawn. Un valore più basso accelera lo spawn. 0.1-60."
+     },
+     "ScrakeHPFakes": {
+      "name": "HP Fakes Scrake",
+      "help": "La salute degli Scrake è calcolata come se ci fosse questo numero di giocatori. 1-32."
+     },
+     "FleshpoundHPFakes": {
+      "name": "HP Fakes Fleshpound",
+      "help": "La salute dei Fleshpound è calcolata come se ci fosse questo numero di giocatori. 1-32."
+     },
+     "QuarterPoundHPFakes": {
+      "name": "HP Fakes Quarter Pound",
+      "help": "La salute dei Quarter Pound (mini Fleshpound) è calcolata come se ci fosse questo numero di giocatori. 1-32."
+     },
+     "TrashHPFakes": {
+      "name": "HP Fakes Zed piccoli",
+      "help": "La salute degli Zed non giganti (piccoli e medi) è calcolata come se ci fosse questo numero di giocatori. 1-32."
+     },
+     "ZTSpawnSlowdown": {
+      "name": "Rallentamento spawn nello Zed time",
+      "help": "Con ZTSpawnMode=clockwork, quante volte si allunga l'intervallo di spawn durante lo Zed time. 1 significa nessun rallentamento. 1-10."
+     }
+    },
+    "de": {
+     "AlbinoAlphas": {
+      "name": "Albino-Alphas",
+      "help": "false ersetzt Aufrührer (Albino-Alpha-Clots) durch normale Alpha-Clots."
+     },
+     "AlbinoCrawlers": {
+      "name": "Albino-Crawler",
+      "help": "false ersetzt Elite-Crawler (Albino-Crawler) durch normale Crawler."
+     },
+     "AlbinoGorefasts": {
+      "name": "Albino-Gorefasts",
+      "help": "false ersetzt Gorefiends (Albino-Gorefasts) durch normale Gorefasts."
+     },
+     "AutoPause": {
+      "name": "Händlerzeit auto. anhalten",
+      "help": "true hält den Countdown an, sobald die Händlerzeit beginnt."
+     },
+     "Boss": {
+      "name": "Boss",
+      "help": "Welcher Boss in der Bosswelle erscheint: volter / patriarch / kfp / abomination / matriarch / cyst (ein Cyst statt eines Bosses) / random (zufällig) / all (alle fünf)."
+     },
+     "BossDifficulty": {
+      "name": "Boss-Schwierigkeit",
+      "help": "Die Schwierigkeit für Gesundheit und Schaden des Bosses: 0=Normal, 1=Schwer, 2=Lebensmüde, 3=Hölle auf Erden."
+     },
+     "CountHeadshotsPerPellet": {
+      "name": "Kopfschüsse pro Kugel",
+      "help": "true zählt jeden Schrotkugel-Treffer am Kopf als Kopfschuss. Das ändert nur die Statistik (Genauigkeit, Kopfschussquote)."
+     },
+     "DisableBoss": {
+      "name": "Bosswelle auslassen",
+      "help": "true lässt die Bosswelle weg: Mit dem Ende der letzten normalen Welle ist das Spiel gewonnen."
+     },
+     "DisableBossMinions": {
+      "name": "Keine Boss-Verstärkung",
+      "help": "true verhindert, dass der Boss Verstärkung ruft."
+     },
+     "DisableRobots": {
+      "name": "Keine Roboter",
+      "help": "true ersetzt E.D.A.R.s (Roboter) durch Husks oder Stalker; Husks und Stalker spawnen dann nur in ihrer normalen Form."
+     },
+     "DisableSpawners": {
+      "name": "Keine Spawner (Stalker-Türen)",
+      "help": "true schaltet die besonderen Spawner der Karte (KFSpawner) ab, sodass Zeds nur aus den normalen Spawnpunkten kommen."
+     },
+     "EnableReadySystem": {
+      "name": "Bereit-System",
+      "help": "Mit true kann das Team eine angehaltene Händlerzeit beenden: Wenn alle !cdr eingeben, endet die Pause und die nächste Welle kommt."
+     },
+     "FleshpoundRageSpawns": {
+      "name": "Fleshpounds spawnen wütend",
+      "help": "Mit true können Fleshpounds bereits wütend spawnen, so häufig wie im Originalspiel. Mit false spawnen sie nie wütend."
+     },
+     "StartingWeaponTier": {
+      "name": "Stufe der Startwaffen",
+      "help": "Die Stufe deiner Startwaffen. 1-4."
+     },
+     "StartwithFullAmmo": {
+      "name": "Start mit voller Munition",
+      "help": "Mit true startest du mit voller Munition."
+     },
+     "StartwithFullArmor": {
+      "name": "Start mit voller Rüstung",
+      "help": "Mit true startest du mit voller Rüstung."
+     },
+     "StartwithFullGrenade": {
+      "name": "Start mit allen Granaten",
+      "help": "Mit true startest du mit allen Granaten."
+     },
+     "SpawnCycle": {
+      "name": "Spawn Cycle",
+      "help": "Die Reihenfolge der Zeds, die in jeder Welle spawnen (Spawn Cycle): ein Cycle-Name, ini (der in der ini eingetragene Cycle) oder unmodded (Originalspiel)."
+     },
+     "TraderTime": {
+      "name": "Händlerzeit",
+      "help": "Länge der Händlerzeit in Sekunden. Wird in der ini festgelegt und lässt sich weder im Chat noch auf dieser Seite ändern."
+     },
+     "ZedsTeleportCloser": {
+      "name": "Zeds teleportieren näher",
+      "help": "Mit true rücken weit entfernte Zeds außer Sicht näher an die Spieler heran (wie im Originalspiel). false verhindert das."
+     },
+     "ZTSpawnMode": {
+      "name": "Spawn-Modus in der Zed-Zeit",
+      "help": "Wie Zeds in der Zed-Zeit spawnen: clockwork verlangsamt das Spawnen um ZTSpawnSlowdown, unmodded ist wie im Originalspiel."
+     },
+     "ShareStats": {
+      "name": "Statistik teilen",
+      "help": "Mit true sehen die Spieler auf dem Ergebnisbildschirm auch die Werte der anderen. Mit false sieht jeder nur die eigenen."
+     },
+     "RejoinRestore": {
+      "name": "Stand nach Wiedereinstieg",
+      "help": "true: Wer die Verbindung verliert und demselben Spiel wieder beitritt, bekommt Kohle, Waffen (mit Verbesserungen und Munition), Granaten und Rüstung zurück. Die Gesundheit nicht. Aufbewahrt wird das für RejoinKeepMinutes (KFCDEvolved.ini, Standard 15). false: Wiedereinstieg wie in KF2 (Startwaffen)."
+     },
+     "RejoinHoldMinutes": {
+      "name": "Platz freihalten (Min.)",
+      "help": "Wie viele Minuten der Platz eines Spielers frei bleibt, wenn mitten im Spiel die Verbindung abbricht, damit er nach einem Absturz oder Neustart zurückkommen kann. Neue Spieler warten so lange als Zuschauer in der Warteschlange und spielen mit, sobald ein Platz frei wird (bJoinQueue in KFCDEvolved.ini); ist auch kein Zuschauerplatz frei, erfahren sie, warum sie nicht beitreten können. Braucht RejoinRestore. 0: nicht freihalten. !cdhold zeigt die freigehaltenen Plätze und die Warteschlange; !cdhold clear (Admin) gibt sie frei."
+     },
+     "DisabledFeatures": {
+      "name": "Abgeschaltete Funktionen",
+      "help": "In diesem Raum abgeschaltete CD-Funktionen, durch Kommas getrennt: scoreboard, deathrecap, leaderboard, badges, profilevote, replay. none lässt alle an."
+     },
+     "AllowedPerks": {
+      "name": "Erlaubte Vorteile",
+      "help": "Die Vorteile, die Spieler wählen können. Eine Änderung gilt ab der nächsten Karte: Ein laufendes Spiel behält seine Vorteile. Mindestens einer bleibt aktiv, und eine leere Liste bedeutet die üblichen sechs. Beim Üben allein sind immer alle zehn verfügbar."
+     },
+     "NoZedTime": {
+      "name": "Keine ZED-Zeit",
+      "help": "true schaltet die ZED-Zeit für das ganze Spiel ab."
+     },
+     "HeadshotOnly": {
+      "name": "Nur Kopfschüsse",
+      "help": "true: Treffer am Körper eines Zeds machen keinen Schaden, nur Kopfschüsse zählen (Explosionen und Feuer wirken weiter)."
+     },
+     "ZedSpeed": {
+      "name": "Zed-Tempo",
+      "help": "Multipliziert das Lauftempo der Zeds, die ab jetzt spawnen (0.5-2.0)."
+     },
+     "ZedDamage": {
+      "name": "Zed-Schaden",
+      "help": "Multipliziert den Schaden, den Zeds den Spielern zufügen (0.25-4.0)."
+     },
+     "BossCount": {
+      "name": "Anzahl der Bosse",
+      "help": "Wie viele Bosse in der Bosswelle spawnen (1-5). Bei Boss=all sind es immer fünf."
+     },
+     "LoopWaves": {
+      "name": "Wellen im Loop",
+      "help": "true zusammen mit DisableBoss=true: Nach der letzten Welle beginnt das Spiel wieder bei Welle 1 (endlos)."
+     },
+     "ExcludedVolumes": {
+      "name": "Ausgeschl. Spawn-Bereiche",
+      "help": "Spawn-Bereiche, die Zeds nie benutzen, Namen durch Kommas getrennt (siehe Volume-Overlay). none benutzt alle."
+     },
+     "VolumeWeights": {
+      "name": "Gewichte der Spawn-Bereiche",
+      "help": "Macht Spawn-Bereiche mehr oder weniger wahrscheinlich, NAME:GEWICHT durch Kommas getrennt (KFSpawnVolume_12:2). none schaltet es ab."
+     },
+     "ZedReplace": {
+      "name": "Zed-Ersatz",
+      "help": "Zeds einer Art spawnen als eine andere, VON:ZU durch Kommas getrennt mit den Cycle-Kürzeln (CY:CL, SC:FP). Nicht in Bosswellen."
+     },
+     "SpecialWave": {
+      "name": "Spezialwellen",
+      "help": "Alle Zeds einer Welle spawnen als eine Art, WELLE:ZED durch Kommas getrennt (3:FP = in Welle 3 nur Fleshpounds)."
+     },
+     "FakesMode": {
+      "name": "Fakes-Modus",
+      "help": "ignore_humans: Die Fakes-Werte sind die Spielerzahl. add_with_humans: Die echten Spieler werden dazugezählt."
+     },
+     "DifficultyMode": {
+      "name": "Schwierigkeitsmodus",
+      "help": "classic: Die Einstellungen bleiben, wie sie sind. adaptive: Die Last der nächsten Welle steigt oder sinkt je nach der Reserve des Teams in der letzten Welle. progressive: Die Last steigt nach jeder geschafften Welle. Gilt ab dem nächsten Spiel."
+     },
+     "CycleSource": {
+      "name": "Cycle-Quelle",
+      "help": "existing: Die Squads kommen aus SpawnCycle. generated: Die Squads jeder Welle werden aus Vorlagen gebaut, mit einer Schwierigkeit, die sich nach StartDifficulty und der Last richtet (DifficultySeed). Gilt ab dem nächsten Spiel."
+     },
+     "StartDifficulty": {
+      "name": "Anfangsschwierigkeit",
+      "help": "Anfangslast adaptiver und progressiver Spiele. custom behält MaxMonsters, WaveSizeFakes und CohortSize wie eingestellt; easy, normal, hard und extreme nehmen feste Werte (MaxMonsters 16, 24, 32, 48). Bestimmt auch, wie schwer erzeugte Wellen sind."
+     },
+     "DifficultySeed": {
+      "name": "Startwert des Generators",
+      "help": "Startwert des erzeugten Cycles. 0 wählt in jedem Spiel einen neuen; dieselbe Zahl ergibt wieder dieselben Squads."
+     },
+     "ProgressiveEndless": {
+      "name": "Endlos progressiv",
+      "help": "Mit DifficultyMode=progressive: true springt nach der letzten Welle zurück zu Welle 1 (kein Boss) und erhöht die Last weiter, bis das Team ausgelöscht ist."
+     },
+     "BossHPFakes": {
+      "name": "HP Fakes: Boss",
+      "help": "Die Gesundheit des Bosses wird so berechnet, als wären so viele Spieler dabei (6 heißt Gesundheit für 6 Spieler). 1-32."
+     },
+     "CohortSize": {
+      "name": "Kohortengröße",
+      "help": "Höchstzahl der Zeds, die bei einer Spawn-Prüfung (alle SpawnPoll Sekunden) spawnen können. 0 schaltet den Kohorten-Modus ab: Dann spawnt immer nur ein Squad."
+     },
+     "WaveSizeFakes": {
+      "name": "Wave Size Fakes",
+      "help": "Die Anzahl der Zeds in jeder Welle wird so berechnet, als wären so viele Spieler dabei. 1-160."
+     },
+     "MaxMonsters": {
+      "name": "Max. Monster",
+      "help": "Wie viele Zeds höchstens gleichzeitig auf der Karte leben können. 0 nimmt den Originalwert für die Spielerzahl."
+     },
+     "SpawnMod": {
+      "name": "Spawn Mod",
+      "help": "Wie viel von der spieleigenen Anpassung des Spawn-Intervalls übrig bleibt (0-1). Bei 0 bleibt nichts, dann bestimmt allein SpawnPoll die Spawnrate. 1 ist wie im Originalspiel."
+     },
+     "SpawnPoll": {
+      "name": "Spawn Poll",
+      "help": "Sekunden zwischen den Spawn-Prüfungen. Kleinere Werte spawnen schneller. 0.1-60."
+     },
+     "ScrakeHPFakes": {
+      "name": "HP Fakes: Scrake",
+      "help": "Die Gesundheit der Scrakes wird so berechnet, als wären so viele Spieler dabei. 1-32."
+     },
+     "FleshpoundHPFakes": {
+      "name": "HP Fakes: Fleshpound",
+      "help": "Die Gesundheit der Fleshpounds wird so berechnet, als wären so viele Spieler dabei. 1-32."
+     },
+     "QuarterPoundHPFakes": {
+      "name": "HP Fakes: Quarter Pound",
+      "help": "Die Gesundheit der Quarter Pounds (Mini-Fleshpounds) wird so berechnet, als wären so viele Spieler dabei. 1-32."
+     },
+     "TrashHPFakes": {
+      "name": "HP Fakes: kleine Zeds",
+      "help": "Die Gesundheit aller nicht großen Zeds (kleine und mittlere) wird so berechnet, als wären so viele Spieler dabei. 1-32."
+     },
+     "ZTSpawnSlowdown": {
+      "name": "Spawn-Bremse in der Zed-Zeit",
+      "help": "Mit ZTSpawnMode=clockwork: um wie viel länger das Spawn-Intervall in der Zed-Zeit wird. 1 heißt keine Verlangsamung. 1-10."
+     }
+    },
+    "es": {
+     "AlbinoAlphas": {
+      "name": "Alfas albinos",
+      "help": "false sustituye los alborotadores (clots alfa albinos) por clots alfa normales."
+     },
+     "AlbinoCrawlers": {
+      "name": "Crawlers albinos",
+      "help": "false sustituye los élite crawlers (crawlers albinos) por crawlers normales."
+     },
+     "AlbinoGorefasts": {
+      "name": "Gorefasts albinos",
+      "help": "false sustituye los gorefiends (gorefasts albinos) por gorefasts normales."
+     },
+     "AutoPause": {
+      "name": "Pausa automática del mercader",
+      "help": "true pausa la cuenta atrás en cuanto abre el mercader."
+     },
+     "Boss": {
+      "name": "Jefe",
+      "help": "Qué jefe sale en la oleada de jefe: volter / patriarch / kfp / abomination / matriarch / cyst (un cyst en lugar de un jefe) / random (al azar) / all (los cinco)."
+     },
+     "BossDifficulty": {
+      "name": "Dificultad del jefe",
+      "help": "La dificultad con la que se calculan la salud y el daño del jefe: 0=Normal, 1=Difícil, 2=Suicida, 3=Infernal."
+     },
+     "CountHeadshotsPerPellet": {
+      "name": "A la cabeza por perdigón",
+      "help": "true cuenta un disparo a la cabeza por cada perdigón de escopeta. Solo cambian las estadísticas (precisión, porcentaje a la cabeza)."
+     },
+     "DisableBoss": {
+      "name": "Omitir oleada de jefe",
+      "help": "true omite la oleada de jefe: la partida se gana al acabar la última oleada normal."
+     },
+     "DisableBossMinions": {
+      "name": "Jefe sin esbirros",
+      "help": "true impide que el jefe invoque esbirros."
+     },
+     "DisableRobots": {
+      "name": "Sin robots",
+      "help": "true sustituye los R.E.D.A. (robots) por husks o stalkers, y los husks y stalkers solo salen en su versión normal."
+     },
+     "DisableSpawners": {
+      "name": "Sin spawners (puertas de stalkers)",
+      "help": "true desactiva los puntos de aparición especiales del mapa (KFSpawner): los zeds solo salen por los puntos normales."
+     },
+     "EnableReadySystem": {
+      "name": "Sistema de «listo»",
+      "help": "true permite al equipo salir de un tiempo de mercader en pausa: cuando todos escriben !cdr, la pausa acaba y llega la siguiente oleada."
+     },
+     "FleshpoundRageSpawns": {
+      "name": "Fleshpounds enfurecidos al aparecer",
+      "help": "true permite que los fleshpounds aparezcan ya enfurecidos, con la probabilidad original. Con false nunca aparecen enfurecidos."
+     },
+     "StartingWeaponTier": {
+      "name": "Nivel del arma inicial",
+      "help": "El nivel de las armas con las que empiezas. 1-4."
+     },
+     "StartwithFullAmmo": {
+      "name": "Empezar con toda la munición",
+      "help": "true hace que empieces con toda la munición."
+     },
+     "StartwithFullArmor": {
+      "name": "Empezar con toda la armadura",
+      "help": "true hace que empieces con la armadura completa."
+     },
+     "StartwithFullGrenade": {
+      "name": "Empezar con todas las granadas",
+      "help": "true hace que empieces con todas las granadas."
+     },
+     "SpawnCycle": {
+      "name": "Spawn cycle",
+      "help": "El orden en que aparecen los zeds de cada oleada (spawn cycle): el nombre de un ciclo, ini (el ciclo escrito en el ini) o unmodded (original)."
+     },
+     "TraderTime": {
+      "name": "Tiempo de mercader",
+      "help": "Duración del tiempo de mercader en segundos. Se fija en el ini; no se puede cambiar desde el chat ni desde esta página."
+     },
+     "ZedsTeleportCloser": {
+      "name": "Los zeds se teletransportan cerca",
+      "help": "true permite que los zeds lejanos y fuera de la vista se acerquen a los jugadores (original). false lo impide."
+     },
+     "ZTSpawnMode": {
+      "name": "Aparición en momento zed",
+      "help": "Cómo aparecen los zeds en momento zed: clockwork ralentiza la aparición según ZTSpawnSlowdown, unmodded es el comportamiento original."
+     },
+     "ShareStats": {
+      "name": "Compartir estadísticas",
+      "help": "true permite a los jugadores ver los datos de los demás en la pantalla de resultados. Con false cada uno ve solo los suyos."
+     },
+     "RejoinRestore": {
+      "name": "Recuperar al volver",
+      "help": "true: un jugador que pierde la conexión recupera su dinero, armas (con mejoras y munición), granadas y armadura al volver a la misma partida. La salud no se conserva. Se guarda durante RejoinKeepMinutes (KFCDEvolved.ini, 15 por defecto). false: la reconexión propia de KF2 (armas iniciales)."
+     },
+     "RejoinHoldMinutes": {
+      "name": "Reserva de puesto (min)",
+      "help": "Minutos que se reserva el puesto de un jugador que pierde la conexión en plena partida, para que pueda volver tras un cuelgue o un reinicio. Mientras tanto, los jugadores nuevos esperan en la cola como espectadores y juegan cuando se libera un puesto (bJoinQueue en KFCDEvolved.ini); si no quedan puestos de espectador, se les explica por qué no pueden entrar. Requiere RejoinRestore. 0: sin reserva. !cdhold muestra los puestos reservados y la cola; !cdhold clear (admin) los libera."
+     },
+     "DisabledFeatures": {
+      "name": "Funciones desactivadas",
+      "help": "Funciones de CD desactivadas en esta sala, separadas por comas: scoreboard, deathrecap, leaderboard, badges, profilevote, replay. none las deja todas activas."
+     },
+     "AllowedPerks": {
+      "name": "Clases permitidas",
+      "help": "Las clases que los jugadores pueden elegir. Un cambio se aplica a partir del mapa siguiente: la partida en curso conserva sus clases. Al menos una queda activa, y una lista vacía equivale a las seis habituales. La práctica en solitario ofrece siempre las diez."
+     },
+     "NoZedTime": {
+      "name": "Sin momento zed",
+      "help": "true desactiva el momento zed durante toda la partida."
+     },
+     "HeadshotOnly": {
+      "name": "Solo a la cabeza",
+      "help": "true: los golpes en el cuerpo de un zed no hacen daño, solo cuentan los disparos a la cabeza (las explosiones y el fuego sí hacen daño)."
+     },
+     "ZedSpeed": {
+      "name": "Velocidad de los zeds",
+      "help": "Multiplica la velocidad de movimiento de los zeds que aparezcan a partir de ahora (0.5-2.0)."
+     },
+     "ZedDamage": {
+      "name": "Daño de los zeds",
+      "help": "Multiplica el daño que los zeds hacen a los jugadores (0.25-4.0)."
+     },
+     "BossCount": {
+      "name": "Número de jefes",
+      "help": "Cuántos jefes salen en la oleada de jefe (1-5). Boss=all siempre tiene cinco."
+     },
+     "LoopWaves": {
+      "name": "Repetir oleadas",
+      "help": "true con DisableBoss=true: tras la última oleada la partida vuelve a empezar desde la oleada 1 (sin fin)."
+     },
+     "ExcludedVolumes": {
+      "name": "Zonas de aparición excluidas",
+      "help": "Zonas de aparición que los zeds nunca usan, nombres separados por comas (mira la vista de zonas). none las usa todas."
+     },
+     "VolumeWeights": {
+      "name": "Peso de las zonas de aparición",
+      "help": "Hace más o menos probables ciertas zonas de aparición, NAME:WEIGHT separados por comas (KFSpawnVolume_12:2). none lo desactiva."
+     },
+     "ZedReplace": {
+      "name": "Sustitución de zeds",
+      "help": "Los zeds de un tipo aparecen como otro, FROM:TO separados por comas con los nombres del ciclo (CY:CL, SC:FP). No en las oleadas de jefe."
+     },
+     "SpecialWave": {
+      "name": "Oleadas especiales",
+      "help": "Todos los zeds de una oleada aparecen como un solo tipo, WAVE:ZED separados por comas (3:FP = oleada 3 solo de fleshpounds)."
+     },
+     "FakesMode": {
+      "name": "Modo de fakes",
+      "help": "ignore_humans: los valores de los fakes son el número de jugadores. add_with_humans: se les suman los jugadores humanos."
+     },
+     "DifficultyMode": {
+      "name": "Modo de dificultad",
+      "help": "classic: los ajustes se quedan como están. adaptive: la carga de la siguiente oleada sube o baja según el margen que tuvo el equipo en la última. progressive: la carga sube tras cada oleada superada. Se aplica desde la próxima partida."
+     },
+     "CycleSource": {
+      "name": "Origen del ciclo",
+      "help": "existing: los escuadrones salen de SpawnCycle. generated: los escuadrones de cada oleada se crean a partir de plantillas, buscando una dificultad según StartDifficulty y la carga (DifficultySeed). Se aplica desde la próxima partida."
+     },
+     "StartDifficulty": {
+      "name": "Dificultad inicial",
+      "help": "Carga inicial de las partidas adaptive y progressive. custom conserva MaxMonsters, WaveSizeFakes y CohortSize como estén; easy, normal, hard y extreme usan valores predefinidos (MaxMonsters 16, 24, 32, 48). También fija la dificultad de las oleadas generadas."
+     },
+     "DifficultySeed": {
+      "name": "Semilla del generador",
+      "help": "Semilla del ciclo generado. 0 elige una nueva en cada partida; el mismo número vuelve a dar los mismos escuadrones."
+     },
+     "ProgressiveEndless": {
+      "name": "Progresiva sin fin",
+      "help": "Con DifficultyMode=progressive: true vuelve a la oleada 1 tras la última (sin jefe) y sigue subiendo la carga hasta que el equipo cae."
+     },
+     "BossHPFakes": {
+      "name": "HP Fakes del jefe",
+      "help": "La salud del jefe se calcula como si jugaran tantos jugadores (6 = salud de 6 jugadores). 1-32."
+     },
+     "CohortSize": {
+      "name": "Tamaño de cohorte",
+      "help": "El máximo de zeds que pueden aparecer en cada comprobación (cada SpawnPoll). 0 desactiva el modo de cohortes: aparece un escuadrón cada vez."
+     },
+     "WaveSizeFakes": {
+      "name": "Wave Size Fakes",
+      "help": "El número de zeds de cada oleada se calcula como si jugaran tantos jugadores. 1-160."
+     },
+     "MaxMonsters": {
+      "name": "Máximo de monstruos",
+      "help": "El máximo de zeds vivos en el mapa a la vez. 0 usa el valor original según el número de jugadores."
+     },
+     "SpawnMod": {
+      "name": "Spawn Mod",
+      "help": "Cuánto se conserva del ajuste propio del juego sobre el intervalo de aparición (0-1). Con 0 no se conserva nada y solo SpawnPoll fija el ritmo. 1 es el original."
+     },
+     "SpawnPoll": {
+      "name": "Spawn Poll",
+      "help": "Segundos entre comprobaciones de aparición. Cuanto menor, más rápido aparecen. 0.1-60."
+     },
+     "ScrakeHPFakes": {
+      "name": "HP Fakes de scrake",
+      "help": "La salud de los scrakes se calcula como si jugaran tantos jugadores. 1-32."
+     },
+     "FleshpoundHPFakes": {
+      "name": "HP Fakes de fleshpound",
+      "help": "La salud de los fleshpounds se calcula como si jugaran tantos jugadores. 1-32."
+     },
+     "QuarterPoundHPFakes": {
+      "name": "HP Fakes de cuarto de libra",
+      "help": "La salud de los cuartos de libra (mini fleshpounds) se calcula como si jugaran tantos jugadores. 1-32."
+     },
+     "TrashHPFakes": {
+      "name": "HP Fakes de morralla",
+      "help": "La salud de los zeds que no son grandes (morralla y medianos) se calcula como si jugaran tantos jugadores. 1-32."
+     },
+     "ZTSpawnSlowdown": {
+      "name": "Ralentización en momento zed",
+      "help": "Con ZTSpawnMode=clockwork, cuántas veces más largo es el intervalo de aparición en momento zed. 1 significa sin ralentización. 1-10."
+     }
+    },
+    "pl": {
+     "AlbinoAlphas": {
+      "name": "Skrzepy alfa albinosy",
+      "help": "false zastępuje buntowników (skrzepy alfa albinosy) zwykłymi skrzepami alfa."
+     },
+     "AlbinoCrawlers": {
+      "name": "Pełzacze albinosy",
+      "help": "false zastępuje elitarne pełzacze (pełzacze albinosy) zwykłymi pełzaczami."
+     },
+     "AlbinoGorefasts": {
+      "name": "Rozpruwacze albinosy",
+      "help": "false zastępuje dręczycieli (rozpruwacze albinosy) zwykłymi rozpruwaczami."
+     },
+     "AutoPause": {
+      "name": "Autopauza handlu",
+      "help": "true wstrzymuje odliczanie, gdy tylko zacznie się czas handlu."
+     },
+     "Boss": {
+      "name": "Boss",
+      "help": "Który boss pojawia się w fali bossa: volter / patriarch / kfp / abomination / matriarch / cyst (cysta zamiast bossa) / random (losowy) / all (wszystkich pięciu)."
+     },
+     "BossDifficulty": {
+      "name": "Trudność bossa",
+      "help": "Poziom trudności używany do zdrowia i obrażeń bossa: 0=Zwykły, 1=Wysoki, 2=Samobójczy, 3=Piekło na Ziemi."
+     },
+     "CountHeadshotsPerPellet": {
+      "name": "Strzały w głowę na śrut",
+      "help": "true liczy strzał w głowę dla każdego śrutu ze strzelby. Zmienia tylko statystyki (celność, odsetek strzałów w głowę)."
+     },
+     "DisableBoss": {
+      "name": "Pomiń falę z bossem",
+      "help": "true pomija falę bossa: mecz jest wygrany po ostatniej zwykłej fali."
+     },
+     "DisableBossMinions": {
+      "name": "Bez sług bossa",
+      "help": "true nie pozwala bossowi przywoływać sługusów."
+     },
+     "DisableRobots": {
+      "name": "Bez robotów",
+      "help": "true zastępuje E.D.A.R.-y (roboty) truchłami lub zmorami, a truchła i zmory pojawiają się tylko w zwykłej wersji."
+     },
+     "DisableSpawners": {
+      "name": "Bez spawnerów (drzwi zmór)",
+      "help": "true wyłącza specjalne spawnery mapy (KFSpawner), więc zety przychodzą tylko ze zwykłych punktów spawnu."
+     },
+     "EnableReadySystem": {
+      "name": "System gotowości",
+      "help": "true pozwala drużynie zakończyć wstrzymany czas handlu: gdy wszyscy wpiszą !cdr, pauza się kończy i nadchodzi następna fala."
+     },
+     "FleshpoundRageSpawns": {
+      "name": "Mięśniaki od razu rozwścieczone",
+      "help": "true pozwala mięśniakom pojawiać się od razu w szale, z szansą jak w zwykłej grze. Przy false nigdy nie pojawiają się rozwścieczone."
+     },
+     "StartingWeaponTier": {
+      "name": "Poziom broni startowej",
+      "help": "Poziom (tier) broni, z którą zaczynasz. 1-4."
+     },
+     "StartwithFullAmmo": {
+      "name": "Pełna amunicja na start",
+      "help": "true: zaczynasz z pełną amunicją."
+     },
+     "StartwithFullArmor": {
+      "name": "Pełny pancerz na start",
+      "help": "true: zaczynasz z pełnym pancerzem."
+     },
+     "StartwithFullGrenade": {
+      "name": "Pełne granaty na start",
+      "help": "true: zaczynasz z kompletem granatów."
+     },
+     "SpawnCycle": {
+      "name": "Spawn cycle",
+      "help": "Kolejność zetów pojawiających się w każdej fali (spawn cycle): nazwa cyklu, ini (cykl zapisany w ini) lub unmodded (jak w zwykłej grze)."
+     },
+     "TraderTime": {
+      "name": "Czas handlu",
+      "help": "Długość czasu handlu w sekundach. Ustawia się ją w ini; nie można jej zmienić z czatu ani na tej stronie."
+     },
+     "ZedsTeleportCloser": {
+      "name": "Teleport zetów bliżej",
+      "help": "true pozwala zetom, które są daleko i poza zasięgiem wzroku, przenosić się bliżej graczy (jak w zwykłej grze). false to wyłącza."
+     },
+     "ZTSpawnMode": {
+      "name": "Tryb spawnów w czasie zetów",
+      "help": "Jak zety pojawiają się w czasie zetów: clockwork spowalnia spawn o ZTSpawnSlowdown, unmodded działa jak zwykła gra."
+     },
+     "ShareStats": {
+      "name": "Udostępnianie statystyk",
+      "help": "true pozwala graczom oglądać nawzajem swoje liczby na ekranie wyników. Przy false każdy widzi tylko własne."
+     },
+     "RejoinRestore": {
+      "name": "Przywracanie po powrocie",
+      "help": "true: gracz, któremu zerwało połączenie, po powrocie do tego samego meczu odzyskuje forsę, broń (z ulepszeniami i amunicją), granaty i pancerz. Zdrowie nie jest zachowywane. Dane są przechowywane przez RejoinKeepMinutes (KFCDEvolved.ini, domyślnie 15). false: zwykły powrót z KF2 (broń startowa)."
+     },
+     "RejoinHoldMinutes": {
+      "name": "Rezerwacja miejsca (min)",
+      "help": "Przez ile minut trzymane jest miejsce gracza, któremu w trakcie meczu zerwało połączenie, aby mógł wrócić po awarii lub restarcie. W tym czasie nowi gracze czekają w kolejce jako widzowie i wchodzą do gry, gdy zwolni się miejsce (bJoinQueue w KFCDEvolved.ini); gdy brakuje też miejsc dla widzów, dostają informację, dlaczego nie mogą dołączyć. Wymaga RejoinRestore. 0: bez trzymania. !cdhold pokazuje trzymane miejsca i kolejkę; !cdhold clear (administrator) je zwalnia."
+     },
+     "DisabledFeatures": {
+      "name": "Wyłączone funkcje",
+      "help": "Funkcje CD wyłączone w tym pokoju, oddzielone przecinkami: scoreboard, deathrecap, leaderboard, badges, profilevote, replay. none zostawia wszystkie włączone."
+     },
+     "AllowedPerks": {
+      "name": "Dozwolone specjalizacje",
+      "help": "Specjalizacje, które mogą wybrać gracze. Zmiana działa od następnej mapy: trwający mecz zachowuje swoje. Co najmniej jedna musi być włączona, a pusta lista oznacza zwykłą szóstkę. W treningu solo zawsze dostępne jest wszystkie dziesięć."
+     },
+     "NoZedTime": {
+      "name": "Bez czasu zetów",
+      "help": "true wyłącza czas zetów na cały mecz."
+     },
+     "HeadshotOnly": {
+      "name": "Tylko strzały w głowę",
+      "help": "true: trafienia w ciało zeta nie zadają obrażeń, liczą się tylko strzały w głowę (wybuchy i ogień nadal działają)."
+     },
+     "ZedSpeed": {
+      "name": "Szybkość zetów",
+      "help": "Mnoży szybkość ruchu zetów, które pojawią się od teraz (0.5-2.0)."
+     },
+     "ZedDamage": {
+      "name": "Obrażenia zetów",
+      "help": "Mnoży obrażenia, które zety zadają graczom (0.25-4.0)."
+     },
+     "BossCount": {
+      "name": "Liczba bossów",
+      "help": "Ilu bossów pojawia się w fali bossa (1-5). Przy Boss=all zawsze jest ich pięciu."
+     },
+     "LoopWaves": {
+      "name": "Fale w pętli",
+      "help": "true razem z DisableBoss=true: po ostatniej fali mecz zaczyna się znowu od fali 1 (bez końca)."
+     },
+     "ExcludedVolumes": {
+      "name": "Wykluczone strefy spawnu",
+      "help": "Strefy spawnu, których zety nigdy nie używają, nazwy oddzielone przecinkami (patrz nakładka stref). none używa wszystkich."
+     },
+     "VolumeWeights": {
+      "name": "Wagi stref spawnu",
+      "help": "Zwiększa lub zmniejsza szansę wyboru stref spawnu, NAZWA:WAGA oddzielone przecinkami (KFSpawnVolume_12:2). none to wyłącza."
+     },
+     "ZedReplace": {
+      "name": "Zamiana zetów",
+      "help": "Zety jednego rodzaju pojawiają się jako inny, Z:NA oddzielone przecinkami, z nazwami z cykli (CY:CL, SC:FP). Nie działa w falach bossa."
+     },
+     "SpecialWave": {
+      "name": "Fale specjalne",
+      "help": "Wszystkie zety fali są jednego rodzaju, FALA:ZET oddzielone przecinkami (3:FP = w fali 3 same mięśniaki)."
+     },
+     "FakesMode": {
+      "name": "Tryb Fakes",
+      "help": "ignore_humans: wartości fakes są liczbą graczy. add_with_humans: dodaje się do nich prawdziwych graczy."
+     },
+     "DifficultyMode": {
+      "name": "Tryb trudności",
+      "help": "classic: ustawienia się nie zmieniają. adaptive: obciążenie następnej fali rośnie lub spada zależnie od zapasu drużyny w ostatniej fali. progressive: obciążenie rośnie po każdej ukończonej fali. Działa od następnego meczu."
+     },
+     "CycleSource": {
+      "name": "Źródło cyklu",
+      "help": "existing: oddziały pochodzą ze SpawnCycle. generated: oddziały każdej fali powstają z szablonów, a ich docelowa trudność zależy od StartDifficulty i obciążenia (DifficultySeed). Działa od następnego meczu."
+     },
+     "StartDifficulty": {
+      "name": "Początkowa trudność",
+      "help": "Początkowe obciążenie meczów adaptacyjnych i progresywnych. custom zachowuje twoje MaxMonsters, WaveSizeFakes i CohortSize; easy, normal, hard i extreme używają gotowych wartości (MaxMonsters 16, 24, 32, 48). Określa też trudność generowanych fal."
+     },
+     "DifficultySeed": {
+      "name": "Seed generatora",
+      "help": "Ziarno generowanego cyklu. 0 losuje nowe w każdym meczu; ta sama liczba daje znowu te same oddziały."
+     },
+     "ProgressiveEndless": {
+      "name": "Progresja w trybie Bez końca",
+      "help": "Przy DifficultyMode=progressive: true wraca po ostatniej fali do fali 1 (bez bossa) i dalej zwiększa obciążenie, aż drużyna padnie."
+     },
+     "BossHPFakes": {
+      "name": "HP Fakes bossa",
+      "help": "Zdrowie bossa jest liczone tak, jakby grało tylu graczy (6 oznacza zdrowie jak przy 6 graczach). 1-32."
+     },
+     "CohortSize": {
+      "name": "Wielkość kohorty",
+      "help": "Najwięcej zetów, które mogą się pojawić przy jednym sprawdzeniu spawnów (co SpawnPoll). 0 wyłącza tryb kohort: naraz pojawia się jeden oddział."
+     },
+     "WaveSizeFakes": {
+      "name": "Fakes wielkości fali",
+      "help": "Liczba zetów w każdej fali jest liczona tak, jakby grało tylu graczy. 1-160."
+     },
+     "MaxMonsters": {
+      "name": "Maks. liczba zetów",
+      "help": "Najwięcej zetów, które mogą być naraz żywe na mapie. 0 używa wartości ze zwykłej gry dla danej liczby graczy."
+     },
+     "SpawnMod": {
+      "name": "Mnożnik spawnów",
+      "help": "Ile zostawić z własnej korekty odstępu spawnów w grze (0-1). 0 nie zostawia nic, więc o tempie decyduje samo SpawnPoll. 1 to zwykła gra."
+     },
+     "SpawnPoll": {
+      "name": "Odstęp spawnów",
+      "help": "Sekundy między sprawdzeniami spawnów. Im mniej, tym szybciej pojawiają się zety. 0.1-60."
+     },
+     "ScrakeHPFakes": {
+      "name": "HP Fakes rzeźnika",
+      "help": "Zdrowie rzeźnika jest liczone tak, jakby grało tylu graczy. 1-32."
+     },
+     "FleshpoundHPFakes": {
+      "name": "HP Fakes mięśniaka",
+      "help": "Zdrowie mięśniaka jest liczone tak, jakby grało tylu graczy. 1-32."
+     },
+     "QuarterPoundHPFakes": {
+      "name": "HP Fakes ćwierćmięśniaka",
+      "help": "Zdrowie ćwierćmięśniaka (małego mięśniaka) jest liczone tak, jakby grało tylu graczy. 1-32."
+     },
+     "TrashHPFakes": {
+      "name": "HP Fakes małych zetów",
+      "help": "Zdrowie zetów innych niż duże (małych i średnich) jest liczone tak, jakby grało tylu graczy. 1-32."
+     },
+     "ZTSpawnSlowdown": {
+      "name": "Zwolnienie spawnów w czasie zetów",
+      "help": "Przy ZTSpawnMode=clockwork: ile razy wydłuża się odstęp między spawnami w czasie zetów. 1 oznacza brak spowolnienia. 1-10."
      }
     }
    }

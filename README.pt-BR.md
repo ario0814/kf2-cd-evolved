@@ -1,6 +1,6 @@
 # CD Evolved
 
-[English](README.md) | [日本語](README.ja.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [한국어](README.ko.md) | [Русский](README.ru.md) | **Português (Brasil)** | [ไทย](README.th.md)
+[English](README.md) | [日本語](README.ja.md) | [Français](README.fr.md) | [Italiano](README.it.md) | [Deutsch](README.de.md) | [Español](README.es.md) | [Polski](README.pl.md) | **Português (Brasil)** | [Русский](README.ru.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [한국어](README.ko.md)
 
 > Esta página é um rascunho de tradução automática, ainda não revisado por um falante nativo. A versão em inglês é a de referência.
 
@@ -41,7 +41,7 @@ Um pequeno aplicativo do CD Evolved para Windows: aperte `F10` sobre o jogo, esc
 
 - **Nada para decorar**: busque pelo que o comando faz, com explicação e exemplos. Há também favoritos, histórico, predefinições de configurações e comparação dos ciclos de spawn.
 - **Você confirma**: confira o texto no jogo e aperte Enter. Dá para deixar o aplicativo apertar Enter, mas nunca para configurações ou comandos de administrador.
-- **[Baixe](https://github.com/ario0814/kf2-cd-evolved/releases/latest/download/CDEvolved-Overlay.zip)**, extraia o zip e execute `CDOverlay.exe`. Deixe o KF2 em janela sem bordas. É um download separado, porque um item do Workshop não pode conter um aplicativo do Windows. A interface está em inglês e japonês, e o código-fonte está em [`Overlay/`](Overlay/README.md).
+- **[Baixe](https://github.com/ario0814/kf2-cd-evolved/releases/latest/download/CDEvolved-Overlay.zip)**, extraia o zip e execute `CDOverlay.exe`. Deixe o KF2 em janela sem bordas. É um download separado, porque um item do Workshop não pode conter um aplicativo do Windows. A interface está nos mesmos 12 idiomas do mod, e o código-fonte está em [`Overlay/`](Overlay/README.md).
 - **Antes de usar**: ele só envia teclas. Não lê a memória do jogo, não altera arquivos e não usa a rede. O acordo do Steam proíbe macros e outras automações, e nem a Valve nem a Tripwire aprovaram este aplicativo, então não há garantia de que sua conta não seja afetada. Ele não tem assinatura digital, e o Windows pode mostrar um aviso.
 
 ![O overlay de comandos](docs/images/overlay.jpg)
@@ -109,7 +109,7 @@ O WebAdmin do KF2 ganhou um novo painel de administração (`/ServerAdmin/cde/v2
 - **Configurações do jogo**: primeiro o nome e a explicação, com a chave do ini ao lado. Pesquise, veja só o que não está no padrão e aplique tudo de uma vez.
 - **Ciclos, perfis de sala, modos de jogo e agenda**: escolha um ciclo pelo Tier, alterne entre Classic, Labs e Training e troque de perfil por dia e hora.
 - **Servidor**: ligue e desligue recursos, edite a tela de boas-vindas em cada idioma e veja quem mudou o quê, com opção de restaurar.
-- Funciona no celular e em 8 idiomas. Votação de mapa, jogadores, chat e registros ainda abrem as páginas antigas (marcadas com `v1`).
+- Funciona no celular e em 12 idiomas. Votação de mapa, jogadores, chat e registros ainda abrem as páginas antigas (marcadas com `v1`).
 
 | Configurações do jogo | Modos de jogo |
 |---|---|
@@ -119,6 +119,7 @@ O WebAdmin do KF2 ganhou um novo painel de administração (`/ServerAdmin/cde/v2
 - **Scripts de instalação** para Windows e Linux e um iniciador para jogar solo.
 - **Vigia** que reinicia o servidor quando ele para ou trava, com relatórios de falha sem dados pessoais. No Windows, também pode reiniciar para atualizações do Workshop quando ninguém está jogando.
 - **Verificação das configurações** (`!cdcheck`) para valores que não combinam e **histórico de mudanças** que pode ser restaurado (`!cdhistory`).
+- **Escolha quais classes os jogadores podem usar**. As seis de sempre vêm ativas; Berserker, Demolidora, Incendiária e Sobrevivente podem ser adicionadas no WebAdmin ou com `!cdperks`. O treino solo sempre oferece as dez.
 - **Vários servidores em uma tela**, API de status em JSON e avisos no Discord sobre vitórias e reinícios.
 
 ### Correções
@@ -150,10 +151,10 @@ O modo de jogo é `?Game=CDEvolved.CD_Survival` e as configurações ficam em `K
 | `/` | abrir a barra de comandos |
 
 ## Idiomas e tradução
-- **7 idiomas no jogo**: inglês, japonês, chinês simplificado e tradicional, coreano, russo e português do Brasil. Os menus e mensagens seguem o idioma do Killing Floor 2. A tela de boas-vindas, o guia para iniciantes e o WebAdmin, incluindo as páginas do próprio KF2, também estão em tailandês, idioma que o KF2 não tem. As outras ferramentas web estão em seis idiomas; em português e tailandês elas aparecem em inglês.
+- **12 idiomas**: inglês, japonês, francês, italiano, alemão, espanhol (Espanha), polonês, português do Brasil, russo, chinês simplificado, chinês tradicional e coreano. Os menus e mensagens do jogo, a tela de boas-vindas, o guia para iniciantes, o WebAdmin (incluindo as páginas do próprio KF2), as ferramentas web e o overlay de comandos estão em todos eles.
 - **Cada jogador vê o seu.** O jogo segue o idioma do KF2, a tela de boas-vindas permite escolher, e as páginas web seguem o navegador.
 - **Tradução do chat** (desligada por padrão): quando os jogadores usam idiomas diferentes, cada um também recebe a mensagem no seu. Em uma sala com inglês, japonês e coreano, uma frase em japonês chega aos outros em inglês e em coreano. O administrador escolhe MyMemory, Google Cloud Translation ou Azure Translator, e cada jogador pode desligar a sua. Enquanto estiver ligada, as mensagens do chat são enviadas a esse serviço.
-- **Situação das traduções**: inglês e japonês são mantidos. Os outros seis são rascunhos feitos com ajuda de tradução automática que nenhum falante nativo revisou ainda. Correções são bem-vindas por Issue ou Pull Request.
+- **Situação das traduções**: inglês e japonês são mantidos. Os outros dez são rascunhos feitos com ajuda de tradução automática que nenhum falante nativo revisou ainda. Correções são bem-vindas por Issue ou Pull Request.
 
 ## Privacidade
 Nada é enviado a servidores externos, a menos que o administrador ative a tradução do chat ou os avisos no Discord, ou defina um servidor de recordes. Os dados das partidas ficam no servidor em arquivos JSON.

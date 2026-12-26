@@ -640,7 +640,11 @@ static function string WebLang(string Code)
 		case "ko":    return "KOR";
 		case "ru":    return "RUS";
 		case "pt-BR": return "PTB";
-		case "th":    return "THA";
+		case "fr":    return "FRA";
+		case "it":    return "ITA";
+		case "de":    return "DEU";
+		case "es":    return "ESN";
+		case "pl":    return "POL";
 	}
 	return "INT";
 }

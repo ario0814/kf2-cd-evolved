@@ -175,7 +175,6 @@ static function string Tag( string Lang )
 		case "KOR": return "ko";
 		case "RUS": return "ru";
 		case "PTB": return "pt-BR";
-		case "THA": return "th";
 		case "DEU": return "de";
 		case "FRA": return "fr";
 		case "ESN": return "es";

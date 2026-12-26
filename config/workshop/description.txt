@@ -2,7 +2,7 @@
 A Controlled Difficulty (CD) server mod for Killing Floor 2. It carries on the features of the original [url=https://steamcommunity.com/sharedfiles/filedetails/?id=738484519]Controlled Difficulty[/url] by Blackout and of [url=https://steamcommunity.com/sharedfiles/filedetails/?id=2862691598]CD - Combined Edition[/url] by asapi, and adds solo practice, menus, a Tier list of spawn cycles, detailed stats, new game modes, a new WebAdmin and translations.
 
 It works in solo and on a dedicated server. A full team, practice with several players and the load on a server have not been tested yet.
-[b]Every feature, with pictures, in 8 languages:[/b] {{SOURCE_URL}}
+[b]Every feature, with pictures, in 12 languages:[/b] {{SOURCE_URL}}
 
 [h1]Practice alone - nothing to learn first[/h1]
 [b]KF-CDTrainingCenter[/b] is CD Evolved's own practice map, built into this item. There is no other item to subscribe to.
@@ -67,7 +67,7 @@ The admin chooses them in WebAdmin. Without that, every match is Classic CD, exc
 
 [h1]Languages and privacy[/h1]
 [list]
-[*] Menus and messages in 7 languages, following the language of the game: English, Japanese, Simplified and Traditional Chinese, Korean, Russian and Brazilian Portuguese. The welcome screen, the beginner's guide and WebAdmin are also in Thai. All but English and Japanese are machine-assisted drafts. Corrections are welcome on GitHub.
+[*] 12 languages: English, Japanese, French, Italian, German, Spanish (Spain), Polish, Brazilian Portuguese, Russian, Simplified and Traditional Chinese, and Korean. The menus and messages follow the language of the game. All but English and Japanese are machine-assisted drafts. Corrections are welcome on GitHub.
 [*] Optional chat translation shows each player the others' lines in their own language.
 [*] Nothing is sent to an outside server unless the admin turns on chat translation or Discord posts, or sets a record server.
 [/list]

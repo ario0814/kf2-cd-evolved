@@ -23,7 +23,7 @@ Enter も任せたいとき
   コマンドを1行入力するだけですが、Valve や Tripwire が認めたものではありません。
   即時送信とクイックキー（Ctrl + 数字）は、自分で Enter を押す使い方よりマクロに近くなります。
   Steam や KF2 のアカウントに影響がないとは保証できません。使うかどうかは自分で判断してください。
-- 画面は日本語と英語です。「環境設定」の「言語 / Language」で切り替えられます。
+- 画面は mod と同じ12言語です。「環境設定」の「言語 / Language」で切り替えられます。
 - パスワードは入力しないでください。
 
 消すとき：展開したフォルダーと %LOCALAPPDATA%\CDEvolvedOverlay、
@@ -33,7 +33,7 @@ Enter も任せたいとき
 ----------------------------------------------------------------------
 In English
 Pick a CD command from a list and this app types it into Killing Floor 2.
-The app is in English and Japanese. It follows the display language of Windows; switch under Options > 言語 / Language.
+The app is in the same 12 languages as the mod. It follows the display language of Windows; switch under Options > 言語 / Language.
 1. Extract the zip and run CDOverlay.exe. No .NET install is needed. It is not code-signed, so Windows may
    warn you: "More info", then "Run anyway".
 2. Set KF2 to Borderless, join a CD server, press F10, pick a command, press the green button,
