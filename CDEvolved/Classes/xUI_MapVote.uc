@@ -145,13 +145,13 @@ function InitMenu()
 	LargeList.Columns.AddItem(newFColumnItem(UnragedString, 0.22));
 	LargeList.Columns.AddItem(newFColumnItem(AvgTTKString, 0.20));
 	LargeList.Columns.AddItem(newFColumnItem(RagedString, 0.16));
-	WaveList.Columns.AddItem(newFColumnItem(WaveColumnString, 0.12));
-	WaveList.Columns.AddItem(newFColumnItem(DamageDealtString, 0.20));
-	WaveList.Columns.AddItem(newFColumnItem(DamageTakenString, 0.16));
-	WaveList.Columns.AddItem(newFColumnItem(KillsString, 0.13));
-	WaveList.Columns.AddItem(newFColumnItem(LargeKillsString, 0.13));
-	WaveList.Columns.AddItem(newFColumnItem(HealsGivenString, 0.13));
-	WaveList.Columns.AddItem(newFColumnItem(DeathsString, 0.13));
+	WaveList.Columns.AddItem(newFColumnItem(WaveColumnString, 0.10));
+	WaveList.Columns.AddItem(newFColumnItem(class'KFScoreBoard'.default.DamageDealt, 0.17));
+	WaveList.Columns.AddItem(newFColumnItem(DamageTakenString, 0.22));
+	WaveList.Columns.AddItem(newFColumnItem(KillsString, 0.12));
+	WaveList.Columns.AddItem(newFColumnItem(LargeKillsString, 0.12));
+	WaveList.Columns.AddItem(newFColumnItem(HealsGivenString, 0.15));
+	WaveList.Columns.AddItem(newFColumnItem(DeathsString, 0.12));
 	DeathList.Columns.AddItem(newFColumnItem(DeathCauseString, 1.0));
 
 	//	Contribution (ROADMAP #23)

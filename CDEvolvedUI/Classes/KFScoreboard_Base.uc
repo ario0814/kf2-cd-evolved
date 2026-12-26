@@ -86,8 +86,17 @@ function DrawTextShadowHVCenter(string Str, float XPos, float YPos, float BoxWid
 {
 	local float TextWidth;
 	local float TextHeight;
+	local float Fit;
 
 	Canvas.TextSize(Str, TextWidth, TextHeight, FontScalar, FontScalar);
+	// a text wider than its column gets smaller instead of running into the next one
+	if (TextWidth > BoxWidth * 0.94 && BoxWidth > 0)
+	{
+		Fit = FMax(BoxWidth * 0.94 / TextWidth, 0.55);
+		YPos += TextHeight * (1.f - Fit) * 0.5;
+		TextWidth *= Fit;
+		FontScalar *= Fit;
+	}
 
 	Owner.CurrentStyle.DrawTextShadow(Str, XPos + (BoxWidth - TextWidth)/2 , YPos, 1, FontScalar);
 }

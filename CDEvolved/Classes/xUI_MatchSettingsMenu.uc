@@ -813,7 +813,7 @@ function DrawMenu()
 	if (GetCDPC().RecommendedCycles != "")
 	{
 		Canvas.DrawColor = class'CDTheme'.default.TextMuted;
-		DrawTextShadowHLeftVCenter(RecommendedLabelText @ GetCDPC().RecommendedCycles, X + 0.55 * CompPos[2], 0.86 * CompPos[3], FontScalar);
+		DrawTextShadowHLeftFit(RecommendedLabelText @ GetCDPC().RecommendedCycles, X + 0.55 * CompPos[2], 0.86 * CompPos[3], 0.42 * CompPos[2], FontScalar);
 	}
 
 	// Status line above the bottom buttons

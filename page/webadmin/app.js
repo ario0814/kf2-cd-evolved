@@ -699,7 +699,7 @@
         '<label class="chk"><input type="checkbox" id="cPlay"' + (playable ? ' checked' : '') + '> ' + t('CycPlayable', dec(D.length)) + '</label>' +
         '<select class="in" id="cSort"><option value="score">' + tx('SortScore') + '</option><option value="played">' + tx('SortPlayed') + '</option><option value="new">' + tx('SortNew') + '</option><option value="name">' + tx('SortName') + '</option></select>' +
         '<span class="muted" id="cCount"></span></div><div class="tabs" id="cTabs">' + tabs + '</div>' +
-        '<div class="cols"><section class="card"><div class="tbl-w"><table class="tbl"><thead><tr><th>' + t('ColTier') + '</th><th>' + t('ColCycle') + '</th><th>' + t('ColScore') + '</th><th class="num">' + t('ColLarge') +
+        '<div class="cols"><section class="card"><div class="tbl-w"><table class="tbl cyc"><thead><tr><th>' + t('ColTier') + '</th><th>' + t('ColCycle') + '</th><th>' + t('ColScore') + '</th><th class="num">' + t('ColLarge') +
         '</th><th>' + t('StatLengths') + '</th><th>' + t('ColRoom') + '</th><th></th></tr></thead><tbody id="cRows"></tbody></table></div></section><div class="col cdet" id="cDet"></div></div>';
       $('#cSort', main).value = sort;
       rows();
