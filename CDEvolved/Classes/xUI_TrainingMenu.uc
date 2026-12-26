@@ -3,9 +3,11 @@
 //=============================================================================
 // The Free Practice window, made to be used without knowing a command: the top
 // row goes on from last time, a preset starts with one press, and the row under
-// it is for an own drill. Below, one of two pages: the progress (best, average
+// it is for an own drill. Below, one of three pages: the course of the perk
+// (three levels with lent weapons, CD_TrainCourse), the progress (best, average
 // of the last runs and their bars) or the details (order, rest, a list of
-// drills, the aids, a wave to practice, the kept team wipes #70).
+// drills, the aids, a wave to practice, the kept team wipes #70). A player
+// without any record gets the course first.
 //
 // A loop is sent as one text (CD_PlayerController.StartTrainLoop, read by
 // CD_TrainLoop.StartText); the other buttons send the words of !cdtrain.
@@ -13,17 +15,27 @@
 // a running loop while it is open.
 //=============================================================================
 
-class xUI_TrainingMenu extends xUI_MenuBase;
+class xUI_TrainingMenu extends xUI_MenuBase
+	DependsOn(CD_TrainCourse);
 
 const MAX_LIST = 5;        // CD_TrainLoop.MAX_DRILLS
 
+enum ETrainPage
+{
+	TP_Course,
+	TP_Progress,
+	TP_Details
+};
+
 var protected KFGUI_ComboBox KindBox, CountBox, DistBox, RepsBox, RestBox, WaveBox, SceneBox, AreaBox;
-var protected KFGUI_Button LastButton, ResumeButton, NextButton, StopButton, StartButton, ProgressTabButton, DetailsTabButton;
+var protected KFGUI_Button LastButton, ResumeButton, NextButton, StopButton, StartButton, CourseTabButton, ProgressTabButton, DetailsTabButton;
 var protected KFGUI_Button OrderButton, DownButton, AddDrillButton, ClearButton, GodButton, AmmoButton;
 var protected array<KFGUI_Base> DetailParts;
+var protected KFGUI_Button LevelButtons[3];
+var protected ETrainPage Page;
 var protected int WavesListed;
 var protected float LabelLift;           // how far above its control a label starts (of the window's height)
-var protected bool bDetails, bRandomOrder, bStopWhenDown;
+var protected bool bRandomOrder, bStopWhenDown;
 var protected array<string> DrillList;   // "SC+FP:2:15"
 var protected array<int> DistValues;     // what DistBox offers; 0: this area has one distance
 
@@ -32,7 +44,8 @@ var localized string StartText, StopText, GodText, AmmoText, HealText, DoshText,
 var localized string QuickLabel, LastSetupText, ResumeText, NextText, MixText, TrashText, RepsLabel, RunsText, EndlessText, RestLabel, SecsText;
 var localized string OrderLabel, OrderInText, OrderRandomText, DownLabel, DownGoText, DownStopText, AddText, ClearText, ListLabel;
 var localized string AreaText, MovingText, AreaTakedown, AreaRange, AreaRangeMove, AreaMelee, AreaLaneStraight, AreaLaneCorner, AreaLaneMulti, AreaLaneHeight;
-var localized string ProgressTab, DetailsTab, BestText, RecentText, RateText, NoProgressText;
+var localized string ProgressTab, DetailsTab, BestText, RecentText, RateText, NoProgressText, OtherDiffText;
+var localized string CourseTab, CourseIntroText, LendText, NextBadge, PassedBadge, CourseNameText;
 
 var const array<string> KindCodes;
 var const array<int> Distances, RepCounts, Rests;
@@ -63,8 +76,13 @@ function InitMenu()
 	RepsBox = AddCombo('Reps', 0.65, 0.390, 0.14);
 	StartButton = AddButton('Start', 0.80, 0.387, 0.16, 0.062, StartText);
 
-	ProgressTabButton = AddButton('ProgressTab', 0.04, 0.480, 0.455, 0.050, ProgressTab);
-	DetailsTabButton = AddButton('DetailsTab', 0.505, 0.480, 0.455, 0.050, DetailsTab);
+	CourseTabButton = AddButton('CourseTab', 0.04, 0.480, 0.30, 0.050, CourseTab);
+	ProgressTabButton = AddButton('ProgressTab', 0.35, 0.480, 0.30, 0.050, ProgressTab);
+	DetailsTabButton = AddButton('DetailsTab', 0.66, 0.480, 0.30, 0.050, DetailsTab);
+
+	// --- the course page
+	for (i = 0; i < 3; i++)
+		LevelButtons[i] = AddButton(name("Level" $ (i + 1)), 0.04, 0.625 + i * 0.112, 0.20, 0.090, class'CD_TrainCourse'.static.LevelName(i + 1));
 
 	// --- the details page
 	OrderButton = AddButton('Order', 0.04, 0.580, 0.32, 0.055, "", true);
@@ -114,7 +132,7 @@ function InitMenu()
 		SceneBox.Values.AddItem(NoSceneText);
 	ReadSetup(GetCDPC().TrainSetup);
 	GetCDPC().ServerTrainShown(GetCDPC().TrainSetup);
-	ShowPage(false);
+	ShowPage(GetCDPC().bTrainFirst ? TP_Course : TP_Progress);
 }
 
 /* However it closes, the loop it held goes on */
@@ -159,15 +177,18 @@ private function Place(KFGUI_Base B, name NewID, float X, float Y, float W, floa
 		DetailParts.AddItem(B);
 }
 
-protected function ShowPage(bool bShowDetails)
+protected function ShowPage(ETrainPage NewPage)
 {
 	local int i;
 
-	bDetails = bShowDetails;
+	Page = NewPage;
 	for (i = 0; i < DetailParts.Length; i++)
-		DetailParts[i].SetVisibility(bDetails);
-	ProgressTabButton.bSelected = !bDetails;
-	DetailsTabButton.bSelected = bDetails;
+		DetailParts[i].SetVisibility(Page == TP_Details);
+	for (i = 0; i < 3; i++)
+		LevelButtons[i].SetVisibility(Page == TP_Course);
+	CourseTabButton.bSelected = Page == TP_Course;
+	ProgressTabButton.bSelected = Page == TP_Progress;
+	DetailsTabButton.bSelected = Page == TP_Details;
 }
 
 /* ---------------------------------------------------------------- the texts of a setup: "reps,rest,random,stopdown/SC+FP:2:15/..." */
@@ -281,6 +302,12 @@ function string KindName(string Codes)
 	return S;
 }
 
+/* "Suicidal", the game's own name */
+function string DifficultyName(int D)
+{
+	return class'KFCommon_LocalizedStrings'.static.GetDifficultyString(D);
+}
+
 function string RepsName(int N)
 {
 	return N > 0 ? Repl(RunsText, "%n", string(N)) : EndlessText;
@@ -325,6 +352,8 @@ function string SetupName(string Setup, optional int Most = MAX_LIST)
 	local string S;
 	local int i, Area;
 
+	if (class'CD_TrainCourse'.static.LevelOf(Setup) > 0)
+		return CourseName(class'CD_TrainCourse'.static.LevelOf(Setup));
 	Area = AreaIndex(AreaOf(Setup));
 	if (Area < 0)
 		Area = AreaIndex("TAKEDOWN");   // where a setup without a place is played, if the map has places
@@ -334,6 +363,57 @@ function string SetupName(string Setup, optional int Most = MAX_LIST)
 	if (L.Length - 1 > Most)
 		S $= " +" $ (L.Length - 1 - Most);
 	return S $ " - " $ RepsName(int(L[0])) $ (AreaIndex(AreaOf(Setup)) >= 0 ? ", " $ AreaName(AreaOf(Setup)) : "");
+}
+
+/* "Commando - Beginner": the course is always the one of the perk of now */
+function string CourseName(int Level)
+{
+	return Repl(Repl(CourseNameText, "%n", PerkTitle()), "%m", class'CD_TrainCourse'.static.LevelName(Level));
+}
+
+function string PerkTitle()
+{
+	return GetCDPC().GetPerk() != None ? GetCDPC().GetPerk().PerkName : "";
+}
+
+/* The difficulty on which a level of this perk was passed, -1 when it was not */
+function int PassedOn(int Level)
+{
+	local string S, Key;
+	local int i;
+
+	if (GetCDPC().GetPerk() == None)
+		return -1;
+	S = ";" $ GetCDPC().TrainPasses;
+	Key = ";" $ GetCDPC().GetPerk().Class.Name $ "^" $ Level $ "=";
+	i = InStr(S, Key);
+	return i < 0 ? -1 : int(Mid(S, i + Len(Key), 1));
+}
+
+/* What a level brings: each kind of zed once, and how many come at a time, "Scrake, Fleshpound  x1-2" */
+function string CourseZeds(CourseLevel L)
+{
+	local array<string> F, K, Seen;
+	local string S;
+	local int i, j, Low, High;
+
+	Low = 99;
+	for (i = 0; i < L.Drills.Length; i++)
+	{
+		ParseStringIntoArray(L.Drills[i], F, ":", false);
+		Low = Min(Low, int(F[1]));
+		High = Max(High, int(F[1]));
+		ParseStringIntoArray(F[0], K, "+", true);
+		for (j = 0; j < K.Length; j++)
+		{
+			if (Seen.Find(K[j]) == INDEX_NONE)
+			{
+				Seen.AddItem(K[j]);
+				S $= (S != "" ? ", " : "") $ KindName(K[j]);
+			}
+		}
+	}
+	return S $ "  x" $ Low $ (High > Low ? "-" $ High : "");
 }
 
 function string PresetName(int i)
@@ -447,10 +527,57 @@ function DrawMenu()
 	Label(DistLabel, 0.50, 0.390 - LabelLift, ScaleToFit(DistLabel, 0.14, FontScalar));
 	Label(RepsLabel, 0.65, 0.390 - LabelLift, ScaleToFit(RepsLabel, 0.14, FontScalar));
 
-	if (bDetails)
-		DrawDetails(PC, FontScalar);
-	else
-		DrawProgress(PC, FontScalar, YL);
+	switch (Page)
+	{
+		case TP_Course:   DrawCourse(PC, FontScalar); break;
+		case TP_Progress: DrawProgress(PC, FontScalar, YL); break;
+		case TP_Details:  DrawDetails(PC, FontScalar); break;
+	}
+}
+
+/* The perk's three levels: what comes, the lent weapons, and which one to take now */
+protected function DrawCourse(CD_PlayerController PC, float FontScalar)
+{
+	local CourseLevel L;
+	local array< class<KFWeapon> > Weapons;
+	local string S;
+	local float Y;
+	local int i, k, Passed;
+	local bool bAdvised;
+
+	S = Repl(Repl(Repl(CourseIntroText, "%n", PerkTitle()), "%k", string(class'CD_TrainCourse'.const.RUNS)), "%m", string(class'CD_TrainCourse'.const.NEEDED));
+	Label(S, 0.04, 0.565, ScaleToFit(S, 0.92, FontScalar), true);
+	for (i = 0; i < 3; i++)
+	{
+		LevelButtons[i].bDisabled = PC.GetPerk() == None || !class'CD_TrainCourse'.static.Read(PC.GetPerk().Class.Name, i + 1, L, Weapons);
+		if (LevelButtons[i].bDisabled)
+			continue;
+		Y = 0.625 + i * 0.112;
+		S = CourseZeds(L);
+		Label(S, 0.26, Y + 0.006, ScaleToFit(S, 0.45, FontScalar), true);
+		S = "";
+		for (k = 0; k < Weapons.Length; k++)
+			S $= (k > 0 ? " + " : "") $ Weapons[k].default.ItemName;
+		S = Repl(LendText, "%n", S);
+		Label(S, 0.26, Y + 0.050, ScaleToFit(S, 0.70, FontScalar));
+
+		Passed = PassedOn(i + 1);
+		S = "";
+		if (Passed >= 0)
+		{
+			S = Repl(PassedBadge, "%n", DifficultyName(Passed));
+			Canvas.DrawColor = class'CDTheme'.default.Positive;
+		}
+		else if (!bAdvised)
+		{
+			// the lowest one not passed yet
+			bAdvised = true;
+			S = NextBadge;
+			Canvas.DrawColor = class'CDTheme'.default.Accent;
+		}
+		if (S != "")
+			DrawTextShadowHLeftVCenter(S, 0.73 * CompPos[2], (Y + 0.006) * CompPos[3], ScaleToFit(S, 0.23, FontScalar));
+	}
 }
 
 private function Label(string S, float X, float Y, float FontScalar, optional bool bBright)
@@ -493,7 +620,7 @@ private function float ScaleToFit(string S, float Width, float FontScalar)
 	return XL > Width * CompPos[2] ? FontScalar * Width * CompPos[2] / XL : FontScalar;
 }
 
-/* PC.TrainProgress: "drill|best|tenths|runs|passed|recent|before|score,score,...|area", see CD_TrainLoop.ProgressOf */
+/* PC.TrainProgress: "drill|best|tenths|runs|passed|recent|before|score,score,...|area|difficulty|others|course", see CD_TrainLoop.ProgressOf */
 protected function DrawProgress(CD_PlayerController PC, float FontScalar, float YL)
 {
 	local array<string> F, Bars, L;
@@ -509,10 +636,27 @@ protected function DrawProgress(CD_PlayerController PC, float FontScalar, float 
 		S = i > 0 ? KindName(Left(F[0], i)) $ Mid(F[0], i) : F[0];
 		if (F.Length > 8 && F[8] != "")
 			S $= " - " $ AreaName(F[8]);
+		// the records are kept for each difficulty
+		if (F.Length > 9 && int(F[9]) >= 0)
+			S $= " - " $ DifficultyName(int(F[9]));
+		// with lent weapons: other records than the ones of a free practice
+		if (F.Length > 11 && int(F[11]) > 0)
+			S = CourseName(int(F[11])) $ ": " $ S;
 		Label(S, 0.04, 0.565, ScaleToFit(S, 0.92, FontScalar), true);
 	}
 	if (F.Length < 8 || int(F[3]) == 0)
+	{
 		Label(NoProgressText, 0.04, 0.615, ScaleToFit(NoProgressText, 0.92, FontScalar));
+		if (F.Length > 10 && F[10] != "")
+		{
+			ParseStringIntoArray(F[10], L, ",", true);
+			S = "";
+			for (i = 0; i < L.Length; i++)
+				S $= (i > 0 ? ", " : "") $ DifficultyName(int(L[i]));
+			S = Repl(OtherDiffText, "%n", S);
+			Label(S, 0.04, 0.660, ScaleToFit(S, 0.92, FontScalar), true);
+		}
+	}
 	else
 	{
 		if (int(F[1]) >= 0)
@@ -562,6 +706,12 @@ function ButtonClicked(KFGUI_Button Sender)
 	local int i;
 
 	PC = GetCDPC();
+	if (Left(string(Sender.ID), 5) ~= "Level")
+	{
+		PC.StartTrainLoop(class'CD_TrainCourse'.static.SetupOf(int(Mid(string(Sender.ID), 5))));
+		DoClose();
+		return;
+	}
 	if (Left(string(Sender.ID), 6) ~= "Preset")
 	{
 		i = int(Mid(string(Sender.ID), 6));
@@ -590,11 +740,14 @@ function ButtonClicked(KFGUI_Button Sender)
 		case 'Stop':
 			PC.ServerTrain("stop");
 			break;
+		case 'CourseTab':
+			ShowPage(TP_Course);
+			break;
 		case 'ProgressTab':
-			ShowPage(false);
+			ShowPage(TP_Progress);
 			break;
 		case 'DetailsTab':
-			ShowPage(true);
+			ShowPage(TP_Details);
 			break;
 		case 'Order':
 			bRandomOrder = !bRandomOrder;

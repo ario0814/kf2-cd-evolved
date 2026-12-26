@@ -17,6 +17,7 @@ class CD_TrainRecord extends Object
 const SCORE_VERSION = 1;   // the points and the goal times below: change them, raise this
 const KEEP = 600;
 const RECENT = 10;
+const KEEP_PASSES = 3000;
 
 struct TrainRun
 {
@@ -58,6 +59,8 @@ struct GoalTime
 };
 
 var config array<string> Runs;
+// the passed levels of the courses (CD_TrainCourse), one line each: Steam ID^perk^level|difficulty|stamp
+var config array<string> CoursePasses;
 var const array<GoalTime> Goals;
 var const float OtherGoal;
 
@@ -167,6 +170,56 @@ static function string AreaOf( string Key )
 
 	ParseStringIntoArray( Key, F, "^", false );
 	return F.Length > 4 ? F[4] : "";
+}
+
+/* The difficulty of a key, from its conditions ("d3 t1 ..."); -1 when it is no key */
+static function int DifficultyOf( string Key )
+{
+	local array<string> F;
+
+	ParseStringIntoArray( Key, F, "^", false );
+	return ( F.Length > 6 && Left( F[6], 1 ) == "d" ) ? int( Mid( F[6], 1, 1 ) ) : -1;
+}
+
+/* The course of a key: its conditions end with " c2" (CD_TrainLoop.KeyIn). 0: free practice */
+static function int CourseOf( string Key )
+{
+	local array<string> F;
+
+	ParseStringIntoArray( Key, F, "^", false );
+	return ( F.Length > 6 && Left( Right( F[6], 3 ), 2 ) == " c" ) ? int( Right( F[6], 1 ) ) : 0;
+}
+
+/* The other difficulties this drill was played on with everything else the same, "0,2"; "" for none */
+static function string OtherDifficulties( string Key )
+{
+	local array<int> Found;
+	local string Like, S, K;
+	local int i, D, Mine;
+
+	Mine = DifficultyOf( Key );
+	if ( Mine < 0 )
+	{
+		return "";
+	}
+	Like = Repl( Key, "^d" $ Mine $ " ", "^d* " );
+	for ( i = 0; i < default.Runs.Length; i++ )
+	{
+		K = KeyOf( default.Runs[i] );
+		D = DifficultyOf( K );
+		if ( D >= 0 && D != Mine && Found.Find( D ) == INDEX_NONE && Repl( K, "^d" $ D $ " ", "^d* " ) == Like )
+		{
+			Found.AddItem( D );
+		}
+	}
+	for ( D = 0; D < 4; D++ )
+	{
+		if ( Found.Find( D ) != INDEX_NONE )
+		{
+			S $= ( S != "" ? "," : "" ) $ D;
+		}
+	}
+	return S;
 }
 
 /* The newest key that is Like in everything but the drill and the area, "" for none */
@@ -298,6 +351,71 @@ static function TrainStats GetStats( string Key )
 		St.Scores.AddItem( All[i] );
 	}
 	return St;
+}
+
+/* A level of a perk's course was passed; the highest difficulty is kept */
+static function AddPass( string Player, name Perk, int Level, int Difficulty, string Stamp )
+{
+	local array<string> F;
+	local string Key;
+	local int i;
+
+	Key = Clean( Player ) $ "^" $ Perk $ "^" $ Level;
+	for ( i = 0; i < default.CoursePasses.Length; i++ )
+	{
+		if ( KeyOf( default.CoursePasses[i] ) == Key )
+		{
+			ParseStringIntoArray( default.CoursePasses[i], F, "|", false );
+			if ( F.Length > 1 && int( F[1] ) >= Difficulty )
+			{
+				return;
+			}
+			default.CoursePasses.Remove( i, 1 );
+			break;
+		}
+	}
+	default.CoursePasses.AddItem( Key $ "|" $ Difficulty $ "|" $ Stamp );
+	if ( default.CoursePasses.Length > KEEP_PASSES )
+	{
+		default.CoursePasses.Remove( 0, 1 );
+	}
+}
+
+/* For the window: this player's passed levels, "KFPerk_Commando^1=0;KFPerk_SWAT^1=3;" (perk, level, difficulty) */
+static function string PassText( string Player )
+{
+	local array<string> F;
+	local string S, Head;
+	local int i;
+
+	Head = Clean( Player ) $ "^";
+	for ( i = 0; i < default.CoursePasses.Length; i++ )
+	{
+		if ( Left( default.CoursePasses[i], Len( Head ) ) == Head )
+		{
+			ParseStringIntoArray( Mid( default.CoursePasses[i], Len( Head ) ), F, "|", false );
+			if ( F.Length > 1 )
+			{
+				S $= F[0] $ "=" $ F[1] $ ";";
+			}
+		}
+	}
+	return S;
+}
+
+/* This player has practiced before, whatever the perk, the map and the difficulty */
+static function bool HasAny( string Player )
+{
+	local int i;
+
+	for ( i = default.Runs.Length - 1; i >= 0; i-- )
+	{
+		if ( InStr( KeyOf( default.Runs[i] ), "^" $ Clean( Player ) $ "^" ) != INDEX_NONE )
+		{
+			return true;
+		}
+	}
+	return PassText( Player ) != "";
 }
 
 static function Add( const out TrainRun R )

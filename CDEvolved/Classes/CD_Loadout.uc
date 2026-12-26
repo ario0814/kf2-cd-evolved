@@ -117,6 +117,56 @@ static function ApplyLoadout(KFPawn_Human KFP, PlayerReplicationInfo PRI, SavedL
 	}
 }
 
+/* Weapons to lend for a while: the syringe, the welder and the knife stay, everything else is Weapons,
+   full and without upgrades. No grenades; full armor; the Dosh is the caller's to set. */
+static function SavedLoadout LentSet(const out SavedLoadout Own, array< class<KFWeapon> > Weapons)
+{
+	local SavedLoadout L;
+	local SavedWeapon W;
+	local string N;
+	local int i, k;
+
+	for (i = 0; i < Own.Weapons.Length; i++)
+	{
+		N = Caps(string(Own.Weapons[i].WeaponClass.Name));
+		if (InStr(N, "SYRINGE") != INDEX_NONE || InStr(N, "WELDER") != INDEX_NONE || InStr(N, "KNIFE") != INDEX_NONE)
+		{
+			W = Own.Weapons[i];
+			L.Weapons.AddItem(W);
+		}
+	}
+	for (i = 0; i < Weapons.Length; i++)
+	{
+		W.WeaponClass = Weapons[i];
+		W.UpgradeIndex = 0;
+		for (k = 0; k < 2; k++)
+		{
+			W.Ammo[k] = Weapons[i].default.MagazineCapacity[k];
+			W.SpareAmmo[k] = Weapons[i].default.SpareAmmoCapacity[k];
+		}
+		L.Weapons.AddItem(W);
+	}
+	L.Dosh = Own.Dosh;
+	L.Armor = 255;
+	L.Grenades = 0;
+	return L;
+}
+
+/* For the log: "dosh 250, armor 0, grenades 2, KFWeap_X u0 30/270 0/0, ..." */
+static function string Describe(const out SavedLoadout CP)
+{
+	local string S;
+	local int i;
+
+	S = "dosh " $ int(CP.Dosh) $ ", armor " $ CP.Armor $ ", grenades " $ CP.Grenades;
+	for (i = 0; i < CP.Weapons.Length; i++)
+	{
+		S $= ", " $ CP.Weapons[i].WeaponClass.Name $ " u" $ CP.Weapons[i].UpgradeIndex $ " " $ CP.Weapons[i].Ammo[0] $ "/" $ CP.Weapons[i].SpareAmmo[0]
+			$ " " $ CP.Weapons[i].Ammo[1] $ "/" $ CP.Weapons[i].SpareAmmo[1];
+	}
+	return S;
+}
+
 defaultproperties
 {
 }

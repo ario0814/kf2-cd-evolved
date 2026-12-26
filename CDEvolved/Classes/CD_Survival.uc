@@ -2285,6 +2285,12 @@ function BossDied(Controller Killer, optional bool bCheckWaveEnded = true)
 
 /* --------------------------------------------------------------------------------------------------------------------------------- */
 
+/* The player carries weapons that a Training match lent */
+function bool IsBorrowing(Controller C)
+{
+	return ActiveModule != None && ActiveModule.Borrows(C);
+}
+
 function bool PickupQuery(Pawn Other, class<Inventory> ItemClass, Actor Pickup)
 {
 	local CD_PlayerController CDPC;
@@ -2293,6 +2299,9 @@ function bool PickupQuery(Pawn Other, class<Inventory> ItemClass, Actor Pickup)
 	local class<KFWeaponDefinition> WeapDefClass;
 
 	if(Pickup == none) return false;
+
+	// it would be gone when the lent weapons go back (Training)
+	if ( DroppedPickup(Pickup) != none && IsBorrowing(Other.Controller) ) return false;
 
 	CDDP = CD_DroppedPickup(Pickup);
 	if ( CDDP != none )

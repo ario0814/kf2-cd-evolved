@@ -8,6 +8,7 @@
 // match and when it is destroyed (map change, server quit), whatever happened.
 //=============================================================================
 class CD_Module extends Info
+	DependsOn( CD_Loadout )
 	abstract;
 
 var CD_Survival Game;
@@ -76,6 +77,17 @@ function bool MayRespawn( Controller C )
 function PlayerSpawned( Controller C );
 /* Leaving during a wave counts as a death: CD_RejoinRestore keeps no weapons for the player then */
 function bool LeavingIsDeath()
+{
+	return false;
+}
+
+/* The player carries weapons this template lent (Training): nothing may be sold, bought, thrown or picked up */
+function bool Borrows( Controller C )
+{
+	return false;
+}
+/* What a borrower really owns, for whoever saves it (a player who leaves). false: what they carry is theirs */
+function bool OwnLoadout( Controller C, out SavedLoadout L )
 {
 	return false;
 }

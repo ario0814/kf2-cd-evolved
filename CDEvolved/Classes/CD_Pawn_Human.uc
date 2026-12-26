@@ -19,6 +19,23 @@ simulated event PostBeginPlay()
 //	Infinite Flashlight
 simulated function UpdateBatteryDrainRate(){ BatteryDrainRate = 0.f; }
 
+// Weapons lent for a practice, and the Dosh meanwhile, cannot be thrown to anyone
+function TossInventory(Inventory Inv, optional vector ForceVelocity)
+{
+	local CD_Survival CD;
+
+	CD = CD_Survival(WorldInfo.Game);
+	if ( CD != None && CD.IsBorrowing(Controller) )
+	{
+		if ( CD_PlayerController(Controller) != None )
+		{
+			CD_PlayerController(Controller).LocalizedClientMessage("<local>CD_TrainCourse.LentMsg</local>");
+		}
+		return;
+	}
+	super.TossInventory(Inv, ForceVelocity);
+}
+
 // Perk detail (#37): heals from teammates, with how much they gave back (0 when already full)
 event bool HealDamage(int Amount, Controller Healer, class<DamageType> DamageType, optional bool bCanRepairArmor=true, optional bool bMessageHealer=true)
 {
