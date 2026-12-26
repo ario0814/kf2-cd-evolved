@@ -424,10 +424,20 @@ function SendSettings(WebAdminQuery q, CD_Survival CD)
 			$ ",\"help\":" $ JS(App.HelpText(OptionName)) $ ",\"hint\":" $ JS(Hint)
 			$ ",\"cur\":" $ JS(App.CurrentValue(Setting)) $ ",\"next\":" $ JS(App.NextValue(Setting)) $ ",\"def\":" $ JS(App.DefaultValue(Setting))
 			$ ",\"w\":" $ B(bWrite) $ ",\"dyn\":" $ B(CD_DynamicSetting(Setting) != None) $ ",\"list\":" $ B(bList)
-			$ ",\"choices\":[" $ Choices $ "]}";
+			$ ",\"choices\":[" $ Choices $ "]"
+			// a check box for each perk, and what this match offers: a change waits for the next map
+			$ (Setting == CD.AllowedPerksSetting ? ",\"perks\":\"" $ PerkIdList() $ "\",\"match\":" $ JS(CD.MatchPerks) : "") $ "}";
 		q.response.SendText(S, true);
 	}
 	q.response.SendText("]}", true);
+}
+
+function string PerkIdList()
+{
+	local string S;
+
+	JoinArray(class'CD_Survival'.default.PerkIds, S, ",");
+	return S;
 }
 
 /* ---------------------------------------------------------------------------

@@ -160,6 +160,8 @@ select.in { padding-right: 6px; }
 .srow .ctl { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
 .srow .ctl .row { flex-wrap: nowrap; }
 .srow .ctl .def { align-self: flex-start; font-size: 12px; color: var(--muted); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline dotted; }
+.srow .chips .chip { white-space: normal; }
+.srow .ctl .perks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
 .srow .ctl .def:hover { color: var(--text); }
 .srow.hl { background: var(--accent-soft); border-radius: 8px; padding-left: 10px; padding-right: 10px; }
 table.wp { border-collapse: collapse; font-size: 12px; margin-top: 4px; }

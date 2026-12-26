@@ -1,11 +1,5 @@
 class xUI_AutoTrader extends xUI_MenuBase;
 
-var KFGUI_Button CommandoB;
-var KFGUI_Button SupportB;
-var KFGUI_Button FieldMedicB;
-var KFGUI_Button GunslingerB;
-var KFGUI_Button SharpshooterB;
-var KFGUI_Button SwatB;
 
 var KFGUI_ColumnList TraderList;
 var KFGUI_ColumnList AutoBuyList;
@@ -40,47 +34,8 @@ function DrawMenu()
 
 //	Perk Option Button
 
-	CommandoB = KFGUI_Button(FindComponentID('Commando'));
-	CommandoB.bDisabled = (GetCDPC().WeapUIInfo.Perk == class'KFPerk_Commando') ? true : false;
-	CommandoB.bSelected = CommandoB.bDisabled;
-	CommandoB.OverlayTexture.Texture = class'KFPerk_Commando'.default.PerkIcon;
-	CommandoB.OverlayTexture.UL = 256;
-	CommandoB.OverlayTexture.VL = 256;
-
-	SupportB = KFGUI_Button(FindComponentID('Support'));
-	SupportB.bDisabled = (GetCDPC().WeapUIInfo.Perk == class'KFPerk_Support') ? true : false;
-	SupportB.bSelected = SupportB.bDisabled;
-	SupportB.OverlayTexture.Texture = class'KFPerk_Support'.default.PerkIcon;
-	SupportB.OverlayTexture.UL = 256;
-	SupportB.OverlayTexture.VL = 256;
-
-	FieldMedicB = KFGUI_Button(FindComponentID('FieldMedic'));
-	FieldMedicB.bDisabled = (GetCDPC().WeapUIInfo.Perk == class'KFPerk_FieldMedic') ? true : false;
-	FieldMedicB.bSelected = FieldMedicB.bDisabled;
-	FieldMedicB.OverlayTexture.Texture = class'KFPerk_FieldMedic'.default.PerkIcon;
-	FieldMedicB.OverlayTexture.UL = 256;
-	FieldMedicB.OverlayTexture.VL = 256;
-
-	GunslingerB = KFGUI_Button(FindComponentID('Gunslinger'));
-	GunslingerB.bDisabled = (GetCDPC().WeapUIInfo.Perk == class'KFPerk_Gunslinger') ? true : false;
-	GunslingerB.bSelected = GunslingerB.bDisabled;
-	GunslingerB.OverlayTexture.Texture = class'KFPerk_Gunslinger'.default.PerkIcon;
-	GunslingerB.OverlayTexture.UL = 256;
-	GunslingerB.OverlayTexture.VL = 256;
-
-	SharpshooterB = KFGUI_Button(FindComponentID('Sharpshooter'));
-	SharpshooterB.bDisabled = (GetCDPC().WeapUIInfo.Perk == class'KFPerk_Sharpshooter') ? true : false;
-	SharpshooterB.bSelected = SharpshooterB.bDisabled;
-	SharpshooterB.OverlayTexture.Texture = class'KFPerk_Sharpshooter'.default.PerkIcon;
-	SharpshooterB.OverlayTexture.UL = 256;
-	SharpshooterB.OverlayTexture.VL = 256;
-
-	SwatB = KFGUI_Button(FindComponentID('Swat'));
-	SwatB.bDisabled = (GetCDPC().WeapUIInfo.Perk == class'KFPerk_Swat') ? true : false;
-	SwatB.bSelected = SwatB.bDisabled;
-	SwatB.OverlayTexture.Texture = class'KFPerk_Swat'.default.PerkIcon;
-	SwatB.OverlayTexture.UL = 256;
-	SwatB.OverlayTexture.VL = 256;
+	if(GetCDPC().LayoutPerkButtons(self, 0.055, 0.89))
+		bListUpdate = false;
 
 //	List
 	if(!bListUpdate)
@@ -140,33 +95,8 @@ final function UpdateList()
 
 function ButtonClicked(KFGUI_Button Sender)
 {
-	switch(Sender.ID)
-	{
-		case 'Commando':
-			GetCDPC().WeapUIInfo.Perk = class'KFPerk_Commando';
-			bListUpdate = false;
-			break;
-		case 'Support':
-			GetCDPC().WeapUIInfo.Perk = class'KFPerk_Support';
-			bListUpdate = false;
-			break;
-		case 'FieldMedic':
-			GetCDPC().WeapUIInfo.Perk = class'KFPerk_FieldMedic';
-			bListUpdate = false;
-			break;
-		case 'Gunslinger':
-			GetCDPC().WeapUIInfo.Perk = class'KFPerk_Gunslinger';
-			bListUpdate = false;
-			break;
-		case 'Sharpshooter':
-			GetCDPC().WeapUIInfo.Perk = class'KFPerk_Sharpshooter';
-			bListUpdate = false;
-			break;
-		case 'Swat':
-			GetCDPC().WeapUIInfo.Perk = class'KFPerk_Swat';
-			bListUpdate = false;
-			break;
-	}
+	GetCDPC().WeapUIInfo.Perk = GetCDPC().PerkOfButton(Sender.ID);
+	bListUpdate = false;
 }
 
 function SelectedTraderList(KFGUI_ListItem Item, int Row, bool bRight, bool bDblClick)
@@ -252,6 +182,50 @@ defaultproperties
 		ButtonText=""
 	End Object
 
+	Begin Object Class=KFGUI_Button Name=Berserker
+		XPosition=0.805
+		YPosition=0.055
+		XSize=0.14
+		YSize=0.05
+		ID="Berserker"
+		OnClickLeft=ButtonClicked
+		TextColor=(R=255, G=255, B=255, A=255)
+		ButtonText=""
+	End Object
+
+	Begin Object Class=KFGUI_Button Name=Demolitionist
+		XPosition=0.805
+		YPosition=0.055
+		XSize=0.14
+		YSize=0.05
+		ID="Demolitionist"
+		OnClickLeft=ButtonClicked
+		TextColor=(R=255, G=255, B=255, A=255)
+		ButtonText=""
+	End Object
+
+	Begin Object Class=KFGUI_Button Name=Firebug
+		XPosition=0.805
+		YPosition=0.055
+		XSize=0.14
+		YSize=0.05
+		ID="Firebug"
+		OnClickLeft=ButtonClicked
+		TextColor=(R=255, G=255, B=255, A=255)
+		ButtonText=""
+	End Object
+
+	Begin Object Class=KFGUI_Button Name=Survivalist
+		XPosition=0.805
+		YPosition=0.055
+		XSize=0.14
+		YSize=0.05
+		ID="Survivalist"
+		OnClickLeft=ButtonClicked
+		TextColor=(R=255, G=255, B=255, A=255)
+		ButtonText=""
+	End Object
+
 	Begin Object Class=KFGUI_Button Name=Swat
 		XPosition=0.805
 		YPosition=0.055
@@ -268,6 +242,10 @@ defaultproperties
 	Components.Add(FieldMedic)
 	Components.Add(Gunslinger)
 	Components.Add(Sharpshooter)
+	Components.Add(Berserker)
+	Components.Add(Demolitionist)
+	Components.Add(Firebug)
+	Components.Add(Survivalist)
 	Components.Add(Swat)
 
 //	List
