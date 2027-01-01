@@ -19,7 +19,7 @@ for (const file of fs.readdirSync(__dirname).filter(f => /\.(cs|xaml)$/.test(f))
 // Ids; the names are in texts.json. The app's rules depend on "settings".
 const groups = {info:'info', server:'control', client:'control', fun:'practice', settings:'settings'};
 // Open to everyone, but the server refuses some of the arguments without admin rights.
-const conditional = ['cdfeature','cdrules','cdhold','cdmuc','cdaoc','cdtemplate','cdschedule'];
+const conditional = ['cdfeature','cdrules','cdhold','cdmuc','cdaoc','cdtemplate','cdschedule','cdrs'];
 for (const id of conditional)
   if (!data.commands.some(c => c.id === id)) throw Error('Unknown conditional command: ' + id);
 for (const c of data.commands)
