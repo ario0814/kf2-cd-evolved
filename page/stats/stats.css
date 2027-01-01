@@ -71,6 +71,8 @@ td.cellbar span { position: relative; z-index: 1; }
   color: var(--text);
 }
 .badge .n { color: var(--muted); margin-left: 3px; }
+/* a player who left before the match ended */
+.left-tag { color: var(--muted); font-size: 12px; margin-left: 6px; white-space: nowrap; }
 
 /* match header ---------------------------------------------------------- */
 .match-head { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: baseline; }

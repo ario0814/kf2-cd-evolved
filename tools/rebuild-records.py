@@ -253,9 +253,11 @@ class Match:
         self.board = str(self.ranking.get('board') or '')
         self.template = str(j.get('templateId') or '')
         self.stages = self.template == 'bossrush'
-        self.present = [p for p in self.players if isinstance(p.get('totals'), dict)]
+        # in the server when the match ended. Since 0.12.1 a player who left keeps the totals and has "left";
+        # before, only the players still there had totals (they are read from the controller)
+        self.present = [p for p in self.players if isinstance(p.get('totals'), dict) and not p.get('left')]
         self.victory = bool(j.get('victory'))
-        # everyone had left: nobody has totals (they are read from the players still there)
+        # everyone had left
         self.abandoned = not self.victory and bool(self.players) and not self.present
         last = self.waves[-1] if self.waves else {}
         self.mm, self.wsf = mm_of(self.code, last, int(j.get('difficulty', 0))), setting(self.code, 'wsf', 12, last)
@@ -275,19 +277,46 @@ class Match:
                 return i
         return None
 
+    def people(self):
+        """CD_MatchLog.TeamText: one entry for every Steam ID, the stays of a player who left and came back
+        added up, those in the server at the end first. An entry: [id, perk, the nine totals, name, here]"""
+        keys = ('kills', 'deaths', 'damageDealt', 'damageTaken', 'healsGiven', 'largeKills', 'shotsFired', 'shotsHit', 'headshots')
+        out, by_id = [], {}
+        for p in self.players:
+            t = p.get('totals')
+            if not isinstance(t, dict):
+                # a file of before 0.12.1: what the waves closed while the player was there add up to
+                t = {k: sum(int(w.get(k) or 0) for w in p.get('waves') or []) for k in keys[:6]}
+            nums = [int(t.get(k) or 0) for k in keys]
+            here = any(p is q for q in self.present)
+            sid = plain(p.get('steamId', '')).replace(',', '')
+            e = by_id.get(sid) if sid else None
+            if e is None:
+                e = [sid, perk_of(p), nums, plain(p.get('name', '')), here]
+                out.append(e)
+                if sid:
+                    by_id[sid] = e
+                continue
+            e[2] = [a + b for a, b in zip(e[2], nums)]
+            if perk_of(p) and (here or not e[4] or not e[1]):
+                e[1] = perk_of(p)
+            if here or not e[4]:
+                e[3] = plain(p.get('name', ''))
+            e[4] = e[4] or here
+        return [e for e in out if e[4]] + [e for e in out if not e[4]]
+
     def line(self):
         """CD_MatchLog.Add"""
+        people = self.people()
         ch = self.j.get('challenge') or {}
         why = list(self.reasons)
-        f = ['1', self.time, self.map, self.cycle, 'W' if self.victory else 'A' if self.abandoned else 'L',
+        f = ['2', self.time, self.map, self.cycle, 'W' if self.victory else 'A' if self.abandoned else 'L',
              int(self.j.get('waveReached', 0)), (LAST_WAVE[self.length] if 0 <= self.length < 3 else 10) + 1, self.length,
              int(self.j.get('difficulty', 0)), self.mm, self.wsf,
-             round(sum(float(w.get('duration') or 0) for w in self.waves)), len(self.players), sum(int(w.get('deaths') or 0) for w in self.waves),
+             round(sum(float(w.get('duration') or 0) for w in self.waves)), sum(1 for e in people if e[4]), sum(int(w.get('deaths') or 0) for w in self.waves),
              self.board, ','.join(why), ch.get('score', -1) if ch else -1, ch.get('tier', '') if ch else '', low_hpf(self.code, self.waves[-1] if self.waves else {})]
-        for p in self.players:
-            t = p.get('totals') or {}
-            f.append(','.join([plain(p.get('steamId', '')).replace(',', ''), perk_of(p)] + [str(int(t.get(k) or 0)) for k in (
-                'kills', 'deaths', 'damageDealt', 'damageTaken', 'healsGiven', 'largeKills', 'shotsFired', 'shotsHit', 'headshots')] + [plain(p.get('name', ''))]))
+        for e in people:
+            f.append(','.join([e[0], e[1]] + [str(n) for n in e[2]] + [e[3]]))
         return enc('|'.join(str(x) for x in f))
 
     def record(self):

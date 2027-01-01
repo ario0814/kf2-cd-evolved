@@ -34,6 +34,7 @@ var protected string DetailHead;
 var localized string ViewNames[5];
 var localized string ColDate, ColMap, ColResult, ColCycle, ColSettings, ColTime, ColPlayers, ColScore, ColTeam, ColWhy;
 var localized string PrevText, NextText, PageText, NoneText, PickText, WaitText;
+var localized string AtClearText, AtEndText, JoinedText, LeftEarlyText, MoreText;
 var localized string WonText, LostText, LeftText, OwnOnlyText, FileText, OffText;
 
 function InitMenu()
@@ -128,7 +129,8 @@ function ReceiveRow(int RowView, int RowFrom, string Row)
 /* ---- the rows ---- */
 
 /* Fields of a match: 0 number  1 time  2 map  3 cycle  4 W, L or A  5 wave  6 last wave  7 length  8 difficulty
-   9 MM  10 WSF  11 seconds in waves  12 players  13 deaths  14 why it is not ranked  15 HP fakes
+   9 MM  10 WSF  11 seconds in waves  12 players in the server when it ended ("5+": at least, an old line)
+   13 deaths  14 why it is not ranked  15 HP fakes  16 players in all, those who left before the end too
    Fields of a clear: 0 rank  1 time  2 map  3 cycle  4 MM  5 WSF  6 difficulty  7 length  8 CS  9 wave time
    10 score  11 team  12 why it is not ranked  13 players  14 HP fakes */
 protected function bool IsMatches()
@@ -151,7 +153,7 @@ protected function Cells(int Row, out array<string> C)
 		C.AddItem(F[3]);
 		C.AddItem(SettingsText(F[8], F[7], F[9], F[10], "", F[15]));
 		C.AddItem(class'CD_Leaderboard'.static.FormatTime(float(F[11])));
-		C.AddItem(F[12]);
+		C.AddItem(F[4] == "A" ? "-" : F[12]);
 		return;
 	}
 	F.Length = 15;
@@ -323,8 +325,8 @@ function RowClicked(int Row, bool bRight, int MouseX, int MouseY)
 	ParseStringIntoArray(Rows[Row], F, "|", false);
 	if (IsMatches())
 	{
-		F.Length = 16;
-		DetailHead = Strong(ShortTime(F[1]) $ "  " $ MapName(F[2])) $ "  " $ ResultText(F) $ "<LINEBREAK>"
+		F.Length = 17;
+		DetailHead = Strong(ShortTime(F[1]) $ "  " $ MapName(F[2])) $ "  " $ ResultText(F) $ "  " $ PeopleText(F) $ "<LINEBREAK>"
 			$ F[3] $ "  " $ SettingsText(F[8], F[7], F[9], F[10], "", F[15]) $ "  " $ class'xUI_MapVote'.default.DeathsString $ " " $ F[13];
 		if (F[14] != "")
 		{
@@ -353,12 +355,36 @@ protected function string Strong(string S)
 	return "#{F5A623}" $ S $ "#{DEF}";
 }
 
-/* The players of the picked match, one per line: "perk,kills,deaths,damage,taken,healed,large,shots,hits,headshots,name" */
+protected function string Faint(string S)
+{
+	return "#{8A9099}" $ S $ "#{DEF}";
+}
+
+/* "6 at the clear (11 took part in all, some left early)": who was in the server when the match ended, and, when
+   players left before that, how many played in all. A player who left and came back counts once. */
+protected function string PeopleText(array<string> F)
+{
+	local string S;
+
+	if (F[4] != "A")
+	{
+		S = Repl(F[4] == "W" ? AtClearText : AtEndText, "%1", F[12]);
+		if (int(F[16]) <= int(F[12]))
+		{
+			return S;
+		}
+	}
+	return int(F[16]) > 0 ? S $ (S != "" ? " (" : "") $ Repl(JoinedText, "%1", F[16]) $ (S != "" ? ")" : "") : S;
+}
+
+/* The players of the picked match, one per line, those there at the end first:
+   "how,perk,kills,deaths,damage,taken,healed,large,shots,hits,headshots,name", how "L" for one who left before
+   the end; a last line "#3" when three more did not fit */
 function ReceivePlayers(int Match, string Lines)
 {
 	local array<string> L, F, P;
-	local string S;
-	local int i;
+	local string S, PlayerName;
+	local int i, k;
 
 	if (Picked < 0 || Picked >= Rows.Length || !IsMatches())
 	{
@@ -373,20 +399,31 @@ function ReceivePlayers(int Match, string Lines)
 	ParseStringIntoArray(Lines, L, Chr(10), true);
 	for (i = 0; i < L.Length; i++)
 	{
+		if (Left(L[i], 1) == "#")
+		{
+			S $= "<LINEBREAK>" $ Faint(Repl(MoreText, "%1", Mid(L[i], 1)));
+			continue;
+		}
 		ParseStringIntoArray(L[i], P, ",", false);
-		if (P.Length < 11)
+		if (P.Length < 12)
 		{
 			continue;
 		}
-		S $= "<LINEBREAK>" $ Strong(P[10]) $ (P[0] != "" ? " (" $ PerkText(P[0]) $ ")" : "")
-			$ "  " $ class'xUI_MapVote'.default.KillsString $ " " $ P[1]
-			$ "  " $ class'xUI_MapVote'.default.LargeKillsString $ " " $ P[6]
-			$ "  " $ class'xUI_MapVote'.default.DamageDealtString $ " " $ P[3]
-			$ "  " $ class'xUI_MapVote'.default.DamageTakenString $ " " $ P[4]
-			$ "  " $ class'xUI_MapVote'.default.HealsGivenString $ " " $ P[5]
-			$ "  " $ class'xUI_MapVote'.default.HitAccuracyString $ " " $ Percent(P[8], P[7])
-			$ "  " $ class'xUI_MapVote'.default.HSAccuracyString $ " " $ Percent(P[9], P[8])
-			$ "  " $ class'xUI_MapVote'.default.DeathsString $ " " $ P[2];
+		PlayerName = P[11];
+		for (k = 12; k < P.Length; k++)
+		{
+			PlayerName $= "," $ P[k]; // a comma in the name
+		}
+		S $= "<LINEBREAK>" $ Strong(PlayerName) $ (P[1] != "" ? " (" $ PerkText(P[1]) $ ")" : "")
+			$ ((P[0] == "L" && F[4] != "A") ? "  " $ Faint(LeftEarlyText) : "") // "everyone left" says it for all
+			$ "  " $ class'xUI_MapVote'.default.KillsString $ " " $ P[2]
+			$ "  " $ class'xUI_MapVote'.default.LargeKillsString $ " " $ P[7]
+			$ "  " $ class'xUI_MapVote'.default.DamageDealtString $ " " $ P[4]
+			$ "  " $ class'xUI_MapVote'.default.DamageTakenString $ " " $ P[5]
+			$ "  " $ class'xUI_MapVote'.default.HealsGivenString $ " " $ P[6]
+			$ "  " $ class'xUI_MapVote'.default.HitAccuracyString $ " " $ Percent(P[9], P[8])
+			$ "  " $ class'xUI_MapVote'.default.HSAccuracyString $ " " $ Percent(P[10], P[9])
+			$ "  " $ class'xUI_MapVote'.default.DeathsString $ " " $ P[3];
 	}
 	if (!bShared)
 	{

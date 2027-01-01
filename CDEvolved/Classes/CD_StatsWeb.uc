@@ -298,7 +298,7 @@ static function SendSummaries(WebResponse R, CD_Survival CD, bool bAnonymous, in
 	R.SendText("{\"total\": " $ CD.MatchLog.Count() $ ", \"details\": " $ Keep() $ ", \"rows\": [");
 	for ( i = 0; i < Rows.Length; i++ )
 	{
-		S = CD.MatchLog.M[Rows[i]];
+		S = CD.MatchLog.Line(Rows[i]);
 		if ( bAnonymous )
 		{
 			ParseStringIntoArray(S, F, "|", false);

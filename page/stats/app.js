@@ -81,6 +81,17 @@
     s.style.background = colorOf(m, p);
     box.appendChild(s);
     box.appendChild(href ? link(p.name, href, 'name') : h('span', 'name', p.name));
+    return leftTag(box, p);
+  }
+  /* "6 at the clear (11 took part in all, some left early)": the players in the server when the match ended and,
+     when some left before that, how many played in all. A player who left and came back counts once. */
+  function teamSizeText(m) { return m.teamSize > 0 || !m.teamSure ? n0(m.teamSize) + (m.teamSure ? '' : '+') : t('noValue'); }
+  function peopleText(m) {
+    const s = m.teamSize > 0 || !m.teamSure ? t(m.victory ? 'atClear' : 'atEnd', { n: teamSizeText(m) }) : '';
+    return m.players.length > m.teamSize ? s + (s ? ' (' : '') + t('joinedAll', { n: n0(m.players.length) }) + (s ? ')' : '') : s;
+  }
+  function leftTag(box, p) {
+    if (p.here === false) box.appendChild(h('span', 'left-tag', t('leftEarly')));
     return box;
   }
   function badges(list, counts) {
@@ -377,7 +388,7 @@
         { label: t('colDiff'), sort: m => m.difficulty, cell: m => I.diff(m.difficulty) },
         { label: t('colLength'), sort: m => m.gameLength, cell: m => I.length(m.gameLength) },
         { label: t('colResult'), sort: m => (m.victory ? 1000 : m.waveReached), cell: m => h('span', m.victory ? 'res-win' : 'res-loss', resultText(m)) },
-        { label: t('colPlayers'), num: true, sort: m => m.players.length, cell: m => n0(m.players.length) },
+        { label: t('colPlayers'), num: true, sort: m => m.teamSize, cell: m => teamSizeText(m) },
         { label: t('colMM'), num: true, sort: m => Number(m.maxMonsters) || 0, cell: m => mmCell(m.maxMonsters === null ? t('noValue') : String(m.maxMonsters), m) },
         { label: t('colWSF'), num: true, sort: m => Number(m.wsf) || 0, cell: m => (m.wsf === null ? t('noValue') : String(m.wsf)) },
         { label: t('colDuration'), num: true, sort: m => m.duration, cell: m => dur(m.duration) }
@@ -403,7 +414,7 @@
     top.appendChild(link('← ' + t('back'), '#/matches', 'btn'));
     top.appendChild(h('h2', null, M.mapName(m.map)));
     top.appendChild(h('span', m.victory ? 'res-win' : 'res-loss', resultText(m)));
-    top.appendChild(h('span', 'meta', [when(m.time), m.cycle, I.diff(m.difficulty), I.length(m.gameLength)].filter(Boolean).join(' · ')));
+    top.appendChild(h('span', 'meta', [when(m.time), m.cycle, I.diff(m.difficulty), I.length(m.gameLength), peopleText(m)].filter(Boolean).join(' · ')));
     head.appendChild(top);
     if (m.settingsCode) {
       const row = h('div', 'code-row');
@@ -433,7 +444,7 @@
   function liteMatch(main, m) {
     main.appendChild(panel(null, h('p', 'hint', state.loading ? t('liteLoading') : t('liteNote', { file: M.fileOf(m) }))));
     main.appendChild(sortTable([
-      { label: t('colPlayer'), sort: p => p.name, cell: p => link(p.name, '#/player/' + encodeURIComponent(p.steamId)) },
+      { label: t('colPlayer'), sort: p => p.name, cell: p => { const b = h('span'); b.appendChild(link(p.name, '#/player/' + encodeURIComponent(p.steamId))); return leftTag(b, p); } },
       { label: t('colPerk'), sort: p => I.perk(p.perk), cell: p => I.perk(p.perk) },
       { label: t('colKills'), num: true, sort: p => p.kills, cell: p => n0(p.kills) },
       { label: t('colLarge'), num: true, sort: p => p.largeKills, cell: p => n0(p.largeKills) },

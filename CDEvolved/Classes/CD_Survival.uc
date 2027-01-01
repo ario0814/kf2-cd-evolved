@@ -1939,6 +1939,10 @@ function Logout( Controller Exiting )
 	{
 		HealthLog.Note( "Logout: " $ Exiting.PlayerReplicationInfo.PlayerName );
 	}
+	if ( DetailStats != None )
+	{
+		DetailStats.PlayerLeft(Exiting);
+	}
 	if ( RejoinRestorer != None )
 	{
 		RejoinRestorer.SavePlayer(Exiting);

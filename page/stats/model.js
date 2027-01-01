@@ -80,6 +80,39 @@
     return Object.assign({}, r, { reasons: r.reasons.map(x => (x === 'cheat' ? 'unsure' : x)) });
   }
 
+  /* A player who left and came back has an entry for each stay in the file: one player here, the numbers
+     added up. a is the earlier stay. The name, perk and contribution are those of the stay at the end. */
+  function joinStays(a, b) {
+    const main = a.here === true && b.here !== true ? a : b, other = main === a ? b : a;
+    const o = Object.assign({}, main);
+    ['kills', 'deaths', 'damageDealt', 'damageTaken', 'healsGiven', 'largeKills', 'shotsFired', 'shotsHit', 'headshots'].forEach(k => { o[k] = a[k] + b[k]; });
+    o.accuracy = ratio(o.shotsHit, o.shotsFired);
+    o.headshotRate = ratio(o.headshots, o.shotsHit);
+    o.here = a.here === true || b.here === true ? true : (a.here === null || b.here === null ? null : false);
+    o.stays = a.stays + b.stays;
+    o.perk = main.perk || other.perk;
+    // lists of things with a name: the same name once, its counts added (averages and rates stay the later stay's)
+    const byName = (key, counts) => {
+      const m = new Map();
+      a[key].concat(b[key]).forEach(x => {
+        const k = counts.key(x), have = m.get(k);
+        if (!have) { m.set(k, Object.assign({}, x)); return; }
+        counts.add.forEach(f => { if (typeof x[f] === 'number') have[f] = (Number(have[f]) || 0) + x[f]; });
+      });
+      return Array.from(m.values());
+    };
+    o.weapons = byName('weapons', { key: x => x.weapon, add: ['damage', 'headshots', 'kills', 'largeKills', 'heldSeconds', 'ammoUsed', 'hits'] });
+    o.taken = byName('taken', { key: x => x.source + '|' + x.kind, add: ['hits', 'health', 'armor'] });
+    o.largeZeds = byName('largeZeds', { key: x => x.zed, add: ['kills', 'killedUnraged', 'raged'] });
+    ['waves', 'deathList', 'series', 'deathPositions', 'hitPositions', 'contribWaves'].forEach(k => { o[k] = a[k].concat(b[k]); });
+    o.badges = a.badges.concat(b.badges.filter(x => !a.badges.includes(x)));
+    if (a.dosh && b.dosh) {
+      o.dosh = Object.assign({}, main.dosh, { periods: (a.dosh.periods || []).concat(b.dosh.periods || []) });
+      Object.keys(o.dosh).forEach(k => { if (typeof a.dosh[k] === 'number' && typeof b.dosh[k] === 'number') o.dosh[k] = a.dosh[k] + b.dosh[k]; });
+    } else o.dosh = a.dosh || b.dosh;
+    return o;
+  }
+
   /* One match file -> the shape the pages use. Older files (before the series and
      positions were recorded) simply have empty arrays. */
   function normalize(raw, id) {
@@ -91,10 +124,18 @@
     const loop0 = v => Math.max(0, (Number(v) || 1) - 1);
     const teamWaves = (raw.teamWaves || []).map((w, i) => Object.assign({}, w, { index: i, loop: loop0(w.loop) }));
     const time = parseTime(raw.time);
-    const players = raw.players.map(p => {
-      const t = p.totals || {};
+    const stays = raw.players.map(p => {
+      const known = p.totals && typeof p.totals === 'object';
+      // A player who had left has no totals in a file of before 0.12.1 (they are read from the player in the
+      // server): what the waves closed while the player was there add up to
+      const t = known ? p.totals : ['kills', 'deaths', 'damageDealt', 'damageTaken', 'healsGiven', 'largeKills'].reduce((o, k) => {
+        o[k] = (p.waves || []).reduce((s, w) => s + num(w[k]), 0); return o;
+      }, {});
       const c = p.contribution || null;
       return {
+        // in the server when the match ended: true, false, or null when a line of the match list cannot tell
+        here: p.here !== undefined ? p.here : !!known && !p.left,
+        stays: 1,
         name: p.name || '?',
         steamId: String(p.steamId || p.name || ''),
         perk: perkOf(p),
@@ -124,6 +165,13 @@
         dosh: p.dosh || null
       };
     });
+    // one player for every Steam ID, those in the server at the end first
+    const players = [];
+    stays.forEach(p => {
+      const i = p.steamId ? players.findIndex(q => q.steamId === p.steamId) : -1;
+      if (i < 0) players.push(p); else players[i] = joinStays(players[i], p);
+    });
+    players.sort((a, b) => (b.here === true) - (a.here === true));
     const duration = teamWaves.reduce((s, w) => s + num(w.duration), 0);
     return {
       _raw: raw,
@@ -145,6 +193,9 @@
       hpf: lowHPF(settings, teamWaves[teamWaves.length - 1]),
       wsf: settingValue(settings.wsf, teamWaves[teamWaves.length - 1]),
       teamWaves, players, duration,
+      // the players in the server when the match ended; teamSure: false when there may have been more
+      teamSize: players.filter(p => p.here === true).length,
+      teamSure: !players.some(p => p.here === null),
       dynamic: raw.dynamicDifficulty && Array.isArray(raw.dynamicDifficulty.waves) ? raw.dynamicDifficulty : null,
       // the server's ranking verdict (#60) and the match's family and template (#61); older files have none (Classic)
       ranking: rankingOf(raw, settings),
@@ -176,10 +227,13 @@
       .replace(/%22/g, '"').replace(/%5C/g, '\\').replace(/%25/g, '%'));
     if (f.length < 19 || !f[1]) throw new Error('not a match line');
     const board = f[14].split('/');
-    const players = f.slice(19).filter(Boolean).map(s => {
+    // field 12: the players in the server at the end, who come first ("5+" in a line of before 0.12.1: at least 5)
+    const size = parseInt(f[12], 10) || 0, sure = !/\+$/.test(f[12]);
+    const players = f.slice(19).filter(Boolean).map((s, n) => {
       const p = s.split(',');
       const v = i => Number(p[i]) || 0;
       return {
+        here: n < size ? true : (sure ? false : null),
         steamId: p[0], name: p.slice(11).join(','),
         contribWaves: p[1] ? [{ perk: 'KFPerk_' + p[1] }] : [],
         totals: { kills: v(2), deaths: v(3), damageDealt: v(4), damageTaken: v(5), healsGiven: v(6), largeKills: v(7), shotsFired: v(8), shotsHit: v(9), headshots: v(10) }
@@ -331,9 +385,9 @@
   function boardsFromMatches(matches) {
     const runs = matches.filter(m => m.victory).map(m => ({
       when: m.time, whenText: m.timeText, map: m.map, cycle: m.cycle, mm: num(Number(m.maxMonsters)), hpf: m.hpf, wsf: num(Number(m.wsf)),
-      diff: m.difficulty, len: m.gameLength, cs: num(settingValue(m.settings.cs, m.teamWaves[m.teamWaves.length - 1])), players: m.players.length,
+      diff: m.difficulty, len: m.gameLength, cs: num(settingValue(m.settings.cs, m.teamWaves[m.teamWaves.length - 1])), players: m.teamSize,
       retries: m.teamWaves.filter(w => (w.attempt || 1) > 1).length, deaths: m.players.reduce((s, p) => s + p.deaths, 0),
-      waveTime: m.duration > 0 ? m.duration : null, score: m.challenge ? m.challenge.score : null, tier: m.challenge ? m.challenge.tier : '', weekly: 0, team: m.players.map(p => p.name).join(', '),
+      waveTime: m.duration > 0 ? m.duration : null, score: m.challenge ? m.challenge.score : null, tier: m.challenge ? m.challenge.tier : '', weekly: 0, team: m.players.filter(p => p.here !== false).map(p => p.name).join(', '),
       ranked: m.ranking && typeof m.ranking.eligible === 'boolean' ? m.ranking.eligible : null,
       rule: m.ranking ? num(m.ranking.rule) : 0, off: m.ranking && Array.isArray(m.ranking.reasons) ? m.ranking.reasons.join(',') : '', key: '',
       board: m.ranking && typeof m.ranking.board === 'string' ? m.ranking.board : ''
@@ -412,7 +466,7 @@
 
   /* ---------- ghost: two matches with the same conditions, wave by wave (#75) ---------- */
 
-  const ghostKey = m => [m.map.toLowerCase(), m.cycle.toLowerCase(), m.difficulty, m.gameLength, m.players.length, m.family, m.templateId,
+  const ghostKey = m => [m.map.toLowerCase(), m.cycle.toLowerCase(), m.difficulty, m.gameLength, m.teamSize, m.family, m.templateId,
     m.rulesetVersion || 0, m.mix, m.settingsCode, m.ranking ? num(m.ranking.rule) : 0].join('|');
 
   /* The other matches to compare with: the same conditions (best first), and the same map and cycle under others (newest first) */
@@ -465,7 +519,7 @@
       if (!by.has(k)) by.set(k, { map, clears: 0, cells: { D: 0, C: 0, B: 0, A: 0, S: 0 }, unknown: 0, rank: '', next: '' });
       return by.get(k);
     };
-    (matches || []).forEach(m => { if (m.map && m.family === 'classic' && fits(m.players.length)) row(m.map); });
+    (matches || []).forEach(m => { if (m.map && m.family === 'classic' && fits(m.teamSize)) row(m.map); });
     runs.forEach(r => {
       if (!r.map || r.board || !isRanked(r) || !fits(r.players)) return;
       const x = row(r.map);

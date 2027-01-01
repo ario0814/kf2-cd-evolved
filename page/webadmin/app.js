@@ -1490,13 +1490,16 @@
     var main, view = 'matches', F = { q: '', map: '', cycle: '', days: 0, res: '' }, open = -1, busy = false, gone = false;
     var D = { matches: null, clears: null }, info = null;
 
-    function match(f) {   // the fields of a line of CD_MatchLog
+    function match(f) {   // the fields of a line of CD_MatchLog, as its Line() gives them
+      // n: the players in the server when the match ended, who come first in the team ("5+" in a line of
+      // before 0.12.1: at least 5, it cannot tell for the others). The rest left before the end.
+      var n = parseInt(f[12], 10) || 0, sure = !/\+$/.test(f[12] || '');
       return {
-        time: f[1], map: f[2], cycle: f[3], res: f[4], wave: +f[5], max: +f[6], len: +f[7], diff: +f[8], mm: f[9], wsf: f[10], secs: +f[11], n: +f[12], deaths: +f[13], board: f[14], off: f[15] || '',
+        time: f[1], map: f[2], cycle: f[3], res: f[4], wave: +f[5], max: +f[6], len: +f[7], diff: +f[8], mm: f[9], wsf: f[10], secs: +f[11], n: n, nText: f[12] || '0', deaths: +f[13], board: f[14], off: f[15] || '',
         score: +f[16] >= 0 && f[16] !== '' ? f[16] : '', tier: f[17] || '', hpf: f[18] || '',
-        team: f.slice(19).filter(Boolean).map(function (p) {
+        team: f.slice(19).filter(Boolean).map(function (p, i) {
           var c = p.split(',');
-          return { id: c[0], perk: c[1], kills: +c[2], deaths: +c[3], dmg: +c[4], taken: +c[5], heal: +c[6], large: +c[7], shots: +c[8], hits: +c[9], heads: +c[10], name: c.slice(11).join(',') };
+          return { id: c[0], perk: c[1], kills: +c[2], deaths: +c[3], dmg: +c[4], taken: +c[5], heal: +c[6], large: +c[7], shots: +c[8], hits: +c[9], heads: +c[10], name: c.slice(11).join(','), gone: sure && i >= n && f[4] !== 'A' };   // "everyone left" says it for all
         })
       };
     }
@@ -1536,14 +1539,25 @@
     function set(r) { return '<span class="mono">MM ' + esc(r.mm) + ' \u00b7 WSF ' + esc(r.wsf) + (r.hpf !== '' ? ' \u00b7 HPF ' + esc(r.hpf) : '') + '</span><div class="csub">' + esc(diffName(r.diff)) + ' / ' + esc(lenName(r.len)) + '</div>'; }
     function chips(team) { return team.map(function (p) { return '<span class="chip nm">' + steamLink(p.id, p.name) + (p.perk ? ' <span class="muted">' + esc(p.perk) + '</span>' : '') + '</span>'; }).join(' '); }
     function pct(a, b) { return b ? Math.round(100 * a / b) + '%' : '-'; }
+    // "6 at the clear (11 took part in all, some left early)"; a player who left and came back counts once
+    function people(r) {
+      var s = r.res === 'A' ? '' : t(r.res === 'W' ? 'K.AtClearText' : 'K.AtEndText', r.nText);
+      return r.team.length > r.n || r.res === 'A' ? s + (s ? ' (' : '') + t('K.JoinedText', r.team.length) + (s ? ')' : '') : s;
+    }
+    function teamChips(r) {
+      var gone = r.team.filter(function (p) { return p.gone; });
+      return chips(r.team.filter(function (p) { return !p.gone; })) + (gone.length ? ' <span class="chip out" title="' + esc(gone.map(function (p) { return p.name; }).join(', ')) + '">' +
+        t('K.LeftEarlyText') + ' ' + gone.length + '</span>' : '');
+    }
     function detail(r) {
       var why = offText(r.off);
       return '<tr class="det"><td colspan="8"><div class="col" style="gap:8px"><div class="row">' + (r.score !== '' ? tierBadge(r.tier) + '<span>' + t('ColScore') + ' ' + esc(r.score) + '</span>' : '') +
+        '<span>' + people(r) + '</span>' +
         '<span class="muted">' + t('K.ColTime') + ' ' + clock(r.secs) + '</span>' + (r.board ? '<span class="chip">' + esc(r.board) + '</span>' : '') + (why ? '<span class="chip out">' + t('L.NotRankedText') + ' ' + why + '</span>' : '') + '</div>' +
         '<table class="tbl"><thead><tr><th>' + t('ColName') + '</th><th>' + t('ColPerk') + '</th><th class="num">' + t('ColKills') + '</th><th class="num">' + t('RecLarge') + '</th><th class="num">' + t('ColDeaths') + '</th><th class="num">' + t('RecDamage') +
         '</th><th class="num">' + t('RecTaken') + '</th><th class="num">' + t('RecHeal') + '</th><th class="num">' + t('RecAcc') + '</th><th class="num">' + t('RecHead') + '</th></tr></thead><tbody>' +
         r.team.map(function (p) {
-          return '<tr><td>' + steamLink(p.id, p.name) + '</td><td>' + esc(p.perk) + '</td><td class="num">' + p.kills + '</td><td class="num">' + p.large + '</td><td class="num">' + p.deaths + '</td><td class="num">' + p.dmg +
+          return '<tr><td>' + steamLink(p.id, p.name) + (p.gone ? ' <span class="chip out">' + t('K.LeftEarlyText') + '</span>' : '') + '</td><td>' + esc(p.perk) + '</td><td class="num">' + p.kills + '</td><td class="num">' + p.large + '</td><td class="num">' + p.deaths + '</td><td class="num">' + p.dmg +
             '</td><td class="num">' + p.taken + '</td><td class="num">' + p.heal + '</td><td class="num">' + pct(p.hits, p.shots) + '</td><td class="num">' + pct(p.heads, p.hits) + '</td></tr>';
         }).join('') + '</tbody></table></div></td></tr>';
     }
@@ -1556,7 +1570,7 @@
           '</th><th>' + t('K.ColTeam') + '</th></tr></thead><tbody>' + list.map(function (r) {
             var i = d.rows.indexOf(r);
             return '<tr class="click' + (i === open ? ' sel' : '') + '" data-i="' + i + '"><td class="mono nw">' + esc(r.time) + '</td><td>' + res(r) + '</td><td class="num nw">' + r.wave + ' / ' + r.max + '</td><td class="nw">' + esc(r.map) + '</td><td class="cname">' + esc(r.cycle) +
-              '</td><td class="nw">' + set(r) + '</td><td class="num">' + r.deaths + '</td><td>' + chips(r.team) + '</td></tr>' + (i === open ? detail(r) : '');
+              '</td><td class="nw">' + set(r) + '</td><td class="num">' + r.deaths + '</td><td>' + teamChips(r) + '</td></tr>' + (i === open ? detail(r) : '');
           }).join('');
       } else {
         html = '<thead><tr><th>' + t('K.ColDate') + '</th><th>' + t('K.ColMap') + '</th><th>' + t('ColCycle') + '</th><th class="num">MM</th><th>' + o('ColOther') + '</th><th>' + t('K.ColTeam') + '</th></tr></thead><tbody>' + list.map(function (r) {
@@ -1592,10 +1606,10 @@
     function save() {
       var list = shown(), head_;
       if (view === 'matches') {
-        head_ = ['time', 'result', 'wave', 'last wave', 'map', 'cycle', 'MM', 'WSF', 'HP fakes', 'difficulty', 'length', 'wave seconds', 'deaths', 'score', 'tier', 'off the ranking', 'team'];
+        head_ = ['time', 'result', 'wave', 'last wave', 'map', 'cycle', 'MM', 'WSF', 'HP fakes', 'difficulty', 'length', 'wave seconds', 'deaths', 'score', 'tier', 'off the ranking', 'players at the end', 'players in all', 'team'];
         csv('cd-matches.csv', [head_].concat(list.map(function (r) {
-          return [r.time, { W: 'won', L: 'lost', A: 'left' }[r.res] || r.res, r.wave, r.max, r.map, r.cycle, r.mm, r.wsf, r.hpf, diffName(r.diff), lenName(r.len), r.secs, r.deaths, r.score, r.tier, r.off,
-            r.team.map(function (p) { return p.name + ' (' + p.perk + ') ' + steam64(p.id); }).join('; ')];
+          return [r.time, { W: 'won', L: 'lost', A: 'left' }[r.res] || r.res, r.wave, r.max, r.map, r.cycle, r.mm, r.wsf, r.hpf, diffName(r.diff), lenName(r.len), r.secs, r.deaths, r.score, r.tier, r.off, r.nText, r.team.length,
+            r.team.map(function (p) { return p.name + ' (' + p.perk + ') ' + steam64(p.id) + (p.gone ? ' [left early]' : ''); }).join('; ')];
         })));
       } else {
         csv('cd-records.csv', [['time', 'map', 'cycle', 'MM', 'settings', 'team']].concat(list.map(function (r) {

@@ -189,6 +189,14 @@ struct PerkStat
 	var int Decimals;
 };
 
+/* A player's totals of the match. A player who leaves and comes back has an entry of Players for each stay. */
+struct PlayerTotals
+{
+	var int Kills, Deaths, Dealt, Taken, Healed, Large, Shots, Hits, Heads;
+	var bool bHere;       // in the server and not a spectator: counts as there when the match ends
+	var bool bKnown;      // read from the player, now or on leaving; else added up from the closed waves
+};
+
 struct PlayerDetail
 {
 	var Controller C;
@@ -218,6 +226,8 @@ struct PlayerDetail
 	var bool bInZT;       // alive when the running ZED time began
 	var int ZTMine;       // extensions in the running ZED time
 	var int ZTMax;        // extensions the player's perk allows in one ZED time
+	var bool bLeft;       // left the server: Gone holds the totals at that moment
+	var PlayerTotals Gone;
 };
 
 const SERIES_STEP = 10.0;      // seconds per bucket of the timelines
@@ -319,6 +329,60 @@ function int FindPlayer(Controller C, optional bool bCreate = true)
 	}
 	Players.AddItem(P);
 	return Players.Length - 1;
+}
+
+/* The player is leaving (CD_Survival.Logout): keep the totals, which are read from the controller */
+function PlayerLeft(Controller C)
+{
+	local int i;
+
+	i = FindPlayer(C, false);
+	if ( i != INDEX_NONE && !Players[i].bLeft )
+	{
+		Players[i].Gone = TotalsOf(i);
+		Players[i].Gone.bHere = false;
+		Players[i].bLeft = Players[i].Gone.bKnown;
+	}
+}
+
+/* The totals of entry i: of a player in the server as they are now, of one who left as they were then */
+function PlayerTotals TotalsOf(int i)
+{
+	local KFPlayerController KFPC;
+	local PlayerTotals T;
+	local int k;
+
+	if ( Players[i].bLeft )
+	{
+		return Players[i].Gone;
+	}
+	KFPC = KFPlayerController(Players[i].C);
+	if ( KFPC != None && KFPC.MatchStats != None && KFPC.PlayerReplicationInfo != None )
+	{
+		T.Kills = KFPC.PlayerReplicationInfo.Kills;
+		T.Deaths = KFPC.PlayerReplicationInfo.Deaths;
+		T.Dealt = KFPC.MatchStats.TotalDamageDealt + KFPC.MatchStats.GetDamageDealtInWave();
+		T.Taken = KFPC.MatchStats.TotalDamageTaken + KFPC.MatchStats.GetDamageTakenInWave();
+		T.Healed = KFPC.MatchStats.TotalAmountHealGiven + KFPC.MatchStats.GetHealGivenInWave();
+		T.Large = KFPC.MatchStats.TotalLargeZedKills;
+		T.Shots = KFPC.ShotsFired;
+		T.Hits = KFPC.ShotsHit;
+		T.Heads = KFPC.ShotsHitHeadshot;
+		T.bHere = !KFPC.PlayerReplicationInfo.bOnlySpectator;
+		T.bKnown = true;
+		return T;
+	}
+	// gone without a word (no Logout): what the waves closed while the player was there add up to
+	for ( k = 0; k < Players[i].Waves.Length; k++ )
+	{
+		T.Kills += Players[i].Waves[k].Kills;
+		T.Deaths += Players[i].Waves[k].Deaths;
+		T.Dealt += Players[i].Waves[k].DamageDealt;
+		T.Taken += Players[i].Waves[k].DamageTaken;
+		T.Healed += Players[i].Waves[k].HealsGiven;
+		T.Large += Players[i].Waves[k].LargeKills;
+	}
+	return T;
 }
 
 /* ------------------------------------------------------------- recording */
@@ -2280,6 +2344,7 @@ function WriteJSON(bool bVictory, string Stamp)
 	local string ReplayFile;
 	local array<ContribResult> Contribs;
 	local array<WaveContribSet> PerWave;
+	local PlayerTotals Tot;
 
 	CloseTeamWave();
 	if ( Players.Length == 0 && TeamWaves.Length == 0 )
@@ -2346,18 +2411,23 @@ function WriteJSON(bool bVictory, string Stamp)
 		Out.AddItem("      \"name\": \"" $ Esc(Players[i].PlayerName) $ "\",");
 		Out.AddItem("      \"steamId\": \"" $ Esc(Players[i].SteamID) $ "\",");
 
+		// "left": not in the server (or only watching) when the match ended. Its totals are those on leaving;
+		// before 0.12.1 a player who had left had no totals at all.
+		Tot = TotalsOf(i);
+		if ( !Tot.bHere )
+		{
+			Out.AddItem("      \"left\": true,");
+		}
+		if ( Tot.bKnown )
+		{
+			Out.AddItem("      \"totals\": {\"kills\": " $ Tot.Kills $ ", \"deaths\": " $ Tot.Deaths
+				$ ", \"damageDealt\": " $ Tot.Dealt $ ", \"damageTaken\": " $ Tot.Taken $ ", \"healsGiven\": " $ Tot.Healed
+				$ ", \"largeKills\": " $ Tot.Large $ ", \"shotsFired\": " $ Tot.Shots $ ", \"shotsHit\": " $ Tot.Hits
+				$ ", \"headshots\": " $ Tot.Heads $ "},");
+		}
 		KFPC = KFPlayerController(Players[i].C);
 		if ( KFPC != None && KFPC.MatchStats != None && KFPC.PlayerReplicationInfo != None )
 		{
-			Out.AddItem("      \"totals\": {\"kills\": " $ KFPC.PlayerReplicationInfo.Kills
-				$ ", \"deaths\": " $ KFPC.PlayerReplicationInfo.Deaths
-				$ ", \"damageDealt\": " $ (KFPC.MatchStats.TotalDamageDealt + KFPC.MatchStats.GetDamageDealtInWave())
-				$ ", \"damageTaken\": " $ (KFPC.MatchStats.TotalDamageTaken + KFPC.MatchStats.GetDamageTakenInWave())
-				$ ", \"healsGiven\": " $ (KFPC.MatchStats.TotalAmountHealGiven + KFPC.MatchStats.GetHealGivenInWave())
-				$ ", \"largeKills\": " $ KFPC.MatchStats.TotalLargeZedKills
-				$ ", \"shotsFired\": " $ KFPC.ShotsFired $ ", \"shotsHit\": " $ KFPC.ShotsHit
-				$ ", \"headshots\": " $ KFPC.ShotsHitHeadshot $ "},");
-
 			Items.Length = 0;
 			WDL = KFPC.MatchStats.WeaponDamageList;
 			for ( k = 0; k < WDL.Length; k++ )

@@ -457,6 +457,32 @@ it('a line of the match list becomes a match without details, and the details ta
   assert.strictEqual(K.coach([{ match: m, player: m.players[0] }]).set.length, 0);
 });
 
+it('the team is who was in the server at the end; a player who left and came back is one player', () => {
+  const t = (kills, shots) => ({ kills, deaths: 0, damageDealt: kills * 100, damageTaken: 0, healsGiven: 0, largeKills: 0, shotsFired: shots, shotsHit: shots / 2, headshots: 0 });
+  const wave = (n, kills) => ({ wave: n, kills, damageDealt: kills * 100, damageTaken: 5, largeKills: 1, healsGiven: 0, deaths: 0 });
+  // a file of before 0.12.1: only those still there have totals. B left and came back, C left for good.
+  const old = M.normalize({ time: '2026/12/29 - 23:14:05', map: 'KF-X', cycle: 'c', victory: true, teamWaves: [], players: [
+    { name: 'A', steamId: '1', totals: t(10, 100) },
+    { name: 'B', steamId: '2', waves: [wave(1, 3)], weapons: [{ weapon: 'W', damage: 300, kills: 3 }] },
+    { name: 'C', steamId: '3', waves: [wave(1, 4), wave(2, 2)] },
+    { name: 'B2', steamId: '2', totals: t(7, 40), weapons: [{ weapon: 'W', damage: 700, kills: 7 }, { weapon: 'V', damage: 1, kills: 0 }] }
+  ] });
+  assert.deepStrictEqual([old.teamSize, old.teamSure, old.players.length], [2, true, 3]);
+  assert.deepStrictEqual(old.players.map(p => [p.name, p.here, p.kills, p.stays]), [['A', true, 10, 1], ['B2', true, 10, 2], ['C', false, 6, 1]]);
+  const b = old.players[1];
+  assert.deepStrictEqual([b.damageDealt, b.shotsFired, b.accuracy, b.waves.length], [1000, 40, 0.5, 1]);
+  assert.deepStrictEqual(b.weapons.map(w => [w.weapon, w.damage, w.kills]), [['W', 1000, 10], ['V', 1, 0]]);
+  // since 0.12.1 a player who left keeps the totals and says so
+  const now = M.normalize({ time: '2026/12/30 - 23:14:05', map: 'KF-X', cycle: 'c', victory: false, teamWaves: [], players: [
+    { name: 'C', steamId: '3', left: true, totals: t(5, 10) }, { name: 'A', steamId: '1', totals: t(1, 2) }] });
+  assert.deepStrictEqual([now.teamSize, now.players.map(p => p.name), now.players[1].kills], [1, ['A', 'C'], 5]);
+  // a line of the match list: field 12 is the team at the end, who come first; "1+" when an old line cannot tell
+  const line = n => '2|2026/12/29 - 21:14:05|KF-X|c|W|5|5|0|3|40|9|812|' + n + '|3||||||1,Gunslinger,3,0,0,0,0,0,0,0,0,A|2,,0,0,0,0,0,0,0,0,0,B';
+  const sure = M.fromSummary(line('1')), unsure = M.fromSummary(line('1+'));
+  assert.deepStrictEqual([sure.teamSize, sure.teamSure, sure.players.map(p => p.here)], [1, true, [true, false]]);
+  assert.deepStrictEqual([unsure.teamSize, unsure.teamSure, unsure.players.map(p => p.here)], [1, false, [true, null]]);
+});
+
 it('settings from a table: the numbers of the last wave, for its players', () => {
   const raw = (code, waves) => ({ time: '2026/12/29 - 21:14:05', map: 'KF-X', cycle: 'c', victory: true, players: [], settingsCode: code,
     teamWaves: waves.map(w => ({ wave: w[0], players: w[1], result: 'cleared' })) });
