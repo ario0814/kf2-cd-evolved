@@ -6,6 +6,11 @@ protected function string ReadIndicator()
 	return Outer.TrashHPFakes;
 }
 
+function KeepIndicator( const string Val )
+{
+	Outer.default.TrashHPFakes = Val;
+}
+
 protected function WriteIndicator( const out string Ind )
 {
 	Outer.TrashHPFakes = Ind;

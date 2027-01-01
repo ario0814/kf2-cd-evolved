@@ -6,6 +6,11 @@ protected function string ReadIndicator()
 	return Outer.QuarterPoundHPFakes;
 }
 
+function KeepIndicator( const string Val )
+{
+	Outer.default.QuarterPoundHPFakes = Val;
+}
+
 protected function WriteIndicator( const out string Ind )
 {
 	Outer.QuarterPoundHPFakes = Ind;

@@ -6,6 +6,11 @@ protected function string ReadIndicator()
 	return Outer.AutoPause;
 }
 
+function KeepIndicator( const string Val )
+{
+	Outer.default.AutoPause = Val;
+}
+
 protected function WriteIndicator( const out string Val )
 {
 	Outer.AutoPause = Val;

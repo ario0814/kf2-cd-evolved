@@ -10,6 +10,11 @@ protected function string ReadIndicator()
 	return Outer.SpecialWave;
 }
 
+function KeepIndicator( const string Val )
+{
+	Outer.default.SpecialWave = Val;
+}
+
 protected function WriteIndicator( const out string Val )
 {
 	Outer.SpecialWave = Val;

@@ -4,7 +4,7 @@
 
 Un mod de servidor de Controlled Difficulty (CD) para **Killing Floor 2**. Continúa las funciones de [CD - Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition), de asapi, que a su vez se basa en el [Controlled Difficulty](https://github.com/notblackout/kf2-controlled-difficulty) original de Blackout, y añade menús para lo que antes exigía un comando de chat, herramientas de práctica, una lista de Tier de los spawn cycles, estadísticas detalladas y traducciones. Se apoya en el trabajo de los desarrolladores que crearon y continuaron CD: consulta [Créditos y agradecimientos](#credits).
 
-> **Estado: 0.11.0, beta.** Funciona en solitario y en un servidor de pruebas, pero no se ha probado con un equipo completo.
+> **Estado: 0.12.0, beta.** Funciona en solitario y en un servidor de pruebas, pero no se ha probado con un equipo completo.
 
 ![La pantalla de bienvenida](docs/images/welcome.jpg)
 *La pantalla de bienvenida, que se abre al entrar*
@@ -108,7 +108,7 @@ El WebAdmin de KF2 recibe una nueva aplicación de administración en `/ServerAd
 - **Ajustes de partida**: primero los nombres y las explicaciones, después las claves del ini. Busca, mira qué no tiene su valor por defecto y aplica todos los cambios juntos.
 - **Spawn cycles, perfiles de sala, modos de juego y horario**: elige un ciclo por Tier, elige Classic, Labs o Training, y cambia de perfil según el día y la hora.
 - **Servidor**: activa y desactiva funciones, edita la pantalla de bienvenida en cada idioma y mira quién cambió qué, con posibilidad de deshacerlo.
-- Funciona en el móvil y en 12 idiomas. La votación de mapa, los jugadores, el chat y los récords aún abren las páginas antiguas (marcadas como `v1`).
+- Funciona en el móvil y en 12 idiomas. Los jugadores, los baneos, el chat, la votación de mapa, los récords y los ajustes del servidor del propio KF2 están todos aquí, cada uno con el permiso de administrador que ya tenía. Las páginas antiguas siguen a un cambio de distancia, al final del menú.
 
 | Ajustes de partida | Modos de juego |
 |---|---|

@@ -4,9 +4,10 @@
 // Achievement badges, checked for every player at the end of a match from the
 // server's own records (CD_DetailStats, the player's shot counts, the cycle
 // Tier).  Badges earned in the match are announced in chat and written to the
-// match JSON; each player's totals are kept in KFCDEvolved.ini
-// ([CDEvolved.CD_Badges] BadgeTotals) and shown with !cdbadges or the Badges
-// button on the actions page.
+// match JSON; each player's totals are kept in KFCDEvolvedRecords.ini
+// (CD_RecordStore.Badges) and shown with !cdbadges or the Badges button on the
+// actions page. BadgeTotals here is the list of the older versions, in
+// KFCDEvolved.ini: CD_RecordStore takes it over once.
 //
 // Badges that need a cleared match (survivor, iron wall, HoE, S tier, MVP)
 // are only given on a victory, so they cannot be earned by giving up early.
@@ -26,7 +27,7 @@ struct BadgeRecord
 };
 
 var config array<BadgeRecord> BadgeTotals;
-var config int MaxRecords;      // 0 = 500
+var config int MaxRecords;      // players kept, the ones seen last; 0: all
 
 /** Ids, also the localization keys (Badge_<id>) and the JSON names. */
 var const string BadgeIds[BADGE_COUNT];
@@ -133,14 +134,14 @@ function Evaluate( bool bVictory )
 
 	if ( Earned.Length > 0 )
 	{
-		SaveConfig();
+		CD.RecordStore.Save();
 	}
 	`log( "Badges: " $ Earned.Length $ " players earned badges", true, 'CD' );
 }
 
 function AddToRecord( const out EarnedRec E )
 {
-	local int i, k, Cap;
+	local int i, k;
 	local array<string> Parts;
 	local BadgeRecord Rec;
 	local string Joined;
@@ -149,16 +150,16 @@ function AddToRecord( const out EarnedRec E )
 	{
 		return;
 	}
-	i = BadgeTotals.Find( 'ID', E.ID );
+	i = CD.RecordStore.Badges.Find( 'ID', E.ID );
 	if ( i == INDEX_NONE )
 	{
 		Rec.ID = E.ID;
 		Rec.Counts = "";
-		BadgeTotals.AddItem( Rec );
-		i = BadgeTotals.Length - 1;
+		CD.RecordStore.Badges.AddItem( Rec );
+		i = CD.RecordStore.Badges.Length - 1;
 	}
-	BadgeTotals[i].Name = E.Name;
-	ParseStringIntoArray( BadgeTotals[i].Counts, Parts, ",", false );
+	CD.RecordStore.Badges[i].Name = class'CD_RecordStore'.static.Enc( E.Name );
+	ParseStringIntoArray( CD.RecordStore.Badges[i].Counts, Parts, ",", false );
 	Parts.Length = BADGE_COUNT;
 	for ( k = 0; k < E.Badges.Length; k++ )
 	{
@@ -172,19 +173,18 @@ function AddToRecord( const out EarnedRec E )
 		}
 	}
 	JoinArray( Parts, Joined, "," );
-	BadgeTotals[i].Counts = Joined;
+	CD.RecordStore.Badges[i].Counts = Joined;
 
-	// keep the list bounded: the most recently updated stay
-	if ( i != BadgeTotals.Length - 1 )
+	// the ones seen last at the end
+	if ( i != CD.RecordStore.Badges.Length - 1 )
 	{
-		Rec = BadgeTotals[i];
-		BadgeTotals.Remove( i, 1 );
-		BadgeTotals.AddItem( Rec );
+		Rec = CD.RecordStore.Badges[i];
+		CD.RecordStore.Badges.Remove( i, 1 );
+		CD.RecordStore.Badges.AddItem( Rec );
 	}
-	Cap = (MaxRecords <= 0) ? 500 : MaxRecords;
-	if ( BadgeTotals.Length > Cap )
+	if ( MaxRecords > 0 && CD.RecordStore.Badges.Length > MaxRecords )
 	{
-		BadgeTotals.Remove( 0, BadgeTotals.Length - Cap );
+		CD.RecordStore.Badges.Remove( 0, CD.RecordStore.Badges.Length - MaxRecords );
 	}
 }
 
@@ -249,10 +249,10 @@ function string TotalsText( PlayerReplicationInfo PRI )
 		return "";
 	}
 	ID = class'OnlineSubsystem'.static.UniqueNetIdToString( PRI.UniqueId );
-	i = BadgeTotals.Find( 'ID', ID );
+	i = CD.RecordStore.Badges.Find( 'ID', ID );
 	if ( i != INDEX_NONE )
 	{
-		ParseStringIntoArray( BadgeTotals[i].Counts, Parts, ",", false );
+		ParseStringIntoArray( CD.RecordStore.Badges[i].Counts, Parts, ",", false );
 	}
 	Parts.Length = BADGE_COUNT;
 	for ( k = 0; k < BADGE_COUNT; k++ )

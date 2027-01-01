@@ -95,6 +95,12 @@ protected final function string CanonicalBool( const string Raw )
 	return "false";
 }
 
+/* Each setting's own var (CD_Setting) */
+function KeepIndicator( const string Val )
+{
+	LogInternal( OptionName $ " has no KeepIndicator: its standard is not saved", 'CD' );
+}
+
 function string GetCurrentIndicator()
 {
 	return ReadIndicator();
@@ -145,6 +151,11 @@ function string ChatWriteCommand( const out array<string> params )
 	StageIndicator( params[0], StatusMsg );
 
 	return StatusMsg;
+}
+
+function string GetDefaultIndicator()
+{
+	return DefaultSettingIndicator;
 }
 
 function InitFromOptions( const out string Options )

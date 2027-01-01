@@ -1,3 +1,10 @@
+//=============================================================================
+// CD_Recorder
+//=============================================================================
+// How many clears are kept (MaxStrage, 0: all). The clears themselves are in
+// CD_RecordStore; every setting counts for the rankings (CD_Leaderboard). UserStats and CDRecords are the lists of the older versions,
+// in KFCDEvolved.ini: CD_RecordStore takes CDRecords over once.
+//=============================================================================
 class CD_Recorder extends Info
 	config( CDEvolved );
 
@@ -41,8 +48,6 @@ var config array<string> CDRecords;
 var config int MaxStrage;
 var config int IniVer;
 
-var config CDSettingCond RecordConditions;
-
 public simulated function bool SafeDestroy()
 {
 	return (bPendingDelete || bDeleteMe || Destroy());
@@ -61,45 +66,28 @@ public event PreBeginPlay()
 
 function PostBeginPlay()
 {
-	local int Excess;
-
 	if (bPendingDelete || bDeleteMe) return;
 
 	super.PostBeginPlay();
 
 	InitConfig();
 
-	// Drop the oldest records so that this match's record still fits in MaxStrage.
-	// (Remove, not RemoveItem: two records with the same text must not both go.)
-	if(MaxStrage > 0)
-	{
-		Excess = CDRecords.length - (MaxStrage - 1);
-		if(Excess > 0)
-			CDRecords.Remove(0, Excess);
-	}
-
 	SaveConfig();
 }
 
 function RegisterRecord(string Record)
 {
-	CDRecords.AddItem(Record);
-	SaveConfig();
+	CD_Survival(Owner).RecordStore.AddClear(Record, MaxStrage);
 }
 
 function InitConfig()
 {
-	if(IniVer < 1)
-	{
-		MaxStrage=30;
-		IniVer=1;
-	}
-	// The leaderboard (#13) is built from these records: keep more of them
+	// 30 and 300 were the numbers of the older versions. The records are kept for good now (0),
 	// unless the server owner chose another number.
-	if(IniVer < 2)
+	if(IniVer < 3)
 	{
-		if(MaxStrage == 30)
-			MaxStrage=300;
-		IniVer=2;
+		if(MaxStrage == 30 || MaxStrage == 300)
+			MaxStrage=0;
+		IniVer=3;
 	}
 }

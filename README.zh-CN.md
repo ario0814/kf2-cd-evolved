@@ -6,7 +6,7 @@
 
 **Killing Floor 2** 的 Controlled Difficulty（CD）服务器 mod。它继承了 asapi 的 [CD - Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition) 的功能，而后者基于 Blackout 的原版 [Controlled Difficulty](https://github.com/notblackout/kf2-controlled-difficulty)。在此之上，CD Evolved 增加了无需聊天命令的菜单、练习工具、刷怪循环 Tier 表、详细战绩和多语言支持。它建立在创造并延续 CD 的各位开发者的工作之上，详见[致谢](#credits)。
 
-> **当前状态：0.11.0，测试版。** 单人模式和测试服务器上可以运行，但尚未在满员队伍中测试。
+> **当前状态：0.12.0，测试版。** 单人模式和测试服务器上可以运行，但尚未在满员队伍中测试。
 
 ![加入服务器时打开的欢迎界面](docs/images/welcome.jpg)
 *加入服务器时打开的欢迎界面*
@@ -110,7 +110,7 @@ KF2 的 WebAdmin 新增了管理界面（`/ServerAdmin/cde/v2/`）。以前的 C
 - **游戏设置**：以名称和说明为主，ini 键名为辅。可以搜索、只看非默认的设置，并一次应用所有更改。
 - **循环、房间配置、游戏模式和日程**：按 Tier 选循环，切换 Classic、Labs 或 Training，并按星期和时段更换配置。
 - **服务器**：开关各项功能，编辑各语言的欢迎画面，查看谁改了什么并可恢复。
-- 可在手机上使用，支持 12 种语言。地图投票、玩家、聊天和记录仍会打开旧页面（标有 `v1`）。
+- 可在手机上使用，支持 12 种语言。玩家、封禁、聊天、地图投票、记录以及 KF2 自身的服务器设置都在这里，管理员权限与以前相同。旧页面可通过菜单底部的切换按钮打开。
 
 | 游戏设置 | 游戏模式 |
 |---|---|

@@ -9,6 +9,11 @@ protected function string ReadIndicator()
 	return Outer.LoopWaves;
 }
 
+function KeepIndicator( const string Val )
+{
+	Outer.default.LoopWaves = Val;
+}
+
 protected function WriteIndicator( const out string Val )
 {
 	Outer.LoopWaves = Val;

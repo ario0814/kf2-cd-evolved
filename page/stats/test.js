@@ -411,7 +411,9 @@ it('coach: at most three, the largest gap first; practice, Labs and Training are
   assert.strictEqual(r.items[0].key, 'Large');
   for (let i = 1; i < 3; i++) assert.ok(r.items[i - 1].score >= r.items[i].score);
   const off = [{ family: 'training' }, { family: 'labs' }, { ranking: { reasons: ['practice'] } }, { ranking: { reasons: ['cheat'] } }];
-  assert.strictEqual(K.coach(career(4, i => ({ match: off[i] }))).set.length, 0);
+  assert.strictEqual(K.coach(career(4, i => ({ match: Object.assign({ version: 3 }, off[i]) }))).set.length, 0);
+  // an old victory without a boss, marked as a cheat by mistake, is a match like any other
+  assert.strictEqual(K.coach(career(1, () => ({ match: { version: 2, ranking: { reasons: ['cheat'] } } }))).set.length, 1);
   assert.strictEqual(K.coach(career(1, () => ({ match: { ranking: { reasons: ['mode', 'setting'] } } }))).set.length, 1);
 });
 
@@ -428,6 +430,69 @@ it('coach: every rule has its texts, and the sample has advice and wipes to play
   all.forEach(r => r.items.forEach(it => ['Why', 'Next'].forEach(x => (T['co' + it.key + x].match(/\{(\w+)\}/g) || []).forEach(v => assert.ok(v.slice(1, -1) in it.vars, it.key + ' ' + v)))));
   const sc = people.reduce((a, x) => a.concat(K.scenes(x.entries, 3)), []);
   assert.ok(sc.length > 0 && sc.every(x => /^\d{4}-\d{4}-w\d+$/.test(x.scene.id)), sc.length && sc[0].scene.id);
+});
+
+it('a line of the match list becomes a match without details, and the details take its place', () => {
+  const line = '1|2026/12/29 - 21:14:05|KF-HostileGrounds|rd_sam|W|5|5|0|3|40|9|812|2|3|labs/chaos/1|cond,retry|71.3|A||'
+    + '76561190000000001,Gunslinger,310,1,150000,420,900,22,1000,400,300,A%u3042, B%25|76561190000000002,,0,0,0,0,0,0,0,0,0,Left';
+  const m = M.fromSummary(line);
+  assert.ok(m.lite);
+  assert.deepStrictEqual([m.map, m.cycle, m.victory, m.gameLength, m.difficulty, m.waveReached, m.duration], ['KF-HostileGrounds', 'rd_sam', true, 0, 3, 5, 812]);
+  assert.deepStrictEqual(m.players.map(p => p.name), ['Aあ, B%', 'Left']);
+  assert.deepStrictEqual([m.players[0].kills, m.players[0].deaths, m.players[0].largeKills, m.players[0].accuracy, m.players[0].headshotRate], [310, 1, 22, 0.4, 0.75]);
+  assert.strictEqual(m.players[0].perk, 'KFPerk_Gunslinger');
+  // "cond" is no reason any more
+  assert.deepStrictEqual([m.ranking.eligible, m.ranking.reasons, m.ranking.board, m.challenge.score, m.hpf], [false, ['retry'], 'labs/chaos/1', 71.3, null]);
+  const only = M.fromSummary(line.replace('cond,retry|71.3|A||', 'cond|71.3|A|3|'));
+  assert.deepStrictEqual([only.ranking.eligible, only.ranking.reasons, only.hpf, only.players.length], [true, [], 3, 2]);
+  assert.strictEqual(M.fileOf(m), 'CDEvolved_Match-20261229-211405.json');
+  assert.throws(() => M.fromSummary('nonsense'));
+
+  // the same match with its details: one match, and the details win, whichever came first
+  const full = M.normalize({ time: '2026/12/29 - 21:14:05', map: 'KF-HostileGrounds', cycle: 'rd_sam', victory: true, players: [], teamWaves: [] });
+  assert.strictEqual(full.id, m.id);
+  const a = [m]; assert.strictEqual(M.addMatches(a, [full]), 0); assert.ok(a.length === 1 && !a[0].lite);
+  const b = [full]; M.addMatches(b, [m]); assert.ok(b.length === 1 && !b[0].lite);
+  // no advice from totals alone
+  assert.strictEqual(K.coach([{ match: m, player: m.players[0] }]).set.length, 0);
+});
+
+it('settings from a table: the numbers of the last wave, for its players', () => {
+  const raw = (code, waves) => ({ time: '2026/12/29 - 21:14:05', map: 'KF-X', cycle: 'c', victory: true, players: [], settingsCode: code,
+    teamWaves: waves.map(w => ({ wave: w[0], players: w[1], result: 'cleared' })) });
+  const at = (code, waves) => { const m = M.normalize(raw(code, waves)); return [m.maxMonsters, m.wsf]; };
+  const T = 'cde1/mm=table;12,16,20,24,28,32/wsf=table;1,2,4,6,9,12';
+  assert.deepStrictEqual(at(T, [[9, 6], [10, 5]]), [28, 9]);
+  assert.deepStrictEqual(at(T, [[1, 9]]), [32, 12]);
+  assert.deepStrictEqual(at('cde1/mm=table;10,20/30,40/wsf=6', [[1, 2]]), [20, 6]);
+  assert.deepStrictEqual(at('cde1/mm=table;10,20/30,40/wsf=6', [[7, 1]]), [30, 6]);
+  assert.deepStrictEqual(at('cde1/mm=ini', [[1, 1]]), ['ini', null]);
+  const r = M.boardsFromMatches([M.normalize(raw(T + '/cs=table;2,3,4,5,6,6', [[10, 5]]))]).runs[0];
+  assert.deepStrictEqual([r.mm, r.wsf, r.cs], [28, 9, 6]);
+});
+
+it('MM left to KF2 takes the number of the wave, and low health of large zeds is marked', () => {
+  const at = code => M.normalize({ time: '2026/12/29 - 21:14:05', map: 'KF-X', cycle: 'c', victory: true, players: [], settingsCode: code,
+    teamWaves: [{ wave: 10, players: 2, maxMonsters: 18, result: 'cleared' }] });
+  assert.deepStrictEqual([at('cde1/mm=0').maxMonsters, at('cde1/mm=ini').maxMonsters, at('cde1/mm=24').maxMonsters], [18, 18, 24]);
+  assert.deepStrictEqual([at('cde1/mm=24').hpf, at('cde1/fphpf=3/schpf=4').hpf, at('cde1/schpf=table;2,8').hpf, at('cde1/thpf=1').hpf], [null, 3, null, null]);
+});
+
+it('a cheat in an old victory without a boss is "unsure"; every other cheat stays one', () => {
+  const why = x => M.normalize(Object.assign({ version: 2, time: '2026/12/29 - 21:14:05', map: 'KF-X', cycle: 'c', victory: true, players: [], teamWaves: [],
+    settingsCode: 'cde1/mm=32', ranking: { rule: 2, eligible: false, reasons: ['cheat', 'setting'] } }, x)).ranking;
+  assert.deepStrictEqual([why({}).reasons, why({}).eligible], [['unsure', 'setting'], false]);
+  assert.deepStrictEqual(why({ victory: false }).reasons, ['cheat', 'setting']);
+  assert.deepStrictEqual(why({ settingsCode: 'cde1/db=false/mm=32' }).reasons, ['cheat', 'setting']);
+  assert.deepStrictEqual(why({ templateId: 'bossrush' }).reasons, ['cheat', 'setting']);
+  assert.deepStrictEqual(why({ version: 3 }).reasons, ['cheat', 'setting']);
+});
+
+it('clears off the ranking are listed apart, newest first', () => {
+  const run = (when, x) => Object.assign({ when, map: 'KF-X', cycle: 'c', mm: 8, wsf: 1, diff: 3, len: 0, players: 1, retries: 0, waveTime: 10, score: 5, ranked: true, rule: 2 }, x);
+  const B = M.normalizeBoards({ runs: [run('2026/12/20 - 10:00:00', {}), run('2026/12/21 - 10:00:00', { ranked: false, off: 'retry' }), run('2026/12/22 - 10:00:00', { ranked: false, off: 'cheat' })] });
+  assert.deepStrictEqual(M.offRanking(B.runs).map(r => r.off), ['cheat', 'retry']);
+  assert.strictEqual(M.hardest(B.runs, '').length, 1);
 });
 
 it('every language has every text key', () => {

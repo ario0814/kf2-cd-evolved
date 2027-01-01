@@ -10,6 +10,11 @@ protected function string ReadIndicator()
 	return Outer.ShareStats;
 }
 
+function KeepIndicator( const string Val )
+{
+	Outer.default.ShareStats = Val;
+}
+
 protected function WriteIndicator( const out string Val )
 {
 	Outer.ShareStats = Val;

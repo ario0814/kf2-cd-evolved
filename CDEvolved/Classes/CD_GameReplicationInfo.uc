@@ -51,6 +51,7 @@ var int FeatureOffMask; // bit i: CD_Survival.FeatureNames[i] is off (#16)
 var int LoopCount;      // LoopWaves (#5)
 var string WeeklyInfo;  // this week's Weekly CD settings (#12), shown as the recommended cycle
 var bool bShareStats; // the room lets players see each other's stats on the result screen
+var byte MatchEndResults; // the results open by themselves after: 1 a victory, 2 a defeat, 3 both, 0 neither (CD_BasicSetting_MatchEndResults)
 // The current cycle's difficulty (CD_Survival.UpdateCycleRating): Tier and score at the
 // baseline, as the tier list shows them, and how many times KF2's Hell on Earth it is.
 // Empty when the cycle cannot be scored.
@@ -137,15 +138,18 @@ var string MatchMix;      // Custom Labs: "chaos+hardcore"
 var int MatchRuleset;
 var bool bMatchRanked;    // a Labs template with its own ranking
 var string RankOff;       // CD_Leaderboard.OffReasons: "" when the match still counts
+var int MMNow;            // MaxMonsters as a number (the setting can be a table), CD_Survival.EffectiveMM
+var byte MMAuthLevel;     // the authority level !cdmm <number> needs
+var bool bStandardWhenEmpty; // what is changed in the game goes back when everyone has left (CD_RoomStandard)
 
 replication
 {
 	if((Role == ROLE_Authority) && bNetDirty)
 		FirstCommando, FirstMedic, bEnableSolePerksSystem, CDInfoParams, CDFinalParams,
 		DamageDealer, Healer, Precision, Headpopper, ZedSlayer, LargeKiller, HuskKiller, Guardian,
-		MaxUpgrade, PracticeInfo, VoteInfo, bShareStats, FeatureOffMask, LoopCount, WeeklyInfo,
+		MaxUpgrade, PracticeInfo, VoteInfo, bShareStats, MatchEndResults, FeatureOffMask, LoopCount, WeeklyInfo,
 		CycleTier, CycleScore, CycleVsHoE, DiffInfo,
-		MatchFamily, MatchTemplate, MatchRuleset, bMatchRanked, RankOff, ChaosInfo, RushInfo, TrainInfo, ModeInfo, DirInfo, MatchMix;
+		MatchFamily, MatchTemplate, MatchRuleset, bMatchRanked, RankOff, ChaosInfo, RushInfo, TrainInfo, ModeInfo, DirInfo, MatchMix, MMNow, MMAuthLevel, bStandardWhenEmpty;
 }
 
 /* The list of perks arrived: the local player's own controller can still be on its way
@@ -235,4 +239,5 @@ defaultproperties
 {
 	TraderDialogManagerClass=class'CD_TraderDialogManager'
 	bShareStats=true
+	MatchEndResults=1
 }

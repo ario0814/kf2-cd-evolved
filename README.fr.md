@@ -4,7 +4,7 @@
 
 Un mod de serveur Controlled Difficulty (CD) pour **Killing Floor 2**. Il reprend les fonctions de [CD - Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition) d'asapi, lui-même basé sur le [Controlled Difficulty](https://github.com/notblackout/kf2-controlled-difficulty) original de Blackout, et ajoute des menus pour ce qui demandait une commande de chat, des outils d'entraînement, une liste des Tiers des spawn cycles, des stats détaillées et des traductions. Il repose sur le travail des développeurs qui ont créé et poursuivi CD : voir [Crédits et remerciements](#credits).
 
-> **Statut : 0.11.0, bêta.** Il fonctionne en solo et sur un serveur de test, mais il n'a pas été testé avec une équipe complète.
+> **Statut : 0.12.0, bêta.** Il fonctionne en solo et sur un serveur de test, mais il n'a pas été testé avec une équipe complète.
 
 ![L'écran d'accueil](docs/images/welcome.jpg)
 *L'écran d'accueil, qui s'ouvre à votre arrivée*
@@ -108,7 +108,7 @@ Le WebAdmin de KF2 reçoit une nouvelle application d'administration à l'adress
 - **Paramètres de jeu** : les noms et les explications d'abord, les clés ini ensuite. Recherchez, voyez ce qui n'est pas à sa valeur par défaut, et appliquez tous les changements ensemble.
 - **Spawn cycles, profils de salon, modes de jeu et programme** : choisissez un cycle par Tier, choisissez Classic, Labs ou Training, et changez de profil selon le jour et l'heure.
 - **Serveur** : activez ou désactivez des fonctions, modifiez l'écran d'accueil dans chaque langue, et voyez qui a changé quoi, avec un retour en arrière possible.
-- Elle fonctionne sur téléphone et en 12 langues. Le vote de carte, les joueurs, le chat et les records ouvrent encore les anciennes pages (marquées `v1`).
+- Elle fonctionne sur téléphone et en 12 langues. Les joueurs, les bannissements, le chat, le vote de carte, les records et les réglages serveur de KF2 lui-même sont tous ici, chacun avec le droit d'administrateur qu'il avait déjà. Les anciennes pages restent accessibles par un bouton en bas du menu.
 
 | Paramètres de jeu | Modes de jeu |
 |---|---|

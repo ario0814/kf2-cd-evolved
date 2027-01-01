@@ -6,6 +6,11 @@ protected function string ReadIndicator()
 	return Outer.ZTSpawnSlowdown;
 }
 
+function KeepIndicator( const string Val )
+{
+	Outer.default.ZTSpawnSlowdown = Val;
+}
+
 protected function WriteIndicator( const out string Ind )
 {
 	Outer.ZTSpawnSlowdown = Ind;

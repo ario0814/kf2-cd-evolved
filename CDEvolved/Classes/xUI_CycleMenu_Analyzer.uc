@@ -37,7 +37,12 @@ function InitMenu()
 
 	if (WaveSizeFakes == 0)
 	{
-		WaveSizeFakes = int(GetCDPC().GetCDGRI().CDInfoParams.WSF);
+		// the setting can be a table: this wave's number for the players here, 12 when only the server knows it
+		WaveSizeFakes = Round(class'CD_DynamicSetting'.static.TextValue(GetCDPC().GetCDGRI().CDInfoParams.WSF, Max(1, GetCDPC().GetCDGRI().WaveNum), GetCDPC().GetCDGRI().GetNumPlayers()));
+		if (WaveSizeFakes == 0)
+		{
+			WaveSizeFakes = 12;
+		}
 	}
 
 	CategoryList = KFGUI_ColumnList(FindComponentID('CategoryList'));

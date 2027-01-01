@@ -6,6 +6,11 @@ protected function string ReadIndicator()
 	return Outer.StartingWeaponTier;
 }
 
+function KeepIndicator( const string Val )
+{
+	Outer.default.StartingWeaponTier = Val;
+}
+
 protected function WriteIndicator( const out string Val )
 {
 	Outer.StartingWeaponTier = Val; 

@@ -6,6 +6,11 @@ protected function string ReadIndicator()
 	return Outer.WaveSizeFakes;
 }
 
+function KeepIndicator( const string Val )
+{
+	Outer.default.WaveSizeFakes = Val;
+}
+
 protected function WriteIndicator( const out string Ind )
 {
 	Outer.WaveSizeFakes = Ind;

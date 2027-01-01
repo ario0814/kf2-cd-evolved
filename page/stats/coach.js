@@ -39,6 +39,7 @@
 
   /* Real Classic play only: practice, cheats and other families change what the numbers mean */
   function counts(m) {
+    if (m.lite) return false;   // only its totals are known
     if (m.family && m.family !== 'classic') return false;
     const r = (m.ranking && Array.isArray(m.ranking.reasons)) ? m.ranking.reasons : [];
     return !r.some(x => /practice|cheat/i.test(x));

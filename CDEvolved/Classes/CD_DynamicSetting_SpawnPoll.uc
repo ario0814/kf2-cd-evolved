@@ -6,6 +6,11 @@ protected function string ReadIndicator()
 	return Outer.SpawnPoll;
 }
 
+function KeepIndicator( const string Val )
+{
+	Outer.default.SpawnPoll = Val;
+}
+
 protected function WriteIndicator( const out string Ind )
 {
 	Outer.SpawnPoll = Ind;

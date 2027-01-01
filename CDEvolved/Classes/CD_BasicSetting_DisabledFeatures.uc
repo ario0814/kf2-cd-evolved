@@ -15,6 +15,11 @@ protected function string ReadIndicator()
 	return Outer.DisabledFeatures;
 }
 
+function KeepIndicator( const string Val )
+{
+	Outer.default.DisabledFeatures = Val;
+}
+
 protected function WriteIndicator( const out string Val )
 {
 	Outer.DisabledFeatures = Val;

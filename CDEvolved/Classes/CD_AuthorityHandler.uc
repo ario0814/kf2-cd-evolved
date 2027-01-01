@@ -36,6 +36,32 @@ public event PostBeginPlay()
 	Super.PostBeginPlay();
 }
 
+/* The ini, with the standard restrictions: those changed in the game are for now (CD_RoomStandard) */
+function SaveKept()
+{
+	local array<CD_PerkInfo> Perks;
+	local array<CD_SkillInfo> Skills;
+	local array<CD_WeaponInfo> Weapons;
+	local bool bLv25, bOvercap;
+
+	Perks = PerkRestrictions;
+	Skills = SkillRestrictions;
+	Weapons = WeaponRestrictions;
+	bLv25 = bRequireLv25;
+	bOvercap = bAntiOvercap;
+	PerkRestrictions = default.PerkRestrictions;
+	SkillRestrictions = default.SkillRestrictions;
+	WeaponRestrictions = default.WeaponRestrictions;
+	bRequireLv25 = default.bRequireLv25;
+	bAntiOvercap = default.bAntiOvercap;
+	SaveConfig();
+	PerkRestrictions = Perks;
+	SkillRestrictions = Skills;
+	WeaponRestrictions = Weapons;
+	bRequireLv25 = bLv25;
+	bAntiOvercap = bOvercap;
+}
+
 function AuthorizeUser(string SteamID, int AuthorityLevel, optional string UserName)
 {
 	local UserInfo UInfo;
@@ -63,13 +89,13 @@ function ChangeUserAuthority(UserInfo ChangedUser)
 		AuthorityInfo[index] = ChangedUser;
 	}
 
-	SaveConfig();
+	SaveKept();
 }
 
 function RemoveAuthorityInfo(UserInfo User)
 {
 	AuthorityInfo.RemoveItem(User);
-	SaveConfig();
+	SaveKept();
 }
 
 function int GetAuthorityLevel(CD_PlayerController CDPC, optional out string LogMsg)
@@ -131,7 +157,7 @@ function ChangePerkRestriction(class<KFPerk> Perk, int Increment)
 		}
 	}
 
-	SaveConfig();
+	CD_Survival(Owner).RoomStandard.ExtraChanged("PerkRestrictions", true);
 }
 
 function ChangeWeaponRestriction(CD_WeaponInfo CDWI)
@@ -153,5 +179,5 @@ function ChangeWeaponRestriction(CD_WeaponInfo CDWI)
 		WeaponRestrictions.AddItem(CDWI);
 	}
 
-	SaveConfig();
+	CD_Survival(Owner).RoomStandard.ExtraChanged("WeaponRestrictions", true);
 }

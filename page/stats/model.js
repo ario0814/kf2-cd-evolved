@@ -21,9 +21,11 @@
   /* "cde1/sc=rd_sam/mm=40/wsf=12" -> {sc: "rd_sam", mm: "40", wsf: "12"} */
   function parseSettings(code) {
     const out = {};
+    let last = '';
     String(code || '').split('/').slice(1).forEach(part => {
       const i = part.indexOf('=');
-      if (i > 0) out[part.slice(0, i)] = part.slice(i + 1);
+      if (i > 0) { last = part.slice(0, i); out[last] = part.slice(i + 1); }
+      else if (i < 0 && part && /^table;/i.test(out[last] || '')) out[last] += '/' + part; // the next row of a table
     });
     return out;
   }
@@ -35,6 +37,47 @@
     if (p.contribution && p.contribution.perk) return p.contribution.perk;
     const w = (p.contribWaves || []).find(x => x.perk);
     return w ? w.perk : '';
+  }
+
+  /* A setting as a number: "table;1,2,3/4,5,6" gives the wave's row and the players' column (the last ones
+     repeat), as the server reads it. Other formulas stay text. */
+  function settingValue(v, wave) {
+    if (v === undefined || v === '') return null;
+    if (/^table;/i.test(v)) {
+      const rows = v.slice(6).split('/').filter(Boolean);
+      const at = (a, n) => a[Math.min(Math.max(num(n) - 1, 0), a.length - 1)];
+      if (rows.length) return num(Number(at(at(rows, wave && wave.wave).split(','), wave && wave.players)));
+    }
+    const n = Number(v);
+    return isNaN(n) ? v : n;
+  }
+
+  /* MaxMonsters in a wave; 0 leaves it to KF2, whose number the wave has */
+  function mmOf(settings, wave) {
+    const v = settingValue(settings.mm, wave);
+    return (v === 0 || typeof v === 'string') && wave && num(wave.maxMonsters) > 0 ? wave.maxMonsters : v;
+  }
+
+  /* "cond" was a reason while development versions had record conditions: such a match counts now */
+  function withoutCond(r) {
+    if (!r || !Array.isArray(r.reasons) || !r.reasons.includes('cond')) return r;
+    const reasons = r.reasons.filter(x => x !== 'cond');
+    return Object.assign({}, r, { reasons, eligible: !reasons.length });
+  }
+
+  /* The lowest HP fakes of the large zeds when below the usual 6 (they die sooner), null otherwise */
+  function lowHPF(settings, wave) {
+    const low = Math.min(...['schpf', 'fphpf', 'qphpf'].map(k => { const v = settingValue(settings[k], wave); return typeof v === 'number' ? v : 6; }));
+    return low < 6 ? low : null;
+  }
+
+  /* Files before version 3 gave the reason "cheat" to every victory without a boss (DisableBoss, on by default):
+     nobody can tell those from real cheats, so they say "unsure". They stay off the ranking. */
+  function rankingOf(raw, settings) {
+    const r = withoutCond(raw.ranking && typeof raw.ranking === 'object' ? raw.ranking : null);
+    if (!r || !Array.isArray(r.reasons) || !r.reasons.includes('cheat')) return r;
+    if (num(raw.version) >= 3 || !raw.victory || settings.db === 'false' || raw.templateId === 'bossrush') return r;
+    return Object.assign({}, r, { reasons: r.reasons.map(x => (x === 'cheat' ? 'unsure' : x)) });
   }
 
   /* One match file -> the shape the pages use. Older files (before the series and
@@ -97,12 +140,14 @@
       victory: !!raw.victory,
       settingsCode: raw.settingsCode || '',
       settings,
-      maxMonsters: settings.mm ? Number(settings.mm) || settings.mm : null,
-      wsf: settings.wsf ? Number(settings.wsf) || settings.wsf : null,
+      // as they were in the last wave
+      maxMonsters: mmOf(settings, teamWaves[teamWaves.length - 1]),
+      hpf: lowHPF(settings, teamWaves[teamWaves.length - 1]),
+      wsf: settingValue(settings.wsf, teamWaves[teamWaves.length - 1]),
       teamWaves, players, duration,
       dynamic: raw.dynamicDifficulty && Array.isArray(raw.dynamicDifficulty.waves) ? raw.dynamicDifficulty : null,
       // the server's ranking verdict (#60) and the match's family and template (#61); older files have none (Classic)
-      ranking: raw.ranking && typeof raw.ranking === 'object' ? raw.ranking : null,
+      ranking: rankingOf(raw, settings),
       family: typeof raw.family === 'string' && raw.family ? raw.family : 'classic',
       templateId: typeof raw.templateId === 'string' ? raw.templateId : '',
       rulesetVersion: typeof raw.rulesetVersion === 'number' ? raw.rulesetVersion : null,
@@ -124,11 +169,48 @@
     return { cell: Number(s.cell) > 0 ? Number(s.cell) : 250, points, traders };
   }
 
-  /* Same match loaded twice (from two folders) counts once */
+  /* A line of the server's list of all matches (CD_MatchLog) -> the same shape as a match file, with
+     lite: true. It has the players' totals but no waves, weapons or timelines. */
+  function fromSummary(row) {
+    const f = String(row || '').split('|').map(s => s.replace(/%u([0-9a-f]{4})/gi, (x, c) => String.fromCharCode(parseInt(c, 16)))
+      .replace(/%22/g, '"').replace(/%5C/g, '\\').replace(/%25/g, '%'));
+    if (f.length < 19 || !f[1]) throw new Error('not a match line');
+    const board = f[14].split('/');
+    const players = f.slice(19).filter(Boolean).map(s => {
+      const p = s.split(',');
+      const v = i => Number(p[i]) || 0;
+      return {
+        steamId: p[0], name: p.slice(11).join(','),
+        contribWaves: p[1] ? [{ perk: 'KFPerk_' + p[1] }] : [],
+        totals: { kills: v(2), deaths: v(3), damageDealt: v(4), damageTaken: v(5), healsGiven: v(6), largeKills: v(7), shotsFired: v(8), shotsHit: v(9), headshots: v(10) }
+      };
+    });
+    const m = normalize({
+      time: f[1], map: f[2], cycle: f[3], victory: f[4] === 'W', waveReached: Number(f[5]) || 0, gameLength: Number(f[7]) || 0,
+      difficulty: Number(f[8]) || 0, players,
+      ranking: { reasons: f[15] ? f[15].split(',') : [], board: f[14] || null, eligible: !f[15] },
+      family: board[0] || 'classic', templateId: board[1] || null,
+      challenge: Number(f[16]) >= 0 && f[16] !== '' ? { score: Number(f[16]), tier: f[17] } : null
+    });
+    m.lite = true;
+    m.maxMonsters = f[9] === '' ? null : Number(f[9]);
+    m.wsf = f[10] === '' ? null : Number(f[10]);
+    m.hpf = f[18] === '' ? null : Number(f[18]);
+    m.duration = Number(f[11]) || 0;
+    return m;
+  }
+
+  /* The name of the file the server wrote for a match (CD_DetailStats.WriteJSON) */
+  const fileOf = m => 'CDEvolved_Match-' + String(m.timeText || '').replace(' - ', '-').replace(/[\/:]/g, '').replace(/ /g, '-') + '.json';
+
+  /* Same match loaded twice (from two folders) counts once; its details take the place of its line */
   function addMatches(list, incoming) {
-    const seen = new Set(list.map(m => m.id));
+    const seen = new Map(list.map((m, i) => [m.id, i]));
     let added = 0;
-    incoming.forEach(m => { if (!seen.has(m.id)) { list.push(m); seen.add(m.id); added++; } });
+    incoming.forEach(m => {
+      if (!seen.has(m.id)) { seen.set(m.id, list.length); list.push(m); added++; }
+      else if (list[seen.get(m.id)].lite && !m.lite) list[seen.get(m.id)] = m;
+    });
     list.sort((a, b) => (b.time ? b.time.getTime() : 0) - (a.time ? a.time.getTime() : 0));
     return added;
   }
@@ -194,7 +276,7 @@
     if (!raw || typeof raw !== 'object' || !Array.isArray(raw.runs)) throw new Error('not boards');
     const runs = raw.runs.map(r => ({
       when: parseRecordTime(r.when), whenText: String(r.when || ''), map: String(r.map || ''), cycle: String(r.cycle || ''),
-      mm: num(r.mm), wsf: num(r.wsf), diff: typeof r.diff === 'number' ? r.diff : -1, len: num(r.len), cs: num(r.cs),
+      mm: num(r.mm), hpf: typeof r.hpf === 'number' && r.hpf >= 0 ? r.hpf : null, wsf: num(r.wsf), diff: typeof r.diff === 'number' ? r.diff : -1, len: num(r.len), cs: num(r.cs),
       players: num(r.players), retries: typeof r.retries === 'number' ? r.retries : -1,
       deaths: typeof r.deaths === 'number' ? r.deaths : -1,
       waveTime: typeof r.waveTime === 'number' && r.waveTime > 0 ? r.waveTime : null,
@@ -248,8 +330,8 @@
   /* Without a server: the same boards from the loaded match files (no scores, no Weekly) */
   function boardsFromMatches(matches) {
     const runs = matches.filter(m => m.victory).map(m => ({
-      when: m.time, whenText: m.timeText, map: m.map, cycle: m.cycle, mm: num(Number(m.maxMonsters)), wsf: num(Number(m.wsf)),
-      diff: m.difficulty, len: m.gameLength, cs: num(Number(m.settings.cs)), players: m.players.length,
+      when: m.time, whenText: m.timeText, map: m.map, cycle: m.cycle, mm: num(Number(m.maxMonsters)), hpf: m.hpf, wsf: num(Number(m.wsf)),
+      diff: m.difficulty, len: m.gameLength, cs: num(settingValue(m.settings.cs, m.teamWaves[m.teamWaves.length - 1])), players: m.players.length,
       retries: m.teamWaves.filter(w => (w.attempt || 1) > 1).length, deaths: m.players.reduce((s, p) => s + p.deaths, 0),
       waveTime: m.duration > 0 ? m.duration : null, score: m.challenge ? m.challenge.score : null, tier: m.challenge ? m.challenge.tier : '', weekly: 0, team: m.players.map(p => p.name).join(', '),
       ranked: m.ranking && typeof m.ranking.eligible === 'boolean' ? m.ranking.eligible : null,
@@ -310,6 +392,11 @@
     const out = Array.from(by.values());
     out.forEach(g => g.runs.sort((a, b) => a.waveTime - b.waveTime || (a.when ? a.when.getTime() : 0) - (b.when ? b.when.getTime() : 0)));
     return out.sort((a, b) => b.runs.length - a.runs.length || a.cycle.localeCompare(b.cycle));
+  }
+
+  /* Clears that are not on the official ranking, newest first */
+  function offRanking(runs) {
+    return runs.filter(r => !isRanked(r)).sort((a, b) => (b.when ? b.when.getTime() : 0) - (a.when ? a.when.getTime() : 0));
   }
 
   /* Weekly runs: {week: [runs by time]}, newest week first */
@@ -478,9 +565,9 @@
   }
 
   return {
-    AXES, parseTime, parseSettings, normalize, addMatches, aggregatePlayers,
+    AXES, parseTime, parseSettings, normalize, fromSummary, fileOf, addMatches, aggregatePlayers,
     seriesWaves, seriesFor, positions, binPositions, takenBySource, weaponName, mapName, mean,
-    normalizeBoards, boardsFromMatches, hardest, fastestGroups, weeklyRuns, weekDates, parseRecordTime, boardLabel,
+    normalizeBoards, boardsFromMatches, hardest, offRanking, fastestGroups, weeklyRuns, weekDates, parseRecordTime, boardLabel,
     ghostsFor, ghostRows, mastery, TIERS
   };
 });

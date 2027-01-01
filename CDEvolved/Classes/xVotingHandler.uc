@@ -209,7 +209,27 @@ function int FullIndex(int GameIndex)
 	return (GameIndex >= 0 && GameIndex < FullGameIndex.Length) ? FullGameIndex[GameIndex] : GameIndex;
 }
 
-/* SaveConfig with the ini's full list of game modes */
+/* The list again, after the published templates changed at the start of the map */
+function RefilterGameModes()
+{
+	LastVotedGameInfo = FullIndex(LastVotedGameInfo);
+	if (AllGameModes.Length > 0)
+		GameModes = AllGameModes;
+	FilterGameModes();
+}
+
+/* The ini, with the standard of what an admin can turn off in the game for now (CD_RoomStandard) */
+function SaveKept()
+{
+	local bool bNow;
+
+	bNow = DisableCustomStarts;
+	DisableCustomStarts = default.DisableCustomStarts;
+	SaveConfig();
+	DisableCustomStarts = bNow;
+}
+
+/* SaveKept with the ini's full list of game modes */
 function SaveFullConfig()
 {
 	local array<FGameModeOption> Shown;
@@ -220,9 +240,43 @@ function SaveFullConfig()
 	if (AllGameModes.Length > 0)
 		GameModes = AllGameModes;
 	LastVotedGameInfo = FullIndex(Last);
-	SaveConfig();
+	SaveKept();
 	GameModes = Shown;
 	LastVotedGameInfo = Last;
+}
+
+/* The WebAdmin's changes of the list. Index counts in the ini's full list (AllGameModes); one past its end adds
+   an entry. The vote at the end of this match already offers the change. */
+function SetMode(int Index, string GameName, string ShortName, string GameClass, string Mutators, string Options, string ServerName)
+{
+	local FGameModeOption M;
+
+	M.GameName = GameName;
+	M.GameShortName = ShortName;
+	M.GameClass = GameClass;
+	M.Mutators = Mutators;
+	M.Options = Options;
+	M.ServerName = ServerName;
+	if (Index < 0 || Index >= AllGameModes.Length)
+		Index = AllGameModes.Length;
+	AllGameModes[Index] = M;
+	RefilterGameModes();
+	SaveFullConfig();
+}
+
+function bool RemoveMode(int Index)
+{
+	local int Last;
+
+	if (Index < 0 || Index >= AllGameModes.Length)
+		return false;
+	Last = FullIndex(LastVotedGameInfo);
+	AllGameModes.Remove(Index, 1);
+	RefilterGameModes();
+	// the same entry as before, or the first one when it is gone
+	LastVotedGameInfo = (Last == Index) ? 0 : Max(FullGameIndex.Find(Last > Index ? Last - 1 : Last), 0);
+	SaveFullConfig();
+	return true;
 }
 
 function SetupBroadcast()
@@ -242,6 +296,8 @@ function SetupWebApp()
 	local xVoteWebApp xW;
 	local WebServer W;
 	local WebAdmin A;
+	local IQueryHandler H;
+	local Object O;
 	local byte i;
 
 	foreach AllActors(class'WebServer',W)
@@ -254,8 +310,19 @@ function SetupWebApp()
 
 		if (A!=None)
 		{
-			xW = new (None) class'xVoteWebApp';
-			A.addQueryHandler(xW);
+			// KF2 made it already when it is in KFWebAdmin.ini (CD_AdminV2.Join)
+			foreach A.handlers(H)
+			{
+				O = H;
+				xW = xVoteWebApp(O);
+				if (xW != None)
+					break;
+			}
+			if (xW == None)
+			{
+				xW = new (None) class'xVoteWebApp';
+				A.addQueryHandler(xW);
+			}
 			xW.xVH = Self;
 		}
 		else `Log("X-VoteWebAdmin ERROR: No valid WebAdmin application found!");
@@ -648,7 +715,7 @@ final function ParseCommand(string Cmd, PlayerController PC)
 		if(Cmd != "")
 		{
 			DisableCustomStarts = bool(Cmd);
-			SaveFullConfig();
+			CD_Survival(WorldInfo.Game).RoomStandard.ExtraChanged("DisableCustomStarts", !PC.IsA('MessagingSpectator'));
 		}
 		MsgToAll("<local>CD_Survival.AdminPrefix</local> DisableCustomStarts=" $ string(DisableCustomStarts), true);
 	}

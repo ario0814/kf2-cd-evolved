@@ -11,6 +11,11 @@ protected function string ReadIndicator()
 	return Outer.SpawnCycle;
 }
 
+function KeepIndicator( const string Val )
+{
+	Outer.default.SpawnCycle = Val;
+}
+
 protected function WriteIndicator( const out string Val )
 {
 	Outer.SpawnCycle = Val;

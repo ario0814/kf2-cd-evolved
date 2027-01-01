@@ -507,19 +507,49 @@ function bool ScorePreset(int Index, CD_CycleScorer.ScoreCondition Cond, out CD_
 	return Out.bValid;
 }
 
+/* Scores up to Count more presets; whether all have their score now. To be called frame by frame:
+   every preset in one script call passes the engine's loop limit, which ends the game. */
+function bool ScoreMore(int Count)
+{
+	local CD_CycleScorer.CycleScore S;
+	local int i;
+
+	for (i = 0; i < SpawnCyclePresetList.Length; i++)
+	{
+		if (!IsPresetScored(i))
+		{
+			if (Count <= 0)
+			{
+				return false;
+			}
+			Count--;
+			GetPresetScore(i, S);
+		}
+	}
+	return true;
+}
+
 /*
  * A random preset of a Tier (S A B C D) that can be played at GameLength,
  * other than Exclude when there is a choice.  "" when none.
+ * Just after the map starts only some have their score: then from those and a few more.
  */
 function string PickRandomInTier(string Tier, int GameLength, string Exclude)
 {
 	local array<string> Names, Defs;
 	local CD_CycleScorer.CycleScore S;
 	local string Name0;
-	local int i;
+	local int i, n, First, Budget;
 
-	for (i = 0; i < SpawnCyclePresetList.Length; i++)
+	First = Rand(SpawnCyclePresetList.Length);
+	Budget = 12;
+	for (n = 0; n < SpawnCyclePresetList.Length; n++)
 	{
+		i = (First + n) % SpawnCyclePresetList.Length;
+		if (!IsPresetScored(i) && Budget-- <= 0)
+		{
+			continue;
+		}
 		if (!GetPresetScore(i, S) || !(S.Tier ~= Tier))
 		{
 			continue;

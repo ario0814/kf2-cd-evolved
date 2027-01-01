@@ -4,7 +4,7 @@
 
 A Controlled Difficulty (CD) server mod for **Killing Floor 2**. It carries on the features of [CD - Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition) by asapi, itself based on the original [Controlled Difficulty](https://github.com/notblackout/kf2-controlled-difficulty) by Blackout, and adds menus for what used to need a chat command, practice tools, a Tier list of spawn cycles, detailed stats and translations. It is built on the work of the developers who made and carried on CD: see [Credits and thanks](#credits).
 
-> **Status: 0.11.0, beta.** It works in solo and on a test server, but it has not been tested with a full team.
+> **Status: 0.12.0, beta.** It works in solo and on a test server, but it has not been tested with a full team.
 
 ![The welcome screen](docs/images/welcome.jpg)
 *The welcome screen, which opens when you join*
@@ -108,7 +108,7 @@ KF2's WebAdmin gets a new admin app at `/ServerAdmin/cde/v2/`. It was drawn from
 - **Game settings**: names and explanations first, ini keys second. Search, see what is not at its default, and apply all changes together.
 - **Spawn cycles, room profiles, game modes and schedule**: pick a cycle by Tier, choose Classic, Labs or Training, and switch profiles by day and hour.
 - **Server**: turn features on and off, edit the welcome screen in each language, and see who changed what, with a way back.
-- It works on a phone and in 12 languages. Map vote, players, chat and records still open the older pages (marked `v1`).
+- It works on a phone and in 12 languages. Players, bans, chat, map vote, records and KF2's own server settings are all here, each behind the admin right it had before. The older pages stay one switch away at the bottom of the menu.
 
 | Game settings | Game modes |
 |---|---|

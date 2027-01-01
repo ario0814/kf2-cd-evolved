@@ -1,8 +1,8 @@
 //=============================================================================
 // CD_Leaderboard
 //=============================================================================
-// Leaderboard (ROADMAP #13), built from the cleared runs the recorder keeps
-// (CD_Recorder.CDRecords).  CD_Survival.CDRecord adds a field to each new
+// Leaderboard (ROADMAP #13), built from the cleared runs the server keeps
+// (CD_RecordStore.Clears).  CD_Survival.CDRecord adds a field to each new
 // record (BuildMeta): difficulty, length, WSF, cohort size, players, wave
 // time (seconds in waves, trader time left out), wave retries, deaths, and
 // the run's challenge score: the cycle scorer run at the difficulty, length,
@@ -12,7 +12,8 @@
 //   hardest clears          by challenge score, highest first
 //   fastest, same settings  same cycle, MM, WSF, difficulty and length,
 //                           by wave time, shortest first
-// Runs with a retry are kept and listed, but not ranked.
+// Runs with a retry are kept and listed, but not ranked. Every setting counts:
+// how hard a run was shows in its score, and its MM is shown everywhere.
 //
 // !cdlb (and the Actions page) shows both for the current settings; the
 // WebAdmin has a page with filters (xVoteWebApp.handleLeaderboard).  A new
@@ -36,7 +37,7 @@ var config int IniVer;
 
 struct LBEntry
 {
-	var int Rec;             // index in CD_Recorder.CDRecords
+	var int Rec;             // index in CD_RecordStore.Clears
 	var string When;
 	var string Map;
 	var string Cycle;
@@ -55,8 +56,10 @@ struct LBEntry
 	var int Weekly;          // the week number of a Weekly CD run (#12), 0 otherwise
 	var string Dyn;          // dynamic difficulty (#39): adaptive, progressive, or "generated"; empty for classic runs
 	var int Rule;            // ranking rule (#60): 0 for older records, RANK_RULE from v1.0.0
-	var string Off;          // rule 2: why the run is off the official ranking (retry,cheat,practice,setting,mode), empty if not
+	var string Off;          // rule 2: why the run is off the official ranking (retry,cheat,practice,setting,mode...), empty if not
 	var string Opts;         // the record's option string (CD_Survival.SearchUniqueSettings)
+	var int HPF;             // the lowest HP fakes of the large zeds when below the usual 6 (easier), -1 otherwise
+	var string MMBy;         // the MaxMonsters setting when it is a table or a formula (MM is what it gave), empty for a number
 	var string Extra;        // rule 2: other settings that change the challenge and are not at their default (CompetitiveExtras)
 	var string Board;        // #61: "" for Classic; "labs/<template>/<ruleset>" (or training/...) for the other families
 };
@@ -65,10 +68,18 @@ const META = "#cde2";
 // the ranking rule written in new records (#60, docs/ARCHITECTURE.md 7). Older records keep the old rule.
 const RANK_RULE = 2;
 const LIST_SIZE = 5;
+const USUAL_HPF = 6;
+
+// The records read so far, all of them, in their order. Reading one takes many steps and the engine
+// stops a script that loops too long, so they are read a few at a time after the map starts.
+var array<LBEntry> Cache;
+var int CacheRead;       // records of CD_RecordStore.Clears looked at
+var int CacheCuts;       // CD_RecordStore.Cuts when they were read: another number now means their order changed, read again
 
 function PostBeginPlay()
 {
 	SetTimer( 2.f, false, 'PublishWeekly' );
+	SetTimer( 0.05, true, nameof(ReadSome) );
 	super.PostBeginPlay();
 	if ( IniVer < 1 )
 	{
@@ -160,8 +171,9 @@ function string BuildMeta()
 
 	Off = OffReasons( Retries );
 	Extra = G.CompetitiveExtras();
+	// mm: the number; the record's own field has the setting's text, which can be a table
 	return META $ " d=" $ int( G.GameDifficulty ) $ " l=" $ G.GameLength $ " w=" $ G.WaveSizeFakesInt $ " c=" $ G.CohortSizeInt
-		$ " p=" $ G.PlayerCountToRec $ " t=" $ class'CD_SpawnManager'.static.FormatFloatToOneDecimalPlace( WaveTime )
+		$ " mm=" $ G.NumberOfMM( G.MaxMonstersInt, G.PlayerCountToRec ) $ " p=" $ G.PlayerCountToRec $ " t=" $ class'CD_SpawnManager'.static.FormatFloatToOneDecimalPlace( WaveTime )
 		$ " r=" $ Retries $ " x=" $ Deaths $ " s=" $ Score $ ( Tier != "" ? " k=" $ Tier : "" )
 		$ ( IsWeeklyRun() ? " e=" $ WeekIndex() : "" )
 		$ ( G.DifficultyController != None ? G.DifficultyController.MetaTag() : "" )
@@ -184,7 +196,9 @@ function string CurrentBoard()
 
 /* Ranking rule 2 (#60): why this match is off the official ranking, "" if it is not.
    retry: a wave was retried; cheat: EndCurrentWave, SetWave, WinMatch or EnableCheats; practice: the practice wave;
-   setting: a setting that changes the challenge was changed during the match; mode: adaptive / progressive / generated */
+   setting: a setting that changes the challenge was changed during the match; mode: adaptive / progressive / generated;
+   unsure: only in records rebuilt from match files (tools/rebuild-records.py) of versions that marked every
+   victory without a boss as a cheat */
 function string OffReasons( int Retries )
 {
 	local CD_Survival G;
@@ -200,7 +214,7 @@ function string OffReasons( int Retries )
 	{
 		R.AddItem( "cheat" );
 	}
-	if ( G.bUsedPractice )
+	if ( G.bUsedPractice || G.bIsUTM )
 	{
 		R.AddItem( "practice" );
 	}
@@ -267,17 +281,30 @@ function string RankingJSON()
 /* The settings key of a run: the same key means the same challenge (rule 2 only) */
 static function string EntryKey( const out LBEntry E )
 {
-	// Classic keeps the key of v1.0.0; each Labs board (#61) is apart
-	return E.Opts $ "#" $ E.Extra $ ( E.Board != "" ? "#" $ E.Board : "" );
+	// Classic keeps the key of v1.0.0; each Labs board (#61) is apart, and so is a MaxMonsters that changes with the players
+	return E.Opts $ "#" $ E.Extra $ ( E.MMBy != "" ? "#MM=" $ E.MMBy : "" ) $ ( E.Board != "" ? "#" $ E.Board : "" );
 }
 
-/* The settings key of the current room, as EntryKey of a record made now */
+/* The settings key of the current room, as EntryKey of a clear of this match */
 function string CurrentKey()
 {
-	return Game().SearchUniqueSettings() $ "#" $ Game().CompetitiveExtras() $ ( CurrentBoard() != "" ? "#" $ CurrentBoard() : "" );
+	return Game().SearchUniqueSettings( true ) $ "#" $ Game().CompetitiveExtras()
+		$ ( class'CD_Survival'.static.LooksNumeric( Game().MaxMonsters ) ? "" : "#MM=" $ Game().MaxMonsters )
+		$ ( CurrentBoard() != "" ? "#" $ CurrentBoard() : "" );
 }
 
-/* One record of CD_Recorder.CDRecords: "time|map|cycle|MM|?options?|ID : Perk : Name|...|#cde2 k=v ...|" */
+/* MaxMonsters and WaveSizeFakes, as a clear of this match would have them */
+function int CurrentMM()
+{
+	return Game().NumberOfMM( Round( Game().ClearValue( "MaxMonsters", Game().MaxMonstersInt ) ), Game().NumPlayers );
+}
+
+function int CurrentWSF()
+{
+	return Round( Game().ClearValue( "WaveSizeFakes", Game().WaveSizeFakesInt ) );
+}
+
+/* One record of CD_RecordStore.Clears: "time|map|cycle|MM|?options?|ID : Perk : Name|...|#cde2 k=v ...|" */
 static function bool ParseRecord( string Record, int RecIndex, out LBEntry E )
 {
 	local array<string> F, KV;
@@ -310,6 +337,7 @@ static function bool ParseRecord( string Record, int RecIndex, out LBEntry E )
 	E.Rule = 0;
 	E.Off = "";
 	E.Opts = Opts;
+	E.MMBy = class'CD_Survival'.static.LooksNumeric( F[3] ) ? "" : F[3];
 	E.Extra = "";
 	E.Board = "";
 
@@ -333,6 +361,7 @@ static function bool ParseRecord( string Record, int RecIndex, out LBEntry E )
 					case "l": E.Len = int( Val ); break;
 					case "w": E.WSF = int( Val ); break;
 					case "c": E.CS = int( Val ); break;
+					case "mm": E.MM = int( Val ); break;
 					case "t": E.WaveTime = float( Val ); break;
 					case "r": E.Retries = int( Val ); break;
 					case "x": E.Deaths = int( Val ); break;
@@ -342,7 +371,7 @@ static function bool ParseRecord( string Record, int RecIndex, out LBEntry E )
 					case "m": if ( Val != "classic" ) E.Dyn = Val; break;
 					case "g": if ( E.Dyn == "" ) E.Dyn = "generated"; break;
 					case "rk": E.Rule = int( Val ); break;
-					case "q": E.Off = Val; break;
+					case "q": E.Off = WithoutCond( Val ); break;
 					case "u": E.Extra = Val; break;
 					case "b": E.Board = Val; break;
 				}
@@ -352,11 +381,55 @@ static function bool ParseRecord( string Record, int RecIndex, out LBEntry E )
 		E.Players++;
 		E.Team $= ( E.Team != "" ? ", " : "" ) $ MemberLabel( F[i] );
 	}
+	E.HPF = LowHPFakes( Opts, E.Len, E.Players );
 	return true;
+}
+
+/* "cond" was a reason while development versions had record conditions: such a run counts now */
+static function string WithoutCond( string Off )
+{
+	Off = Repl( "," $ Off $ ",", ",cond,", "," );
+	return Len( Off ) > 2 ? Mid( Off, 1, Len( Off ) - 2 ) : "";
+}
+
+/* The lowest HP fakes of the large zeds in a record's options (its last wave), -1 when all are 6 or more */
+static function int LowHPFakes( string Opts, int Length, int Players )
+{
+	local array<string> Keys;
+	local int i, Wave, V, Low;
+
+	Keys.AddItem( "ScrakeHPFakes" );
+	Keys.AddItem( "FleshpoundHPFakes" );
+	Keys.AddItem( "QuarterpoundHPFakes" );
+	Wave = Length == 0 ? 4 : ( Length == 1 ? 7 : 10 );
+	Low = USUAL_HPF;
+	for ( i = 0; i < Keys.Length; i++ )
+	{
+		V = Round( class'CD_DynamicSetting'.static.TextValue( OptionText( Opts, Keys[i], string( USUAL_HPF ) ), Wave, Players ) );
+		Low = Min( Low, V );
+	}
+	return Low < USUAL_HPF ? Low : -1;
+}
+
+/* " HPF3": the large zeds have the health for 3 players, not the usual 6; "" for a usual run */
+static function string HPMark( int HPF )
+{
+	return HPF >= 0 ? " HPF" $ HPF : "";
+}
+
+/* "MM 32 / 4P HPF3": how many zeds at once, for how many players */
+static function string SizeText( const out LBEntry E )
+{
+	return "MM " $ E.MM $ " / " $ E.Players $ "P" $ HPMark( E.HPF );
 }
 
 /* "?GameLength=0?WaveSizeFakes=8?" -> 8 for WaveSizeFakes */
 static function int OptionInt( string Opts, string Key, int Fallback )
+{
+	return int( OptionText( Opts, Key, string( Fallback ) ) );
+}
+
+static function string OptionText( string Opts, string Key, string Fallback )
 {
 	local int p;
 	local string Rest;
@@ -368,7 +441,7 @@ static function int OptionInt( string Opts, string Key, int Fallback )
 	}
 	Rest = Mid( Opts, p + Len( Key ) + 1 );
 	p = InStr( Rest, "?" );
-	return int( p == INDEX_NONE ? Rest : Left( Rest, p ) );
+	return p == INDEX_NONE ? Rest : Left( Rest, p );
 }
 
 /* "ID : Perk : Name" -> "Name (Perk)"; "ID : Perk" -> "ID (Perk)" */
@@ -388,23 +461,71 @@ static function string MemberLabel( string Entry )
 	return Entry;
 }
 
+/* Read up to Num records more. True when all have been read. */
+private function bool ReadRecords( int Num )
+{
+	local CD_RecordStore Store;
+	local LBEntry E;
+
+	Store = Game() != None ? Game().RecordStore : None;
+	if ( Store == None || Store.DataVer < class'CD_RecordStore'.const.DATA_VER )
+	{
+		return false;
+	}
+	if ( Store.Cuts != CacheCuts )
+	{
+		CacheCuts = Store.Cuts;
+		Cache.Length = 0;
+		CacheRead = 0;
+	}
+	while ( Num > 0 && CacheRead < Store.Clears.Length )
+	{
+		Num--;
+		E.Weekly = 0;
+		if ( ParseRecord( Store.ClearText( CacheRead ), CacheRead, E ) )
+		{
+			Cache.AddItem( E );
+		}
+		CacheRead++;
+	}
+	return CacheRead >= Store.Clears.Length;
+}
+
+function ReadSome()
+{
+	if ( ReadRecords( 25 ) )
+	{
+		ClearTimer( nameof(ReadSome) );
+	}
+}
+
+/* The runs that count (an admin can start the rankings again, CD_RecordStore.StartAgain) */
 function GetEntries( out array<LBEntry> All )
 {
-	local CD_Survival G;
-	local LBEntry E;
+	local string From;
 	local int i;
 
 	All.Length = 0;
-	G = Game();
-	if ( G == None || G.Recorder == None )
+	if ( Game() == None || Game().RecordStore == None )
 	{
 		return;
 	}
-	for ( i = 0; i < G.Recorder.CDRecords.Length; i++ )
+	if ( !ReadRecords( 100 ) )
 	{
-		if ( ParseRecord( G.Recorder.CDRecords[i], i, E ) )
+		// the rest follows (also after the list was cut)
+		SetTimer( 0.05, true, nameof(ReadSome) );
+	}
+	From = Game().RecordStore.CountsFrom( "ranking" );
+	if ( From == "" )
+	{
+		All = Cache;
+		return;
+	}
+	for ( i = 0; i < Cache.Length; i++ )
+	{
+		if ( Cache[i].When >= From )
 		{
-			All.AddItem( E );
+			All.AddItem( Cache[i] );
 		}
 	}
 }
@@ -524,6 +645,37 @@ function HardList( const out array<LBEntry> All, out array<LBEntry> Out, optiona
 	Out.Sort( ByScore );
 }
 
+/* The runs that are kept but not ranked, newest first */
+function OffList( const out array<LBEntry> All, out array<LBEntry> Out )
+{
+	local int i;
+
+	Out.Length = 0;
+	for ( i = All.Length - 1; i >= 0; i-- )
+	{
+		if ( !IsRanked( All[i] ) )
+		{
+			Out.AddItem( All[i] );
+		}
+	}
+}
+
+/* A row of the records window (xUI_RecordsMenu.Cells): "rank|when|map|cycle|MM|WSF|difficulty|length|CS|wave time|score|team|why off|players|HP fakes".
+   With Shown, that name takes the place of the team. */
+static function string RowText( const out LBEntry E, int Rank, optional string Shown )
+{
+	local string Off;
+
+	Off = E.Off;
+	if ( Off == "" && !IsRanked( E ) && E.Retries >= 0 )
+	{
+		Off = E.Retries > 0 ? "retry" : "mode"; // records of the first ranking rule have no reasons
+	}
+	return Rank $ "|" $ E.When $ "|" $ E.Map $ "|" $ E.Cycle $ "|" $ E.MM $ "|" $ E.WSF $ "|" $ E.Diff $ "|" $ E.Len $ "|" $ E.CS
+		$ "|" $ FormatTime( E.WaveTime ) $ "|" $ ( E.Score >= 0.f ? ScoreText( E ) : "" ) $ "|" $ ( Shown != "" ? Shown : E.Team ) $ "|" $ Off
+		$ "|" $ E.Players $ "|" $ ( E.HPF >= 0 ? string( E.HPF ) : "" );
+}
+
 // Sort delegates: a negative value swaps A and B
 function int ByTime( LBEntry A, LBEntry B )
 {
@@ -600,12 +752,12 @@ function string ChatText()
 	GetEntries( All );
 	Diff = int( G.GameDifficulty );
 
-	S = "<local>CD_Leaderboard.FastTitle</local>\n" $ G.RecordCycle() $ " / MM " $ G.MaxMonstersInt $ " / WSF " $ G.WaveSizeFakesInt
+	S = "<local>CD_Leaderboard.FastTitle</local>\n" $ G.RecordCycle() $ " / MM " $ CurrentMM() $ " / WSF " $ CurrentWSF()
 		$ " / " $ DiffTag( Diff ) $ " / " $ LenTag( G.GameLength );
-	FastList( All, G.RecordCycle(), G.MaxMonstersInt, G.WaveSizeFakesInt, Diff, G.GameLength, L, CurrentKey() );
+	FastList( All, G.RecordCycle(), CurrentMM(), CurrentWSF(), Diff, G.GameLength, L, CurrentKey() );
 	for ( i = 0; i < Min( L.Length, LIST_SIZE ); i++ )
 	{
-		S $= "\n " $ ( i + 1 ) $ ". " $ FormatTime( L[i].WaveTime ) $ "  " $ L[i].Team $ "  [" $ L[i].Map $ ", " $ L[i].When $ "]" $ OldMark( L[i] );
+		S $= "\n " $ ( i + 1 ) $ ". " $ FormatTime( L[i].WaveTime ) $ "  " $ SizeText( L[i] ) $ "  " $ L[i].Team $ "  [" $ L[i].Map $ ", " $ L[i].When $ "]" $ OldMark( L[i] );
 	}
 	if ( L.Length == 0 )
 	{
@@ -616,7 +768,7 @@ function string ChatText()
 	HardList( All, L, CurrentBoard() );
 	for ( i = 0; i < Min( L.Length, LIST_SIZE ); i++ )
 	{
-		S $= "\n " $ ( i + 1 ) $ ". " $ ScoreText( L[i] ) $ "  " $ L[i].Cycle $ " / MM " $ L[i].MM $ " / WSF " $ L[i].WSF
+		S $= "\n " $ ( i + 1 ) $ ". " $ ScoreText( L[i] ) $ "  " $ L[i].Cycle $ " / " $ SizeText( L[i] ) $ " / WSF " $ L[i].WSF
 			$ " / " $ DiffTag( L[i].Diff ) $ " / " $ LenTag( L[i].Len ) $ "  " $ FormatTime( L[i].WaveTime ) $ "  " $ L[i].Team $ OldMark( L[i] );
 	}
 	if ( L.Length == 0 )
@@ -779,7 +931,7 @@ function string WeeklyText()
 	L.Sort( ByTime );
 	for ( i = 0; i < Min( L.Length, LIST_SIZE ); i++ )
 	{
-		S $= "\n " $ ( i + 1 ) $ ". " $ FormatTime( L[i].WaveTime ) $ "  " $ DiffTag( L[i].Diff ) $ "  " $ L[i].Team $ "  [" $ L[i].Map $ "]";
+		S $= "\n " $ ( i + 1 ) $ ". " $ FormatTime( L[i].WaveTime ) $ "  " $ DiffTag( L[i].Diff ) $ "  " $ SizeText( L[i] ) $ "  " $ L[i].Team $ "  [" $ L[i].Map $ "]";
 	}
 	if ( L.Length == 0 )
 	{
@@ -819,6 +971,7 @@ function NewRecord( int RecIndex )
 	{
 		S $= ", <local>CD_Leaderboard.ScoreText</local>" $ ScoreText( E );
 	}
+	S $= "  (" $ SizeText( E ) $ " / WSF " $ E.WSF $ ")";
 	if ( !IsRanked( E ) )
 	{
 		S $= "\n<local>CD_Leaderboard.NotRankedText</local>" $ OffText( E );
@@ -903,7 +1056,8 @@ function string DiscordBody( const out LBEntry E, int FastPos, int FastCount, in
 	}
 	Title = "Cleared: " $ E.Cycle $ ( E.Score >= 0.f ? "  (" $ ScoreText( E ) $ ")" : "" );
 	Desc = E.Map $ " | " $ DiffName( E.Diff ) $ " | " $ LenName( E.Len ) $ " | MM " $ E.MM $ " | WSF " $ E.WSF $ " | " $ E.Players
-		$ " player" $ ( E.Players == 1 ? "" : "s" );
+		$ " player" $ ( E.Players == 1 ? "" : "s" )
+		$ ( E.HPF >= 0 ? " | large zed health for " $ E.HPF : "" );
 	ServerName = ( WorldInfo.GRI != None ) ? WorldInfo.GRI.ServerName : "";
 
 	// Ranks already has its line breaks as \n escapes; J() leaves them alone

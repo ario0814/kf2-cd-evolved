@@ -4,7 +4,7 @@
 
 Una mod Controlled Difficulty (CD) per server di **Killing Floor 2**. Porta avanti le funzioni di [CD - Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition) di asapi, a sua volta basata sull'originale [Controlled Difficulty](https://github.com/notblackout/kf2-controlled-difficulty) di Blackout, e aggiunge menu per ciò che prima richiedeva un comando in chat, strumenti di pratica, un elenco dei Tier degli spawn cycle, statistiche dettagliate e traduzioni. È costruita sul lavoro degli sviluppatori che hanno creato e portato avanti CD: vedi [Crediti e ringraziamenti](#credits).
 
-> **Stato: 0.11.0, beta.** Funziona in solitaria e su un server di prova, ma non è stata provata con una squadra al completo.
+> **Stato: 0.12.0, beta.** Funziona in solitaria e su un server di prova, ma non è stata provata con una squadra al completo.
 
 ![La schermata di benvenuto](docs/images/welcome.jpg)
 *La schermata di benvenuto, che si apre quando entri*
@@ -108,7 +108,7 @@ Il WebAdmin di KF2 riceve una nuova app di amministrazione in `/ServerAdmin/cde/
 - **Impostazioni partita**: prima i nomi e le spiegazioni, poi le chiavi ini. Cerca, guarda che cosa non è al valore predefinito e applica tutte le modifiche insieme.
 - **Spawn cycle, profili della stanza, modalità di gioco e programmazione**: scegli un ciclo per Tier, scegli Classic, Labs o Training e cambia profilo per giorno e ora.
 - **Server**: attiva e disattiva le funzioni, modifica la schermata di benvenuto in ogni lingua e guarda chi ha cambiato che cosa, con la possibilità di tornare indietro.
-- Funziona su un telefono e in 12 lingue. Voto mappa, giocatori, chat e record aprono ancora le pagine più vecchie (indicate con `v1`).
+- Funziona su un telefono e in 12 lingue. Giocatori, ban, chat, voto mappa, record e le impostazioni del server di KF2 stesso sono tutti qui, ognuno con il permesso di amministratore che aveva già. Le pagine più vecchie restano raggiungibili con un pulsante in fondo al menu.
 
 | Impostazioni partita | Modalità di gioco |
 |---|---|

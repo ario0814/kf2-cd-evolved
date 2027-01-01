@@ -10,6 +10,11 @@ protected function string ReadIndicator()
 	return Outer.FakesMode;
 }
 
+function KeepIndicator( const string Val )
+{
+	Outer.default.FakesMode = Val;
+}
+
 protected function WriteIndicator( const out string Val )
 {
 	Outer.FakesMode = Val;

@@ -7,7 +7,7 @@
 
 class CD_ChatCommander extends Object
 	within CD_Survival
-	DependsOn(CD_Survival, CD_CycleScorer)
+	DependsOn(CD_Survival, CD_CycleScorer, CD_RoomStandard)
 	config( CDEvolved );
 
 `include(CD_BuildInfo.uci)
@@ -100,14 +100,16 @@ function string RunForReply( CD_PlayerController CDPC, string CommandString )
 // WebAdmin (xVoteWebApp): runs a setting's chat write command as the server
 // admin.  It takes the same path as chat, so the change is staged, applied,
 // saved and announced to the players exactly as if typed in chat.
-function RunAsWebAdmin( string CommandString )
+// bForNow: it is not the WebAdmin but something in the game (an admin's restore,
+// the schedule), so the server's standard does not change (CD_RoomStandard).
+function RunAsWebAdmin( string CommandString, optional bool bForNow )
 {
-	RunCDChatCommandIfAuthorized( None, CommandString, true );
+	RunCDChatCommandIfAuthorized( None, CommandString, true, bForNow );
 }
 
 // WebAdmin: loads a settings code (#6) as the server admin.  Returns the number
 // of settings loaded; Bad counts entries that could not be read.
-function int LoadSettingsCodeAsWebAdmin( string Code, out int Bad )
+function int LoadSettingsCodeAsWebAdmin( string Code, out int Bad, optional bool bForNow )
 {
 	local array<string> Keys, Values;
 	local string Command;
@@ -122,7 +124,7 @@ function int LoadSettingsCodeAsWebAdmin( string Code, out int Bad )
 			Bad++;
 			continue;
 		}
-		RunAsWebAdmin(Command @ Values[i]);
+		RunAsWebAdmin(Command @ Values[i], bForNow);
 		Loaded++;
 	}
 	return Loaded;
@@ -135,14 +137,14 @@ function int LoadSettingsCodeQuietly( string Code, string Who, out int Bad )
 
 	Outer.SettingByOverride = Who;
 	bCaptureReply = true;
-	Loaded = LoadSettingsCodeAsWebAdmin( Code, Bad );
+	Loaded = LoadSettingsCodeAsWebAdmin( Code, Bad, true );
 	bCaptureReply = false;
 	CapturedReply = "";
 	Outer.SettingByOverride = "";
 	return Loaded;
 }
 
-function RunCDChatCommandIfAuthorized( Actor Sender, string CommandString, optional bool bSkipAuth )
+function RunCDChatCommandIfAuthorized( Actor Sender, string CommandString, optional bool bSkipAuth, optional bool bForNow )
 {
 	local CD_PlayerController CDPC;
 	local string ResponseMessage;
@@ -150,7 +152,7 @@ function RunCDChatCommandIfAuthorized( Actor Sender, string CommandString, optio
 	local name GameStateName;
 	local StructChatCommand Cmd;
 	local CD_Setting CDSetting;
-	local string TempString, HistBefore;
+	local string TempString, HistBefore, StagedBefore, Asked;
 	local name EchoType;
 	local ChatCall Call;
 
@@ -178,6 +180,15 @@ function RunCDChatCommandIfAuthorized( Actor Sender, string CommandString, optio
 		CNDeleg = Cmd.NullaryImpl;
 		CPDeleg = Cmd.ParamsImpl;
 		CSDeleg = Cmd.SenderImpl;
+		if ( Cmd.ModifiesConfig )
+		{
+			CDSetting = CD_Setting( Cmd.CDSetting );
+		}
+		if ( CDSetting != None )
+		{
+			StagedBefore = CDSetting.GetStagedIndicator();
+			Asked = CommandTokens.Length > 1 ? CommandTokens[1] : "";
+		}
 
 		if ( Cmd.bNeedSender )
 		{
@@ -213,10 +224,13 @@ function RunCDChatCommandIfAuthorized( Actor Sender, string CommandString, optio
 			{
 				Outer.LastSettingBy = "WebAdmin";
 			}
+			if ( CDSetting != None )
+			{
+				RoomStandard.SettingStaged( CDSetting, StagedBefore, Asked, CDPC != None || bForNow );
+			}
 			GameStateName = Outer.GetStateName();
 			if ( GameStateName == 'PendingMatch' || GameStateName == 'MatchEnded' || GameStateName == 'TraderOpen' )
 			{
-				CDSetting = CD_Setting( Cmd.CDSetting );
 				if ( None != CDSetting )
 				{
 					HistBefore = CDSetting.GetCurrentIndicator();
@@ -225,7 +239,8 @@ function RunCDChatCommandIfAuthorized( Actor Sender, string CommandString, optio
 					{
 						Outer.NoteSettingChange( CDSetting.GetOptionName(), HistBefore, CDSetting.GetCurrentIndicator() );
 						ResponseMessage = TempString;
-						Outer.SaveConfig();
+						RoomStandard.SettingCommitted( CDSetting );
+						RoomStandard.Flush();
 						RefleshWebInfo();
 					}
 				}
@@ -260,6 +275,15 @@ function RunCDChatCommandIfAuthorized( Actor Sender, string CommandString, optio
 		return;
 	}
 	`cdlog("Discarding unknown or unauthorized command: "$ CommandString, bLogControlledDifficulty);
+}
+
+/* The authority level a command needs when it is given a value; 255 when there is none */
+function byte WriteLevel( string CmdName )
+{
+	local int Fit, Named;
+
+	Fit = FindChatCommand( CmdName, 1, Named );
+	return Fit != INDEX_NONE ? ChatCommands[Fit].AuthLevel : byte( 255 );
 }
 
 // Chat line -> what runs and who sees it.  Run and the chat routing
@@ -623,6 +647,7 @@ function SetupChatCommands()
 	SetupSenderCommand("!cdcheck", "", "Check the settings for conflicts and values that will not work as set", ConfigCheckCommand);
 	SetupSenderCommand("!cdhistory", "", "Show the latest setting changes, who made them and the values before and after", HistoryCommand, "int", AdminLevel);
 	SetupSenderCommand("!cdrestore", "", "Put back the value a setting had before change n of !cdhistory", RestoreCommand, "int", AdminLevel);
+	SetupSenderCommand("!cdresetrecords", "!cdrr", "Start the rankings, the map and cycle totals or the list of matches again from now; nothing is deleted, undo brings the older ones back", ResetRecordsCommand, "ranking|stats|matches\nyes|undo", AdminLevel);
 	SetupSenderCommand("!cdcard", "!cdcd", "Roguelite: show your cards and open the card window again; 1-3 picks one of this trader time's cards", CardCommand, "1|2|3");
 	SetupSenderCommand("!cdtrain", "!cdtr", "Training: open the practice window; or call zeds (sc+fp 4 15 = 4 zeds, 15 m away), again, loop (the last practice again and again, with a score), pause, stop, god, ammo, heal, dosh, wave N; scene lists the kept team wipes, scene 1 plays the newest one again; Perk Certification: gunslinger, sharpshooter or swat starts a trial, results lists your bests", TrainCommand, "zeds|again|loop|pause|stop|god|ammo|heal|dosh|wave|scene|gunslinger|sharpshooter|swat|results\nstring\nint");
 	SetupSenderCommand("!cdtemplate", "!cdtp", "Show this match's family and template and this server's templates; an admin publishes or hides one, or sets the default, for the next match", TemplateCommand, "publish|unpublish|default|mix|unmix\nroguelite|chaos|bossrush|hardcore|hardcore_x|casual|director|custom|free|wave|wipe|cert|none|chaos+hardcore|chaos+hardcore_x|hardcore+director|hardcore_x+director");
@@ -652,7 +677,8 @@ function SetupChatCommands()
 	SetupSenderCommand("!mr", "!cdmr", "Open the match result menu", OpenTeamAward);
 	SetupSenderCommand("!cdam", "!cdadminmenu", "Open the admin menu", OpenAdminMenu, , AdminLevel);
 	SetupSenderCommand("!cdwho", "", "Display participants info", OpenPlayersMenu);
-	SetupSenderCommand("!cdrs", "!cdresetsettings", "Reset strange CD settings", ResetSettings);
+	SetupSenderCommand("!cdrecords", "!cdrec", "Open this server's past matches and rankings", OpenRecordsMenu);
+	SetupSenderCommand("!cdrs", "!cdresetsettings", "Reset strange CD settings; show: what differs from the server's standard, back: return to the standard now, save: make the present settings the standard (admin)", ResetSettings, "show|back|save");
 	SetupSenderCommand("!cdscp", "!cdspawncyclepreset", "Display Spawn Cycle Presets", OpenCycleMenu);
 	SetupSenderCommand("!cdset", "!cdsettings", "Open the match settings menu", OpenMatchSettingsMenu);
 	SetupSenderCommand("!cdw", "!cdwelcome !cdwc", "Open the welcome screen (server info, guide and command list)", OpenWelcome);
@@ -677,9 +703,9 @@ function SetupChatCommands()
 	SetupSenderCommand("!cddosh", "", "Get Doshinegun or spawn Dosh Drone for fun", DoshPlayCommand, "drone");
 
 	// Who sees the line and the reply (the rest: everyone)
-	SetViewCommands("!cdtemplate !cdversion !cdlb !cddiff !cdpi !cdinfo !cdsca !cds !rpwinfo !cdh !cdal !cdbadges !cdhealth !cdcheck !cdhistory !cdfeature !cdcode !cdprofile !cdscore", VIEW_LOOKUP);
+	SetViewCommands("!cdtemplate !cdversion !cdlb !cddiff !cdpi !cdinfo !cdsca !cds !rpwinfo !cdh !cdal !cdbadges !cdhealth !cdcheck !cdhistory !cdresetrecords !cdfeature !cdcode !cdprofile !cdscore", VIEW_LOOKUP);
 	SetViewCommands("!cdweekly !cdhold !cdmuc !cdaoc !cdrules", VIEW_LOOKUP_BARE);
-	SetViewCommands("!cdreport !cdrate !cdfs !tdd !cdat !cdms !ot !cdm !mv !mr !cdam !cdwho !cdscp !cdtrain !cdset !cdw !cdact !cdbar", VIEW_SELF);
+	SetViewCommands("!cdreport !cdrate !cdfs !tdd !cdat !cdms !ot !cdm !mv !mr !cdam !cdwho !cdrecords !cdscp !cdtrain !cdset !cdw !cdact !cdbar", VIEW_SELF);
 
 	// CD settings
 	for ( i = 0; i < AllSettings.Length; i++ )
@@ -1171,6 +1197,12 @@ private function SetupSenderCommand( const string CmdName, const string SecondNa
 		return "";
 	}
 
+	private function string OpenRecordsMenu(const array<string> Params, CD_PlayerController CDPC)
+	{
+		CDPC.OpenRecordsMenu();
+		return "";
+	}
+
 	private function string OpenCycleMenu(const array<string> Params, CD_PlayerController CDPC)
 	{
 		CDPC.CycleOption();
@@ -1309,13 +1341,64 @@ private function SetupSenderCommand( const string CmdName, const string SecondNa
 		return SettingsHistory.ChatText( Params.Length > 0 ? Clamp(int(Params[0]), 1, 20) : 5 );
 	}
 
+	/* !cdresetrecords: what counts from when; <kind> yes starts it again from now, <kind> undo takes the last reset back */
+	private function string ResetRecordsCommand(const array<string> Params, CD_PlayerController CDPC)
+	{
+		local string Kind, S;
+		local int i;
+
+		if ( RecordStore == None )
+		{
+			return "";
+		}
+		Kind = Params.Length > 0 ? Locs(Params[0]) : "";
+		if ( !RecordStore.IsKind(Kind) )
+		{
+			S = "<local>CD_RecordStore.Head</local>";
+			for ( i = 0; i < 3; i++ )
+			{
+				Kind = class'CD_RecordStore'.default.Kinds[i];
+				S $= "\n " $ Kind $ " - <local>CD_RecordStore.Kind_" $ Kind $ "</local>: " $ (RecordStore.CountsFrom(Kind) != ""
+					? "<local>CD_RecordStore.FromText</local> " $ RecordStore.CountsFrom(Kind) $ " (" $ RecordStore.ResetBy(Kind) $ ")"
+					: "<local>CD_RecordStore.AllText</local>");
+			}
+			return S $ "\n!cdresetrecords <ranking|stats|matches> <yes|undo>";
+		}
+		S = "<local>CD_RecordStore.Kind_" $ Kind $ "</local>: ";
+		if ( Params.Length > 1 && Params[1] ~= "yes" )
+		{
+			RecordStore.StartAgain(Kind, (CDPC != None && CDPC.PlayerReplicationInfo != None) ? CDPC.PlayerReplicationInfo.PlayerName : "WebAdmin");
+			RankingChanged();
+			return S $ "<local>CD_RecordStore.DoneText</local>\n!cdresetrecords " $ Kind $ " undo";
+		}
+		if ( Params.Length > 1 && Params[1] ~= "undo" )
+		{
+			if ( !RecordStore.TakeBack(Kind) )
+			{
+				return S $ "<local>CD_RecordStore.NoResetText</local>";
+			}
+			RankingChanged();
+			return S $ "<local>CD_RecordStore.UndoneText</local>";
+		}
+		return S $ "<local>CD_RecordStore.AskText</local>\n!cdresetrecords " $ Kind $ " yes";
+	}
+
+	/* The weekly ranking in the header of the map vote is made from the records */
+	private function RankingChanged()
+	{
+		if ( Leaderboard != None )
+		{
+			Leaderboard.PublishWeekly();
+		}
+	}
+
 	private function string RestoreCommand(const array<string> Params, CD_PlayerController CDPC)
 	{
 		if ( Params.Length == 0 )
 		{
 			return "<local>xVoteWebApp.HistoryRestoreUsage</local>";
 		}
-		return RestoreSetting( int(Params[0]), (CDPC != None && CDPC.PlayerReplicationInfo != None) ? CDPC.PlayerReplicationInfo.PlayerName : "WebAdmin" );
+		return RestoreSetting( int(Params[0]), (CDPC != None && CDPC.PlayerReplicationInfo != None) ? CDPC.PlayerReplicationInfo.PlayerName : "WebAdmin", CDPC != None );
 	}
 
 	/* !cdtemplate: this match and the server's templates; !cdtemplate publish|unpublish|default <id> and mix|unmix <a+b> (admin, next match) (#61, #74) */
@@ -1362,7 +1445,7 @@ private function SetupSenderCommand( const string CmdName, const string SecondNa
 		{
 			return "<local>CD_Templates.Usage</local>";
 		}
-		return SetTemplateState( Params[0], Params[1], (CDPC != None && CDPC.PlayerReplicationInfo != None) ? CDPC.PlayerReplicationInfo.PlayerName : "WebAdmin" );
+		return SetTemplateState( Params[0], Params[1], (CDPC != None && CDPC.PlayerReplicationInfo != None) ? CDPC.PlayerReplicationInfo.PlayerName : "WebAdmin", CDPC != None );
 	}
 
 	/* !cdfeature: the list; !cdfeature <name> on|off (admin): the same switch as the admin menu and WebAdmin (CD_Features) */
@@ -1399,7 +1482,7 @@ private function SetupSenderCommand( const string CmdName, const string SecondNa
 		{
 			return "<local>CD_Features.ListUsage</local>";
 		}
-		return Features.Set( Params[0], bOn, (CDPC != None && CDPC.PlayerReplicationInfo != None) ? CDPC.PlayerReplicationInfo.PlayerName : "WebAdmin" );
+		return Features.Set( Params[0], bOn, (CDPC != None && CDPC.PlayerReplicationInfo != None) ? CDPC.PlayerReplicationInfo.PlayerName : "WebAdmin", CDPC != None );
 	}
 
 /***** Room profiles and voting (#8) *****/
@@ -1523,10 +1606,76 @@ private function SetupSenderCommand( const string CmdName, const string SecondNa
 	}
 
 /***** Server Interact *****/
+	/* !cdrs show | back | save: the server's standard settings (CD_RoomStandard) */
+	private function string StandardCommand( string Op, CD_PlayerController CDPC )
+	{
+		local array<CD_RoomStandard.ValueChange> L;
+		local string S, Who;
+		local bool bNow;
+		local int i, n, Level;
+
+		if ( !RoomStandard.Dedicated() )
+		{
+			return "<local>CD_RoomStandard.SoloMsg</local>";
+		}
+		Who = ( CDPC.PlayerReplicationInfo != None ) ? CDPC.PlayerReplicationInfo.PlayerName : "?";
+		if ( CDPC.GetCDPRI() != None )
+		{
+			Level = CDPC.GetCDPRI().AuthorityLevel;
+		}
+		switch ( Locs( Op ) )
+		{
+			case "save":
+				if ( Level < AdminLevel )
+				{
+					return "<local>CD_RoomStandard.AdminOnlyMsg</local>";
+				}
+				n = RoomStandard.KeepAll( Who );
+				return n > 0 ? "<local>CD_RoomStandard.SavedMsg|" $ n $ "</local>" : "<local>CD_RoomStandard.SameMsg</local>";
+
+			case "back":
+				if ( Level < Max( WriteLevel( "!cdmm" ), class'CD_ProfileVote'.default.MinSettingsAuthLevel ) )
+				{
+					return "<local>CD_ProfileVote.NoDirectChangeMsg</local>";
+				}
+				RoomStandard.Changes( L );
+				for ( i = 0; i < L.Length; i++ )
+				{
+					// what only an admin can change, only an admin takes back
+					if ( Level < AdminLevel && class'CD_SettingsCode'.static.WriteCommandForOption( AllSettings, L[i].Key ) == "" )
+					{
+						return "<local>CD_RoomStandard.AdminOnlyMsg</local>";
+					}
+				}
+				bNow = RoomStandard.CommitsNow();
+				n = RoomStandard.ReturnToStandard( Who );
+				return n > 0 ? "<local>CD_RoomStandard." $ ( bNow ? "BackMsg" : "BackWaveMsg" ) $ "|" $ n $ "</local>" : "<local>CD_RoomStandard.SameMsg</local>";
+
+			case "show":
+				RoomStandard.Changes( L );
+				if ( L.Length == 0 )
+				{
+					return "<local>CD_RoomStandard.SameMsg</local>";
+				}
+				S = "<local>CD_RoomStandard." $ ( RoomStandard.IsOn() ? "ListHead" : "ListHeadOff" ) $ "</local>";
+				for ( i = 0; i < L.Length; i++ )
+				{
+					S $= "\n " $ L[i].Key $ "=" $ class'CD_RoomStandard'.static.Shown( L[i].Now ) $ " (<local>CD_RoomStandard.StandardWord</local> " $ class'CD_RoomStandard'.static.Shown( L[i].Kept ) $ ")";
+				}
+				return S;
+		}
+		return "!cdrs show | back | save";
+	}
+
 	function string ResetSettings(const array<string> Params, CD_PlayerController CDPC)
 	{
 		local array<string> PendingCommands;
 		local int i;
+
+		if ( Params.Length > 0 )
+		{
+			return StandardCommand( Params[0], CDPC );
+		}
 
 		if(AlbinoAlphasBool			!= DefaultCDSettings.AlbinoAlphas)		PendingCommands.AddItem("!cdaa" @ string(DefaultCDSettings.AlbinoAlphas));
 		if(AlbinoCrawlersBool		!= DefaultCDSettings.AlbinoCrawlers)	PendingCommands.AddItem("!cdac" @ string(DefaultCDSettings.AlbinoCrawlers));

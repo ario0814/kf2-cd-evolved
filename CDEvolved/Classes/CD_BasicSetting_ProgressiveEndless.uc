@@ -10,6 +10,11 @@ protected function string ReadIndicator()
 	return Outer.ProgressiveEndless;
 }
 
+function KeepIndicator( const string Val )
+{
+	Outer.default.ProgressiveEndless = Val;
+}
+
 protected function WriteIndicator( const out string Val )
 {
 	Outer.ProgressiveEndless = Val;

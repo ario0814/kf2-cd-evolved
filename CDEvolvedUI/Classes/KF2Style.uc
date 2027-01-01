@@ -441,6 +441,12 @@ function RenderButton(KFGUI_Button B)
 				break;
 			--i;
 		}
+		if (XL > B.CompPos[2]*0.95)
+		{
+			// a label longer than its button gets smaller instead of losing its end
+			TS *= B.CompPos[2]*0.95/XL;
+			Canvas.TextSize(B.ButtonText, XL, YL, TS, TS);
+		}
 		Canvas.SetPos((B.CompPos[2]-XL)*0.5, (B.CompPos[3]-YL)*0.5);
 		if (B.bDisabled)
 			Canvas.DrawColor = B.TextColor*0.5f;

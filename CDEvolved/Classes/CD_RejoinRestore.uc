@@ -580,6 +580,42 @@ function string HeldNames()
 	return (S == "") ? "-" : S;
 }
 
+/* The same for the WebAdmin: {"id","name","left" (minutes),"arriving"}, ... */
+function string HeldJSON()
+{
+	local string S;
+	local int i;
+
+	if (GetCD() == None || !GetCD().bRejoinRestore)
+	{
+		return "";
+	}
+	for (i = 0; i < Entries.Length; i++)
+	{
+		if (IsHolding(i))
+		{
+			S $= ((S == "") ? "" : ",") $ "{\"id\":" $ class'CD_AdminV2'.static.JS(Entries[i].Id) $ ",\"name\":" $ class'CD_AdminV2'.static.JS(Entries[i].PlayerName)
+				$ ",\"left\":" $ Max(0, FCeil((HoldMinutes() * 60 - (WorldInfo.TimeSeconds - Entries[i].LeftAt)) / 60.0))
+				$ ",\"arriving\":" $ (Entries[i].bArriving ? "true" : "false") $ "}";
+		}
+	}
+	return S;
+}
+
+/* {"id","name","mins" (waiting)}, ... first in the queue first */
+function string QueueJSON()
+{
+	local string S;
+	local int i;
+
+	for (i = 0; i < Queue.Length; i++)
+	{
+		S $= ((i == 0) ? "" : ",") $ "{\"id\":" $ class'CD_AdminV2'.static.JS(Queue[i].Id) $ ",\"name\":" $ class'CD_AdminV2'.static.JS(Queue[i].PlayerName)
+			$ ",\"mins\":" $ (Max(0, int(WorldInfo.TimeSeconds - Queue[i].Since)) / 60) $ "}";
+	}
+	return S;
+}
+
 /* The message a refused player sees in the connection error box.  It is plain
    text in the server's language: the player may not have CD's files yet. */
 function string RefusalText()

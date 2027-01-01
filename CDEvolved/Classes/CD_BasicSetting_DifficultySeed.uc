@@ -10,6 +10,11 @@ protected function string ReadIndicator()
 	return Outer.DifficultySeed;
 }
 
+function KeepIndicator( const string Val )
+{
+	Outer.default.DifficultySeed = Val;
+}
+
 protected function WriteIndicator( const out string Val )
 {
 	Outer.DifficultySeed = Val;

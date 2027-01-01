@@ -6,6 +6,11 @@ protected function string ReadIndicator()
 	return Outer.FleshpoundHPFakes;
 }
 
+function KeepIndicator( const string Val )
+{
+	Outer.default.FleshpoundHPFakes = Val;
+}
+
 protected function WriteIndicator( const out string Ind )
 {
 	Outer.FleshpoundHPFakes = Ind;

@@ -6,6 +6,11 @@ protected function string ReadIndicator()
 	return Outer.AlbinoGorefasts;
 }
 
+function KeepIndicator( const string Val )
+{
+	Outer.default.AlbinoGorefasts = Val;
+}
+
 protected function WriteIndicator( const out string Val )
 {
 	Outer.AlbinoGorefasts = Val; 

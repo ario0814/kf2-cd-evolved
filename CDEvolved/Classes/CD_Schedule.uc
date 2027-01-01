@@ -360,6 +360,16 @@ function Check()
 	LogInternal( "Schedule: rule " $ ( i + 1 ) $ " (" $ Slot $ "), " $ Loaded $ " settings" $ ( Bad > 0 ? ", " $ Bad $ " unknown" : "" ), 'CD' );
 }
 
+/* The settings are the server's standard again (CD_RoomStandard): the rule of now is loaded once more */
+static function ApplyAgain()
+{
+	if ( default.Applied != "" )
+	{
+		default.Applied = "";
+		StaticSaveConfig();
+	}
+}
+
 /* ---------------------------------------------------------------- changing the rules */
 
 static function SetEnabled( CD_Survival G, bool bOn, string Who )

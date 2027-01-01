@@ -288,8 +288,8 @@ final function ParseLines(float ClipX)
 	}
 }
 
-// Where to wrap S, X along a line ClipX wide: after the last whole word that fits (a line with no
-// space is cut between letters). Whole prefixes are measured: a sum of single letters reads
+// Where to wrap S, X along a line ClipX wide: after the last whole word that fits, in Japanese and
+// Chinese after the last character (a line with no such place is cut between letters). Whole prefixes are measured: a sum of single letters reads
 // shorter than the drawn text, and long lines then ran past the right edge unwrapped.
 final function int FindSplitPoint(string S, float X, float ClipX)
 {
@@ -302,6 +302,8 @@ final function int FindSplitPoint(string S, float X, float ClipX)
 	PrevWord = 0;
 	for (i = 1; i <= l; ++i)
 	{
+		if (i > 1 && class'CDTheme'.static.MayBreak(S, i - 1))
+			PrevWord = i - 1;
 		Canvas.TextSize(Left(S, i), XL, YL, InitFontScale, InitFontScale);
 		if (X + XL > ClipX)
 		{

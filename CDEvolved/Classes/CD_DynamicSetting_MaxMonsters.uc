@@ -6,6 +6,11 @@ protected function string ReadIndicator()
 	return Outer.MaxMonsters;
 }
 
+function KeepIndicator( const string Val )
+{
+	Outer.default.MaxMonsters = Val;
+}
+
 protected function WriteIndicator( const out string Ind )
 {
 	Outer.MaxMonsters = Ind;

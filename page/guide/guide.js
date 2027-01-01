@@ -71,6 +71,14 @@
     }).join('');
   }
 
+  /* Which MM is how hard, for 1 to 6 players (CD_MMGuide.uc) */
+  function renderMM() {
+    $('mm-guide').innerHTML = '<table class="mm-table"><thead><tr><th>' + esc(t('g.mm.players')) + '</th>' +
+      D.mmGuide[0].map((v, i) => '<th>' + (i + 1) + '</th>').join('') + '</tr></thead><tbody>' +
+      D.mmGuide.map((row, i) => '<tr><th>' + esc(t('g.mm.' + i)) + '</th>' + row.map((v) => '<td>' + v + '</td>').join('') + '</tr>').join('') +
+      '</tbody></table>';
+  }
+
   /* Play solo: the map, difficulty and length make a Steam link (steam://run with the game's
      own URL; Steam drops what follows a plain "?", so it is written %3F) and a console command. */
   const MAPS = ['KF-Airship', 'KF-AshwoodAsylum', 'KF-BarmwichTown', 'KF-Biolapse', 'KF-BioticsLab', 'KF-BlackForest',
@@ -126,6 +134,7 @@
     renderMenus();
     renderUseful();
     renderSettings();
+    renderMM();
     linkify(document);
     document.title = 'CD Evolved - ' + t('shell.guide');
   }

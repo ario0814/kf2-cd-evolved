@@ -6,7 +6,7 @@
 
 **Killing Floor 2** 的 Controlled Difficulty（CD）伺服器 mod。它繼承了 asapi 的 [CD - Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition) 的功能，而後者以 Blackout 的原版 [Controlled Difficulty](https://github.com/notblackout/kf2-controlled-difficulty) 為基礎。在此之上，CD Evolved 加入了不必輸入聊天指令的選單、練習工具、生怪循環 Tier 表、詳細戰績和多語言支援。它建立在創造並延續 CD 的各位開發者的成果之上，詳見[致謝](#credits)。
 
-> **目前狀態：0.11.0，測試版。** 單人模式和測試伺服器上可以運作，但尚未在滿員隊伍中測試。
+> **目前狀態：0.12.0，測試版。** 單人模式和測試伺服器上可以運作，但尚未在滿員隊伍中測試。
 
 ![加入伺服器時開啟的歡迎畫面](docs/images/welcome.jpg)
 *加入伺服器時開啟的歡迎畫面*
@@ -110,7 +110,7 @@ KF2 的 WebAdmin 新增了管理介面（`/ServerAdmin/cde/v2/`）。以前的 C
 - **遊戲設定**：以名稱和說明為主，ini 鍵名為輔。可以搜尋、只看非預設的設定，並一次套用所有變更。
 - **循環、房間設定檔、遊戲模式和排程**：依 Tier 選循環，切換 Classic、Labs 或 Training，並按星期和時段更換設定檔。
 - **伺服器**：開關各項功能，編輯各語言的歡迎畫面，查看誰改了什麼並可還原。
-- 可在手機上使用，支援 12 種語言。地圖投票、玩家、聊天和記錄仍會開啟舊頁面（標有 `v1`）。
+- 可在手機上使用，支援 12 種語言。玩家、封鎖、聊天、地圖投票、記錄以及 KF2 本身的伺服器設定都在這裡，管理員權限與以前相同。舊頁面可透過選單底部的切換按鈕開啟。
 
 | 遊戲設定 | 遊戲模式 |
 |---|---|

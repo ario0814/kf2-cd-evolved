@@ -65,6 +65,8 @@ function cleanup()
 	if (V2 != None)
 	{
 		V2.App = None;
+		V2.Pages = None;
+		V2.Server = None;
 		V2 = None;
 	}
 }
@@ -82,13 +84,19 @@ final function CD_AdminV2 GetV2()
 function init(WebAdmin webapp)
 {
 	webadmin = webapp;
+	class'CD_AdminV2'.static.Join(webapp);
+	class'CD_AdminV2'.static.SetStartPage(webapp);
 }
 
 // The WebAdmin menu is built once for everyone, so it uses the server's
 // language; the page script puts the visitor's language on the CD entries.
 function registerMenuItems(WebAdminMenu menu)
 {
-	menu.addMenu("/cde/v2/", ServerText("MenuV2"), self, ServerText("MenuV2Desc"), -99);
+	// not in the old screens' menu (no title). Handled for everyone who is logged in ("/"), because it is the
+	// first page after the login: CD_AdminV2 sends who may not open it, or chose the old screens, to /current
+	// ("/cde" only because KF2's menu looks for the parent and warns in the log when there is none)
+	menu.addMenu("/cde", "", self, "", -100, "/");
+	menu.addMenu("/cde/v2/", "", self, "", -99, "/");
 	menu.addMenu(CDInfoURL, ServerText("MenuInfo"), self, ServerText("MenuInfoDesc"), -98);
 	menu.addMenu(StatsBoardURL, ServerText("MenuRecords"), self, ServerText("MenuRecordsDesc"), -97);
 	menu.addMenu(LeaderboardURL, ServerText("MenuLeaderboard"), self, ServerText("MenuLeaderboardDesc"), -96);
@@ -108,6 +116,8 @@ function bool handleQuery(WebAdminQuery q)
 {
 	switch (q.request.URI)
 	{
+		case "/cde/v2/":
+			return GetV2().Handle(q);
 		case CDInfoURL:
 		case CDSettingsURL:
 		case CyclesURL:
@@ -855,6 +865,17 @@ final function RunStatusAction(WebAdminQuery q, CD_Survival CD, string Action)
 			Note(TagText(Before), InStr(Before, "HistoryRestored") == INDEX_NONE);
 			break;
 
+		case "stdback":
+			// back to the server's standard now (CD_RoomStandard)
+			Index = CD.RoomStandard.ReturnToStandard("WebAdmin");
+			Note(Fmt(T("V.StdBackMsg"), "%1", Index));
+			break;
+
+		case "stdsave":
+			Index = CD.RoomStandard.KeepAll("WebAdmin");
+			Note(Fmt(T("V.StdSaveMsg"), "%1", Index));
+			break;
+
 		case "publicstats":
 			class'CD_StatsWeb'.static.SetPublic(true);
 			Note(T("PublicStatsMsgOn"));
@@ -1523,7 +1544,7 @@ final function ApplySettings(WebAdminQuery q, CD_Survival CD)
 		Shown = Arg(q, "o" $ i, "");
 		Wanted = Arg(q, "v" $ i, Shown);
 		Wanted = class'CD_SettingsCode'.static.NormalizeValue(Locs(Wanted));
-		if (Wanted == "" || Wanted == class'CD_SettingsCode'.static.NormalizeValue(Locs(Shown)))
+		if (Wanted == "" || SameValue(Wanted, class'CD_SettingsCode'.static.NormalizeValue(Locs(Shown))))
 		{
 			continue;
 		}
@@ -1545,6 +1566,26 @@ final function ApplySettings(WebAdminQuery q, CD_Survival CD)
 	}
 }
 
+// The same text, or the same number: a setting tells 0.75 as 0.7500.
+static final function bool SameValue(string A, string B)
+{
+	return A == B || (IsNumber(A) && IsNumber(B) && Abs(float(A) - float(B)) < 0.00005);
+}
+
+static final function bool IsNumber(string S)
+{
+	local int i;
+
+	for (i = 0; i < Len(S); i++)
+	{
+		if (InStr("0123456789.-", Mid(S, i, 1)) == INDEX_NONE)
+		{
+			return false;
+		}
+	}
+	return Len(S) > 0;
+}
+
 // Says whether a change took effect now, waits for the next wave, or was refused.
 final function ReportSetting(CD_Setting Setting, string Wanted)
 {
@@ -1554,11 +1595,11 @@ final function ReportSetting(CD_Setting Setting, string Wanted)
 	Next = Locs(NextValue(Setting));
 	Wanted = Locs(Wanted);
 
-	if (Cur == Wanted)
+	if (SameValue(Cur, Wanted))
 	{
 		Note(Fmt(Fmt(T("AppliedNowMsg"), "%s", Setting.GetOptionName()), "%v", Wanted));
 	}
-	else if (Next == Wanted)
+	else if (SameValue(Next, Wanted))
 	{
 		Note(Fmt(Fmt(T("AppliedNextMsg"), "%s", Setting.GetOptionName()), "%v", Wanted));
 	}
@@ -1860,11 +1901,11 @@ function string MeasuredCells(CD_Survival CD, string CycleName)
 	local CD_CycleStats.CycleStatRec R;
 
 	k = (CD.CycleStats != None) ? CD.CycleStats.Find(CycleName, CD.GameLength) : INDEX_NONE;
-	if (k == INDEX_NONE || CD.CycleStats.Stats[k].Matches == 0 && CD.CycleStats.Stats[k].RatingCount == 0)
+	if (k == INDEX_NONE || CD.RecordStore.CycleTotals[k].Matches == 0 && CD.RecordStore.CycleTotals[k].RatingCount == 0)
 	{
 		return "<td class=\"num muted\" data-v=\"-1\">-</td><td class=\"num muted\" data-v=\"-1\">-</td><td class=\"num muted\" data-v=\"-1\">-</td><td class=\"num muted\" data-v=\"-1\">-</td>";
 	}
-	R = CD.CycleStats.Stats[k];
+	R = CD.RecordStore.CycleTotals[k];
 	return "<td class=\"num\">" $ R.Matches $ "</td><td class=\"num\">" $ (R.Matches > 0 ? Round(100.f * class'CD_CycleStats'.static.WinRate(R)) $ "%" : "-")
 		$ "</td><td class=\"num\">" $ (R.Matches > 0 ? class'CD_CycleScorer'.static.FormatScore(class'CD_CycleStats'.static.AvgDeaths(R)) : "-")
 		$ "</td><td class=\"num\">" $ (R.RatingCount > 0 ? class'CD_CycleScorer'.static.FormatScore(class'CD_CycleStats'.static.AvgRating(R)) $ " (" $ R.RatingCount $ ")" : "-") $ "</td>";
@@ -1893,38 +1934,34 @@ static final function int TierRank(string Tier)
 function handleStatsBoard(WebAdminQuery q)
 {
 	local CD_Survival CD;
-	local array<string> Records, Fields;
+	local array<string> Fields;
+	local CD_RecordStore Store;
 	local string S, Team, Csv;
 	local int i, j, Keep, Shown;
 
-	// The live recorder has this map's records; the class defaults only what
-	// was in the ini when the server started.
 	CD = GetCD();
-	if (CD != None && CD.Recorder != None)
+	if (CD == None || CD.RecordStore == None || CD.Recorder == None)
 	{
-		Records = CD.Recorder.CDRecords;
-		Keep = CD.Recorder.MaxStrage;
+		SendNotRunning(q, "MenuRecords", "MenuRecordsDesc", StatsBoardURL);
+		return;
 	}
-	else
-	{
-		Records = class'CD_Recorder'.default.CDRecords;
-		Keep = class'CD_Recorder'.default.MaxStrage;
-	}
+	Store = CD.RecordStore;
+	Keep = CD.Recorder.MaxStrage;
 
 	SendHeader(q, "MenuRecords", "MenuRecordsDesc", StatsBoardURL);
-	q.response.SendText("<p class=\"cde-p\">" $ Fmt(T("RecordsIntro"), "%n", Keep) $ "</p>");
+	q.response.SendText("<p class=\"cde-p\">" $ Repl(T("RecordsIntro"), "%n", Keep > 0 ? string(Keep) : "&#8734;") $ "</p>");
 
 	S = "<div class=\"cde-bar\"><input class=\"cde-in find\" type=\"search\" id=\"cdeRFind\" placeholder=\"" $ T("FilterRecordsPlaceholder") $ "\"/>";
-	S $= "<span class=\"muted\"><span id=\"cdeRCount\">" $ Records.Length $ "</span> / " $ Records.Length $ "</span>";
+	S $= "<span class=\"muted\"><span id=\"cdeRCount\">" $ Min(Store.Clears.Length, 300) $ "</span> / " $ Store.Clears.Length $ "</span>";
 	S $= "<button class=\"cde-btn sec small\" type=\"button\" id=\"cdeCsv\">" $ T("ExportCsvText") $ "</button></div>";
 	S $= "<table class=\"cde-t\" id=\"cdeRec\"><thead><tr><th data-sort=\"\">" $ T("ColTime") $ "</th><th data-sort=\"\">" $ T("ColMap") $ "</th><th data-sort=\"\">" $ T("ColCycle");
 	S $= "</th><th data-sort=\"\" data-num=\"\" class=\"num\">MM</th><th>" $ T("ColOther") $ "</th><th>" $ T("ColTeam") $ "</th></tr></thead><tbody>";
 	q.response.SendText(S);
 
-	// Newest first.
-	for (i = Records.Length - 1; i >= 0; i--)
+	// Newest first, up to 300: the engine stops a script that loops too long.
+	for (i = Store.Clears.Length - 1; i >= 0 && Shown < 300; i--)
 	{
-		ParseStringIntoArray(Records[i], Fields, "|", true);
+		ParseStringIntoArray(Store.ClearText(i), Fields, "|", true);
 		if (Fields.Length < 4)
 		{
 			continue;
@@ -2040,34 +2077,17 @@ function handleChat(WebAdminQuery q)
 	{
 		case "mute":
 		case "unmute":
-			if (ID != "")
-			{
-				ChatLog.SetMuted(ID, Action == "mute");
-				ChatLog.Add("A", ID, PName, Action $ " " $ Who);
-				Note(Fmt(T(Action == "mute" ? "ChatMutedNote" : "ChatUnmutedNote"), "%s", PName != "" ? PName : ID));
-			}
-			break;
 		case "kick":
-			if (KickID(ID))
-			{
-				ChatLog.Add("A", ID, PName, "kick " $ Who);
-				Note(Fmt(T("ChatKickedNote"), "%s", PName != "" ? PName : ID));
-			}
-			else
-			{
-				Note(Fmt(T("ChatNotOnline"), "%s", PName != "" ? PName : ID), true);
-			}
-			break;
 		case "ban":
 		case "unban":
-			if (SetBanned(ID, Action == "ban"))
+			// the same rights as on KF2's own pages (kick and ban there have an address of their own)
+			if (GetV2().GetServer().Has(q, Action == "unmute" ? "mute" : Action))
 			{
-				ChatLog.Add("A", ID, PName, Action $ " " $ Who);
-				Note(Fmt(T(Action == "ban" ? "ChatBannedNote" : "ChatUnbannedNote"), "%s", PName != "" ? PName : ID));
+				PlayerAction(ChatLog, Action, ID, PName, Who);
 			}
 			else
 			{
-				Note(T("ChatBadId"), true);
+				Note(class'QHCurrent'.default.msgNotAllowed, true);
 			}
 			break;
 		case "words":
@@ -2106,10 +2126,7 @@ function handleChat(WebAdminQuery q)
 		case "trclearkey":
 			if (TR != None)
 			{
-				TR.APIKey = "";
-				TR.SaveConfig();
-				TR.Apply(false);
-				Note(T("TrKeyCleared"));
+				ClearTranslatorKey(TR);
 			}
 			break;
 	}
@@ -2197,6 +2214,49 @@ function handleChat(WebAdminQuery q)
 	SendFooter(q);
 }
 
+// mute, unmute, kick (with the reason the player sees), ban or unban a player, with a line in the chat log
+final function PlayerAction(CD_ChatLog ChatLog, string Action, string ID, string PName, string Who, optional string Why)
+{
+	local string Shown;
+
+	Shown = (PName != "") ? PName : ID;
+	switch (Action)
+	{
+		case "mute":
+		case "unmute":
+			if (ID != "")
+			{
+				ChatLog.SetMuted(ID, Action == "mute");
+				ChatLog.Add("A", ID, PName, Action $ " " $ Who);
+				Note(Fmt(T(Action == "mute" ? "ChatMutedNote" : "ChatUnmutedNote"), "%s", Shown));
+			}
+			break;
+		case "kick":
+			if (KickID(ID, Why))
+			{
+				ChatLog.Add("A", ID, PName, "kick " $ Who);
+				Note(Fmt(T("ChatKickedNote"), "%s", Shown));
+			}
+			else
+			{
+				Note(Fmt(T("ChatNotOnline"), "%s", Shown), true);
+			}
+			break;
+		case "ban":
+		case "unban":
+			if (SetBanned(ID, Action == "ban"))
+			{
+				ChatLog.Add("A", ID, PName, Action $ " " $ Who);
+				Note(Fmt(T(Action == "ban" ? "ChatBannedNote" : "ChatUnbannedNote"), "%s", Shown));
+			}
+			else
+			{
+				Note(T("ChatBadId"), true);
+			}
+			break;
+	}
+}
+
 final function string ChatTexts()
 {
 	local string S;
@@ -2271,7 +2331,7 @@ final function PlayerController OnlinePC(string ID)
 	return None;
 }
 
-final function bool KickID(string ID)
+final function bool KickID(string ID, optional string Why)
 {
 	local PlayerController PC;
 	local AccessControl AC;
@@ -2282,7 +2342,7 @@ final function bool KickID(string ID)
 	{
 		return false;
 	}
-	AC.KickPlayer(PC, AC.DefaultKickReason);
+	AC.KickPlayer(PC, (Why != "") ? Why : AC.DefaultKickReason);
 	return true;
 }
 
@@ -2422,6 +2482,14 @@ final function string TrOption(string Value, string Label, bool bSelected)
 	return "<option value=\"" $ Value $ "\"" $ (bSelected ? " selected=\"selected\"" : "") $ ">" $ Label $ "</option>";
 }
 
+final function ClearTranslatorKey(CD_ChatTranslator TR)
+{
+	TR.APIKey = "";
+	TR.SaveKept();
+	TR.Apply(false);
+	Note(T("TrKeyCleared"));
+}
+
 final function SaveTranslator(WebAdminQuery q, CD_ChatTranslator TR)
 {
 	local string Prov, Key;
@@ -2438,7 +2506,8 @@ final function SaveTranslator(WebAdminQuery q, CD_ChatTranslator TR)
 	TR.Region = TrimText(Arg(q, "trregion", ""));
 	TR.ContactEmail = TrimText(Arg(q, "tremail", ""));
 	TR.bEnabled = (Arg(q, "tren") == "1");
-	TR.SaveConfig();
+	TR.default.bEnabled = TR.bEnabled;
+	TR.SaveKept();
 	// Turned on now: the players in the game are asked for their language and told
 	TR.Apply(!bWasActive);
 	if (TR.bEnabled && !TR.IsActive())
@@ -2465,7 +2534,7 @@ function handleLeaderboard(WebAdminQuery q)
 	local CD_Leaderboard LB;
 	local array<CD_Leaderboard.LBEntry> All, L, G;
 	local array<string> Groups;
-	local string S, Act, URL, Key, Cur, Sel;
+	local string S, Key, Cur, Sel;
 	local int i, k, Unranked, NoData;
 
 	CD = GetCD();
@@ -2476,36 +2545,7 @@ function handleLeaderboard(WebAdminQuery q)
 	}
 	LB = CD.Leaderboard;
 
-	Act = Arg(q, "action");
-	if (Act == "discord")
-	{
-		URL = Arg(q, "webhook", "");
-		if (URL != "" && !(Left(URL, 8) ~= "https://" || Left(URL, 7) ~= "http://"))
-		{
-			Note(T("DiscordBadUrlText"), true);
-		}
-		else
-		{
-			if (URL != "")
-			{
-				LB.DiscordWebhookURL = URL;
-			}
-			LB.bDiscordRankedOnly = (Arg(q, "rankedonly") == "1");
-			LB.SaveConfig();
-			Note(T(LB.DiscordWebhookURL != "" ? "DiscordSavedText" : "DiscordClearedText"));
-		}
-	}
-	else if (Act == "discordoff")
-	{
-		LB.DiscordWebhookURL = "";
-		LB.SaveConfig();
-		Note(T("DiscordClearedText"));
-	}
-	else if (Act == "discordtest" && LB.DiscordWebhookURL != "")
-	{
-		LB.PostTest();
-		Note(T("DiscordTestSentText"));
-	}
+	SaveDiscord(q, LB, Arg(q, "action"));
 
 	LB.GetEntries(All);
 	for (i = 0; i < All.Length; i++)
@@ -2608,6 +2648,42 @@ function handleLeaderboard(WebAdminQuery q)
 	SendFooter(q);
 }
 
+// The Discord notice: "discord" saves the form, "discordoff" clears it, "discordtest" sends a test
+final function SaveDiscord(WebAdminQuery q, CD_Leaderboard LB, string Act)
+{
+	local string URL;
+
+	if (Act == "discord")
+	{
+		URL = Arg(q, "webhook", "");
+		if (URL != "" && !(Left(URL, 8) ~= "https://" || Left(URL, 7) ~= "http://"))
+		{
+			Note(T("DiscordBadUrlText"), true);
+		}
+		else
+		{
+			if (URL != "")
+			{
+				LB.DiscordWebhookURL = URL;
+			}
+			LB.bDiscordRankedOnly = (Arg(q, "rankedonly") == "1");
+			LB.SaveConfig();
+			Note(T(LB.DiscordWebhookURL != "" ? "DiscordSavedText" : "DiscordClearedText"));
+		}
+	}
+	else if (Act == "discordoff")
+	{
+		LB.DiscordWebhookURL = "";
+		LB.SaveConfig();
+		Note(T("DiscordClearedText"));
+	}
+	else if (Act == "discordtest" && LB.DiscordWebhookURL != "")
+	{
+		LB.PostTest();
+		Note(T("DiscordTestSentText"));
+	}
+}
+
 final function string LBHead(bool bHard)
 {
 	local string S;
@@ -2632,7 +2708,7 @@ final function string LBRow(const out CD_Leaderboard.LBEntry E, bool bHard)
 	Time = "<td class=\"num mono\">" $ class'CD_Leaderboard'.static.FormatTime(E.WaveTime) $ "</td>";
 	Score = "<td class=\"num\">" $ ((E.Score >= 0.f) ? class'CD_CycleScorer'.static.FormatScore(E.Score) : "-") $ "</td>";
 	Tier = "<td>" $ ((E.Tier != "") ? "<span class=\"tier\">" $ Esc(E.Tier) $ "</span>" : "") $ "</td>";
-	Setting = "<td class=\"key\">" $ Esc(E.Cycle) $ "</td><td class=\"num\">" $ E.MM $ "</td><td class=\"num\">" $ E.WSF $ "</td><td class=\"val\">"
+	Setting = "<td class=\"key\">" $ Esc(E.Cycle) $ "</td><td class=\"num\">" $ E.MM $ class'CD_Leaderboard'.static.HPMark(E.HPF) $ "</td><td class=\"num\">" $ E.WSF $ "</td><td class=\"val\">"
 		$ ((E.Diff >= 0) ? ListItem(T("DifficultyNames"), E.Diff) : "-") $ "</td><td class=\"val\">" $ ListItem(T("LengthNames"), E.Len) $ "</td>";
 	S = bHard ? (Score $ Tier $ Setting $ Time) : (Time $ Score $ Tier $ Setting);
 	S $= "<td class=\"num\">" $ ((E.Deaths >= 0) ? string(E.Deaths) : "-") $ "</td><td><span class=\"chip\">" $ Repl(Esc(E.Team), ", ", "</span><span class=\"chip\">") $ "</span></td><td class=\"key\">" $ Esc(E.Map);
@@ -2682,7 +2758,7 @@ function handleMapVotes(WebAdminQuery q)
 		xVH.MidGameVotePct = float(Arg(q, "MV", string(xVH.MidGameVotePct)));
 		xVH.MapWinPct = float(Arg(q, "VP", string(xVH.MapWinPct)));
 		xVH.MapChangeDelay = float(Arg(q, "SD", string(xVH.MapChangeDelay)));
-		xVH.SaveConfig();
+		xVH.SaveFullConfig();
 		Note(T("SavedMsg"));
 	}
 	else if (Action == "savemode")
@@ -2691,8 +2767,7 @@ function handleMapVotes(WebAdminQuery q)
 	}
 	else if (Action == "delete" && Line >= 0 && Line < xVH.GameModes.Length)
 	{
-		xVH.GameModes.Remove(Line, 1);
-		xVH.SaveConfig();
+		xVH.RemoveMode(xVH.FullIndex(Line));
 		Note(T("DeletedMsg"));
 	}
 
@@ -2864,18 +2939,8 @@ final function SaveMode(WebAdminQuery q, int Line)
 		return;
 	}
 
-	if (Line < 0 || Line >= xVH.GameModes.Length)
-	{
-		Line = xVH.GameModes.Length;
-		xVH.GameModes.Length = Line + 1;
-	}
-	xVH.GameModes[Line].GameName = GN;
-	xVH.GameModes[Line].GameShortName = Arg(q, "GS", "");
-	xVH.GameModes[Line].GameClass = GC;
-	xVH.GameModes[Line].Mutators = Arg(q, "MM", "");
-	xVH.GameModes[Line].Options = Arg(q, "OP", "");
-	xVH.GameModes[Line].ServerName = Arg(q, "SN", "");
-	xVH.SaveConfig();
+	xVH.SetMode((Line >= 0 && Line < xVH.GameModes.Length) ? xVH.FullIndex(Line) : INDEX_NONE,
+		GN, Arg(q, "GS", ""), GC, Arg(q, "MM", ""), Arg(q, "OP", ""), Arg(q, "SN", ""));
 	Note(T("SavedMsg"));
 }
 
@@ -2949,12 +3014,14 @@ function decoratePage(WebAdminQuery q)
 	{
 		S $= ((i > 0) ? "," : "") $ "['" $ LangCodes[i] $ "','" $ JsText(TextIn(i, "LanguageName")) $ "']";
 	}
-	S $= "],[" $ NavEntry("/cde/v2/", "MenuV2", "MenuV2Desc") $ "," $ NavEntry(CDInfoURL, "MenuInfo", "MenuInfoDesc") $ "," $ NavEntry(StatsBoardURL, "MenuRecords", "MenuRecordsDesc");
+	S $= "],[" $ NavEntry(CDInfoURL, "MenuInfo", "MenuInfoDesc") $ "," $ NavEntry(StatsBoardURL, "MenuRecords", "MenuRecordsDesc");
 	S $= "," $ NavEntry(LeaderboardURL, "MenuLeaderboard", "MenuLeaderboardDesc");
 	S $= "," $ NavEntry(ChatURL, "MenuChat", "MenuChatDesc");
 	S $= "," $ NavEntry(CDSettingsURL, "MenuSettings", "MenuSettingsDesc") $ "," $ NavEntry(CyclesURL, "MenuCycles", "MenuCyclesDesc");
 	S $= "," $ NavEntry(MapVoterURL, "MenuMapVote", "MenuMapVoteDesc") $ "," $ NavEntry(WelcomeURL, "MenuWelcome", "MenuWelcomeDesc");
-	S $= "," $ NavEntry("/cde/stats/", "MenuStats", "MenuStatsDesc") $ "]);</script>";
+	S $= "," $ NavEntry("/cde/stats/", "MenuStats", "MenuStatsDesc") $ "],'";
+	// the one way back to v2
+	S $= (GetV2().GetServer().Allowed(q, "/cde/v2/") ? JsText(T("V.BackToNew")) : "") $ "');</script>";
 	q.response.Subst("webadminskins.meta", S);
 }
 
@@ -3146,6 +3213,9 @@ final function SaveWelcome(WebAdminQuery q)
 		Hide $= (Hide != "" ? "," : "") $ "newcomer";
 	if (Arg(q, "wquick") != "1")
 		Hide $= (Hide != "" ? "," : "") $ "quick";
+	// this page has no switch for it: as it was
+	if (InStr(class'CD_Welcome'.static.HiddenBlocks(), ",difficulty,") != INDEX_NONE)
+		Hide $= (Hide != "" ? "," : "") $ "difficulty";
 	class'CD_Welcome'.default.HideBlocks = Hide;
 	A = Locs(Arg(q, "wpopup", "cd"));
 	class'CD_Welcome'.default.KFPopup = (A == "kf2" || A == "off") ? A : "cd";

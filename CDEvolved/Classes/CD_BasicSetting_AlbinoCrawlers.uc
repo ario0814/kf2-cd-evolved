@@ -6,6 +6,11 @@ protected function string ReadIndicator()
 	return Outer.AlbinoCrawlers;
 }
 
+function KeepIndicator( const string Val )
+{
+	Outer.default.AlbinoCrawlers = Val;
+}
+
 protected function WriteIndicator( const out string Val )
 {
 	Outer.AlbinoCrawlers = Val; 

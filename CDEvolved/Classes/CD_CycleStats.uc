@@ -3,8 +3,11 @@
 //=============================================================================
 // How each spawn cycle actually went on this server: matches played, won,
 // team deaths, and the players' 1-5 ratings (!cdrate).  Kept in
-// KFCDEvolved.ini ([CDEvolved.CD_CycleStats]) and shown with the computed
+// KFCDEvolvedRecords.ini (CD_RecordStore) and shown with the computed
 // score in the WebAdmin cycles page; also picks the recommended cycles.
+//
+// Stats and WaveWipes here are the lists of the older versions, in
+// KFCDEvolved.ini: CD_RecordStore takes them over once, and nothing else uses them.
 //=============================================================================
 
 class CD_CycleStats extends Info
@@ -21,6 +24,7 @@ struct CycleStatRec
 	var int PlayerMatches;
 	var int RatingSum;
 	var int RatingCount;
+	var int Gen;          // CD_RecordStore: 0, or the reset that set it aside
 };
 
 var config array<CycleStatRec> Stats;
@@ -32,8 +36,11 @@ struct WaveWipeRec
 	var int Len;
 	var int Wave;
 	var int Wipes;
+	var int Gen;
 };
 var config array<WaveWipeRec> WaveWipes;
+
+var CD_RecordStore Store;
 
 // Rated this match (Steam IDs), so each player rates a match once
 var array<string> RatedBy;
@@ -45,6 +52,12 @@ const RECOMMEND_COUNT = 3;
 
 var CD_SpawnCycleCatalog Catalog;
 var int NextToScore;
+
+function PostBeginPlay()
+{
+	super.PostBeginPlay();
+	Store = CD_Survival(Owner).RecordStore;
+}
 
 /* Score the built-in cycles a few at a time after the map starts (the engine
    stops a script that loops too long), so recommendations and the WebAdmin
@@ -85,9 +98,9 @@ function int Find(string Cycle, int Len, optional bool bCreate)
 	local int i;
 	local CycleStatRec R;
 
-	for ( i = 0; i < Stats.Length; i++ )
+	for ( i = 0; i < Store.CycleTotals.Length; i++ )
 	{
-		if ( Stats[i].Len == Len && Stats[i].Cycle ~= Cycle )
+		if ( Store.CycleTotals[i].Len == Len && Store.CycleTotals[i].Cycle ~= Cycle )
 		{
 			return i;
 		}
@@ -98,8 +111,8 @@ function int Find(string Cycle, int Len, optional bool bCreate)
 	}
 	R.Cycle = Locs(Cycle);
 	R.Len = Len;
-	Stats.AddItem(R);
-	return Stats.Length - 1;
+	Store.CycleTotals.AddItem(R);
+	return Store.CycleTotals.Length - 1;
 }
 
 /* The match ended (CD_Survival.EndOfMatch) */
@@ -112,43 +125,27 @@ function RecordMatch(string Cycle, int Len, bool bVictory, int Players, int Deat
 		return;
 	}
 	i = Find(Cycle, Len, true);
-	Stats[i].Matches += 1;
+	Store.CycleTotals[i].Matches += 1;
 	if ( bVictory )
 	{
-		Stats[i].Wins += 1;
+		Store.CycleTotals[i].Wins += 1;
 	}
-	Stats[i].Deaths += Deaths;
-	Stats[i].PlayerMatches += Players;
+	Store.CycleTotals[i].Deaths += Deaths;
+	Store.CycleTotals[i].PlayerMatches += Players;
 	RatedBy.Length = 0;
 	RatedCycle = Cycle;
 	RatedLen = Len;
-	SaveConfig();
+	Store.Save();
 }
 
 function RecordWipe(string Cycle, int Len, int Wave)
 {
-	local int i;
-	local WaveWipeRec R;
-
 	if ( Cycle == "" || Wave <= 0 )
 	{
 		return;
 	}
-	for ( i = 0; i < WaveWipes.Length; i++ )
-	{
-		if ( WaveWipes[i].Cycle ~= Cycle && WaveWipes[i].Len == Len && WaveWipes[i].Wave == Wave )
-		{
-			WaveWipes[i].Wipes++;
-			SaveConfig();
-			return;
-		}
-	}
-	R.Cycle = Cycle;
-	R.Len = Len;
-	R.Wave = Wave;
-	R.Wipes = 1;
-	WaveWipes.AddItem(R);
-	SaveConfig();
+	Store.AddCycleWipes(Cycle, Len, Wave, 1);
+	Store.Save();
 }
 
 /* The wave the team was wiped on most with this cycle and length (the later one on a tie), 0 when none */
@@ -157,13 +154,13 @@ function int WeakWave(string Cycle, int Len, out int Wipes)
 	local int i, Best;
 
 	Wipes = 0;
-	for ( i = 0; i < WaveWipes.Length; i++ )
+	for ( i = 0; i < Store.CycleWipes.Length; i++ )
 	{
-		if ( WaveWipes[i].Cycle ~= Cycle && WaveWipes[i].Len == Len
-			&& (WaveWipes[i].Wipes > Wipes || (WaveWipes[i].Wipes == Wipes && WaveWipes[i].Wave > Best)) )
+		if ( Store.CycleWipes[i].Cycle ~= Cycle && Store.CycleWipes[i].Len == Len
+			&& (Store.CycleWipes[i].Wipes > Wipes || (Store.CycleWipes[i].Wipes == Wipes && Store.CycleWipes[i].Wave > Best)) )
 		{
-			Best = WaveWipes[i].Wave;
-			Wipes = WaveWipes[i].Wipes;
+			Best = Store.CycleWipes[i].Wave;
+			Wipes = Store.CycleWipes[i].Wipes;
 		}
 	}
 	return Best;
@@ -188,9 +185,9 @@ function string Rate(string SteamID, int Stars)
 	}
 	RatedBy.AddItem(SteamID);
 	i = Find(RatedCycle, RatedLen, true);
-	Stats[i].RatingSum += Stars;
-	Stats[i].RatingCount += 1;
-	SaveConfig();
+	Store.CycleTotals[i].RatingSum += Stars;
+	Store.CycleTotals[i].RatingCount += 1;
+	Store.Save();
 	return "";
 }
 
@@ -225,24 +222,24 @@ function string Recommend(CD_SpawnCycleCatalog Cat, int Len, string Current)
 	local array<string> Defs;
 	local string Tmp;
 
-	for ( i = 0; i < Stats.Length; i++ )
+	for ( i = 0; i < Store.CycleTotals.Length; i++ )
 	{
-		if ( Stats[i].Len != Len || Stats[i].Cycle ~= Current || Cat.FindPresetIndex(Stats[i].Cycle) == INDEX_NONE )
+		if ( Store.CycleTotals[i].Len != Len || Store.CycleTotals[i].Cycle ~= Current || Cat.FindPresetIndex(Store.CycleTotals[i].Cycle) == INDEX_NONE )
 		{
 			continue;
 		}
 		v = -1.f;
-		if ( Stats[i].RatingCount >= MIN_RATINGS )
+		if ( Store.CycleTotals[i].RatingCount >= MIN_RATINGS )
 		{
-			v = 100.f + AvgRating(Stats[i]) * 10.f;
+			v = 100.f + AvgRating(Store.CycleTotals[i]) * 10.f;
 		}
-		else if ( Stats[i].Wins > 0 )
+		else if ( Store.CycleTotals[i].Wins > 0 )
 		{
-			v = Stats[i].Wins + WinRate(Stats[i]);
+			v = Store.CycleTotals[i].Wins + WinRate(Store.CycleTotals[i]);
 		}
 		if ( v > 0.f )
 		{
-			Out.AddItem(Stats[i].Cycle);
+			Out.AddItem(Store.CycleTotals[i].Cycle);
 			Key.AddItem(v);
 		}
 	}

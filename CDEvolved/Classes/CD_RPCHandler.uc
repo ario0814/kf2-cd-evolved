@@ -3,11 +3,14 @@
  * @brief Handles remote procedure call functionality for CD_PlayerController.
  */
 class CD_RPCHandler extends ReplicationInfo
-	DependsOn(CD_Domain, CD_ChatCommander);
+	DependsOn(CD_Domain, CD_ChatCommander, CD_Leaderboard);
 
 `include(CD_Log.uci)
 
+const RECORD_ROWS = 12;   // xUI_RecordsMenu.PAGE_ROWS
+
 var private CD_PlayerController CDPC;
+var private float RecordsAskedAt;
 
 var transient array<CDPickupInfo> SparePickups;
 var transient DownloadStage SpareWeaponsDownloadStage;
@@ -171,7 +174,7 @@ public reliable server simulated function SetDisableCustomStarts(bool bDisable)
 		return;
 	}
 	GetCD().xMut.DisableCustomStarts = bDisable;
-	GetCD().xMut.SaveConfig();
+	GetCD().RoomStandard.ExtraChanged("DisableCustomStarts", true);
 }
 
 public reliable server simulated function RequestPickupInfo()
@@ -399,6 +402,139 @@ public reliable server simulated function RequestTeleportAllSpareWeapons(class<K
 	}
 }
 
+/* ==============================================================================================================================
+ *	Records (xUI_RecordsMenu): a page of matches or clears, and the players of one match
+ * ============================================================================================================================== */
+
+/* Kind is one of xUI_RecordsMenu's VIEW_ constants */
+public reliable server simulated function RequestRecords( byte Kind, int From )
+{
+	local CD_Survival CD;
+	local array<int> Rows;
+	local array<CD_Leaderboard.LBEntry> All, L;
+	local bool bOff;
+	local int i, Total;
+	local string ID;
+
+	CD = GetCD();
+	// one page looks through the whole list: not as often as a program could ask
+	if ( CD == None || CD.MatchLog == None || CD.RecordStore == None || From < 0 || !RecordsAllowed() )
+	{
+		return;
+	}
+	if ( Kind <= class'xUI_RecordsMenu'.const.VIEW_MINE )
+	{
+		if ( Kind == class'xUI_RecordsMenu'.const.VIEW_MINE )
+		{
+			ID = OwnID();
+		}
+		if ( Kind == class'xUI_RecordsMenu'.const.VIEW_MATCHES || ID != "" )
+		{
+			Total = CD.MatchLog.Count( ID );
+			CD.MatchLog.Page( From, RECORD_ROWS, ID, Rows );
+		}
+		ReceiveRecordsPage( Kind, From, Total, false, CD.bShareStats );
+		for ( i = 0; i < Rows.Length; i++ )
+		{
+			ReceiveRecordsRow( Kind, From, CD.MatchLog.RowText( Rows[i] ) );
+		}
+		return;
+	}
+
+	bOff = CD.Leaderboard == None || !CD.FeatureOn( "leaderboard" );
+	if ( !bOff )
+	{
+		CD.Leaderboard.GetEntries( All );
+		if ( Kind == class'xUI_RecordsMenu'.const.VIEW_FAST )
+		{
+			CD.Leaderboard.FastList( All, CD.RecordCycle(), CD.Leaderboard.CurrentMM(), CD.Leaderboard.CurrentWSF(), int( CD.GameDifficulty ), CD.GameLength, L,
+				CD.Leaderboard.CurrentKey() );
+		}
+		else if ( Kind == class'xUI_RecordsMenu'.const.VIEW_HARD )
+		{
+			CD.Leaderboard.HardList( All, L, CD.Leaderboard.CurrentBoard() );
+		}
+		else
+		{
+			CD.Leaderboard.OffList( All, L );
+		}
+	}
+	ReceiveRecordsPage( Kind, From, L.Length, bOff, CD.bShareStats );
+	for ( i = From; i < L.Length && i < From + RECORD_ROWS; i++ )
+	{
+		ReceiveRecordsRow( Kind, From, CD.Leaderboard.RowText( L[i], i + 1, CD.bShareStats ? "" : OwnName( CD, L[i].Rec ) ) );
+	}
+}
+
+private function bool RecordsAllowed()
+{
+	if ( GetCDPC().WorldInfo.RealTimeSeconds - RecordsAskedAt < 0.2 )
+	{
+		return false;
+	}
+	RecordsAskedAt = GetCDPC().WorldInfo.RealTimeSeconds;
+	return true;
+}
+
+/* As CD_DetailStats writes it */
+private function string OwnID()
+{
+	return GetCDPC().PlayerReplicationInfo != None
+		? class'OnlineSubsystem'.static.UniqueNetIdToString( GetCDPC().PlayerReplicationInfo.UniqueId, false ) : "";
+}
+
+/* Without ShareStats: the asking player's name when they were in this run, "-" otherwise */
+private function string OwnName( CD_Survival CD, int Rec )
+{
+	if ( GetCDPC().PlayerReplicationInfo != None && Rec >= 0 && Rec < CD.RecordStore.Clears.Length
+		&& InStr( CD.RecordStore.Clears[Rec], "|" $ class'CD_Survival'.static.ConvertID( GetCDPC().PlayerReplicationInfo.UniqueId ) $ " : " ) != INDEX_NONE )
+	{
+		return GetCDPC().PlayerReplicationInfo.PlayerName;
+	}
+	return "-";
+}
+
+/* Match: the number a row of RequestRecords came with */
+public reliable server simulated function RequestRecordPlayers( int Match )
+{
+	local CD_Survival CD;
+
+	CD = GetCD();
+	if ( CD != None && CD.MatchLog != None )
+	{
+		ReceiveRecordPlayers( Match, CD.MatchLog.PlayersText( Match, CD.bShareStats ? "" : OwnID() ) );
+	}
+}
+
+protected reliable client simulated function ReceiveRecordsPage( byte Kind, int From, int Total, bool bFeatureOff, bool bShareStats )
+{
+	if ( RecordsMenu() != None )
+	{
+		RecordsMenu().ReceivePage( Kind, From, Total, bFeatureOff, bShareStats );
+	}
+}
+
+protected reliable client simulated function ReceiveRecordsRow( byte Kind, int From, string Row )
+{
+	if ( RecordsMenu() != None )
+	{
+		RecordsMenu().ReceiveRow( Kind, From, Row );
+	}
+}
+
+protected reliable client simulated function ReceiveRecordPlayers( int Match, string Lines )
+{
+	if ( RecordsMenu() != None )
+	{
+		RecordsMenu().ReceivePlayers( Match, Lines );
+	}
+}
+
+private simulated function xUI_RecordsMenu RecordsMenu()
+{
+	return xUI_RecordsMenu( GetCDPC().GetGUIController().FindActiveMenu('RecordsMenu') );
+}
+
 /* The admin menu's Features page (CD_Features) */
 public reliable server simulated function GetFeatures()
 {
@@ -433,7 +569,7 @@ public reliable server simulated function SetFeature( string Feature, bool bOn )
 		GetCDPC().LocalizedClientMessage( "<local>CD_Features.AdminOnlyMsg</local>", 'CDEcho' );
 		return;
 	}
-	Msg = GetCD().Features.Set( Feature, bOn, GetCDPC().PlayerReplicationInfo != None ? GetCDPC().PlayerReplicationInfo.PlayerName : "?" );
+	Msg = GetCD().Features.Set( Feature, bOn, GetCDPC().PlayerReplicationInfo != None ? GetCDPC().PlayerReplicationInfo.PlayerName : "?", true );
 	GetCDPC().LocalizedClientMessage( Msg, 'CDEcho' );
 	ReceiveFeatures( GetCD().Features.StateString() );
 }
@@ -467,7 +603,7 @@ public reliable server simulated function SetDisableCDRecordOnline(bool bDisable
 		return;
 	}
 	GetCD().bDisableCDRecordOnline = bDisable;
-	GetCD().SaveConfig();
+	GetCD().RoomStandard.ExtraChanged("DisableCDRecordOnline", true);
 }
 
 public reliable server simulated function GetDisableCustomPostGameMenu()
@@ -499,7 +635,7 @@ public reliable server simulated function SetDisableCustomPostGameMenu(bool bDis
 		return;
 	}
 	GetCD().bDisableCustomPostGameMenu = bDisable;
-	GetCD().SaveConfig();
+	GetCD().RoomStandard.ExtraChanged("DisableCustomPostGameMenu", true);
 }
 
 /* ==============================================================================================================================

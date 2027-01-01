@@ -190,6 +190,15 @@ code.plain { color: var(--text); }
 .set-row.down .set-dir { color: var(--positive); }
 .set-note { margin: 0 !important; font-size: 12.5px; color: var(--muted); }
 
+/* which MM is how hard ------------------------------------------------------ */
+.mm-h { margin: 22px 0 6px; font-size: 16px; }
+.mm-wrap { overflow-x: auto; }
+.mm-table { border-collapse: collapse; font-size: 14px; }
+.mm-table th, .mm-table td { padding: 7px 14px; border: 1px solid var(--border); text-align: center; }
+.mm-table thead th { background: var(--surface); color: var(--muted); font-weight: 600; }
+.mm-table tbody th { background: var(--surface); text-align: left; white-space: nowrap; }
+.mm-table td { font-family: var(--mono); }
+
 /* tiers -------------------------------------------------------------------- */
 .tiers { display: flex; align-items: center; gap: 6px; margin: 4px 0 14px; flex-wrap: wrap; }
 .tier-pill { width: 40px; height: 40px; display: grid; place-items: center; font: 800 18px/1 var(--mono); border: 1px solid var(--border); }

@@ -6,6 +6,11 @@ protected function string ReadIndicator()
 	return Outer.FleshpoundRageSpawns;
 }
 
+function KeepIndicator( const string Val )
+{
+	Outer.default.FleshpoundRageSpawns = Val;
+}
+
 protected function WriteIndicator( const out string Val )
 {
 	Outer.FleshpoundRageSpawns = Val; 

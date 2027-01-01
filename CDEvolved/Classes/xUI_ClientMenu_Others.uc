@@ -33,6 +33,7 @@ var editinline export KFGUI_TextLabel VolumeTextLabel_0, VolumeTextLabel_1;
 
 var KFGUI_ComboBox ScoreboardSortComboBox;
 var KFGUI_ComboBox ZedHatTypeComboBox;
+var KFGUI_ComboBox MatchEndComboBox;
 
 var localized string TeamPlanString, TeamPlanToolTip, TeamHUDString, TeamHUDToolTip;
 var localized string SamplePlayButtonText;
@@ -43,6 +44,9 @@ var localized string ScoreboardSortLabelString;
 var localized string ScoreboardSortToolTip;
 var localized string ZedHatTypeLabelString;
 var localized string ZedHatTypeToolTip;
+var localized string MatchEndLabelString;
+var localized string MatchEndToolTip;
+var localized string MatchEndNames[5];   // as CD_PlayerController.MatchEndResultsMode
 
 function InitMenu()
 {
@@ -53,6 +57,10 @@ function InitMenu()
 	ZedHatTypeComboBox = KFGUI_ComboBox(FindComponentID('ZedHatType'));
 	ZedHatTypeComboBox.LabelString = ZedHatTypeLabelString;
 	ZedHatTypeComboBox.ToolTip = ZedHatTypeToolTip;
+
+	MatchEndComboBox = KFGUI_ComboBox(FindComponentID('MatchEnd'));
+	MatchEndComboBox.LabelString = MatchEndLabelString;
+	MatchEndComboBox.ToolTip = MatchEndToolTip;
 
 	Super.InitMenu();
 
@@ -71,6 +79,19 @@ function InitMenu()
 
 	InitScoreboardComboBox();
 	InitZedHatTypeComboBox();
+	InitMatchEndComboBox();
+}
+
+protected function InitMatchEndComboBox()
+{
+	local int i;
+
+	MatchEndComboBox.Values.length = 0;
+	for (i = 0; i < 5; i++)
+	{
+		MatchEndComboBox.Values.AddItem(MatchEndNames[i]);
+	}
+	MatchEndComboBox.SelectedIndex = Min(GetCDPC().MatchEndResultsMode, 4);
 }
 
 protected function InitScoreboardComboBox()
@@ -348,6 +369,10 @@ protected function ComboChanged(KFGUI_ComboBox Sender)
 			GetCDPC().ZedHatType = Sender.SelectedIndex;
 			GetCDPC().SaveConfig();
 			break;
+		case'MatchEnd':
+			GetCDPC().MatchEndResultsMode = Sender.SelectedIndex;
+			GetCDPC().SaveConfig();
+			break;
 		default:
 			`cdlog("xUI_ClientMenu_Others.ComboChanged: Unknown sender ID: " $ Sender.ID);
 			return;
@@ -602,4 +627,14 @@ defaultproperties
 		ID="ZedHatType"
 	End Object
 	Components.Add(ZedHatType)
+
+	Begin Object Class=KFGUI_ComboBox Name=MatchEnd
+		XPosition=0.55
+		YPosition=0.70
+		XSize=0.350
+		YSize=0.073
+		OnComboChanged=ComboChanged
+		ID="MatchEnd"
+	End Object
+	Components.Add(MatchEnd)
 }

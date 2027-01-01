@@ -3,8 +3,10 @@
 //=============================================================================
 // A single-page app at <WebAdmin>/cde/v2/ (the files of page/webadmin, carried
 // in CD_AdminWebFiles by tools/Make-AdminWeb.ps1) and its JSON API at
-// <WebAdmin>/cde/v2/api/<name>.  The v1 pages (xVoteWebApp) stay as they are;
-// v2 opens them for the screens it does not have.
+// <WebAdmin>/cde/v2/api/<name>; the screens that came last are in CD_AdminV2Pages.
+// Every CD screen is here: v2 opens no v1 page (xVoteWebApp) any more. What KF2's own
+// pages do is in CD_AdminV2Server, and v2 is the first page after the login
+// (SetStartPage).
 //
 // Changes go through the same code as v1 (xVoteWebApp.ApplySettings,
 // RunStatusAction, LoadCode...), which runs the chat commands: a change is
@@ -21,12 +23,17 @@
 // screen in parts and writes characters outside ASCII as ~XXXX (Dec).
 //=============================================================================
 class CD_AdminV2 extends Object
-	dependson(CD_CycleScorer, CD_CycleStats, CD_ChatCommander)
+	dependson(CD_CycleScorer, CD_CycleStats, CD_ChatCommander, CD_RoomStandard)
 	config( CDEvolved );
 
 var xVoteWebApp App;
+var CD_AdminV2Pages Pages;
+var CD_AdminV2Server Server;
+var config bool bStartPageSet;   // v2 was made the first page once; after that the choice in the settings counts
+var array<string> V1Texts;   // texts of the v1 pages ([xVoteWebApp]) the v2 page uses too, sent as "1.<key>"
 
 const ROOT = "/cde/v2";
+const HANDLER = "CDEvolved.xVoteWebApp";
 
 /* ---------------------------------------------------------------------------
    Requests
@@ -48,7 +55,18 @@ function bool Handle(WebAdminQuery q)
 	}
 	if ( Sub == "/" || Sub ~= "/index.html" )
 	{
+		// the first page after the login: who chose the old screens in this browser, or may not open v2, goes there
+		if ( UsesOldScreens(q) || !GetServer().Allowed(q, ROOT $ "/") )
+		{
+			q.response.Redirect(App.webadmin.Path $ "/current");
+			return true;
+		}
 		SendFile(q.response, "index.html", false);
+		return true;
+	}
+	if ( !GetServer().Allowed(q, ROOT $ "/") )
+	{
+		Forbid(q);
 		return true;
 	}
 	if ( Left(Sub, 5) == "/api/" )
@@ -63,6 +81,16 @@ function bool Handle(WebAdminQuery q)
 	return true;
 }
 
+/* The choice between v2 and the screens before it is the browser's: a cookie set by the page
+   (app.js, "old") and taken away by the button on the old screens (cde-i18n.js) */
+static function bool UsesOldScreens(WebAdminQuery q)
+{
+	local int i;
+
+	i = q.cookies.Find('key', "cdeui");
+	return i != INDEX_NONE && q.cookies[i].value ~= "old";
+}
+
 function Api(WebAdminQuery q, string ApiName)
 {
 	local CD_Survival CD;
@@ -75,7 +103,7 @@ function Api(WebAdminQuery q, string ApiName)
 	bPost = q.request.RequestType == Request_POST;
 	if ( bPost && q.request.GetHeader("X-CDE", "") == "" && q.request.GetHeader("x-cde", "") == "" )
 	{
-		q.response.HTTPError(403);
+		Forbid(q);
 		return;
 	}
 
@@ -83,6 +111,14 @@ function Api(WebAdminQuery q, string ApiName)
 	if ( ApiName == "boot" )
 	{
 		SendBoot(q, CD);
+		return;
+	}
+	if ( GetServer().Handle(q, ApiName, bPost) )
+	{
+		return;
+	}
+	if ( !GetServer().MayUse(q, ApiName, bPost) )
+	{
 		return;
 	}
 	if ( CD == None )
@@ -94,7 +130,14 @@ function Api(WebAdminQuery q, string ApiName)
 	switch ( ApiName )
 	{
 		case "status":
-			SendStatus(q, CD);
+			if ( GetServer().Has(q, "info") )
+			{
+				SendStatus(q, CD);
+			}
+			else
+			{
+				SendShortStatus(q, CD);
+			}
 			return;
 
 		case "action":
@@ -162,11 +205,65 @@ function Api(WebAdminQuery q, string ApiName)
 			SendWelcome(q, CD);
 			return;
 	}
-	q.response.SendText("{\"error\":\"unknown\"}", true);
+	if ( Pages == None )
+	{
+		Pages = new class'CD_AdminV2Pages';
+	}
+	Pages.V2 = self;
+	Pages.App = App;
+	if ( !Pages.Handle(q, CD, ApiName, bPost) )
+	{
+		q.response.SendText("{\"error\":\"unknown\"}", true);
+	}
 }
 
-/* The notes of xVoteWebApp (Note) after a change, in the visitor's language */
-function SendNotes(WebAdminQuery q)
+function CD_AdminV2Server GetServer()
+{
+	if ( Server == None )
+	{
+		Server = new class'CD_AdminV2Server';
+	}
+	Server.V2 = self;
+	Server.App = App;
+	return Server;
+}
+
+/* KF2 loads the WebAdmin's parts from KFWebAdmin.ini. With this one there, v2 (the page after the login) also works
+   while the server runs KF2's own game, where nothing else of CD is */
+static function Join(WebAdmin W)
+{
+	if ( W.QueryHandlers.Find(HANDLER) == INDEX_NONE )
+	{
+		W.QueryHandlers.AddItem(HANDLER);
+		W.SaveConfig();
+	}
+}
+
+/* KF2's HTTPError has no 403: it would close the connection without an answer */
+static function Forbid(WebAdminQuery q)
+{
+	q.response.HTTPResponse("HTTP/1.1 403 Forbidden");
+	q.response.SendText("403 Forbidden");
+}
+
+/* The page after the login: v2 in place of KF2's "/current", once. A page chosen in the settings stays. */
+static function SetStartPage(WebAdmin W)
+{
+	if ( default.bStartPageSet )
+	{
+		return;
+	}
+	if ( W.startpage == "" || W.startpage ~= "/current" || W.startpage ~= "/current/info" )
+	{
+		W.startpage = ROOT $ "/";
+		W.SaveConfig();
+	}
+	default.bStartPageSet = true;
+	StaticSaveConfig();
+}
+
+/* The notes of xVoteWebApp (Note) after a change, in the visitor's language. Extra: more members of the answer, from a comma on */
+function SendNotes(WebAdminQuery q, optional string Extra)
 {
 	local string S;
 	local int i;
@@ -176,7 +273,7 @@ function SendNotes(WebAdminQuery q)
 	{
 		S $= (i > 0 ? "," : "") $ "{\"html\":" $ JS(App.Notices[i]) $ ",\"warn\":" $ B(App.NoticeWarn[i] > 0) $ "}";
 	}
-	q.response.SendText(S $ "]}", true);
+	q.response.SendText(S $ "]" $ Extra $ "}", true);
 }
 
 /* ---------------------------------------------------------------------------
@@ -185,7 +282,7 @@ function SendNotes(WebAdminQuery q)
 
 function SendBoot(WebAdminQuery q, CD_Survival CD)
 {
-	local string S, P;
+	local string S, P, Key, Pre, Shown;
 	local int i, L, n;
 
 	P = App.webadmin.Path;
@@ -196,10 +293,8 @@ function SendBoot(WebAdminQuery q, CD_Survival CD)
 	}
 	S $= "],\"path\":" $ JS(P);
 	S $= ",\"running\":" $ B(CD != None) $ ",\"server\":" $ JS((CD != None && CD.WorldInfo.GRI != None) ? CD.WorldInfo.GRI.ServerName : "");
-	S $= ",\"v1\":{\"info\":" $ JS(P $ App.CDInfoURL) $ ",\"settings\":" $ JS(P $ App.CDSettingsURL) $ ",\"cycles\":" $ JS(P $ App.CyclesURL);
-	S $= ",\"records\":" $ JS(P $ App.StatsBoardURL) $ ",\"ranking\":" $ JS(P $ App.LeaderboardURL) $ ",\"chat\":" $ JS(P $ App.ChatURL);
-	S $= ",\"mapvote\":" $ JS(P $ App.MapVoterURL) $ ",\"welcome\":" $ JS(P $ App.WelcomeURL) $ ",\"stats\":" $ JS(P $ "/cde/stats/");
-	S $= ",\"players\":" $ JS(P $ "/current/players") $ ",\"kf2\":" $ JS(P $ "/current") $ "},\"t\":{";
+	S $= ",\"stats\":" $ JS(P $ "/cde/stats/") $ ",\"old\":" $ JS(P $ "/current") $ ",\"dict\":" $ JS(class'CD_WebDict'.default.Version)
+		$ ",\"can\":" $ GetServer().RightsJSON(q) $ ",\"t\":{";
 	q.response.SendText(S, true);
 
 	// the page's texts: the visitor's language, English for a key it does not have
@@ -208,9 +303,23 @@ function SendBoot(WebAdminQuery q, CD_Survival CD)
 	L = App.BaseLang;
 	for ( i = 0; i < App.LangText[L].Keys.Length; i++ )
 	{
-		if ( Left(App.LangText[L].Keys[i], 2) == "V." )
+		Key = App.LangText[L].Keys[i];
+		Pre = Left(Key, 2);
+		if ( Pre == "V." )
 		{
-			S $= (n > 0 ? "," : "") $ JS(Mid(App.LangText[L].Keys[i], 2)) $ ":" $ JS(App.T(App.LangText[L].Keys[i]));
+			Shown = Mid(Key, 2);
+		}
+		else if ( Pre == "R." || Pre == "L." || Pre == "K." )
+		{
+			Shown = Key;
+		}
+		else
+		{
+			Shown = (InStr(Key, ".") == INDEX_NONE && V1Texts.Find(Key) != INDEX_NONE) ? ("1." $ Key) : "";
+		}
+		if ( Shown != "" )
+		{
+			S $= (n > 0 ? "," : "") $ JS(Shown) $ ":" $ JS(App.T(Key));
 			n++;
 			if ( Len(S) > 2000 )
 			{
@@ -226,12 +335,21 @@ function SendBoot(WebAdminQuery q, CD_Survival CD)
    status: the match, the players, the server, checks, features, history
    --------------------------------------------------------------------------- */
 
+/* For an administrator who may not open the status page: what the server browser shows too */
+function SendShortStatus(WebAdminQuery q, CD_Survival CD)
+{
+	q.response.SendText("{\"running\":true,\"denied\":true,\"map\":" $ JS(CD.WorldInfo.GetMapName(true))
+		$ ",\"server\":" $ JS(CD.WorldInfo.GRI != None ? CD.WorldInfo.GRI.ServerName : "") $ "}", true);
+}
+
 function SendStatus(WebAdminQuery q, CD_Survival CD)
 {
 	local KFGameReplicationInfo GRI;
 	local PlayerReplicationInfo PRI;
 	local KFPlayerReplicationInfo KFPRI;
 	local CD_CycleScorer.CycleScore Score;
+	local array<CD_RoomStandard.ValueChange> Changed;
+	local array<string> Reports;
 	local string S, StateKey, When, Who, Setting, Before, After;
 	local int i, n, Index;
 	local byte Staged;
@@ -249,6 +367,16 @@ function SendStatus(WebAdminQuery q, CD_Survival CD)
 
 	S = "{\"running\":true,\"map\":" $ JS(CD.WorldInfo.GetMapName(true)) $ ",\"state\":" $ JS(StateKey);
 	S $= ",\"server\":" $ JS(CD.WorldInfo.GRI != None ? CD.WorldInfo.GRI.ServerName : "");
+	if ( CD.ChatLog != None && GetServer().Has(q, "chat") )
+	{
+		CD.ChatLog.GetReportTimes(Reports);
+	}
+	S $= ",\"reports\":[";
+	for ( i = 0; i < Reports.Length; i++ )
+	{
+		S $= (i > 0 ? "," : "") $ JS(Reports[i]);
+	}
+	S $= "]";
 	if ( GRI != None )
 	{
 		S $= ",\"wave\":" $ GRI.WaveNum $ ",\"waves\":" $ (GRI.WaveMax - 1) $ ",\"boss\":" $ B(GRI.WaveNum >= GRI.WaveMax);
@@ -296,6 +424,16 @@ function SendStatus(WebAdminQuery q, CD_Survival CD)
 
 	// the server's numbers, newest first (#49)
 	q.response.SendText(",\"perf\":" $ (CD.HealthLog != None ? CD.HealthLog.PerfJSON() : "[]"), true);
+
+	// what was changed in the game for now, and the standard (CD_RoomStandard)
+	CD.RoomStandard.Changes(Changed);
+	S = ",\"standard\":{\"on\":" $ B(CD.RoomStandard.IsOn()) $ ",\"changes\":[";
+	for ( i = 0; i < Changed.Length && CD.RoomStandard.Dedicated(); i++ )
+	{
+		S $= (i > 0 ? "," : "") $ "{\"key\":" $ JS(Changed[i].Key) $ ",\"now\":" $ JS(class'CD_RoomStandard'.static.Shown(Changed[i].Now))
+			$ ",\"std\":" $ JS(class'CD_RoomStandard'.static.Shown(Changed[i].Kept)) $ "}";
+	}
+	q.response.SendText(S $ "]}", true);
 
 	// settings that conflict or will not work (#47)
 	S = ",\"checks\":[";
@@ -368,7 +506,8 @@ function string SettingValue(CD_Survival CD, string OptionName, bool bFirst)
 	{
 		return "";
 	}
-	return (bFirst ? "" : ",") $ JS(OptionName) $ ":{\"cur\":" $ JS(App.CurrentValue(CD.AllSettings[i])) $ ",\"next\":" $ JS(App.NextValue(CD.AllSettings[i])) $ "}";
+	// to look at, not to edit: a table as the value in effect (CD_DynamicSetting.ShownValue)
+	return (bFirst ? "" : ",") $ JS(OptionName) $ ":{\"cur\":" $ JS(CD.ShownSetting(OptionName, App.CurrentValue(CD.AllSettings[i]), CD.IsWaveActive() || (CD.CDGRI != None && CD.CDGRI.bMatchIsOver))) $ ",\"next\":" $ JS(App.NextValue(CD.AllSettings[i])) $ "}";
 }
 
 /* ---------------------------------------------------------------------------
@@ -423,6 +562,7 @@ function SendSettings(WebAdminQuery q, CD_Survival CD)
 		S = (i > 0 ? "," : "") $ "{\"i\":" $ i $ ",\"opt\":" $ JS(OptionName) $ ",\"label\":" $ JS(App.SettingLabel(OptionName))
 			$ ",\"help\":" $ JS(App.HelpText(OptionName)) $ ",\"hint\":" $ JS(Hint)
 			$ ",\"cur\":" $ JS(App.CurrentValue(Setting)) $ ",\"next\":" $ JS(App.NextValue(Setting)) $ ",\"def\":" $ JS(App.DefaultValue(Setting))
+			$ (CD.RoomStandard.Dedicated() ? ",\"std\":" $ JS(CD.RoomStandard.KeptSetting(i)) : "")
 			$ ",\"w\":" $ B(bWrite) $ ",\"dyn\":" $ B(CD_DynamicSetting(Setting) != None) $ ",\"list\":" $ B(bList)
 			$ ",\"choices\":[" $ Choices $ "]"
 			// a check box for each perk, and what this match offers: a change waits for the next map
@@ -506,7 +646,7 @@ function SendCycles(WebAdminQuery q, CD_Survival CD)
 		k = (CD.CycleStats != None) ? CD.CycleStats.Find(CycleName, CD.GameLength) : INDEX_NONE;
 		if ( k != INDEX_NONE )
 		{
-			R = CD.CycleStats.Stats[k];
+			R = CD.RecordStore.CycleTotals[k];
 			S $= ",\"played\":" $ R.Matches;
 			if ( R.Matches > 0 )
 			{
@@ -614,7 +754,13 @@ function SendWelcome(WebAdminQuery q, CD_Survival CD)
 	S $= ",\"values\":{" $ SettingValue(CD, "MaxMonsters", true) $ SettingValue(CD, "WaveSizeFakes", false) $ SettingValue(CD, "CohortSize", false)
 		$ SettingValue(CD, "SpawnPoll", false) $ "}";
 	S $= ",\"difficulty\":" $ Round(CD.GameDifficulty) $ ",\"length\":" $ CD.GameLength $ ",\"players\":" $ CD.NumPlayers $ ",\"maxPlayers\":" $ CD.MaxPlayers;
-	S $= ",\"guide\":" $ B(class'CD_GuideWeb'.static.GuideLocation(CD.WorldInfo) != "") $ "}";
+	// the difficulty guide, for the players here now
+	S $= ",\"mm\":" $ ((CD.MatchFamily == "training" || CD.StageCount() > 0) ? 0 : CD.EffectiveMM()) $ ",\"back\":" $ B(CD.RoomStandard.IsOn()) $ ",\"mmPlayers\":" $ Max(1, CD.NumPlayers) $ ",\"mmFrom\":[";
+	for ( i = 0; i < class'CD_MMGuide'.const.LEVELS; i++ )
+	{
+		S $= (i > 0 ? "," : "") $ class'CD_MMGuide'.static.From(i, CD.NumPlayers);
+	}
+	S $= "],\"guide\":" $ B(class'CD_GuideWeb'.static.GuideLocation(CD.WorldInfo) != "") $ "}";
 	q.response.SendText(S, true);
 
 	// the screen's own texts in each of its languages (the [xUI_Welcome] section, "U." in CD_WebText)
@@ -685,6 +831,8 @@ function SaveWelcome(WebAdminQuery q)
 				Hide $= (Hide != "" ? "," : "") $ "newcomer";
 			if ( Arg(q, "quick") != "1" )
 				Hide $= (Hide != "" ? "," : "") $ "quick";
+			if ( Arg(q, "diff") != "1" )
+				Hide $= (Hide != "" ? "," : "") $ "difficulty";
 			class'CD_Welcome'.default.HideBlocks = Hide;
 			A = Locs(Arg(q, "popup", "cd"));
 			class'CD_Welcome'.default.KFPopup = (A == "kf2" || A == "off") ? A : "cd";
@@ -989,4 +1137,118 @@ static function bool SendFile(WebResponse R, string File, bool bCache)
 
 defaultproperties
 {
+	// what page/webadmin/app.js names in o() and ox()
+	V1Texts.Add("AddModeText")
+	V1Texts.Add("ChatAutoMute")
+	V1Texts.Add("ChatBack")
+	V1Texts.Add("ChatBannedTag")
+	V1Texts.Add("ChatBtnBan")
+	V1Texts.Add("ChatBtnContext")
+	V1Texts.Add("ChatBtnKick")
+	V1Texts.Add("ChatBtnMute")
+	V1Texts.Add("ChatBtnUnban")
+	V1Texts.Add("ChatBtnUnmute")
+	V1Texts.Add("ChatClear")
+	V1Texts.Add("ChatColFlagged")
+	V1Texts.Add("ChatColLastSeen")
+	V1Texts.Add("ChatColLines")
+	V1Texts.Add("ChatColMessage")
+	V1Texts.Add("ChatConfirmBan")
+	V1Texts.Add("ChatConfirmKick")
+	V1Texts.Add("ChatContextOf")
+	V1Texts.Add("ChatDisabled")
+	V1Texts.Add("ChatEvAutomute")
+	V1Texts.Add("ChatEvBan")
+	V1Texts.Add("ChatEvKick")
+	V1Texts.Add("ChatEvMute")
+	V1Texts.Add("ChatEvUnban")
+	V1Texts.Add("ChatEvUnmute")
+	V1Texts.Add("ChatFindPlaceholder")
+	V1Texts.Add("ChatHiddenTip")
+	V1Texts.Add("ChatJoined")
+	V1Texts.Add("ChatLeft")
+	V1Texts.Add("ChatMutedTag")
+	V1Texts.Add("ChatNoLines")
+	V1Texts.Add("ChatReportOf")
+	V1Texts.Add("ChatReportTag")
+	V1Texts.Add("ChatReportedTag")
+	V1Texts.Add("ChatRulesHead")
+	V1Texts.Add("ChatRulesHelp")
+	V1Texts.Add("ChatShowAll")
+	V1Texts.Add("ChatShowChat")
+	V1Texts.Add("ChatShowFlagged")
+	V1Texts.Add("ChatShowReports")
+	V1Texts.Add("ChatWordsHead")
+	V1Texts.Add("ChatWordsHelp")
+	V1Texts.Add("ColClass")
+	V1Texts.Add("ColCycle")
+	V1Texts.Add("ColDeaths")
+	V1Texts.Add("ColDifficulty")
+	V1Texts.Add("ColDosh")
+	V1Texts.Add("ColKills")
+	V1Texts.Add("ColMutators")
+	V1Texts.Add("ColName")
+	V1Texts.Add("ColOptions")
+	V1Texts.Add("ColOther")
+	V1Texts.Add("ColPerk")
+	V1Texts.Add("ColPing")
+	V1Texts.Add("ColRank")
+	V1Texts.Add("ColScore")
+	V1Texts.Add("ColServerName")
+	V1Texts.Add("ColShort")
+	V1Texts.Add("ColTier")
+	V1Texts.Add("ColWaveTime")
+	V1Texts.Add("DefaultSettingsText")
+	V1Texts.Add("DeleteConfirm")
+	V1Texts.Add("DeleteText")
+	V1Texts.Add("DifficultyNames")
+	V1Texts.Add("DiscordHeading")
+	V1Texts.Add("DiscordHelp")
+	V1Texts.Add("DiscordOffButton")
+	V1Texts.Add("DiscordRankedOnlyText")
+	V1Texts.Add("DiscordTestText")
+	V1Texts.Add("DiscordUrlLabel")
+	V1Texts.Add("EditModeHeading")
+	V1Texts.Add("EditText")
+	V1Texts.Add("ExportCsvText")
+	V1Texts.Add("FastHeading")
+	V1Texts.Add("FilterRecordsPlaceholder")
+	V1Texts.Add("GameClassHelp")
+	V1Texts.Add("GameNameHelp")
+	V1Texts.Add("HardHeading")
+	V1Texts.Add("LeaderboardIntro")
+	V1Texts.Add("LengthNames")
+	V1Texts.Add("MapWinPctHelp")
+	V1Texts.Add("MapWinPctLabel")
+	V1Texts.Add("MenuMapVoteDesc")
+	V1Texts.Add("MidGamePctLabel")
+	V1Texts.Add("ModesHeading")
+	V1Texts.Add("ModesHelp")
+	V1Texts.Add("MutatorsHelp")
+	V1Texts.Add("NewModeHeading")
+	V1Texts.Add("NoRankedText")
+	V1Texts.Add("NotFoundHelp")
+	V1Texts.Add("NotFoundText")
+	V1Texts.Add("OptionsHelp")
+	V1Texts.Add("PublicStatsLabel")
+	V1Texts.Add("PublicStatsOff")
+	V1Texts.Add("PublicStatsOn")
+	V1Texts.Add("ServerNameHelp")
+	V1Texts.Add("SettingsGroupLabel")
+	V1Texts.Add("ShortNameHelp")
+	V1Texts.Add("SwitchDelayHelp")
+	V1Texts.Add("TrClearKey")
+	V1Texts.Add("TrEmailLabel")
+	V1Texts.Add("TrEnable")
+	V1Texts.Add("TrHead")
+	V1Texts.Add("TrHelp")
+	V1Texts.Add("TrKeyLabel")
+	V1Texts.Add("TrKeySet")
+	V1Texts.Add("TrNoKeyText")
+	V1Texts.Add("TrOffText")
+	V1Texts.Add("TrOnText")
+	V1Texts.Add("TrProvider")
+	V1Texts.Add("TrRegionLabel")
+	V1Texts.Add("VoteSettingsHeading")
+	V1Texts.Add("VoteTimeHelp")
 }

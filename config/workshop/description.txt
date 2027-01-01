@@ -55,7 +55,7 @@ The setup scripts in the source (Windows and Linux) do all of this at each start
 [*] [b]Difficulty[/b]: optional Adaptive and Progressive modes, and room rules such as headshots only, zed speed and several bosses.
 [*] [b]Stats[/b]: damage, large zeds, weapons, Dosh and contribution after each match, why the team wiped, heatmaps and a 2D replay on the web. Leaderboards ([b]!cdlb[/b]), a weekly challenge and badges. Runs with a retry, cheats, practice or settings changed mid-match do not rank.
 [*] [b]Team and moderation[/b]: weapons and Dosh back when you rejoin, a held slot, chat log, word filter, reports ([b]!cdreport[/b]), mute, kick and ban.
-[*] [b]WebAdmin, redesigned[/b]: dashboard, settings, cycles, game modes, schedule, welcome screen and change history at [b]/ServerAdmin/cde/v2/[/b].
+[*] [b]WebAdmin, redesigned[/b]: dashboard, settings, cycles, game modes, schedule, players, bans, chat, records and KF2's own server settings at [b]/ServerAdmin/cde/v2/[/b], the first page after login.
 [*] [b]Fixed[/b]: the crash in the first wave after a map change, and spare weapons that could not be sold or brought all at once.
 [/list]
 

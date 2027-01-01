@@ -2260,32 +2260,38 @@ static function string Clean(string s)
 
 /* ------------------------------------------------------------ JSON output */
 
+/* The match ended during a wave: its record ends too */
+function CloseTeamWave()
+{
+	if ( bTeamWaveActive )
+	{
+		TeamWaveEnd(WEC_TeamWipedOut, 0, NumAISpawnsQueued, "unfinished");
+	}
+}
+
 /* Everything, for every player, to KFGame/Stats/CDEvolved_Match-<time>.json */
-function WriteJSON(bool bVictory)
+function WriteJSON(bool bVictory, string Stamp)
 {
 	local FileWriter F;
 	local array<string> Out, Items;
 	local KFPlayerController KFPC;
 	local array<WeaponDamage> WDL;
 	local int i, k, a;
-	local string Stamp, ReplayFile;
+	local string ReplayFile;
 	local array<ContribResult> Contribs;
 	local array<WaveContribSet> PerWave;
 
-	if ( bTeamWaveActive )
-	{
-		TeamWaveEnd(WEC_TeamWipedOut, 0, NumAISpawnsQueued, "unfinished");
-	}
+	CloseTeamWave();
 	if ( Players.Length == 0 && TeamWaves.Length == 0 )
 	{
 		return;
 	}
 
-	Stamp = TimeStamp();
 	// the 2D replay (#38) goes in its own file, named in the match JSON
 	ReplayFile = (Replay != None) ? Replay.Write(Stamp, WorldInfo.GetMapName(true), SpawnCycle) : "";
 	Out.AddItem("{");
-	Out.AddItem("  \"version\": 2,");
+	// 3: the reason "cheat" is only given for cheats; before, every victory without a boss had it
+	Out.AddItem("  \"version\": 3,");
 	Out.AddItem("  \"mod\": \"CD Evolved " $ `CD_VERSION $ "\",");
 	Out.AddItem("  \"time\": \"" $ Stamp $ "\",");
 	Out.AddItem("  \"map\": \"" $ Esc(WorldInfo.GetMapName(true)) $ "\",");
@@ -2294,6 +2300,11 @@ function WriteJSON(bool bVictory)
 	Out.AddItem("  \"gameLength\": " $ GameLength $ ",");
 	Out.AddItem("  \"waveReached\": " $ MyKFGRI.WaveNum $ ",");
 	Out.AddItem("  \"victory\": " $ (bVictory ? "true" : "false") $ ",");
+	if ( bUsedWinMatch )
+	{
+		// ended by an admin: not in the totals of the map and the cycle
+		Out.AddItem("  \"winMatch\": true,");
+	}
 	Out.AddItem("  \"settingsCode\": \"" $ Esc(class'CD_SettingsCode'.static.Build(AllSettings)) $ "\",");
 	if ( ReplayFile != "" )
 	{
@@ -2435,7 +2446,7 @@ function WriteJSON(bool bVictory)
 	Out.AddItem("}");
 
 	// a copy for the stats pages (the game cannot read the file back)
-	class'CD_StatsWeb'.static.StoreMatch(Out, Stamp);
+	class'CD_StatsWeb'.static.StoreMatch(Out, Stamp, MatchLog);
 
 	F = Spawn(class'FileWriter');
 	if ( F == None )

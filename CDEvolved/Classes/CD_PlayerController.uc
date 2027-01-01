@@ -77,6 +77,7 @@ var config bool ShowPickupInfo;
 
 var config bool UseVanillaScoreboard;
 var config byte ZedHatType;
+var config byte MatchEndResultsMode;   // the result screen at the end of a match: 0 as the server says, 1 after a victory, 2 after a defeat, 3 both, 4 never
 
 // Practice HUD (ROADMAP #2) and death recap (ROADMAP #3)
 var config bool ShowPracticeHUD;
@@ -134,7 +135,7 @@ struct WelcomeItem
 	var string Lang, A, B;
 };
 var array<WelcomeItem> WelcomeItems;
-var string WelcomeHidden;   // ",overview,newcomer,quick,": blocks the screen leaves out
+var string WelcomeHidden;   // ",difficulty,overview,newcomer,quick,": blocks the screen leaves out
 var bool bWelcomeImageRandom;               // a random picture each join instead of the next one
 var string WelcomePicture;                  // this join's picture ("banner" = the drawn waveform)
 var string WelcomePopupPicture;             // the picture for KF2's own popup (never "banner")
@@ -180,6 +181,7 @@ var class<xUI_MenuBase>
 	AdminMenuClass,
 	ClientMenuClass,
 	PlayersMenuClass,
+	RecordsMenuClass,
 	AutoTraderMenuClass,
 	MapVoteMenuClass,
 	ConsoleMenuClass;
@@ -1636,7 +1638,7 @@ reliable server function ChangeLevelRestriction(bool bRequire)
 	}
     CD = CD_Survival(WorldInfo.Game);
     CD.AuthorityHandler.bRequireLv25 = bRequire;
-    CD.AuthorityHandler.SaveConfig();
+    CD.RoomStandard.ExtraChanged("RequireLv25", true);
     CD.ResynchSettings();
 }
 
@@ -1674,7 +1676,7 @@ reliable server function SaveSkillRestriction(class<KFPerk> Perk, int SkillIndex
 	if(bBan)
 		CD.AuthorityHandler.SkillRestrictions.AddItem(TargetSkill);
 
-	CD.AuthorityHandler.SaveConfig();
+	CD.RoomStandard.ExtraChanged("SkillRestrictions", true);
 	CD.ResynchSettings();
 }
 
@@ -1715,7 +1717,7 @@ reliable server function ChangeMaxUpgradeCount(int change)
 	CD = CD_Survival(WorldInfo.Game);
 	CD.CDGRI.MaxUpgrade += change;
 	CD.MaxUpgrade += change;
-	CD.SaveConfig();
+	CD.RoomStandard.ExtraChanged("MaxUpgrade", true);
 }
 
 reliable server function ServerSetAntiOvercap(bool bEnable)
@@ -2943,6 +2945,33 @@ private function DelayedOpenPlayersMenu()
 	OpenCustomMenu(PlayersMenuClass);
 }
 
+exec function OpenRecordsMenu()
+{
+	SetTimer(0.25f, false, 'DelayedOpenRecordsMenu');
+}
+
+private function DelayedOpenRecordsMenu()
+{
+	OpenCustomMenu(RecordsMenuClass);
+}
+
+/* Does the result screen open by itself after this outcome? Otherwise the map vote does */
+simulated function bool ResultsOpenAfter(bool bVictory)
+{
+	local byte Mode;
+
+	Mode = MatchEndResultsMode;
+	if (Mode == 0 || Mode > 4)
+	{
+		Mode = CD_GameReplicationInfo(WorldInfo.GRI) != None ? CD_GameReplicationInfo(WorldInfo.GRI).MatchEndResults : byte(1);
+	}
+	else if (Mode == 4)
+	{
+		Mode = 0;
+	}
+	return (Mode & (bVictory ? 1 : 2)) != 0;
+}
+
 exec function AdminMenu()
 { 
 	if(hasAdminLevel())
@@ -3390,6 +3419,7 @@ defaultproperties
 	AdminMenuClass=class'xUI_AdminMenu'
 	ClientMenuClass=class'xUI_ClientMenu'
 	PlayersMenuClass=class'xUI_PlayersMenu'
+	RecordsMenuClass=class'xUI_RecordsMenu'
 	AutoTraderMenuClass=class'xUI_AutoTrader'
 	MapVoteMenuClass=class'xUI_MapVote'
 	CommandBarMenuClass=class'xUI_CommandBar'

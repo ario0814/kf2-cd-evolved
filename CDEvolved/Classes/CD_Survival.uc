@@ -131,8 +131,11 @@ var bool bEnableReadySystem;
 
 // result screen: whether players can see each other's stats (ROADMAP #23)
 var config string ShareStats;
+var config string MatchEndResults;   // when the result screen opens by itself: victory, defeat, both, off
 var bool bShareStats;
 // rejoin: a player who drops and comes back gets their loadout back (ROADMAP #40)
+var config string StandardWhenEmpty; // dedicated servers: in-game changes are for now, the standard comes back when everyone has left (CD_RoomStandard)
+var bool bStandardWhenEmpty;
 var config string RejoinRestore;
 var bool bRejoinRestore;
 var config string RejoinHoldMinutes;   // minutes a dropped player's slot stays theirs
@@ -232,6 +235,9 @@ var CD_BasicSetting SpawnCycleSetting;
 var CD_BasicSetting TraderTimeSetting;
 var CD_BasicSetting EnableReadySystemSetting;
 var CD_BasicSetting ShareStatsSetting;
+var CD_BasicSetting MatchEndResultsSetting;
+var CD_BasicSetting StandardWhenEmptySetting;
+var CD_RoomStandard RoomStandard;
 var CD_BasicSetting RejoinRestoreSetting, RejoinHoldMinutesSetting;
 var CD_BasicSetting DifficultyModeSetting, CycleSourceSetting, StartDifficultySetting, DifficultySeedSetting, ProgressiveEndlessSetting;
 var CD_BasicSetting AllowedPerksSetting, DisabledFeaturesSetting, NoZedTimeSetting, HeadshotOnlySetting, ZedSpeedSetting,
@@ -258,6 +264,7 @@ var ESpecialMove ContribHitMove;
 var bool AlreadyLoadedIniWaveInfos;
 var int PausedRemainingTime;
 var int PausedRemainingMinute;
+var bool bEndedInVictory;   // how the match ended; KF2 sets MyKFGRI.bMatchVictory only on the clients
 var int DebugExtraProgramPlayers;
 var string DynamicSettingsBulletin;
 
@@ -354,6 +361,7 @@ var config bool bPublicInfoReplies;
 // Detailed stats (ROADMAP #23): write each match as JSON to KFGame/Stats
 var config bool bWriteMatchStatsJSON;
 var config int INIVer;
+var bool bFreshIni;           // this game has no part in the ini yet: a first start, or the file was lost
 var config int MaxUpgrade;
 var config CDSettings DefaultCDSettings;
 
@@ -372,6 +380,8 @@ var CD_GameReplicationInfo CDGRI;
 var CD_SpawnCycleAnalyzer SpawnCycleAnalyzer;
 var CD_TraderItemsHelper TraderHelper;
 var CD_Recorder Recorder;
+var CD_RecordStore RecordStore;   // clears, totals and badges, apart from the settings
+var CD_MatchLog MatchLog;         // one line for every match
 var CD_Leaderboard Leaderboard;
 var CD_ChatTranslator ChatTranslator;
 var CD_HealthLog HealthLog;
@@ -386,6 +396,11 @@ var string LastSettingBy;       // who staged the latest setting change (#52)
 var string SettingByOverride;   // set while a restore or another server action runs a setting command
 var bool bWipeCounted;          // this wave's wipe is in CycleStats and MapStats: a wipe can end the wave twice in one tick
 var CD_DifficultyController DifficultyController;  // dynamic difficulty (#39)
+const ABANDONED_SECONDS = 60;    // CheckAbandoned: an empty match ends after this long
+const NONE_ALIVE_SECONDS = 15;   // CheckAbandoned: a wave with nobody alive ends after this long
+var float NobodySince;          // CheckAbandoned: when the last player left (0: someone is here)
+var float NoneAliveSince;       // CheckAbandoned: since when a wave runs with nobody alive (0: someone is)
+var bool bAbandoned;            // everyone left this wave or trader time: its end is nobody's wipe
 var xVotingHandler xMut;
 
 var array<PickupSetting> PickupSettings;
@@ -394,6 +409,7 @@ var array<KFPawn_Monster> CystBosses;   // Boss=cyst: the game's Cysts spawned a
 var bool bStageClearing;                // Boss Rush: BossDied is killing the zeds left with the boss
 var bool bCystBossDying;                // the boss Cyst's Killed is running: BossDied ends the wave
 var int PlayerCountToRec;
+var bool bMatchWon;                     // WinTheMatch ran: no trader time follows
 var bool bUsedEndCurrentWave, bUsedSetWave, bUsedWinMatch, bUsedEnableCheats, bUsedWaveRetry, bUsedPractice;
 // ranking rule 2 (#60): a setting that changes the challenge was changed after the first wave started
 var bool bCompetitiveChangeMidMatch;
@@ -404,7 +420,6 @@ var const array<string> NonCompetitiveSettings;
 var const array<string> RecordedElsewhere;
 var const array<string> StageIgnoredSettings; // ... and what a match of boss stages (#67) does not use
 var int PracticeWave;   // practice mode (#29): the wave played again and again, 0 when off
-var bool bShouldRecord;
 var bool bIsUTM;
 var string ServerIP;
 
@@ -589,16 +604,25 @@ event InitGame( string Options, out string ErrorMessage )
 	SetTimer( 0.5, true, nameof(UpdatePracticeInfo) );
 	SetTimer( 0.25, true, nameof(UpdateVoteInfo) );
 	SetTimer( 2.0, true, nameof(UpdateRankInfo) );
+	SetTimer( 1.0, true, nameof(CheckAbandoned) );
+	SetTimer( 1.0, true, nameof(CheckEmptyRoom) );
 	
 	InitConfig();
-	SaveConfig();
+	// a dedicated server without its ini first gets the standard back (CD_RoomStandard), then saves
+	if ( !bFreshIni || WorldInfo.NetMode != NM_DedicatedServer )
+	{
+		SaveConfig();
+	}
 
 	SetupBasicSettings();
 	SetupDynamicSettings();
 	SortAllSettingsByName();
 	SetupGRI();
 
+	RoomStandard = new(self) class'CD_RoomStandard';
+	RoomStandard.ReadFile( Options );
 	ParseCDGameOptions( Options );
+	RoomStandard.Begin( Options );
 	MatchPerks = AllowedPerks;
 	ResolveMatchContext( Options );
 	if(ParseOption(Options, "EnableLog") != "1"){
@@ -621,6 +645,9 @@ event InitGame( string Options, out string ErrorMessage )
 		Schedule = Spawn(class'CD_Schedule', self);
 		WaveRetry = Spawn(class'CD_WaveRetry', self);
 		RejoinRestorer = Spawn(class'CD_RejoinRestore', self);
+		// first: the others read it
+		RecordStore = Spawn(class'CD_RecordStore', self);
+		MatchLog = Spawn(class'CD_MatchLog', self);
 		Recorder = Spawn(class'CD_Recorder', self);
 		Leaderboard = Spawn(class'CD_Leaderboard', self);
 		ChatTranslator = Spawn(class'CD_ChatTranslator', self);
@@ -649,6 +676,12 @@ event InitGame( string Options, out string ErrorMessage )
 		xMut = Spawn(class'xVotingHandler');
 		xMut.CD = self;
 	}
+	else if ( RoomStandard.bCarried )
+	{
+		// it made its list before the templates published for now were known
+		xMut.RefilterGameModes();
+	}
+	RoomStandard.BeginShared();
 
 	RefleshWebInfo();
 	SetTimer(5.0, false, 'CheckMapInfo');
@@ -765,7 +798,7 @@ function bool PickMix( string Req, out string Mix, out string Why )
 }
 
 /* !cdtemplate mix|unmix <a+b> (admin) */
-function string SetMix( bool bAdd, string Mix, string Who )
+function string SetMix( bool bAdd, string Mix, string Who, optional bool bInGame )
 {
 	local string Before, After, Why;
 	local int i;
@@ -800,7 +833,7 @@ function string SetMix( bool bAdd, string Mix, string Who )
 	{
 		return "<local>CD_Templates.MixNotListed|" $ Mix $ "</local>";
 	}
-	SaveConfig();
+	RoomStandard.ExtraChanged( "CustomMixes", bInGame );
 	LastSettingBy = Who;
 	NoteSettingChange( "CustomMixes", Before == "" ? "none" : Before, After == "" ? "none" : After );
 	return "<local>CD_Templates." $ ( bAdd ? "MixAdded" : "MixRemoved" ) $ "|" $ Mix $ "</local>"
@@ -938,8 +971,8 @@ function string MatchLabel()
 	return "<local>CD_Templates.Fam_classic</local> / <local>CD_Templates.Mode_" $ Mode $ "</local>";
 }
 
-/* !cdtemplate publish|unpublish|default <id> (admin): for the next match; saved to KFCDEvolved.ini and the settings history */
-function string SetTemplateState( string Op, string Id, string Who )
+/* !cdtemplate publish|unpublish|default <id> (admin): for the next match; into the settings history, and KFCDEvolved.ini unless it is for now only (CD_RoomStandard) */
+function string SetTemplateState( string Op, string Id, string Who, optional bool bInGame )
 {
 	local CD_Templates.TemplateDef T;
 	local string Before, After;
@@ -949,13 +982,13 @@ function string SetTemplateState( string Op, string Id, string Who )
 	Id = Locs( Id );
 	if ( Op == "mix" || Op == "unmix" )
 	{
-		return SetMix( Op == "mix", Id, Who );
+		return SetMix( Op == "mix", Id, Who, bInGame );
 	}
 	if ( Op == "default" && ( Id == "none" || Id == "-" ) )
 	{
 		Before = DefaultTemplate;
 		DefaultTemplate = "";
-		SaveConfig();
+		RoomStandard.ExtraChanged( "DefaultTemplate", bInGame );
 		LastSettingBy = Who;
 		NoteSettingChange( "DefaultTemplate", Before == "" ? "none" : Before, "none" );
 		return "<local>CD_Templates.DefaultCleared</local>";
@@ -985,7 +1018,7 @@ function string SetTemplateState( string Op, string Id, string Who )
 		case "default":
 			Before = DefaultTemplate;
 			DefaultTemplate = T.Id;
-			SaveConfig();
+			RoomStandard.ExtraChanged( "DefaultTemplate", bInGame );
 			LastSettingBy = Who;
 			NoteSettingChange( "DefaultTemplate", Before == "" ? "none" : Before, T.Id );
 			return "<local>CD_Templates.DefaultSet|" $ T.Id $ "</local>" $ ( IsTemplatePublished( T.Id ) ? "" : "\n<local>CD_Templates.Unpublished|" $ T.Id $ "</local>" );
@@ -995,7 +1028,7 @@ function string SetTemplateState( string Op, string Id, string Who )
 	JoinArray( PublishedTemplates, After, "," );
 	if ( After != Before )
 	{
-		SaveConfig();
+		RoomStandard.ExtraChanged( "PublishedTemplates", bInGame );
 		LastSettingBy = Who;
 		NoteSettingChange( "PublishedTemplates", Before == "" ? "none" : Before, After == "" ? "none" : After );
 	}
@@ -1087,7 +1120,10 @@ function bool SaveTemplates( string Fam, const out array<string> Published, stri
 		CustomMixes = NewMix;
 		NoteSettingChange( "CustomMixes", Before == "" ? "none" : Before, After == "" ? "none" : After );
 	}
-	SaveConfig();
+	RoomStandard.ExtraChanged( "ServerFamily", false );
+	RoomStandard.ExtraChanged( "PublishedTemplates", false );
+	RoomStandard.ExtraChanged( "DefaultTemplate", false );
+	RoomStandard.ExtraChanged( "CustomMixes", false );
 	return true;
 }
 
@@ -1137,7 +1173,7 @@ function bool OffersPerk( string Id )
 	return OffersEveryPerk() || InStr( "," $ MatchPerks $ ",", "," $ Id $ "," ) != INDEX_NONE;
 }
 
-/* Why the match is off its ranking now, for the clients (CD_Leaderboard.OffReasons); every 2 seconds */
+/* Why the match is off its ranking now (CD_Leaderboard.OffReasons) and the MM, for the clients; every 2 seconds */
 function UpdateRankInfo()
 {
 	local string Off;
@@ -1151,10 +1187,19 @@ function UpdateRankInfo()
 	{
 		CDGRI.RankOff = Off;
 	}
+	// for the difficulty guide of the welcome screen
+	CDGRI.MMNow = EffectiveMM();
+	if ( ChatCommander != None )
+	{
+		CDGRI.MMAuthLevel = ChatCommander.WriteLevel( "!cdmm" );
+	}
+	CDGRI.bStandardWhenEmpty = RoomStandard.IsOn();
+	PublishShownSettings();
 }
 
 function InitConfig()
 {
+	bFreshIni = INIVer == 0;
 	if(INIVer < 3)
 	{
 		MaxUpgrade = 1;
@@ -1165,6 +1210,10 @@ function InitConfig()
 		bWriteMatchStatsJSON = true;
 		INIVer = 4;
 	}
+	// a dedicated server saves the class defaults (CD_RoomStandard.Save)
+	default.MaxUpgrade = MaxUpgrade;
+	default.bWriteMatchStatsJSON = bWriteMatchStatsJSON;
+	default.INIVer = INIVer;
 }
 
 function DisableLogging()
@@ -1262,6 +1311,12 @@ function SetupBasicSettings()
 
 	ShareStatsSetting = new(self) class'CD_BasicSetting_ShareStats';
 	RegisterBasicSetting( ShareStatsSetting );
+
+	MatchEndResultsSetting = new(self) class'CD_BasicSetting_MatchEndResults';
+	RegisterBasicSetting( MatchEndResultsSetting );
+
+	StandardWhenEmptySetting = new(self) class'CD_BasicSetting_StandardWhenEmpty';
+	RegisterBasicSetting( StandardWhenEmptySetting );
 
 	RejoinRestoreSetting = new(self) class'CD_BasicSetting_RejoinRestore';
 	RegisterBasicSetting( RejoinRestoreSetting );
@@ -1399,6 +1454,7 @@ function SetupGRI()
 	else
 	{
 		CDGRI.bShareStats = bShareStats;
+		CDGRI.MatchEndResults = class'CD_BasicSetting_MatchEndResults'.static.ModeOf( MatchEndResults );
 		CDGRI.FeatureOffMask = FeatureMask();
 		CDGRI.MaxUpgrade = MaxUpgrade;
 		CDGRI.bEnableSolePerksSystem = bSolePerksSystem;
@@ -2570,6 +2626,93 @@ function CheckWaveEnd( optional bool bForceWaveEnd = false )
 	super.CheckWaveEnd( bForceWaveEnd );
 }
 
+/* The standard settings come back when everyone has left (CD_RoomStandard) */
+function CheckEmptyRoom()
+{
+	RoomStandard.CheckEmpty();
+}
+
+/* Settings changed in the game go along to the next map */
+function ProcessServerTravel( string URL, optional bool bAbsolute )
+{
+	if ( RoomStandard != None )
+	{
+		URL = RoomStandard.Pack( URL );
+	}
+	super.ProcessServerTravel( URL, bAbsolute );
+}
+
+/* The game only looks for the end of a wave when something dies. If everyone leaves in trader
+   time, the next wave starts with nobody to spawn zeds for and never ends, and whoever joins
+   it can only watch. So a match everyone left ends here (the map vote then starts a new one),
+   and so does a wave that runs with players but nobody alive. */
+function CheckAbandoned()
+{
+	local bool bWave;
+
+	bWave = IsWaveActive();
+	if ( WorldInfo.NetMode == NM_Standalone || MyKFGRI == None || !MyKFGRI.bMatchHasBegun || !(bWave || MyKFGRI.bTraderIsOpen)
+		|| IsInState( 'MatchEnded' ) )
+	{
+		NobodySince = 0;
+		NoneAliveSince = 0;
+		return;
+	}
+
+	if ( GetLivingPlayerCount() > 0 )
+	{
+		NobodySince = 0;
+		NoneAliveSince = 0;
+		bAbandoned = false;
+		return;
+	}
+
+	if ( NumPlayers + NumTravellingPlayers <= 0 )
+	{
+		NoneAliveSince = 0;
+		bAbandoned = true;
+		if ( NobodySince == 0 )
+		{
+			NobodySince = WorldInfo.TimeSeconds;
+		}
+		// a player whose slot is held (RejoinHoldMinutes) may still come back to this match
+		if ( WorldInfo.TimeSeconds - NobodySince >= ABANDONED_SECONDS && (RejoinRestorer == None || RejoinRestorer.HeldSlots() == 0) )
+		{
+			LogInternal( "Everyone left: ending the match at wave " $ WaveNum, 'CD' );
+			EndAbandonedWave();
+		}
+		return;
+	}
+	NobodySince = 0;
+
+	// in trader time a joining player spawns; in a wave they wait for its end
+	if ( !bWave || (WaveRetry != None && WaveRetry.IsOffering()) )
+	{
+		NoneAliveSince = 0;
+		return;
+	}
+	if ( NoneAliveSince == 0 )
+	{
+		NoneAliveSince = WorldInfo.TimeSeconds;
+	}
+	if ( WorldInfo.TimeSeconds - NoneAliveSince >= NONE_ALIVE_SECONDS )
+	{
+		LogInternal( "Nobody is alive in wave " $ WaveNum $ ": ending it", 'CD' );
+		EndAbandonedWave();
+	}
+}
+
+private function EndAbandonedWave()
+{
+	NobodySince = 0;
+	NoneAliveSince = 0;
+	if ( bAbandoned )
+	{
+		bWipeCounted = true; // not a wipe for CycleStats and MapStats
+	}
+	WaveEnded( WEC_TeamWipedOut );
+}
+
 /* ==============================================================================================================================
  *	Match Progress & related
  * ============================================================================================================================== */
@@ -2624,7 +2767,7 @@ State TraderOpen
 
 		if(bDisableBoss && WaveNum == WaveMax-1 && StageCount() == 0) 
 		{
-			WinMatch();
+			WinTheMatch();
 		}
 		else
 		{
@@ -2656,7 +2799,7 @@ function RecordCycleStats(bool bVictory)
 	local int Players, Deaths;
 	local string Rec;
 
-	if ( CycleStats == None || bIsUTM || StageCount() > 0 ) // Boss Rush does not play the cycle
+	if ( CycleStats == None || bIsUTM || bAbandoned || StageCount() > 0 ) // Boss Rush does not play the cycle
 	{
 		return;
 	}
@@ -2668,10 +2811,14 @@ function RecordCycleStats(bool bVictory)
 			Deaths += CDPC.PlayerReplicationInfo.Deaths;
 		}
 	}
-	CycleStats.RecordMatch( SpawnCycle, GameLength, bVictory, Players, Deaths );
-	if ( MapStats != None && Players > 0 )
+	// a match an admin ended with WinMatch is neither a win nor a defeat of the map and the cycle
+	if ( !bUsedWinMatch )
 	{
-		MapStats.RecordMatch( WorldInfo.GetMapName(true), GameLength, bVictory, WaveNum, Deaths );
+		CycleStats.RecordMatch( SpawnCycle, GameLength, bVictory, Players, Deaths );
+		if ( MapStats != None && Players > 0 )
+		{
+			MapStats.RecordMatch( WorldInfo.GetMapName(true), GameLength, bVictory, WaveNum, Deaths );
+		}
 	}
 	if ( Players > 0 )
 	{
@@ -2686,8 +2833,9 @@ function RecordCycleStats(bool bVictory)
 
 function EndOfMatch(bool bVictory)
 {
-	local string BadgeLine;
+	local string BadgeLine, Stamp;
 
+	bEndedInVictory = bVictory;
 	super.EndOfMatch(bVictory);
 
 	if ( ActiveModule != None )
@@ -2712,9 +2860,19 @@ function EndOfMatch(bool bVictory)
 		}
 	}
 
-	if ( DetailStats != None && bWriteMatchStatsJSON )
+	// the same time in the match file and in the list of matches: they belong together
+	Stamp = TimeStamp();
+	if ( DetailStats != None )
 	{
-		DetailStats.WriteJSON(bVictory);
+		DetailStats.CloseTeamWave();
+		if ( bWriteMatchStatsJSON )
+		{
+			DetailStats.WriteJSON(bVictory, Stamp);
+		}
+		if ( MatchLog != None )
+		{
+			MatchLog.Add(bVictory, Stamp);
+		}
 	}
 
 	RecordCycleStats( bVictory );
@@ -2795,7 +2953,7 @@ function WaveEnded( EWaveEndCondition WinCondition )
 		if ( LoopCount == 0 )
 		{
 			MatchEndRecord(true);
-			if (bShouldRecord) CDRecord();
+			CDRecord();
 		}
 		LoopCount++;
 		super.WaveEnded( WinCondition );
@@ -2822,11 +2980,11 @@ function WaveEnded( EWaveEndCondition WinCondition )
 		}
 		MatchEndRecord(true);
 		// A looped match (#5) was already recorded when the first loop was cleared
-		if (bShouldRecord && LoopCount == 0) CDRecord();
+		if (LoopCount == 0) CDRecord();
 		if (bDisableBoss && !bStages)
 		{
 			DramaticEvent( 1, 6.f );
-			WinMatch();
+			WinTheMatch();
 			SetTimer(2.f, false, 'DisplayBriefWaveStatsInChat');
 		}
 	}
@@ -2854,13 +3012,13 @@ function WaveEnded( EWaveEndCondition WinCondition )
 	}
 	
 	// AutoPause if it's enabled and game isn't over
-	if (bAutoPause && WinCondition != WEC_TeamWipedOut && WinCondition != WEC_GameWon && !bUsedWinMatch
+	if (bAutoPause && WinCondition != WEC_TeamWipedOut && WinCondition != WEC_GameWon && !bMatchWon
 		&& (ActiveModule == None || ActiveModule.AllowsTraderPause()))
 	{
 		BroadcastLocalizedEcho( PauseTraderTime() );
 	}
 	// Prep Ready System if it's enabled and game isn't over
-	if (bEnableReadySystem && WinCondition != WEC_TeamWipedOut && WinCondition != WEC_GameWon && !bUsedWinMatch)
+	if (bEnableReadySystem && WinCondition != WEC_TeamWipedOut && WinCondition != WEC_GameWon && !bMatchWon)
 	{
 		ChatCommander.UnreadyAllPlayers();
 	}
@@ -2941,10 +3099,6 @@ function StartWave()
 	if ( 1 == WaveNum )
 	{
 		SetTimer( 2.0f, false, 'DisplayWaveStartMessageInChat' );
-	}
-	else if ( (StageCount() > 0 ? int(WaveMax) : WaveMax-1) == WaveNum )
-	{
-		SetTimer( 2.0f, false, 'SetShouldRecord');
 	}
 	else // If this is a noninitial wave and there are dynamic settings, then print their values
 	{
@@ -3035,7 +3189,7 @@ private function MatchEndRecord(bool bVictory){
 
 	SaveFinalSettings(USArray);
 
-	if(!bDisableCDRecordOnline){
+	if(!bDisableCDRecordOnline && !bAbandoned){
 		Request = new(self) class'CD_HTTPRequestHandler';
 		if(Request.HasRecordServer())
 			Request.PostRecord(MI, USArray);
@@ -3052,10 +3206,10 @@ private function SaveFinalSettings(array<UserStats> USArray)
 
 	// save CD info params into CDGRI for record
 	CDGRI.CDFinalParams.SC = SpawnCycle;
-	CDGRI.CDFinalParams.MM = MaxMonsters;
-	CDGRI.CDFinalParams.CS = CohortSize;
-	CDGRI.CDFinalParams.SP = SpawnPoll;
-	CDGRI.CDFinalParams.WSF= WaveSizeFakes;
+	CDGRI.CDFinalParams.MM = ShownSetting( "MaxMonsters", MaxMonsters, true );
+	CDGRI.CDFinalParams.CS = ShownSetting( "CohortSize", CohortSize, true );
+	CDGRI.CDFinalParams.SP = ShownSetting( "SpawnPoll", SpawnPoll, true );
+	CDGRI.CDFinalParams.WSF= ShownSetting( "WaveSizeFakes", WaveSizeFakes, true );
 	CDGRI.CDFinalParams.CHSPP = bCountHeadshotsPerPellet;
 
 	// check player stats and decide team awards
@@ -3488,7 +3642,7 @@ function CheckSettingsAfterChange()
 }
 
 /* !cdrestore n, and the WebAdmin restore button: the value from before change n goes back (#52) */
-function string RestoreSetting( int n, string Who )
+function string RestoreSetting( int n, string Who, optional bool bInGame )
 {
 	local string When, By, Setting, Before, After, Command;
 
@@ -3502,7 +3656,7 @@ function string RestoreSetting( int n, string Who )
 		return "<local>xVoteWebApp.HistoryNoEntry|" $ n $ "</local>";
 	}
 	SettingByOverride = Who $ " (#" $ n $ ")";
-	ChatCommander.RunAsWebAdmin( Command @ Before );
+	ChatCommander.RunAsWebAdmin( Command @ Before, bInGame );
 	SettingByOverride = "";
 	return "<local>xVoteWebApp.HistoryRestored|" $ Setting $ "|" $ Before $ "</local>";
 }
@@ -3523,6 +3677,7 @@ protected function bool ApplyStagedConfig( out string MessageToClients, const st
 		if ( TempString != "" )
 		{
 			SettingChangeNotifications.AddItem( TempString );
+			RoomStandard.SettingCommitted( AllSettings[i] );
 			NoteSettingChange( AllSettings[i].GetOptionName(), HistBefore, AllSettings[i].GetCurrentIndicator() );
 			if ( HealthLog != None )
 			{
@@ -3540,7 +3695,7 @@ protected function bool ApplyStagedConfig( out string MessageToClients, const st
 
 		JoinArray(SettingChangeNotifications, MessageToClients, "\n");
 
-		SaveConfig();
+		RoomStandard.Flush();
 
 		return true;
 	}
@@ -3886,7 +4041,8 @@ exec function logControlledDifficulty( bool enabled )
 		SpawnCycleCatalog.SetLogging( enabled );
 	}
 	`cdlog("Set bLogControlledDifficulty = "$bLogControlledDifficulty, true);
-	SaveConfig();
+	default.bLogControlledDifficulty = bLogControlledDifficulty;
+	RoomStandard.Save();
 }
 
 exec function AnalyzeVanillaCycle(int WaveIdx, int PlayerCount, optional int TryNum=1)
@@ -3954,12 +4110,20 @@ exec function SetWave(byte NewWaveNum)
 	}
 }
 
+/* The admin's command: the match counts as won with a cheat */
 exec function WinMatch()
+{
+	bUsedWinMatch = true;
+	WinTheMatch();
+}
+
+/* Ends the match as a victory. The game does it itself when there is no boss (DisableBoss) */
+function WinTheMatch()
 {
 	local CD_PlayerController CDPC;
 
+	bMatchWon = true;
 	Ext_KillZeds();
-	bUsedWinMatch = true;
 
 	foreach WorldInfo.AllControllers(class'CD_PlayerController', CDPC)
 		CDPC.PlayLargeKillSound();
@@ -4125,12 +4289,17 @@ function DeactivateSpawners(bool bDeactivate)
 	}
 }
 
+/* A cleared run. Every one is kept; those outside the record conditions are a reference, off the rankings (CD_Leaderboard.OffReasons) */
 function CDRecord()
 {
 	local string Result;
 	local KFPlayerController KFPC;
 	local KFPlayerReplicationInfo KFPRI;
 
+	if ( bIsUTM || RecordStore == None )
+	{
+		return;
+	}
 	Result = TimeStamp() $ "|" $
 			 WorldInfo.GetMapName( true ) $ "|" $
 			 RecordCycle() $ "|" $
@@ -4159,7 +4328,7 @@ function CDRecord()
 	{
 		if ( FeatureOn("leaderboard") )
 		{
-			Leaderboard.NewRecord(Recorder.CDRecords.Length - 1);
+			Leaderboard.NewRecord(RecordStore.Clears.Length - 1);
 		}
 	}
 }
@@ -4174,7 +4343,32 @@ static function string ConvertID(UniqueNetId ID)
 	return string(class'CD_Object'.static.HexToInt(IDHexStr));
 }
 
-function string SearchUniqueSettings()
+/* The value of a setting in the wave that makes a clear, as a record of this match would have it: settings
+   from a table or a formula change with the wave and the players. Now is the value of the current wave. */
+function float ClearValue( string OptionName, float Now )
+{
+	local CD_DynamicSetting DS;
+	local int i, Last;
+
+	Last = StageCount() > 0 ? int( WaveMax ) : WaveMax - 1;
+	if ( WaveNum >= Last )
+	{
+		return Now;
+	}
+	for ( i = 0; i < AllSettings.Length; i++ )
+	{
+		DS = CD_DynamicSetting( AllSettings[i] );
+		if ( DS != None && DS.GetOptionName() ~= OptionName )
+		{
+			return DS.ValueFor( Last, NumPlayers + DebugExtraProgramPlayers );
+		}
+	}
+	return Now;
+}
+
+/* The settings that are not at their default, as a record has them. The numbers decide which ones are named;
+   bAhead: with the numbers of the wave that makes a clear, to look for records before it is reached */
+function string SearchUniqueSettings( optional bool bAhead )
 {
 	local string Result;
 
@@ -4190,14 +4384,14 @@ function string SearchUniqueSettings()
 	if(!bStartwithFullAmmo) Result $= "StartwithFullAmmo=False?";
 	if(bStartwithFullArmor) Result $= "StartwithFullArmor=True?";
 	if(!bStartwithFullGrenade) Result $= "StartwithFullGrenade=False?";
-	if(CohortSizeInt != 0) Result $= "CohortSize=" $ CohortSize $ "?";
-	if(WaveSizeFakesInt != 12) Result $= "WaveSizeFakes=" $ WaveSizeFakes $ "?";
-	if(SpawnModFloat != 0.f) Result $= "SpawnMod=" $ SpawnMod $ "?";
-	if(SpawnPollFloat != 1.f) Result $= "SpawnPoll=" $ SpawnPoll $ "?";
-	if(ScrakeHPFakesInt != 6) Result $= "ScrakeHPFakes=" $ ScrakeHPFakes $ "?";
-	if(FleshpoundHPFakesInt != 6) Result $= "FleshpoundHPFakes=" $ FleshpoundHPFakes $ "?";
-	if(QuarterpoundHPFakesInt != 6) Result $= "QuarterpoundHPFakes=" $ QuarterpoundHPFakes $ "?";
-	if(TrashHPFakesInt != 6) Result $= "TrashHPFakes=" $ TrashHPFakes $ "?";
+	if(Round(bAhead ? ClearValue("CohortSize", CohortSizeInt) : float(CohortSizeInt)) != 0) Result $= "CohortSize=" $ CohortSize $ "?";
+	if(Round(bAhead ? ClearValue("WaveSizeFakes", WaveSizeFakesInt) : float(WaveSizeFakesInt)) != 12) Result $= "WaveSizeFakes=" $ WaveSizeFakes $ "?";
+	if((bAhead ? ClearValue("SpawnMod", SpawnModFloat) : SpawnModFloat) != 0.f) Result $= "SpawnMod=" $ SpawnMod $ "?";
+	if((bAhead ? ClearValue("SpawnPoll", SpawnPollFloat) : SpawnPollFloat) != 1.f) Result $= "SpawnPoll=" $ SpawnPoll $ "?";
+	if(Round(bAhead ? ClearValue("ScrakeHPFakes", ScrakeHPFakesInt) : float(ScrakeHPFakesInt)) != 6) Result $= "ScrakeHPFakes=" $ ScrakeHPFakes $ "?";
+	if(Round(bAhead ? ClearValue("FleshpoundHPFakes", FleshpoundHPFakesInt) : float(FleshpoundHPFakesInt)) != 6) Result $= "FleshpoundHPFakes=" $ FleshpoundHPFakes $ "?";
+	if(Round(bAhead ? ClearValue("QuarterPoundHPFakes", QuarterpoundHPFakesInt) : float(QuarterpoundHPFakesInt)) != 6) Result $= "QuarterpoundHPFakes=" $ QuarterpoundHPFakes $ "?";
+	if(Round(bAhead ? ClearValue("TrashHPFakes", TrashHPFakesInt) : float(TrashHPFakesInt)) != 6) Result $= "TrashHPFakes=" $ TrashHPFakes $ "?";
 	if(!ZedsTeleportCloserBool) Result $= "ZedTeleportCloser=" $ ZedsTeleportCloserBool $ "?";
 
 	return Result;
@@ -4221,31 +4415,39 @@ static function string GetPerkStr(class<KFPerk> Perk)
 	}
 }
 
-function SetShouldRecord()
+/* The lowest HP fakes of the large zeds now, -1 when all are the usual 6 or more (CD_Leaderboard.LowHPFakes) */
+function int LowHPFakes()
 {
-	bShouldRecord = ShouldRecord();
+	local int Low;
+
+	Low = Min( ScrakeHPFakesInt, Min( FleshpoundHPFakesInt, QuarterPoundHPFakesInt ) );
+	return Low < class'CD_Leaderboard'.const.USUAL_HPF ? Low : -1;
 }
 
-function bool ShouldRecord()
+/* MaxMonsters as the next wave (or this one) has it with the players here, for the welcome screen */
+function int EffectiveMM()
 {
-	local int RefCS;
+	local int i, V, n;
+	local CD_DynamicSetting_MaxMonsters DS;
 
-	RefCS = (CohortSizeInt==0) ? 4 : CohortSizeInt;
-
-	if( ScrakeHPFakesInt < Recorder.RecordConditions.MinHPFakes || FleshpoundHPFakesInt < Recorder.RecordConditions.MinHPFakes || QuarterPoundHPFakesInt < Recorder.RecordConditions.MinHPFakes ||
-		SpawnPollFloat > Recorder.RecordConditions.MaxSP || SpawnModFloat > Recorder.RecordConditions.MaxSM || RefCS < Recorder.RecordConditions.MinCS )
-		return false;
-
-	return EnoughMMandWSF(PlayerCountToRec);
-}
-
-function bool EnoughMMandWSF(int PlayerNum)
-{
-	if(1 <= PlayerCountToRec && PlayerCountToRec <= 6)
+	V = MaxMonstersInt;
+	n = Max( 1, NumPlayers );
+	for ( i = 0; i < AllSettings.Length; i++ )
 	{
-		return (MaxMonstersInt >= Recorder.RecordConditions.MinMM[PlayerCountToRec-1]) && (WaveSizeFakesInt >= Recorder.RecordConditions.MinWSF[PlayerCountToRec-1]);
+		DS = CD_DynamicSetting_MaxMonsters( AllSettings[i] );
+		if ( DS != None )
+		{
+			V = Round( DS.ValueFor( Clamp( IsWaveActive() ? WaveNum : WaveNum + 1, 1, WaveMax ), n ) );
+			break;
+		}
 	}
-	return true;
+	return NumberOfMM( V, n );
+}
+
+/* MaxMonsters=0 leaves it to KF2: the number KF2 takes then */
+function int NumberOfMM( int V, int Players )
+{
+	return V > 0 ? V : class'KFAISpawnManager'.default.PerDifficultyMaxMonsters[Clamp( int( GameDifficulty ), 0, 3 )].MaxMonsters[Clamp( Players, 1, 6 ) - 1];
 }
 
 function bool IsAdmin(PlayerController PC)
@@ -4459,21 +4661,52 @@ function DisableDispawnMine()
 	}
 }
 
+/* The settings as the lobby, the welcome screen, the scoreboard and the result screen print them. Tables and
+   formulas change with the players and the wave, so this runs with UpdateRankInfo too */
+function PublishShownSettings()
+{
+	local CDInfoForFrontend P;
+	local bool bNow;
+
+	bNow = IsWaveActive() || CDGRI.bMatchIsOver;
+	P = CDGRI.CDInfoParams;
+	P.MM = ShownSetting( "MaxMonsters", MaxMonsters, bNow );
+	P.CS = ShownSetting( "CohortSize", CohortSize, bNow );
+	P.SP = ShownSetting( "SpawnPoll", SpawnPoll, bNow );
+	P.WSF = ShownSetting( "WaveSizeFakes", WaveSizeFakes, bNow );
+	P.SM = ShownSetting( "SpawnMod", SpawnMod, bNow );
+	P.THPF = ShownSetting( "TrashHPFakes", TrashHPFakes, bNow );
+	P.QPHPF = ShownSetting( "QuarterPoundHPFakes", QuarterPoundHPFakes, bNow );
+	P.FPHPF = ShownSetting( "FleshpoundHPFakes", FleshpoundHPFakes, bNow );
+	P.SCHPF = ShownSetting( "ScrakeHPFakes", ScrakeHPFakes, bNow );
+	if ( P != CDGRI.CDInfoParams )
+	{
+		CDGRI.CDInfoParams = P;
+	}
+}
+
+/* CD_DynamicSetting.ShownValue of a setting; Ind, its text, when it is none of those */
+function string ShownSetting( string OptionName, string Ind, bool bInEffect )
+{
+	local int i;
+
+	for ( i = 0; i < DynamicSettings.Length; i++ )
+	{
+		if ( DynamicSettings[i].GetOptionName() ~= OptionName )
+		{
+			return DynamicSettings[i].ShownValue( bInEffect );
+		}
+	}
+	return Ind;
+}
+
 //	Reflesh → Refresh... :o
 function RefleshWebInfo()
 {
 	if(CDGRI != none)
 	{
 		CDGRI.CDInfoParams.SC = SpawnCycle;
-		CDGRI.CDInfoParams.MM = MaxMonsters;
-		CDGRI.CDInfoParams.CS = CohortSize;
-		CDGRI.CDInfoParams.SP = SpawnPoll;
-		CDGRI.CDInfoParams.WSF = WaveSizeFakes;
-		CDGRI.CDInfoParams.SM = SpawnMod;
-		CDGRI.CDInfoParams.THPF = TrashHPFakes;
-		CDGRI.CDInfoParams.QPHPF = QuarterPoundHPFakes;
-		CDGRI.CDInfoParams.FPHPF = FleshpoundHPFakes;
-		CDGRI.CDInfoParams.SCHPF = ScrakeHPFakes;
+		PublishShownSettings();
 		CDGRI.CDInfoParams.CHSPP = bCountHeadshotsPerPellet;
 		UpdateCycleRating();
 		if ( DifficultyController != None )
@@ -4639,13 +4872,14 @@ function GetDoshinegun(KFPlayerController KFPC)
 	}
 }
 
+/* The match is over: the results or the map vote, as the server and each player chose (CD_BasicSetting_MatchEndResults) */
 function ShowResultMenu()
 {
 	local CD_PlayerController CDPC;
 
 	foreach WorldInfo.AllControllers(class'CD_PlayerController', CDPC)
 	{
-		xMut.ShowMapVote('TeamAward', CDPC);
+		xMut.ShowMapVote(bEndedInVictory ? 'MatchWon' : 'MatchLost', CDPC);
 	}
 }
 
@@ -4653,7 +4887,7 @@ function string SetMaxUpgrade(int Count)
 {
 	CDGRI.MaxUpgrade = Max(0, Count);
 	MaxUpgrade = CDGRI.MaxUpgrade;
-	SaveConfig();
+	RoomStandard.ExtraChanged( "MaxUpgrade", true );
 	RefleshWebInfo();
 	return "MaxUpgradeCount=" $ string(CDGRI.MaxUpgrade);
 }
@@ -4661,7 +4895,7 @@ function string SetMaxUpgrade(int Count)
 function SetAntiOvercap(bool bAnti)
 {
 	AuthorityHandler.bAntiOvercap = bAnti;
-	AuthorityHandler.SaveConfig();
+	RoomStandard.ExtraChanged( "AntiOvercap", true );
 	ResynchSettings();
 	RefleshWebInfo();
 }
@@ -4854,7 +5088,7 @@ defaultproperties
 	SpawnPace=1.0
 	PerkIds=("commando","support","fieldmedic","gunslinger","sharpshooter","swat","berserker","demolitionist","firebug","survivalist")
 	FeatureNames=("scoreboard","deathrecap","leaderboard","badges","profilevote","replay")
-	NonCompetitiveSettings=("AutoPause","EnableReadySystem","ShareStats","RejoinRestore","RejoinHoldMinutes","DisabledFeatures","EnabledFeatures","ChatTranslation","CountHeadshotsPerPellet","ServerFamily","PublishedTemplates","DefaultTemplate","CustomMixes")
+	NonCompetitiveSettings=("AutoPause","EnableReadySystem","ShareStats","MatchEndResults","StandardWhenEmpty","RejoinRestore","RejoinHoldMinutes","DisabledFeatures","EnabledFeatures","ChatTranslation","CountHeadshotsPerPellet","ServerFamily","PublishedTemplates","DefaultTemplate","CustomMixes")
 	RecordedElsewhere=("SpawnCycle","MaxMonsters","CohortSize","WaveSizeFakes","SpawnMod","SpawnPoll","ScrakeHPFakes","FleshpoundHPFakes","QuarterPoundHPFakes","TrashHPFakes","AlbinoAlphas","AlbinoCrawlers","AlbinoGorefasts","DisableRobots","FleshpoundRageSpawns","StartingWeaponTier","StartwithFullAmmo","StartwithFullArmor","StartwithFullGrenade","ZedsTeleportCloser","DifficultyMode","CycleSource","StartDifficulty","DifficultySeed","ProgressiveEndless")
 	StageIgnoredSettings=("Boss","BossCount","DisableBoss","TraderTime","LoopWaves")
 	OptInFeatureNames=("autoupdate")	

@@ -8,6 +8,11 @@ protected function string ReadIndicator()
 	return Outer.NoZedTime;
 }
 
+function KeepIndicator( const string Val )
+{
+	Outer.default.NoZedTime = Val;
+}
+
 protected function WriteIndicator( const out string Val )
 {
 	Outer.NoZedTime = Val;

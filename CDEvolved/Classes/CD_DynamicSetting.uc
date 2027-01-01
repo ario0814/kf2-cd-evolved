@@ -41,6 +41,9 @@ var CD_ValueProgram StagedRegulator;
 
 var array<string> IniDefsArray;
 
+// The wave and the players the value in effect was made for (RegulateValue)
+var int RegulatedWave, RegulatedPlayers;
+
 var const string IniDefsArrayName;
 // Default must be set within [min,max]; the default is *not* bounds-checked
 var const string OptionName;
@@ -170,6 +173,12 @@ protected function string PrettyValue( const float RawValue )
 	return string(RawValue);
 }
 
+/* Each setting's own var (CD_Setting) */
+function KeepIndicator( const string Val )
+{
+	LogInternal( OptionName $ " has no KeepIndicator: its standard is not saved", 'CD' );
+}
+
 function string GetCurrentIndicator()
 {
 	return ReadIndicator();
@@ -282,6 +291,11 @@ function string ChatWriteCommand( const out array<string> params )
 	return StatusMsg;
 }
 
+function string GetDefaultIndicator()
+{
+	return string( DefaultSettingValue );
+}
+
 function InitFromOptions( const out string Options )
 {
 	local string UserInd, StatusMsg;
@@ -352,6 +366,8 @@ function string RegulateValue( const int OverrideWaveNum )
 
 	StatusMsg = "";
 
+	RegulatedWave = OverrideWaveNum;
+	RegulatedPlayers = NumPlayersPlusDebug;
 	if ( None != ActualRegulator )
 	{
 		OldValue = ReadValue();
@@ -396,6 +412,89 @@ final private function float ClampedGetValue( const int OverrideWaveNum, const i
 function string GetOptionName()
 {
 	return OptionName;
+}
+
+/* The value this setting has, or will have, in a wave with that many players */
+function float ValueFor( int Wave, int Players )
+{
+	return ActualRegulator != None ? ClampedGetValue( Wave, Outer.WaveMax, Players, Outer.MaxPlayers ) : ReadValue();
+}
+
+/* The value for the screens that only show it: a plain number as it is, a table or a formula as the number
+   in effect and what it goes by, "14 (4P)" with four players, "14 (W3 4P)" when the wave counts too.
+   bInEffect: as fixed when the wave began (a running or ended wave), else as the next wave will have it. */
+function string ShownValue( bool bInEffect )
+{
+	local string Ind, By;
+	local int Wave, Players;
+	local float V;
+
+	Ind = ReadIndicator();
+	if ( ActualRegulator == None )
+	{
+		return Ind;
+	}
+	if ( bInEffect && RegulatedWave > 0 )
+	{
+		Wave = RegulatedWave;
+		Players = Max( 1, RegulatedPlayers );
+		V = ReadValue();
+	}
+	else
+	{
+		Wave = Clamp( Outer.WaveNum + 1, 1, Outer.WaveMax );
+		Players = Max( 1, Outer.NumPlayers + Outer.DebugExtraProgramPlayers );
+		V = ValueFor( Wave, Players );
+	}
+	if ( !( Left( Ind, 6 ) ~= "table;" ) )
+	{
+		By = "W" $ Wave $ " " $ Players $ "P";
+	}
+	else
+	{
+		By = InStr( Ind, "/" ) != INDEX_NONE ? "W" $ Wave : "";
+		if ( InStr( Ind, "," ) != INDEX_NONE )
+		{
+			By $= ( By != "" ? " " : "" ) $ Players $ "P";
+		}
+	}
+	return ShortNumber( V ) $ ( By != "" ? " (" $ By $ ")" : "" );
+}
+
+/* 14.0000 -> 14, 0.7500 -> 0.75 */
+static function string ShortNumber( float V )
+{
+	local string S;
+
+	if ( Abs( V - Round( V ) ) < 0.0005 )
+	{
+		return string( Round( V ) );
+	}
+	S = string( V );
+	while ( Right( S, 1 ) == "0" )
+	{
+		S = Left( S, Len( S ) - 1 );
+	}
+	return S;
+}
+
+/* The number in a setting's text, for clients: they get the text only. "table;1,2,3/4,5,6" gives the
+   wave's row and the players' column (the last ones repeat); 0 for the other formulas, which only the server knows */
+static function float TextValue( string Indicator, int Wave, int Players )
+{
+	local array<string> Rows, Cols;
+
+	if ( !( Left( Indicator, 6 ) ~= "table;" ) )
+	{
+		return float( Indicator );
+	}
+	ParseStringIntoArray( Mid( Indicator, 6 ), Rows, "/", true );
+	if ( Rows.Length == 0 )
+	{
+		return 0.f;
+	}
+	ParseStringIntoArray( Rows[Clamp( Wave - 1, 0, Rows.Length - 1 )], Cols, ",", false );
+	return Cols.Length > 0 ? float( Cols[Clamp( Players - 1, 0, Cols.Length - 1 )] ) : 0.f;
 }
 
 function bool GetChatReadCommand( out StructChatCommand scc )

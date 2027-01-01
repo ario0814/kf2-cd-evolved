@@ -6,6 +6,11 @@ protected function string ReadIndicator()
 	return Outer.BossHPFakes;
 }
 
+function KeepIndicator( const string Val )
+{
+	Outer.default.BossHPFakes = Val;
+}
+
 protected function WriteIndicator( const out string Ind )
 {
 	Outer.BossHPFakes = Ind;

@@ -9,6 +9,11 @@ protected function string ReadIndicator()
 	return Outer.BossCount;
 }
 
+function KeepIndicator( const string Val )
+{
+	Outer.default.BossCount = Val;
+}
+
 protected function WriteIndicator( const out string Val )
 {
 	Outer.BossCount = Val;

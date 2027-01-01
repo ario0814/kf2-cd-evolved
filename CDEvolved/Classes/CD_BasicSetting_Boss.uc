@@ -6,6 +6,11 @@ protected function string ReadIndicator()
 	return Outer.Boss; 
 }
 
+function KeepIndicator( const string Val )
+{
+	Outer.default.Boss = Val;
+}
+
 protected function WriteIndicator( const out string Val )
 {
 	Outer.Boss = Val; 

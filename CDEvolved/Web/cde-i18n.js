@@ -140,9 +140,9 @@
 		}
 	}
 
-	// The language menu, on top of the navigation of every page.
-	function menu(lang, choice, label, autoName, langs) {
-		var nav = document.getElementById('menu'), box, sel, i, o;
+	// The language menu, on top of the navigation of every page, and the one way back to the new screens (WebAdmin v2).
+	function menu(lang, choice, label, autoName, langs, back) {
+		var nav = document.getElementById('menu'), box, sel, i, o, b;
 		if (!nav || document.getElementById('cdeLang')) {
 			return;
 		}
@@ -172,6 +172,18 @@
 			x.send();
 		};
 		box.appendChild(sel);
+		if (back) {
+			b = document.createElement('button');
+			b.type = 'button';
+			b.innerHTML = back;
+			b.style.cssText = 'display:block;width:100%;margin-top:6px;padding:4px 8px;background:#1c1c1c;color:#eee;border:1px solid #555;font-size:12px;cursor:pointer;text-transform:none';
+			b.onclick = function () {
+				// CD_AdminV2.UsesOldScreens reads this cookie; app.js sets it
+				document.cookie = 'cdeui=; path=' + (window.webadminPath || '/') + '; max-age=0; SameSite=Lax';
+				location.href = window.webadminPath + '/cde/v2/';
+			};
+			box.appendChild(b);
+		}
 		nav.insertBefore(box, nav.firstChild);
 	}
 
@@ -191,6 +203,11 @@
 	}
 
 	window.cdeI18n = {
+		// One text, for the WebAdmin v2 page: the translation, or null.
+		text: function (s) {
+			var n = norm(s);
+			return Object.prototype.hasOwnProperty.call(blocks, n) ? blocks[n] : lookup(s);
+		},
 		// keys: "<kind><English>" joined by "~" (kind T text, P pattern, B paragraph,
 		// G missing tooltip); values: the same order, empty when not translated.
 		// Both are %u-escaped (unescape) so that they stay plain ASCII on the server.
@@ -222,9 +239,9 @@
 				return b.len - a.len;
 			});
 		},
-		start: function (lang, choice, label, autoName, langs, nav) {
+		start: function (lang, choice, label, autoName, langs, nav, back) {
 			function go() {
-				menu(lang, choice, label, autoName, langs);
+				menu(lang, choice, label, autoName, langs, back);
 				relabel(nav || []);
 				walk(document.body);
 				fixTitle();

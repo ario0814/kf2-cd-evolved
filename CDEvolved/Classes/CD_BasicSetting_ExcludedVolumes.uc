@@ -11,6 +11,11 @@ protected function string ReadIndicator()
 	return Outer.ExcludedVolumes;
 }
 
+function KeepIndicator( const string Val )
+{
+	Outer.default.ExcludedVolumes = Val;
+}
+
 protected function WriteIndicator( const out string Val )
 {
 	Outer.ExcludedVolumes = Val;

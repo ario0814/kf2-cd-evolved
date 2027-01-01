@@ -70,3 +70,13 @@ function string GetBriefChatLine();
  */
 function string GetCurrentIndicator();
 function string GetStagedIndicator();
+
+/*
+ * Makes Val the server's standard value of this setting: the class default of
+ * its var in CD_Survival, which is what the ini is written from
+ * (CD_RoomStandard). The value in effect does not change.
+ */
+function KeepIndicator( const string Val );
+
+/* What a blank ini line stands for */
+function string GetDefaultIndicator();

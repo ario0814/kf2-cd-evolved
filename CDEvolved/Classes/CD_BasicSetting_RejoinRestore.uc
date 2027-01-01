@@ -10,6 +10,11 @@ protected function string ReadIndicator()
 	return Outer.RejoinRestore;
 }
 
+function KeepIndicator( const string Val )
+{
+	Outer.default.RejoinRestore = Val;
+}
+
 protected function WriteIndicator( const out string Val )
 {
 	Outer.RejoinRestore = Val;

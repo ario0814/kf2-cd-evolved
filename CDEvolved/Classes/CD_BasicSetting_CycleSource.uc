@@ -10,6 +10,11 @@ protected function string ReadIndicator()
 	return Outer.CycleSource;
 }
 
+function KeepIndicator( const string Val )
+{
+	Outer.default.CycleSource = Val;
+}
+
 protected function WriteIndicator( const out string Val )
 {
 	Outer.CycleSource = Val;

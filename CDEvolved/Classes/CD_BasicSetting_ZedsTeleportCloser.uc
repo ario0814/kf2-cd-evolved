@@ -6,6 +6,11 @@ protected function string ReadIndicator()
 	return Outer.ZedsTeleportCloser;
 }
 
+function KeepIndicator( const string Val )
+{
+	Outer.default.ZedsTeleportCloser = Val;
+}
+
 protected function WriteIndicator( const out string Val )
 {
 	Outer.ZedsTeleportCloser = Val; 

@@ -238,6 +238,21 @@
      "view": 0
     },
     {
+     "id": "cdresetrecords",
+     "names": [
+      "!cdresetrecords",
+      "!cdrr"
+     ],
+     "cat": "info",
+     "params": [
+      "ranking|stats|matches",
+      "yes|undo"
+     ],
+     "desc": "Start the rankings, the map and cycle totals or the list of matches again from now; nothing is deleted, undo brings the older ones back",
+     "auth": 4,
+     "view": 1
+    },
+    {
      "id": "cdcard",
      "names": [
       "!cdcard",
@@ -565,14 +580,28 @@
      "view": 3
     },
     {
+     "id": "cdrecords",
+     "names": [
+      "!cdrecords",
+      "!cdrec"
+     ],
+     "cat": "client",
+     "params": [],
+     "desc": "Open this server's past matches and rankings",
+     "auth": 0,
+     "view": 3
+    },
+    {
      "id": "cdrs",
      "names": [
       "!cdrs",
       "!cdresetsettings"
      ],
      "cat": "client",
-     "params": [],
-     "desc": "Reset strange CD settings",
+     "params": [
+      "show|back|save"
+     ],
+     "desc": "Reset strange CD settings; show: what differs from the server's standard, back: return to the standard now, save: make the present settings the standard (admin)",
      "auth": 0,
      "view": 0
     },
@@ -1139,6 +1168,34 @@
      "write": true
     },
     {
+     "id": "cdmer",
+     "names": [
+      "!cdmatchendresults",
+      "!cdmer"
+     ],
+     "cat": "settings",
+     "group": "other",
+     "option": "MatchEndResults",
+     "dynamic": false,
+     "values": "victory|defeat|both|off",
+     "read": true,
+     "write": true
+    },
+    {
+     "id": "cdswe",
+     "names": [
+      "!cdstandardwhenempty",
+      "!cdswe"
+     ],
+     "cat": "settings",
+     "group": "other",
+     "option": "StandardWhenEmpty",
+     "dynamic": false,
+     "values": "true|false",
+     "read": true,
+     "write": true
+    },
+    {
      "id": "cdrejoin",
      "names": [
       "!cdrejoin",
@@ -1663,6 +1720,14 @@
       "name": "Share Stats",
       "help": "true lets players view each other's numbers on the result screen. false shows each player only their own."
      },
+     "MatchEndResults": {
+      "name": "Results after a Match",
+      "help": "When the result screen opens by itself at the end of a match: victory, defeat, both or off. Otherwise the map vote opens and the results are one tab away. Players can choose for themselves in their options."
+     },
+     "StandardWhenEmpty": {
+      "name": "Standard Settings When Empty",
+      "help": "Dedicated servers: a change made in the game is for now only, and when everyone has left the settings go back to the server's standard (KFCDEvolved.ini and the WebAdmin). Off: every change is saved. Only an admin can change this."
+     },
      "RejoinRestore": {
       "name": "Rejoin Restore",
       "help": "true: a player whose connection drops gets their Dosh, weapons (with upgrades and ammo), grenades and armor back when they rejoin the same match. Health is not kept. Kept for RejoinKeepMinutes (KFCDEvolved.ini, 15 by default). false: KF2's own rejoin (starting weapons)."
@@ -1876,6 +1941,14 @@
      "ShareStats": {
       "name": "戦績の共有",
       "help": "true にすると、試合結果画面でほかのプレイヤーの成績も見られます。false では自分の数値だけを表示します。"
+     },
+     "MatchEndResults": {
+      "name": "試合後の結果画面",
+      "help": "試合が終わったとき、結果画面を自動で開く条件です。victory（勝利のみ）、defeat（敗北のみ）、both（両方）、off（開かない）。開かないときはマップ投票が開き、結果はタブから見られます。プレイヤーは自分のオプションで変えられます。"
+     },
+     "StandardWhenEmpty": {
+      "name": "無人になったら標準に戻す",
+      "help": "専用サーバー用です。ゲーム内での変更は一時的なものになり、全員が抜けるとサーバーの標準（KFCDEvolved.ini と WebAdmin の値）に戻ります。オフにすると、変更はすべて保存されます。変えられるのは管理者だけです。"
      },
      "RejoinRestore": {
       "name": "再接続時の復元",
@@ -2091,6 +2164,14 @@
       "name": "共享战绩",
       "help": "设为 true 时，可在比赛结果界面查看其他玩家的战绩。false 时只显示自己的数据。"
      },
+     "MatchEndResults": {
+      "name": "赛后结果画面",
+      "help": "比赛结束时自动打开结果画面的条件：victory（仅胜利）、defeat（仅失败）、both（两者）、off（不打开）。不打开时会显示地图投票，结果可从标签页查看。玩家可以在自己的选项中更改。"
+     },
+     "StandardWhenEmpty": {
+      "name": "无人时恢复标准设置",
+      "help": "用于专用服务器。游戏内的更改只是临时的，所有人离开后，设置会恢复为服务器的标准（KFCDEvolved.ini 和 WebAdmin 中的值）。关闭时，所有更改都会保存。只有管理员可以更改此项。"
+     },
      "RejoinRestore": {
       "name": "重连恢复",
       "help": "true：掉线后重新加入同一场比赛的玩家，会取回断线前的钱、武器（含升级与弹药）、手雷和护甲。生命值不保留。保存时间为 RejoinKeepMinutes（KFCDEvolved.ini，默认 15 分钟）。false：KF2 原版的重连（初始装备）。"
@@ -2304,6 +2385,14 @@
      "ShareStats": {
       "name": "公開戰績",
       "help": "設為 true 時，玩家可在比賽結果畫面互相查看戰績。設為 false 時，玩家只能看到自己的戰績。"
+     },
+     "MatchEndResults": {
+      "name": "賽後結果畫面",
+      "help": "比賽結束時自動開啟結果畫面的條件：victory（僅勝利）、defeat（僅失敗）、both（兩者）、off（不開啟）。不開啟時會顯示地圖投票，結果可從分頁查看。玩家可以在自己的選項中變更。"
+     },
+     "StandardWhenEmpty": {
+      "name": "無人時恢復標準設定",
+      "help": "用於專用伺服器。遊戲內的變更只是暫時的，所有人離開後，設定會恢復為伺服器的標準（KFCDEvolved.ini 和 WebAdmin 中的值）。關閉時，所有變更都會儲存。只有管理員可以變更此項。"
      },
      "RejoinRestore": {
       "name": "重連恢復",
@@ -2519,6 +2608,14 @@
       "name": "통계 공유",
       "help": "true로 설정하면 경기 결과 화면에서 서로의 통계를 볼 수 있습니다. false로 설정하면 자신의 통계만 볼 수 있습니다."
      },
+     "MatchEndResults": {
+      "name": "경기 후 결과 화면",
+      "help": "경기가 끝났을 때 결과 화면을 자동으로 여는 조건입니다: victory(승리만), defeat(패배만), both(둘 다), off(열지 않음). 열지 않을 때는 맵 투표가 열리고 결과는 탭에서 볼 수 있습니다. 플레이어는 자신의 옵션에서 바꿀 수 있습니다."
+     },
+     "StandardWhenEmpty": {
+      "name": "비면 표준 설정으로 복귀",
+      "help": "전용 서버용입니다. 게임 안에서 바꾼 설정은 임시이며, 모두 나가면 서버 표준(KFCDEvolved.ini와 WebAdmin의 값)으로 돌아갑니다. 끄면 모든 변경이 저장됩니다. 관리자만 바꿀 수 있습니다."
+     },
      "RejoinRestore": {
       "name": "재접속 복원",
       "help": "true: 연결이 끊긴 뒤 같은 경기에 재접속하면 Dosh, 무기(업그레이드 및 탄약 포함), 수류탄, 방어구가 복원됩니다. 체력은 복원되지 않습니다. 보관 시간은 RejoinKeepMinutes(KFCDEvolved.ini, 기본 15분)로 설정합니다. false: KF2 기본 재접속 방식을 사용합니다(시작 무기 지급)."
@@ -2732,6 +2829,14 @@
      "ShareStats": {
       "name": "Общий доступ к статистике",
       "help": "true — на экране итогов видна статистика других игроков. false — каждый видит только свою."
+     },
+     "MatchEndResults": {
+      "name": "Итоги после матча",
+      "help": "Когда экран итогов открывается сам в конце матча: victory (после победы), defeat (после поражения), both (всегда) или off (никогда). Иначе открывается голосование за карту, а итоги - на соседней вкладке. Игроки могут выбрать своё в личных настройках."
+     },
+     "StandardWhenEmpty": {
+      "name": "Стандарт, когда пусто",
+      "help": "Для выделенных серверов: изменение в игре временное, а когда все уйдут, вернётся стандарт сервера (KFCDEvolved.ini и WebAdmin). Выключено: каждое изменение сохраняется. Менять может только админ."
      },
      "RejoinRestore": {
       "name": "Восстановление при переподключении",
@@ -2947,6 +3052,14 @@
       "name": "Compartilhar estatísticas",
       "help": "true deixa os jogadores verem os números uns dos outros na tela de resultado. false mostra a cada jogador só os seus."
      },
+     "MatchEndResults": {
+      "name": "Resultados após a partida",
+      "help": "Quando a tela de resultados abre sozinha no fim da partida: victory (só vitória), defeat (só derrota), both (as duas) ou off (nunca). Caso contrário abre a votação de mapa, e os resultados ficam na aba ao lado. Cada jogador pode escolher nas suas opções."
+     },
+     "StandardWhenEmpty": {
+      "name": "Voltar ao Padrão ao Esvaziar",
+      "help": "Servidores dedicados: uma mudança feita no jogo é só temporária e, quando todos saem, as configurações voltam ao padrão do servidor (KFCDEvolved.ini e o WebAdmin). Desligado: toda mudança é salva. Só um admin pode mudar isto."
+     },
      "RejoinRestore": {
       "name": "Restaurar ao reconectar",
       "help": "true: se a conexão cair, o jogador recupera a Grana, as armas (com melhorias e munição), as granadas e a armadura ao voltar à mesma partida. A vida não é preservada. O prazo em minutos é definido por RejoinKeepMinutes (KFCDEvolved.ini, 15 por padrão). false: reconexão padrão do KF2 com as armas iniciais."
@@ -3160,6 +3273,14 @@
      "ShareStats": {
       "name": "Partage des stats",
       "help": "true permet aux joueurs de voir les chiffres des autres sur l'écran des résultats. false ne montre à chacun que les siens."
+     },
+     "MatchEndResults": {
+      "name": "Résultats après la partie",
+      "help": "Quand l'écran de résultats s'ouvre tout seul en fin de partie : victory (victoire seulement), defeat (défaite seulement), both (les deux) ou off (jamais). Sinon le vote de carte s'ouvre, et les résultats sont dans l'onglet voisin. Chaque joueur peut choisir dans ses options."
+     },
+     "StandardWhenEmpty": {
+      "name": "Retour au standard si vide",
+      "help": "Serveurs dédiés : un changement fait en jeu est provisoire, et quand tout le monde est parti, les paramètres reviennent au standard du serveur (KFCDEvolved.ini et le WebAdmin). Désactivé : chaque changement est enregistré. Seul un admin peut modifier ceci."
      },
      "RejoinRestore": {
       "name": "Récupération au retour",
@@ -3375,6 +3496,14 @@
       "name": "Statistiche condivise",
       "help": "true permette ai giocatori di vedere i numeri degli altri nella schermata dei risultati. Con false ognuno vede solo i propri."
      },
+     "MatchEndResults": {
+      "name": "Risultati a fine partita",
+      "help": "Quando la schermata dei risultati si apre da sola a fine partita: victory (solo vittoria), defeat (solo sconfitta), both (entrambe) o off (mai). Altrimenti si apre il voto della mappa e i risultati sono nella scheda accanto. Ogni giocatore può scegliere nelle proprie opzioni."
+     },
+     "StandardWhenEmpty": {
+      "name": "Torna allo standard se vuoto",
+      "help": "Server dedicati: una modifica fatta in gioco è solo temporanea e, quando tutti sono usciti, le impostazioni tornano allo standard del server (KFCDEvolved.ini e il WebAdmin). Disattivato: ogni modifica viene salvata. Solo un admin può cambiarlo."
+     },
      "RejoinRestore": {
       "name": "Ripristino al rientro",
       "help": "true: chi perde la connessione riottiene denaro, armi (con potenziamenti e munizioni), granate e armatura quando rientra nella stessa partita. La salute non viene conservata. Si conserva per RejoinKeepMinutes (KFCDEvolved.ini, 15 di base). false: rientro standard di KF2 (armi iniziali)."
@@ -3588,6 +3717,14 @@
      "ShareStats": {
       "name": "Statistik teilen",
       "help": "Mit true sehen die Spieler auf dem Ergebnisbildschirm auch die Werte der anderen. Mit false sieht jeder nur die eigenen."
+     },
+     "MatchEndResults": {
+      "name": "Ergebnisse nach dem Match",
+      "help": "Wann der Ergebnisbildschirm am Ende eines Matches von selbst aufgeht: victory (nur Sieg), defeat (nur Niederlage), both (beides) oder off (nie). Sonst öffnet sich die Kartenabstimmung, und die Ergebnisse sind einen Reiter weiter. Spieler können es in ihren Optionen selbst wählen."
+     },
+     "StandardWhenEmpty": {
+      "name": "Leer: zurück zum Standard",
+      "help": "Dedizierte Server: Eine Änderung im Spiel gilt nur vorläufig, und wenn alle gegangen sind, gilt wieder der Standard des Servers (KFCDEvolved.ini und das WebAdmin). Aus: Jede Änderung wird gespeichert. Nur ein Admin kann das ändern."
      },
      "RejoinRestore": {
       "name": "Stand nach Wiedereinstieg",
@@ -3803,6 +3940,14 @@
       "name": "Compartir estadísticas",
       "help": "true permite a los jugadores ver los datos de los demás en la pantalla de resultados. Con false cada uno ve solo los suyos."
      },
+     "MatchEndResults": {
+      "name": "Resultados tras la partida",
+      "help": "Cuándo se abre sola la pantalla de resultados al acabar la partida: victory (solo victoria), defeat (solo derrota), both (ambas) u off (nunca). Si no, se abre la votación de mapa y los resultados están en la pestaña de al lado. Cada jugador puede elegir en sus opciones."
+     },
+     "StandardWhenEmpty": {
+      "name": "Volver al estándar si se vacía",
+      "help": "Servidores dedicados: un cambio hecho en el juego es solo temporal y, cuando todos se han ido, los ajustes vuelven a los estándar del servidor (KFCDEvolved.ini y el WebAdmin). Desactivado: cada cambio se guarda. Solo un admin puede cambiarlo."
+     },
      "RejoinRestore": {
       "name": "Recuperar al volver",
       "help": "true: un jugador que pierde la conexión recupera su dinero, armas (con mejoras y munición), granadas y armadura al volver a la misma partida. La salud no se conserva. Se guarda durante RejoinKeepMinutes (KFCDEvolved.ini, 15 por defecto). false: la reconexión propia de KF2 (armas iniciales)."
@@ -4017,6 +4162,14 @@
       "name": "Udostępnianie statystyk",
       "help": "true pozwala graczom oglądać nawzajem swoje liczby na ekranie wyników. Przy false każdy widzi tylko własne."
      },
+     "MatchEndResults": {
+      "name": "Wyniki po meczu",
+      "help": "Kiedy ekran wyników otwiera się sam po meczu: victory (tylko zwycięstwo), defeat (tylko porażka), both (oba) albo off (nigdy). W przeciwnym razie otwiera się głosowanie na mapę, a wyniki są na sąsiedniej karcie. Gracze mogą wybrać to sami w swoich opcjach."
+     },
+     "StandardWhenEmpty": {
+      "name": "Standard, gdy serwer pusty",
+      "help": "Serwery dedykowane: zmiana w grze jest tylko tymczasowa, a gdy wszyscy wyjdą, wracają standardowe ustawienia serwera (KFCDEvolved.ini i WebAdmin). Wyłączone: każda zmiana jest zapisywana. Może to zmienić tylko admin."
+     },
      "RejoinRestore": {
       "name": "Przywracanie po powrocie",
       "help": "true: gracz, któremu zerwało połączenie, po powrocie do tego samego meczu odzyskuje forsę, broń (z ulepszeniami i amunicją), granaty i pancerz. Zdrowie nie jest zachowywane. Dane są przechowywane przez RejoinKeepMinutes (KFCDEvolved.ini, domyślnie 15). false: zwykły powrót z KF2 (broń startowa)."
@@ -4142,7 +4295,41 @@
       "help": "Przy ZTSpawnMode=clockwork: ile razy wydłuża się odstęp między spawnami w czasie zetów. 1 oznacza brak spowolnienia. 1-10."
      }
     }
-   }
+   },
+   "mmGuide": [
+    [
+     8,
+     12,
+     24,
+     24,
+     24,
+     24
+    ],
+    [
+     12,
+     18,
+     32,
+     32,
+     32,
+     32
+    ],
+    [
+     16,
+     24,
+     36,
+     36,
+     40,
+     44
+    ],
+    [
+     24,
+     32,
+     44,
+     48,
+     52,
+     56
+    ]
+   ]
   };
   if (typeof module === 'object' && module.exports) module.exports = D;
   else root.CDCommandData = D;

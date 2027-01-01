@@ -7,6 +7,7 @@ class xUI_CycleMenu_Preset extends KFGUI_MultiComponent
 var KFGUI_CheckBox FavoriteFilter;
 var KFGUI_ComboBox TierFilter;       // All / S / A / B / C / D (#25)
 var bool bListDirty;                 // rebuild the list on the next draw
+var bool bAllScored;                 // until then a few cycles are scored per frame (on a server the client has no scores yet)
 var KFGUI_ColumnList CycleList;
 var KFGUI_RightClickMenu CycleRClicker;
 var editinline export KFGUI_RightClickMenu CycleRightClick;
@@ -57,7 +58,7 @@ function DrawMenu()
 	local bool bFavorite;
 	local CD_SpawnCycle_Preset SpawnCyclePreset;
 	local CD_SpawnCycleCatalog Catalog;
-	local CD_CycleScorer.CycleScore Score;
+	local CD_CycleScorer.CycleScore Score, NoScore;
 
 	Super.DrawMenu();
 	
@@ -65,6 +66,12 @@ function DrawMenu()
 	FavoriteFilter.ToolTip=FavoriteFilterToolTip;
 	FavoriteFilter.bChecked = bFiltered;
 	DrawBoxDescription(FavoriteFilterString, FavoriteFilter, 0.4);
+
+	if (!bAllScored && GetCDPC().SpawnCycleCatalog != None)
+	{
+		bAllScored = GetCDPC().SpawnCycleCatalog.ScoreMore(2);
+		bListDirty = bListDirty || bAllScored;
+	}
 
 	if(bListDirty || (CycleList.ListCount == 0 && !FavoriteFilter.bChecked && TierFilter.SelectedIndex == 0))
 	{
@@ -82,7 +89,8 @@ function DrawMenu()
 				continue;
 			}
 			// Difficulty score at the baseline (#25), computed once per cycle
-			if (Catalog.GetPresetScore(i, Score))
+			Score = NoScore;
+			if (Catalog.IsPresetScored(i) && Catalog.GetPresetScore(i, Score))
 			{
 				if (TierFilter.SelectedIndex > 0 && Score.Tier != TierFilter.GetCurrent())
 				{
@@ -100,9 +108,9 @@ function DrawMenu()
 					++skipped;
 					continue;
 				}
-				TierS = "-";
-				ScoreS = "-";
-				HoES = "-";
+				TierS = Catalog.IsPresetScored(i) ? "-" : "...";
+				ScoreS = TierS;
+				HoES = TierS;
 			}
 			// Sort keys: hardest Tier first, scores as numbers
 			SortS = (bFavorite ? "0" : "1") $ "\n" $ S

@@ -6,6 +6,11 @@ protected function string ReadIndicator()
 	return Outer.DisableSpawners;
 }
 
+function KeepIndicator( const string Val )
+{
+	Outer.default.DisableSpawners = Val;
+}
+
 protected function WriteIndicator( const out string Val )
 {
 	Outer.DisableSpawners = Val; 

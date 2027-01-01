@@ -29,6 +29,49 @@ static final function Color WithAlpha(Color C, byte Alpha)
 	return C;
 }
 
+/* Japanese and Chinese have no spaces: whether a line may end before character i of S. Korean has
+   spaces. A line does not begin with a closing mark or a small kana, nor end with an opening one */
+static function bool MayBreak(string S, int i)
+{
+	local int A, B;
+
+	if (i <= 0 || i >= Len(S))
+		return false;
+	A = Asc(Mid(S, i - 1, 1));
+	B = Asc(Mid(S, i, 1));
+	return (IsCJK(A) || IsCJK(B)) && A != 32 && B != 32 && !NotFirst(B) && !NotLast(A);
+}
+
+static private function bool IsCJK(int C)
+{
+	return (C >= 0x2E80 && C <= 0x9FFF) || (C >= 0xFF00 && C <= 0xFFEF);
+}
+
+static private function bool NotFirst(int C)
+{
+	switch (C)
+	{
+		case 33: case 37: case 41: case 44: case 46: case 58: case 59: case 63: case 93:
+		case 0x3001: case 0x3002: case 0x3005: case 0x3009: case 0x300B: case 0x300D: case 0x300F: case 0x3011:
+		case 0x3041: case 0x3043: case 0x3045: case 0x3047: case 0x3049: case 0x3063: case 0x3083: case 0x3085: case 0x3087:
+		case 0x30A1: case 0x30A3: case 0x30A5: case 0x30A7: case 0x30A9: case 0x30C3: case 0x30E3: case 0x30E5: case 0x30E7:
+		case 0x30FB: case 0x30FC: case 0xFF01: case 0xFF05: case 0xFF09: case 0xFF0C: case 0xFF0E: case 0xFF1A: case 0xFF1B: case 0xFF1F:
+			return true;
+	}
+	return false;
+}
+
+static private function bool NotLast(int C)
+{
+	switch (C)
+	{
+		case 35: case 36: case 40: case 91:
+		case 0x3008: case 0x300A: case 0x300C: case 0x300E: case 0x3010: case 0xFF08:
+			return true;
+	}
+	return false;
+}
+
 defaultproperties
 {
 	Backdrop=(R=16, G=19, B=24, A=245)

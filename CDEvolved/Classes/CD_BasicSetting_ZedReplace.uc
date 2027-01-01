@@ -11,6 +11,11 @@ protected function string ReadIndicator()
 	return Outer.ZedReplace;
 }
 
+function KeepIndicator( const string Val )
+{
+	Outer.default.ZedReplace = Val;
+}
+
 protected function WriteIndicator( const out string Val )
 {
 	Outer.ZedReplace = Val;

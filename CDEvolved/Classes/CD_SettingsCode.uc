@@ -17,8 +17,9 @@
 //   through the same chat command handler as typing it, so permissions and
 //   the moment a change takes effect are the same as in chat.
 //
-// Setting values never contain "/" or "=" (they use letters, digits and
-// ". , ; * _"), so those two characters separate the entries.
+// Setting values never contain "=" (they use letters, digits and ". , ; * _"),
+// and only a table has "/", between its rows. So "/" separates the entries, and
+// an entry without "=" after a table is that table's next row.
 //=============================================================================
 
 class CD_SettingsCode extends Object
@@ -137,6 +138,11 @@ static function int Parse(string Code, out array<string> Keys, out array<string>
 		}
 
 		Eq = InStr(Entry, "=");
+		if (Eq == INDEX_NONE && Values.Length > 0 && Left(Values[Values.Length - 1], 6) == "table;" && InStr(Entry, " ") == INDEX_NONE)
+		{
+			Values[Values.Length - 1] $= "/" $ Entry; // the next row of a table
+			continue;
+		}
 		if (Eq <= 0 || Eq == Len(Entry) - 1 || InStr(Entry, " ") != INDEX_NONE)
 		{
 			Bad++;

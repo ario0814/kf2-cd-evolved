@@ -6,6 +6,11 @@ protected function string ReadIndicator()
 	return Outer.BossDifficulty;
 }
 
+function KeepIndicator( const string Val )
+{
+	Outer.default.BossDifficulty = Val;
+}
+
 protected function WriteIndicator( const out string Val )
 {
 	Outer.BossDifficulty = Val; 

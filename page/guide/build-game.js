@@ -102,6 +102,10 @@ function section(lang, id) {
         if (parts.includes('up')) out.push(MUTED + p('g.higher') + DEF + '  ' + p('g.set.' + option + '.up'));
         if (parts.includes('down')) out.push(MUTED + p('g.lower') + DEF + '  ' + p('g.set.' + option + '.down'));
         if (parts.includes('note')) out.push(p('g.set.' + option + '.note'));
+        if (option === 'MaxMonsters') {
+          out.push('', HI + p('g.mm.h') + DEF, p('g.mm.p'), MUTED + p('g.mm.players') + '  1 / 2 / 3 / 4 / 5 / 6' + DEF);
+          D.mmGuide.forEach((v, i) => out.push(p('g.mm.' + i) + '  ' + HI + v.join(' / ') + DEF));
+        }
       });
       return [p('g.set.h'), out];
     case 'tier':

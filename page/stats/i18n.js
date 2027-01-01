@@ -11,6 +11,7 @@
 
   const T = {
     en: {
+      liteNote: "Only the totals of this match are kept here. Everything else is in the file {file} in KFGame/Stats on the server: load it on the stats page (page/stats.html) to see it.", liteLoading: "Loading the details of this match…", lbOff: "Clears off the ranking", lbOffNote: "Kept as a reference, with the reason they are not ranked.", colWhy: "Why", off_retry: "wave retried", off_cheat: "cheat used", off_unsure: "unclear (record of an older version)", off_practice: "practice wave", off_setting: "settings changed during the match", off_mode: "dynamic difficulty", off_training: "Training match", off_unranked: "a template with no ranking", hpfNote: "HPF{n}: the large zeds have the health for {n} players instead of the usual 6, so they die sooner.",
       title: 'CD Evolved Stats', navMatches: 'Matches', navPlayers: 'Players', language: 'Language',
       navLeaderboard: "Leaderboard", navWeekly: "Weekly", navCycles: "Cycles", boardsLoading: "Loading the leaderboard…", boardsFailed: "The leaderboard could not be loaded from the server.", lbHardest: "Hardest clears", lbHardestNote: "Ranked by the challenge score: the cycle scored at the difficulty, length, MM, WSF and cohort size the run was played at. Runs that used a wave retry are not ranked.", lbNoScore: "Challenge scores come from the server's records. With match files, only the fastest clears are shown.", lbFastest: "Fastest clears, same settings", lbFastestPick: "Settings", lbEmpty: "No cleared run yet.", lbRetried: "{n} cleared runs used a wave retry and are not ranked.", colScore: "Score", colTier: "Tier", colTeam: "Team", colWaveTime: "Wave time", colWeek: "Week", colRuns: "Runs", colBest: "Best", colDeathsPP: "Deaths per player", colRating: "Rating", colWeakWave: "Weakest wave", weakWave: "Wave {w} ({n} wipes)", wkThisWeek: "This week's Weekly CD", wkDates: "{from} – {to}", wkHowTo: "Play these settings on any map and difficulty to enter. In game, !cdweekly apply sets them.", wkNoPreset: "No Weekly CD this week (no cycle of Tier S or A for this length).", wkRanking: "This week's ranking", wkNone: "No run this week yet.", wkPast: "Past weeks", wkServerOnly: "The Weekly CD comes from a server's records; match files do not carry it.", cyTitle: "Measured cycles", cyNote: "Every match played with the cycle on this server. Deaths per player counts each player of each match. Ratings come from !cdrate.", cyNoteFiles: "Made from the loaded match files. Ratings come from a server's records.", cyEmpty: "No cycle has been measured yet.", cyPractice: "Practice the weakest wave in game with !cdpractice (no number: the wave this cycle wipes on most).",
       loadHead: 'Match data', loadDrop: 'Drop match files (CDEvolved_Match-*.json) here, or',
@@ -63,13 +64,14 @@
       lastPlayed: 'Last played', mainPerk: 'Main perk', killsPerMatch: 'Kills / match', damagePerMatch: 'Damage / match',
       deathsPerMatch: 'Deaths / match', axesHead: 'Average by axis', noBadges: 'No badges yet.',
       footer: 'CD Evolved stats. Match files are read in this browser only.',
-      footerServer: 'CD Evolved stats. The newest matches recorded on this server.',
+      footerServer: "CD Evolved stats. Every match recorded on this server; the newest ones with all their details.",
       lengthShort: 'Short', lengthMedium: 'Medium', lengthLong: 'Long',
       diff0: 'Normal', diff1: 'Hard', diff2: 'Suicidal', diff3: 'Hell on Earth',
       kind_Melee: 'Melee', kind_Ranged: 'Ranged', kind_Fire: 'Fire', kind_Bile: 'Bile', kind_Scream: 'Scream',
       kind_Explosion: 'Explosion', kind_Grab: 'Grab', kind_Toxic: 'Toxic', kind_Other: 'Other'
     },
     ja: {
+      liteNote: "この試合はここには合計だけが残っています。くわしい内容はサーバーの KFGame/Stats にある {file} にあり、戦績ページ（page/stats.html）に読み込むと見られます。", liteLoading: "この試合のくわしい内容を読み込んでいます…", lbOff: "ランキングの対象外のクリア", lbOffNote: "参考記録として、対象外の理由と一緒に残しています。", colWhy: "理由", off_retry: "ウェーブに再挑戦", off_cheat: "チートを使用", off_unsure: "旧版の記録のため判定できない", off_practice: "練習ウェーブ", off_setting: "試合中に設定を変更", off_mode: "動的難易度", off_training: "Training の試合", off_unranked: "ランキングのないテンプレート", hpfNote: "HPF{n}：大型 Zed の体力が、いつもの6人分ではなく{n}人分です（倒しやすい）。",
       title: 'CD Evolved 戦績', navMatches: '試合', navPlayers: 'プレイヤー', language: '言語',
       navLeaderboard: "リーダーボード", navWeekly: "Weekly", navCycles: "サイクル実測", boardsLoading: "リーダーボードを読み込んでいます…", boardsFailed: "サーバーからリーダーボードを読み込めませんでした。", lbHardest: "難しいクリア", lbHardestNote: "チャレンジスコア順：遊んだときの難易度・長さ・MM・WSF・コホートでサイクルを採点した値です。Wave のリトライを使った記録は順位に入りません。", lbNoScore: "チャレンジスコアはサーバーの記録にしかありません。試合ファイルからは、最速クリアだけを表示します。", lbFastest: "最速クリア（同じ設定）", lbFastestPick: "設定", lbEmpty: "まだクリアの記録がありません。", lbRetried: "{n} 件のクリアは Wave のリトライを使ったため、順位に入りません。", colScore: "スコア", colTier: "Tier", colTeam: "チーム", colWaveTime: "Wave の時間", colWeek: "週", colRuns: "記録数", colBest: "最速", colDeathsPP: "1人あたりの死亡", colRating: "評価", colWeakWave: "苦手 Wave", weakWave: "Wave {w}（全滅 {n} 回）", wkThisWeek: "今週の Weekly CD", wkDates: "{from} 〜 {to}", wkHowTo: "この設定なら、どのマップ・難易度でも参加できます。ゲーム内では !cdweekly apply で設定できます。", wkNoPreset: "今週の Weekly CD はありません（この長さに Tier S・A のサイクルがありません）。", wkRanking: "今週のランキング", wkNone: "今週の記録はまだありません。", wkPast: "過去の週", wkServerOnly: "Weekly CD はサーバーの記録にしかありません。試合ファイルには含まれません。", cyTitle: "サイクル実測", cyNote: "このサーバーでそのサイクルを遊んだすべての試合です。1人あたりの死亡は、試合ごとの各プレイヤーで割った値です。評価は !cdrate から。", cyNoteFiles: "読み込んだ試合ファイルから集計しています。評価はサーバーの記録にしかありません。", cyEmpty: "まだ実測されたサイクルがありません。", cyPractice: "苦手 Wave はゲーム内の !cdpractice で練習できます（Wave を省くと、そのサイクルで全滅が一番多い Wave）。",
       loadHead: '試合のデータ', loadDrop: '試合のファイル（CDEvolved_Match-*.json）をここにドロップするか、',
@@ -122,13 +124,14 @@
       lastPlayed: '最後のプレイ', mainPerk: 'メインパーク', killsPerMatch: 'キル / 試合', damagePerMatch: '与ダメージ / 試合',
       deathsPerMatch: '死亡 / 試合', axesHead: '軸ごとの平均', noBadges: 'バッジはまだありません。',
       footer: 'CD Evolved 戦績。試合のファイルはこのブラウザの中だけで読みます。',
-      footerServer: 'CD Evolved 戦績。このサーバーで記録した最近の試合です。',
+      footerServer: "CD Evolved 戦績。このサーバーで記録したすべての試合です。くわしい内容は新しい試合だけにあります。",
       lengthShort: 'ショート', lengthMedium: 'ミディアム', lengthLong: 'ロング',
       diff0: 'ノーマル', diff1: 'ハード', diff2: 'スーサイダル', diff3: 'Hell on Earth',
       kind_Melee: '近接', kind_Ranged: '遠距離', kind_Fire: '炎', kind_Bile: '胆汁', kind_Scream: '叫び',
       kind_Explosion: '爆発', kind_Grab: 'グラブ', kind_Toxic: '毒', kind_Other: 'その他'
     },
     'pt-BR': {
+      liteNote: "Aqui ficam só os totais desta partida. O resto está no arquivo {file}, em KFGame/Stats no servidor: carregue-o na página de estatísticas (page/stats.html) para ver.", liteLoading: "Carregando os detalhes desta partida…", lbOff: "Vitórias fora do ranking", lbOffNote: "Guardadas como referência, com o motivo de não contarem para o ranking.", colWhy: "Motivo", off_retry: "onda repetida", off_cheat: "trapaça usada", off_unsure: "incerto (registro de uma versão antiga)", off_practice: "onda de treino", off_setting: "configurações alteradas durante a partida", off_mode: "dificuldade dinâmica", off_training: "partida de Training", off_unranked: "modelo sem ranking", hpfNote: "HPF{n}: os Zeds grandes têm a vida para {n} jogadores em vez dos 6 de costume, então morrem antes.",
       title: "Estatísticas do CD Evolved",
       navMatches: "Partidas",
       navPlayers: "Jogadores",
@@ -437,7 +440,7 @@
       axesHead: "Média por eixo",
       noBadges: "Nenhum emblema ainda.",
       footer: "Estatísticas do CD Evolved. Os arquivos de partida são lidos só neste navegador.",
-      footerServer: "Estatísticas do CD Evolved. As partidas mais recentes registradas neste servidor.",
+      footerServer: "Estatísticas do CD Evolved. Todas as partidas registradas neste servidor; as mais novas com todos os detalhes.",
       lengthShort: "Curta",
       lengthMedium: "Média",
       lengthLong: "Longa",
@@ -456,6 +459,7 @@
       kind_Other: "Outro"
     },
     fr: {
+      liteNote: "Seuls les totaux de cette partie sont gardés ici. Le reste est dans le fichier {file}, dans KFGame/Stats sur le serveur : chargez-le dans la page de stats (page/stats.html) pour le voir.", liteLoading: "Chargement des détails de cette partie…", lbOff: "Victoires hors classement", lbOffNote: "Gardées comme référence, avec la raison pour laquelle elles ne sont pas classées.", colWhy: "Raison", off_retry: "vague rejouée", off_cheat: "triche utilisée", off_unsure: "incertain (enregistré par une ancienne version)", off_practice: "vague d'entraînement", off_setting: "paramètres modifiés en cours de match", off_mode: "difficulté dynamique", off_training: "Match Training", off_unranked: "un modèle sans classement", hpfNote: "HPF{n} : les grands zeds ont la santé prévue pour {n} joueurs au lieu de 6 ; ils meurent plus vite.",
       title: "Stats CD Evolved",
       navMatches: "Matchs",
       navPlayers: "Joueurs",
@@ -764,7 +768,7 @@
       axesHead: "Moyenne par axe",
       noBadges: "Pas encore de badge.",
       footer: "Stats CD Evolved. Les fichiers de match ne sont lus que dans ce navigateur.",
-      footerServer: "Stats CD Evolved. Les matchs les plus récents enregistrés sur ce serveur.",
+      footerServer: "Stats CD Evolved. Toutes les parties enregistrées sur ce serveur ; les plus récentes avec tous leurs détails.",
       lengthShort: "Court",
       lengthMedium: "Moyen",
       lengthLong: "Long",
@@ -783,6 +787,7 @@
       kind_Other: "Autre"
     },
     it: {
+      liteNote: "Qui restano solo i totali di questa partita. Tutto il resto è nel file {file}, in KFGame/Stats sul server: caricalo nella pagina delle statistiche (page/stats.html) per vederlo.", liteLoading: "Caricamento dei dettagli di questa partita…", lbOff: "Vittorie fuori classifica", lbOffNote: "Conservate come riferimento, con il motivo per cui non sono in classifica.", colWhy: "Motivo", off_retry: "ondata ripetuta", off_cheat: "trucco usato", off_unsure: "incerto (registrato da una versione precedente)", off_practice: "ondata di pratica", off_setting: "impostazioni cambiate durante la partita", off_mode: "difficoltà dinamica", off_training: "partita di Training", off_unranked: "un modello senza classifica", hpfNote: "HPF{n}: gli Zed grandi hanno la salute per {n} giocatori invece dei soliti 6, quindi muoiono prima.",
       title: "Statistiche CD Evolved",
       navMatches: "Partite",
       navPlayers: "Giocatori",
@@ -1091,7 +1096,7 @@
       axesHead: "Media per asse",
       noBadges: "Ancora nessuna medaglia.",
       footer: "Statistiche CD Evolved. I file di partita vengono letti solo in questo browser.",
-      footerServer: "Statistiche CD Evolved. Le partite più recenti registrate su questo server.",
+      footerServer: "Statistiche CD Evolved. Tutte le partite registrate su questo server; le più recenti con tutti i dettagli.",
       lengthShort: "Corto",
       lengthMedium: "Medio",
       lengthLong: "Lungo",
@@ -1110,6 +1115,7 @@
       kind_Other: "Altro"
     },
     de: {
+      liteNote: "Von diesem Match sind hier nur die Summen gespeichert. Alles andere steht in der Datei {file} in KFGame/Stats auf dem Server: Lade sie auf der Statistikseite (page/stats.html), um es zu sehen.", liteLoading: "Details dieses Matches werden geladen…", lbOff: "Siege außerhalb der Wertung", lbOffNote: "Als Referenz gespeichert, mit dem Grund, warum sie nicht gewertet werden.", colWhy: "Grund", off_retry: "Welle wiederholt", off_cheat: "Cheat benutzt", off_unsure: "unklar (Aufzeichnung einer älteren Version)", off_practice: "Übungswelle", off_setting: "Einstellungen im Spiel geändert", off_mode: "dynamische Schwierigkeit", off_training: "Training-Spiel", off_unranked: "eine Vorlage ohne Wertung", hpfNote: "HPF{n}: Die großen Zeds haben die Lebenspunkte für {n} statt der üblichen 6 Spieler und sterben schneller.",
       title: "CD-Evolved-Statistik",
       navMatches: "Spiele",
       navPlayers: "Spieler",
@@ -1418,7 +1424,7 @@
       axesHead: "Schnitt nach Achse",
       noBadges: "Noch keine Abzeichen.",
       footer: "CD-Evolved-Statistik. Spieldateien werden nur in diesem Browser gelesen.",
-      footerServer: "CD-Evolved-Statistik. Die neuesten auf diesem Server aufgezeichneten Spiele.",
+      footerServer: "CD-Evolved-Statistik. Alle auf diesem Server aufgezeichneten Matches; die neuesten mit allen Details.",
       lengthShort: "Kurz",
       lengthMedium: "Mittel",
       lengthLong: "Lang",
@@ -1437,6 +1443,7 @@
       kind_Other: "Sonstiges"
     },
     es: {
+      liteNote: "Aquí solo se guardan los totales de esta partida. Todo lo demás está en el archivo {file}, en KFGame/Stats en el servidor: cárgalo en la página de estadísticas (page/stats.html) para verlo.", liteLoading: "Cargando los detalles de esta partida…", lbOff: "Victorias fuera de la clasificación", lbOffNote: "Se guardan como referencia, con el motivo por el que no clasifican.", colWhy: "Motivo", off_retry: "oleada repetida", off_cheat: "truco usado", off_unsure: "dudoso (registro de una versión anterior)", off_practice: "oleada de práctica", off_setting: "ajustes cambiados durante la partida", off_mode: "dificultad dinámica", off_training: "Partida de Training", off_unranked: "una plantilla sin clasificación", hpfNote: "HPF{n}: los zeds grandes tienen la salud para {n} jugadores en vez de los 6 habituales, así que mueren antes.",
       title: "Estadísticas de CD Evolved",
       navMatches: "Partidas",
       navPlayers: "Jugadores",
@@ -1745,7 +1752,7 @@
       axesHead: "Media por eje",
       noBadges: "Aún no hay insignias.",
       footer: "Estadísticas de CD Evolved. Los archivos de partida solo se leen en este navegador.",
-      footerServer: "Estadísticas de CD Evolved. Las partidas más recientes registradas en este servidor.",
+      footerServer: "Estadísticas de CD Evolved. Todas las partidas registradas en este servidor; las más nuevas con todos sus detalles.",
       lengthShort: "Corta",
       lengthMedium: "Media",
       lengthLong: "Larga",
@@ -1764,6 +1771,7 @@
       kind_Other: "Otro"
     },
     pl: {
+      liteNote: "Tutaj zostają tylko sumy z tego meczu. Reszta jest w pliku {file} w KFGame/Stats na serwerze: wczytaj go na stronie statystyk (page/stats.html), żeby ją zobaczyć.", liteLoading: "Wczytywanie szczegółów tego meczu…", lbOff: "Wygrane poza rankingiem", lbOffNote: "Zachowane dla porównania, z powodem, dla którego nie liczą się do rankingu.", colWhy: "Powód", off_retry: "powtórzono falę", off_cheat: "użyto oszustwa", off_unsure: "niejasne (zapis starszej wersji)", off_practice: "fala treningowa", off_setting: "zmieniono ustawienia w trakcie meczu", off_mode: "dynamiczna trudność", off_training: "Mecz treningowy", off_unranked: "szablon bez rankingu", hpfNote: "HPF{n}: duże zety mają zdrowie dla {n} graczy zamiast zwykłych 6, więc giną szybciej.",
       title: "Statystyki CD Evolved",
       navMatches: "Mecze",
       navPlayers: "Gracze",
@@ -2072,7 +2080,7 @@
       axesHead: "Średnia według osi",
       noBadges: "Brak odznak.",
       footer: "Statystyki CD Evolved. Pliki meczów są odczytywane tylko w tej przeglądarce.",
-      footerServer: "Statystyki CD Evolved. Najnowsze mecze zapisane na tym serwerze.",
+      footerServer: "Statystyki CD Evolved. Wszystkie mecze zapisane na tym serwerze; najnowsze ze wszystkimi szczegółami.",
       lengthShort: "Krótka",
       lengthMedium: "Średnia",
       lengthLong: "Długa",
@@ -2091,6 +2099,7 @@
       kind_Other: "Inne"
     },
     'zh-CN': {
+      liteNote: "这里只保留了这场比赛的总计。其他内容在服务器 KFGame/Stats 的 {file} 文件中：在战绩页面（page/stats.html）载入该文件即可查看。", liteLoading: "正在载入这场比赛的详细内容…", lbOff: "不计入排行榜的通关", lbOffNote: "作为参考记录保留，并注明不计入的原因。", colWhy: "原因", off_retry: "重试了波次", off_cheat: "使用了作弊", off_unsure: "旧版本的记录，无法判定", off_practice: "练习波次", off_setting: "比赛中更改了设置", off_mode: "动态难度", off_training: "Training 比赛", off_unranked: "没有排行榜的模板", hpfNote: "HPF{n}：大型丧尸的生命值按 {n} 人计算，而不是通常的 6 人（更容易击杀）。",
       title: 'CD Evolved 战绩', navMatches: '比赛', navPlayers: '玩家', language: '语言',
       navLeaderboard: "排行榜", navWeekly: "每周", navCycles: "循环实测", boardsLoading: "正在加载排行榜…", boardsFailed: "无法从服务器加载排行榜。", lbHardest: "最难通关", lbHardestNote: "按挑战分数排序：以通关时的难度、长度、MM、WSF 和队列大小为循环评分。使用过波次重试的记录不参与排名。", lbNoScore: "挑战分数只来自服务器记录。使用比赛文件时只显示最快通关。", lbFastest: "最快通关（相同设置）", lbFastestPick: "设置", lbEmpty: "还没有通关记录。", lbRetried: "{n} 次通关使用了波次重试，不参与排名。", colScore: "分数", colTier: "Tier", colTeam: "队伍", colWaveTime: "波次时间", colWeek: "周", colRuns: "记录数", colBest: "最快", colDeathsPP: "人均死亡", colRating: "评分", colWeakWave: "最弱波次", weakWave: "第 {w} 波（团灭 {n} 次）", wkThisWeek: "本周 Weekly CD", wkDates: "{from} – {to}", wkHowTo: "使用这些设置在任意地图和难度游玩即可参加。游戏内输入 !cdweekly apply 即可设置。", wkNoPreset: "本周没有 Weekly CD（该长度没有 Tier S 或 A 的循环）。", wkRanking: "本周排名", wkNone: "本周还没有记录。", wkPast: "往周", wkServerOnly: "Weekly CD 只来自服务器记录，比赛文件中没有。", cyTitle: "循环实测", cyNote: "本服务器使用该循环的所有比赛。人均死亡按每场比赛的每名玩家计算。评分来自 !cdrate。", cyNoteFiles: "由加载的比赛文件统计。评分只来自服务器记录。", cyEmpty: "还没有实测过的循环。", cyPractice: "可在游戏内用 !cdpractice 练习最弱的波次（不填波次：该循环团灭最多的一波）。",
       loadHead: '比赛数据', loadDrop: '将比赛文件（CDEvolved_Match-*.json）拖放到这里，或',
@@ -2143,13 +2152,14 @@
       lastPlayed: '最近游戏', mainPerk: '主职业', killsPerMatch: '击杀 / 场', damagePerMatch: '伤害 / 场',
       deathsPerMatch: '死亡 / 场', axesHead: '各项平均', noBadges: '还没有徽章。',
       footer: 'CD Evolved 战绩。比赛文件只在此浏览器中读取。',
-      footerServer: 'CD Evolved 战绩。本服务器记录的最近比赛。',
+      footerServer: "CD Evolved 战绩。本服务器记录的所有比赛；只有较新的比赛带有详细内容。",
       lengthShort: '短', lengthMedium: '中', lengthLong: '长',
       diff0: '普通', diff1: '困难', diff2: '自杀', diff3: '人间炼狱',
       kind_Melee: '近战', kind_Ranged: '远程', kind_Fire: '火焰', kind_Bile: '胆汁', kind_Scream: '尖叫',
       kind_Explosion: '爆炸', kind_Grab: '抓取', kind_Toxic: '毒', kind_Other: '其他'
     },
     'zh-TW': {
+      liteNote: "這裡只保留了這場比賽的總計。其他內容在伺服器 KFGame/Stats 的 {file} 檔案中：在戰績頁面（page/stats.html）載入該檔案即可查看。", liteLoading: "正在載入這場比賽的詳細內容…", lbOff: "不計入排行榜的通關", lbOffNote: "作為參考記錄保留，並註明不計入的原因。", colWhy: "原因", off_retry: "重試了波次", off_cheat: "使用了作弊", off_unsure: "舊版本的記錄，無法判定", off_practice: "練習波次", off_setting: "比賽中變更了設定", off_mode: "動態難度", off_training: "Training 比賽", off_unranked: "沒有排行榜的模板", hpfNote: "HPF{n}：大型 Zed 的生命值按 {n} 人計算，而不是通常的 6 人（更容易擊殺）。",
       title: 'CD Evolved 戰績', navMatches: '比賽', navPlayers: '玩家', language: '語言',
       navLeaderboard: "排行榜", navWeekly: "每週", navCycles: "循環實測", boardsLoading: "正在載入排行榜…", boardsFailed: "無法從伺服器載入排行榜。", lbHardest: "最難通關", lbHardestNote: "依挑戰分數排序：以通關時的難度、長度、MM、WSF 和隊列大小為循環評分。使用過波次重試的紀錄不參與排名。", lbNoScore: "挑戰分數只來自伺服器紀錄。使用比賽檔案時只顯示最快通關。", lbFastest: "最快通關（相同設定）", lbFastestPick: "設定", lbEmpty: "還沒有通關紀錄。", lbRetried: "{n} 次通關使用了波次重試，不參與排名。", colScore: "分數", colTier: "Tier", colTeam: "隊伍", colWaveTime: "波次時間", colWeek: "週", colRuns: "紀錄數", colBest: "最快", colDeathsPP: "人均死亡", colRating: "評分", colWeakWave: "最弱波次", weakWave: "第 {w} 波（團滅 {n} 次）", wkThisWeek: "本週 Weekly CD", wkDates: "{from} – {to}", wkHowTo: "使用這些設定在任意地圖和難度遊玩即可參加。遊戲內輸入 !cdweekly apply 即可設定。", wkNoPreset: "本週沒有 Weekly CD（該長度沒有 Tier S 或 A 的循環）。", wkRanking: "本週排名", wkNone: "本週還沒有紀錄。", wkPast: "往週", wkServerOnly: "Weekly CD 只來自伺服器紀錄，比賽檔案中沒有。", cyTitle: "循環實測", cyNote: "本伺服器使用該循環的所有比賽。人均死亡按每場比賽的每名玩家計算。評分來自 !cdrate。", cyNoteFiles: "由載入的比賽檔案統計。評分只來自伺服器紀錄。", cyEmpty: "還沒有實測過的循環。", cyPractice: "可在遊戲內用 !cdpractice 練習最弱的波次（不填波次：該循環團滅最多的一波）。",
       loadHead: '比賽資料', loadDrop: '將比賽檔案（CDEvolved_Match-*.json）拖放到這裡，或',
@@ -2202,13 +2212,14 @@
       lastPlayed: '最近遊戲', mainPerk: '主職業', killsPerMatch: '擊殺 / 場', damagePerMatch: '傷害 / 場',
       deathsPerMatch: '死亡 / 場', axesHead: '各項平均', noBadges: '還沒有徽章。',
       footer: 'CD Evolved 戰績。比賽檔案只在此瀏覽器中讀取。',
-      footerServer: 'CD Evolved 戰績。本伺服器記錄的最近比賽。',
+      footerServer: "CD Evolved 戰績。本伺服器記錄的所有比賽；只有較新的比賽帶有詳細內容。",
       lengthShort: '短', lengthMedium: '中', lengthLong: '長',
       diff0: '普通', diff1: '困難', diff2: '自殺', diff3: '地獄',
       kind_Melee: '近戰', kind_Ranged: '遠程', kind_Fire: '火焰', kind_Bile: '膽汁', kind_Scream: '尖叫',
       kind_Explosion: '爆炸', kind_Grab: '抓取', kind_Toxic: '毒', kind_Other: '其他'
     },
     ko: {
+      liteNote: "이 경기는 여기에 합계만 남아 있습니다. 나머지는 서버의 KFGame/Stats에 있는 {file} 파일에 있으며, 전적 페이지(page/stats.html)에서 불러오면 볼 수 있습니다.", liteLoading: "이 경기의 자세한 내용을 불러오는 중…", lbOff: "랭킹 제외 클리어", lbOffNote: "참고 기록으로, 제외된 이유와 함께 남겨 둡니다.", colWhy: "이유", off_retry: "웨이브 재도전", off_cheat: "치트 사용", off_unsure: "이전 버전의 기록이라 판정할 수 없음", off_practice: "연습 웨이브", off_setting: "경기 중 설정 변경", off_mode: "동적 난이도", off_training: "Training 경기", off_unranked: "랭킹이 없는 템플릿", hpfNote: "HPF{n}: 대형 제드의 체력이 보통의 6명분이 아니라 {n}명분입니다(더 빨리 잡힙니다).",
       title: 'CD Evolved 전적', navMatches: '경기', navPlayers: '플레이어', language: '언어',
       navLeaderboard: "리더보드", navWeekly: "주간", navCycles: "사이클 실측", boardsLoading: "리더보드를 불러오는 중…", boardsFailed: "서버에서 리더보드를 불러오지 못했습니다.", lbHardest: "가장 어려운 클리어", lbHardestNote: "챌린지 점수순: 플레이한 난이도·길이·MM·WSF·코호트로 사이클을 채점한 값입니다. 웨이브 재시도를 쓴 기록은 순위에 들지 않습니다.", lbNoScore: "챌린지 점수는 서버 기록에만 있습니다. 경기 파일로는 가장 빠른 클리어만 보여 줍니다.", lbFastest: "가장 빠른 클리어(같은 설정)", lbFastestPick: "설정", lbEmpty: "아직 클리어 기록이 없습니다.", lbRetried: "{n}건의 클리어는 웨이브 재시도를 써서 순위에 들지 않습니다.", colScore: "점수", colTier: "Tier", colTeam: "팀", colWaveTime: "웨이브 시간", colWeek: "주", colRuns: "기록 수", colBest: "최고", colDeathsPP: "1인당 사망", colRating: "평가", colWeakWave: "약한 웨이브", weakWave: "웨이브 {w}(전멸 {n}회)", wkThisWeek: "이번 주 Weekly CD", wkDates: "{from} – {to}", wkHowTo: "이 설정이면 어떤 맵·난이도로도 참가할 수 있습니다. 게임에서는 !cdweekly apply 로 설정합니다.", wkNoPreset: "이번 주 Weekly CD가 없습니다(이 길이에 Tier S·A 사이클이 없습니다).", wkRanking: "이번 주 순위", wkNone: "이번 주 기록이 아직 없습니다.", wkPast: "지난 주", wkServerOnly: "Weekly CD는 서버 기록에만 있으며 경기 파일에는 없습니다.", cyTitle: "사이클 실측", cyNote: "이 서버에서 그 사이클로 한 모든 경기입니다. 1인당 사망은 경기별 각 플레이어 기준입니다. 평가는 !cdrate 에서.", cyNoteFiles: "불러온 경기 파일로 집계했습니다. 평가는 서버 기록에만 있습니다.", cyEmpty: "아직 실측된 사이클이 없습니다.", cyPractice: "약한 웨이브는 게임에서 !cdpractice 로 연습할 수 있습니다(웨이브를 생략하면 그 사이클에서 전멸이 가장 많은 웨이브).",
       loadHead: '경기 데이터', loadDrop: '경기 파일(CDEvolved_Match-*.json)을 여기에 끌어다 놓거나',
@@ -2261,13 +2272,14 @@
       lastPlayed: '마지막 플레이', mainPerk: '주 퍽', killsPerMatch: '킬 / 경기', damagePerMatch: '피해 / 경기',
       deathsPerMatch: '사망 / 경기', axesHead: '축별 평균', noBadges: '아직 배지가 없습니다.',
       footer: 'CD Evolved 전적. 경기 파일은 이 브라우저 안에서만 읽습니다.',
-      footerServer: 'CD Evolved 전적. 이 서버에 기록된 최근 경기입니다.',
+      footerServer: "CD Evolved 전적. 이 서버에 기록된 모든 경기이며, 자세한 내용은 최근 경기에만 있습니다.",
       lengthShort: '짧음', lengthMedium: '중간', lengthLong: '김',
       diff0: '보통', diff1: '어려움', diff2: '자살행위', diff3: '생지옥',
       kind_Melee: '근접', kind_Ranged: '원거리', kind_Fire: '화염', kind_Bile: '담즙', kind_Scream: '비명',
       kind_Explosion: '폭발', kind_Grab: '붙잡기', kind_Toxic: '독', kind_Other: '기타'
     },
     ru: {
+      liteNote: "Здесь хранятся только итоги этого матча. Всё остальное - в файле {file} в папке KFGame/Stats на сервере: загрузите его на странице статистики (page/stats.html), чтобы посмотреть.", liteLoading: "Загружаются подробности этого матча…", lbOff: "Победы вне рейтинга", lbOffNote: "Хранятся для справки, с причиной, по которой не идут в рейтинг.", colWhy: "Причина", off_retry: "повтор волны", off_cheat: "использованы читы", off_unsure: "неясно (запись старой версии)", off_practice: "тренировочная волна", off_setting: "настройки изменены во время матча", off_mode: "динамическая сложность", off_training: "матч Training", off_unranked: "шаблон без рейтинга", hpfNote: "HPF{n}: здоровье крупных мутантов рассчитано на {n} игроков вместо обычных 6, поэтому они умирают быстрее.",
       title: 'CD Evolved: статистика', navMatches: 'Матчи', navPlayers: 'Игроки', language: 'Язык',
       navLeaderboard: "Рейтинг", navWeekly: "Неделя", navCycles: "Циклы", boardsLoading: "Загрузка рейтинга…", boardsFailed: "Не удалось загрузить рейтинг с сервера.", lbHardest: "Самые сложные прохождения", lbHardestNote: "По очкам сложности: цикл оценён при сложности, длине, MM, WSF и размере когорты прохождения. Прохождения с повтором волны не ранжируются.", lbNoScore: "Очки сложности есть только в записях сервера. Из файлов матчей показываются только самые быстрые прохождения.", lbFastest: "Самые быстрые прохождения (те же настройки)", lbFastestPick: "Настройки", lbEmpty: "Пока нет прохождений.", lbRetried: "Прохождений с повтором волны (не ранжируются): {n}.", colScore: "Очки", colTier: "Tier", colTeam: "Команда", colWaveTime: "Время волн", colWeek: "Неделя", colRuns: "Записей", colBest: "Лучшее", colDeathsPP: "Смертей на игрока", colRating: "Оценка", colWeakWave: "Слабая волна", weakWave: "Волна {w} (гибелей: {n})", wkThisWeek: "Weekly CD этой недели", wkDates: "{from} – {to}", wkHowTo: "Играйте с этими настройками на любой карте и сложности. В игре !cdweekly apply задаёт их.", wkNoPreset: "На этой неделе Weekly CD нет (нет цикла Tier S или A для этой длины).", wkRanking: "Рейтинг недели", wkNone: "На этой неделе записей пока нет.", wkPast: "Прошлые недели", wkServerOnly: "Weekly CD есть только в записях сервера; в файлах матчей его нет.", cyTitle: "Замеры циклов", cyNote: "Все матчи с этим циклом на сервере. Смерти на игрока — на каждого игрока каждого матча. Оценки — из !cdrate.", cyNoteFiles: "Собрано из загруженных файлов матчей. Оценки есть только в записях сервера.", cyEmpty: "Пока нет замеров циклов.", cyPractice: "Слабую волну можно тренировать в игре командой !cdpractice (без номера — волна, на которой с этим циклом чаще всего погибали).",
       loadHead: 'Данные матчей', loadDrop: 'Перетащите сюда файлы матчей (CDEvolved_Match-*.json) или',
@@ -2320,7 +2332,7 @@
       lastPlayed: 'Последняя игра', mainPerk: 'Основной перк', killsPerMatch: 'Убийства / матч', damagePerMatch: 'Урон / матч',
       deathsPerMatch: 'Смерти / матч', axesHead: 'Среднее по осям', noBadges: 'Значков пока нет.',
       footer: 'CD Evolved: статистика. Файлы матчей читаются только в этом браузере.',
-      footerServer: 'CD Evolved: статистика. Последние матчи, записанные на этом сервере.',
+      footerServer: "Статистика CD Evolved. Все матчи, записанные на этом сервере; самые новые - со всеми подробностями.",
       lengthShort: 'Короткая', lengthMedium: 'Средняя', lengthLong: 'Длинная',
       diff0: 'Обычная', diff1: 'Трудная', diff2: 'Убийственная', diff3: 'Ад на земле',
       kind_Melee: 'Ближний бой', kind_Ranged: 'Дальний бой', kind_Fire: 'Огонь', kind_Bile: 'Желчь', kind_Scream: 'Крик',
@@ -2678,7 +2690,8 @@
   }
 
   const name = key => (NAMES[lang] && NAMES[lang][key]) || NAMES.en[key] || key;
-  const perk = p => (p ? name(p) : t('noValue'));
+  // the game may write this class name in either spelling
+  const perk = p => (p ? name(/^KFPerk_swat$/i.test(p) ? 'KFPerk_SWAT' : p) : t('noValue'));
   const badge = b => name(b);
   const kind = k => (T[lang]['kind_' + k] || T.en['kind_' + k] || k);
   const diff = d => t('diff' + d);

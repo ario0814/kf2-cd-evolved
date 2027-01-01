@@ -10,6 +10,11 @@ protected function string ReadIndicator()
 	return Outer.RejoinHoldMinutes;
 }
 
+function KeepIndicator( const string Val )
+{
+	Outer.default.RejoinHoldMinutes = Val;
+}
+
 protected function WriteIndicator( const out string Val )
 {
 	Outer.RejoinHoldMinutes = Val;

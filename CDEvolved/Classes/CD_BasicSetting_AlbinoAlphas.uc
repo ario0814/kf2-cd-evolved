@@ -6,6 +6,11 @@ protected function string ReadIndicator()
 	return Outer.AlbinoAlphas;
 }
 
+function KeepIndicator( const string Val )
+{
+	Outer.default.AlbinoAlphas = Val;
+}
+
 protected function WriteIndicator( const out string Val )
 {
 	Outer.AlbinoAlphas = Val; 

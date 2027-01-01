@@ -9,6 +9,11 @@ protected function string ReadIndicator()
 	return Outer.ZedDamage;
 }
 
+function KeepIndicator( const string Val )
+{
+	Outer.default.ZedDamage = Val;
+}
+
 protected function WriteIndicator( const out string Val )
 {
 	Outer.ZedDamage = Val;

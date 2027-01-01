@@ -6,6 +6,11 @@ protected function string ReadIndicator()
 	return Outer.DisableRobots;
 }
 
+function KeepIndicator( const string Val )
+{
+	Outer.default.DisableRobots = Val;
+}
+
 protected function WriteIndicator( const out string Val )
 {
 	Outer.DisableRobots = Val; 

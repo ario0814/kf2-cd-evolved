@@ -103,8 +103,8 @@ function bool StagedValue( string F, out byte bOn )
 	return bOn != byte(IsOn(F));
 }
 
-/* Turns a feature on or off.  Who: the player's name, or WebAdmin.  Returns a <local> message. */
-function string Set( string F, bool bOn, string Who )
+/* Turns a feature on or off.  Who: the player's name, or WebAdmin; bInGame: for now only (CD_RoomStandard).  Returns a <local> message. */
+function string Set( string F, bool bOn, string Who, optional bool bInGame )
 {
 	local int i;
 	local string Before, After, Key;
@@ -126,8 +126,12 @@ function string Set( string F, bool bOn, string Who )
 			if ( After != Before )
 			{
 				SettingByOverride = Who;
-				ChatCommander.RunAsWebAdmin( "!cddf " $ After );
+				ChatCommander.RunAsWebAdmin( "!cddf " $ After, true );
 				SettingByOverride = "";
+			}
+			if ( !bInGame )
+			{
+				RoomStandard.KeepFeature( F, bOn );
 			}
 			`cdlog( "Features: " $ F $ (bOn ? " on" : " off") $ " by " $ Who $ " (DisabledFeatures=" $ After $ ")" );
 			if ( StagedValue(F, Staged) )
@@ -146,8 +150,8 @@ function string Set( string F, bool bOn, string Who )
 			if ( After != Before )
 			{
 				EnabledFeatures = After;
-				// the game's settings (KFCDEvolved.ini), not this helper object
-				Outer.SaveConfig();
+				// always kept: an update waits until nobody is here, when a change for now would be gone
+				RoomStandard.ExtraChanged( "EnabledFeatures", false );
 				LastSettingBy = Who;
 				NoteSettingChange( "EnabledFeatures", Before == "" ? "none" : Before, After == "" ? "none" : After );
 			}
@@ -163,7 +167,7 @@ function string Set( string F, bool bOn, string Who )
 			{
 				bWasActive = ChatTranslator.IsActive();
 				ChatTranslator.bEnabled = bOn;
-				ChatTranslator.SaveConfig();
+				RoomStandard.ExtraChanged( "ChatTranslation", bInGame );
 				// turned on now: the players in the game are asked for their language and told
 				ChatTranslator.Apply( !bWasActive );
 				LastSettingBy = Who;

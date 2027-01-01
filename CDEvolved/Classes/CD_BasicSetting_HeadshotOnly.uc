@@ -9,6 +9,11 @@ protected function string ReadIndicator()
 	return Outer.HeadshotOnly;
 }
 
+function KeepIndicator( const string Val )
+{
+	Outer.default.HeadshotOnly = Val;
+}
+
 protected function WriteIndicator( const out string Val )
 {
 	Outer.HeadshotOnly = Val;

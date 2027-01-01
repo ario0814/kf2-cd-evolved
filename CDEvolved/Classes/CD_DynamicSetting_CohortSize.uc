@@ -6,6 +6,11 @@ protected function string ReadIndicator()
 	return Outer.CohortSize;
 }
 
+function KeepIndicator( const string Val )
+{
+	Outer.default.CohortSize = Val;
+}
+
 protected function WriteIndicator( const out string Ind )
 {
 	Outer.CohortSize = Ind;

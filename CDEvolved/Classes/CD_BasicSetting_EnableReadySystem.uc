@@ -6,6 +6,11 @@ protected function string ReadIndicator()
 	return Outer.EnableReadySystem;
 }
 
+function KeepIndicator( const string Val )
+{
+	Outer.default.EnableReadySystem = Val;
+}
+
 private function Mutator GetFHUDCompatController()
 {
 	local Mutator M;

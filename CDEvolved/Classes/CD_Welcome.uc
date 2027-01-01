@@ -49,7 +49,7 @@ var config array<string> LocalTexts; // "lang|title|text": the title and message
 var config array<string> Sections;   // "lang|heading|text": a section under the message (rules, news);
                                      // lang "all" (or empty) = every language.  @nl@ = new line
 var config array<string> Links;      // "name|URL": the link buttons of the bottom bar (up to MAX_LINKS)
-var config string HideBlocks;        // blocks not shown: "overview" (the settings), "newcomer" (the panel
+var config string HideBlocks;        // blocks not shown: "difficulty" (the MM guide), "overview" (the settings), "newcomer" (the panel
                                      // with the guide buttons), "quick" (the quick start lines)
 
 const MAX_LINKS = 6;

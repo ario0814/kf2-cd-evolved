@@ -100,6 +100,17 @@ function PostBeginPlay()
 	Apply( false );
 }
 
+/* The ini, with the standard on/off: turned on or off in the game it is for now (CD_RoomStandard) */
+function SaveKept()
+{
+	local bool bNow;
+
+	bNow = bEnabled;
+	bEnabled = default.bEnabled;
+	SaveConfig();
+	bEnabled = bNow;
+}
+
 /* Start or stop after the settings changed (also at the start of a map).
    bAskPlayers: ask the players in the game for their language, and tell them
    that chat is translated (they were not asked when they joined). */

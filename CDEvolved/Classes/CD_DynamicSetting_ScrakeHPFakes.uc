@@ -6,6 +6,11 @@ protected function string ReadIndicator()
 	return Outer.ScrakeHPFakes;
 }
 
+function KeepIndicator( const string Val )
+{
+	Outer.default.ScrakeHPFakes = Val;
+}
+
 protected function WriteIndicator( const out string Ind )
 {
 	Outer.ScrakeHPFakes = Ind;

@@ -11,6 +11,11 @@ protected function string ReadIndicator()
 	return Outer.VolumeWeights;
 }
 
+function KeepIndicator( const string Val )
+{
+	Outer.default.VolumeWeights = Val;
+}
+
 protected function WriteIndicator( const out string Val )
 {
 	Outer.VolumeWeights = Val;

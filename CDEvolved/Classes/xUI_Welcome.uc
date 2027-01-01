@@ -1,7 +1,8 @@
 //=============================================================================
 // xUI_Welcome
 // The welcome screen after joining (sent by CD_Welcome): a picture with the
-// server's name, the main settings, the server's message, buttons to the
+// server's name, how hard the room is for its players (CD_MMGuide) and how to
+// change it, the main settings, the server's message, buttons to the
 // newcomer guide and the chat command list (web pages of CD_GuideWeb, opened in
 // the Steam overlay), a quick start, a language choice (English by default,
 // texts from the [xUI_Welcome] section of every language, baked into
@@ -18,7 +19,7 @@
 class xUI_Welcome extends KFGUI_Page;
 
 var protected KFGUI_Button LangButtons[12];
-var protected KFGUI_Button GuideButton, CommandsButton, MenuButton, PlayButton, HideButton;
+var protected KFGUI_Button GuideButton, CommandsButton, MenuButton, RecordsButton, PlayButton, HideButton;
 var protected KFGUI_Button LinkButtons[6];
 var protected array<string> LinkURLs;  // of the buttons shown, in order
 var protected float ScrollY;          // the left column, scrolled by the mouse wheel
@@ -32,6 +33,10 @@ var protected Texture2D Picture;
 var protected float PictureTime;
 var protected bool bPictureAsked;
 var protected float OpenTime;
+// The window is as high as what it shows: the heights are measured in one frame and used in the next
+var protected float FitBody;          // the higher of the two columns, 0 before the first frame
+var protected float FitRowGap;        // what the shorter left column adds below each row of the overview
+var protected float RowGap;           // while the overview is drawn
 var protected string TextLang;
 var protected array<string> TextKeys, TextValues;
 
@@ -66,6 +71,7 @@ function InitMenu()
 	GuideButton.TextColor = class'CDTheme'.default.OnAccent;
 	CommandsButton = NewButton('Commands');
 	MenuButton = NewButton('Menu');
+	RecordsButton = NewButton('Records');
 	for (i = 0; i < ArrayCount(LinkButtons); i++)
 	{
 		LinkButtons[i] = NewButton(name("Link" $ i));
@@ -192,6 +198,10 @@ function ButtonClicked(KFGUI_Button Sender)
 		case 'Menu':
 			DoClose();
 			PC.ClientOption();
+			break;
+		case 'Records':
+			DoClose();
+			PC.OpenRecordsMenu();
 			break;
 		case 'CopyURL':
 			PC.CopyToClipboard(PC.WelcomeGuideURL(""));
@@ -369,9 +379,10 @@ function DrawMenu()
 	local CD_PlayerController PC;
 	local float SW, SH, PW, PH, PX, PY, HH, A, T, Pad, FS, XL, YL, X, Y, W, LW, RX, RW, BarH, BH, CW, Sc, BS, BL;
 	local float Y0, BodyB, H, TW, Gap, LX0, LX1, LBW;
+	local float MaxBody, Body, LeftH, RightH, RowsH;
 	local int i, n;
 	local string S, LangCode;
-	local bool bPanel;
+	local bool bPanel, bSaysReopen;
 
 	PC = CD_PlayerController(GetPlayer());
 	if (PC == None)
@@ -388,11 +399,15 @@ function DrawMenu()
 	Canvas.TextSize("Ag", XL, YL, FS, FS);
 
 	PW = FMin(SW * 0.74, SH * 1.5);
-	PH = FMin(SH * 0.88, PW * 0.68);
+	Pad = PW * 0.022;
+	HH = PW * 0.24;
+	BarH = YL * 2.6;
+	// picture, body, bottom bar: the body is as high as its higher column, and no higher than it always was
+	MaxBody = FMin(SH * 0.92, PW * 0.71) - HH - BarH - Pad * 2;
+	Body = (FitBody > 0.f) ? FClamp(FitBody, FMin(YL * 6, MaxBody), MaxBody) : MaxBody;
+	PH = HH + BarH + Pad * 2 + Body;
 	PX = (SW - PW) * 0.5;
 	PY = (SH - PH) * 0.5 + (1.f - A) * SH * 0.02;
-	Pad = PW * 0.022;
-	HH = PW * 0.30;
 
 	// dim the game behind
 	Owner.CurrentStyle.FillBox(0, 0, SW, SH, MakeColor(4, 6, 9, byte(205 * A)));
@@ -415,7 +430,6 @@ function DrawMenu()
 	}
 
 	// body: overview, message and sections on the left (they scroll), newcomer panel on the right
-	BarH = YL * 2.6;
 	Y0 = PY + HH + Pad;
 	BodyB = PY + PH - BarH - Pad;
 	bPanel = PC.WelcomeShows("newcomer");
@@ -429,10 +443,20 @@ function DrawMenu()
 	ClipTop = Y0;
 	ClipBottom = BodyB;
 	Y = Y0 - ScrollY;
+	if (ShowsDifficulty(PC))
+	{
+		Y = DrawSectionHead(U("DiffHead"), X, Y, LW, YL, FS, A);
+		Y = DrawDifficulty(PC, X, Y, LW, YL, FS, A) + YL * 0.5;
+	}
 	if (PC.WelcomeShows("overview"))
 	{
 		Y = DrawSectionHead(SU("OverviewHead"), X, Y, LW, YL, FS, A);
-		Y = DrawOverview(PC, X, Y, LW, YL, FS, A) + YL * 0.6;
+		RowGap = FitRowGap;
+		RowsH = Y;
+		Y = DrawOverview(PC, X, Y, LW, YL, FS, A);
+		RowsH = Y - RowsH;
+		RowGap = 0.f;
+		Y += YL * 0.6;
 	}
 	S = PC.WelcomeTextFor(LangCode, true);
 	if (S != "")
@@ -458,6 +482,12 @@ function DrawMenu()
 	ClipBottom = 0;
 	// how far the column scrolls, and a thin bar showing where it is
 	ScrollMax = FMax(0.f, Y + ScrollY - BodyB);
+	if (ScrollMax < 1.f)
+		ScrollMax = 0.f;   // the column ends where the body does
+	// its own height, without what the rows were given
+	n = (RowsH > 0.f) ? Round(RowsH / (YL * 1.4 + FitRowGap)) : 0;
+	LeftH = Y + ScrollY - Y0 - n * FitRowGap;
+	RowsH = n;   // the rows of the overview, for the gap of the next frame
 	ScrollY = FClamp(ScrollY, 0.f, ScrollMax);
 	if (ScrollMax > 0.f)
 	{
@@ -471,6 +501,7 @@ function DrawMenu()
 	GuideButton.bVisible = bPanel;
 	CommandsButton.bVisible = bPanel;
 	MenuButton.bVisible = bPanel;
+	RecordsButton.bVisible = bPanel;
 	CopyButton.bVisible = bPanel && PC.HasWelcomeGuide();
 	if (bPanel)
 	{
@@ -487,11 +518,15 @@ function DrawMenu()
 		GuideButton.ButtonText = U("BtnGuide");
 		GuideButton.bDisabled = false;
 		Y += BH + Owner.CurrentStyle.Px(6);
-		Place(CommandsButton, RX + Pad, Y, (W - Owner.CurrentStyle.Px(6)) * 0.5, BH * 0.8);
+		Gap = Owner.CurrentStyle.Px(6);
+		CW = (W - Gap * 2) / 3.f;
+		Place(CommandsButton, RX + Pad, Y, CW, BH * 0.8);
 		CommandsButton.ButtonText = U("BtnCommands");
 		CommandsButton.bDisabled = false;
-		Place(MenuButton, RX + Pad + (W + Owner.CurrentStyle.Px(6)) * 0.5, Y, (W - Owner.CurrentStyle.Px(6)) * 0.5, BH * 0.8);
+		Place(MenuButton, RX + Pad + CW + Gap, Y, CW, BH * 0.8);
 		MenuButton.ButtonText = U("BtnMenu");
+		Place(RecordsButton, RX + Pad + (CW + Gap) * 2, Y, CW, BH * 0.8);
+		RecordsButton.ButtonText = U("BtnRecords");
 		Y += BH * 0.8 + YL * 0.3;
 		Canvas.DrawColor = Fade(class'CDTheme'.default.TextDisabled, A);
 		S = (CopiedTime > 0 && PC.WorldInfo.RealTimeSeconds - CopiedTime < 2.5) ? U("Copied") : U("BtnCopyURL");
@@ -509,17 +544,39 @@ function DrawMenu()
 		Owner.CurrentStyle.DrawTextShadow(PC.HasWelcomeGuide() ? U("WebNote") : "", RX + Pad, Y, 1, Sc);
 		CopyButton.ButtonText = S;
 		Y += YL * 1.3;
-		// as many quick start lines as fit in the panel
-		n = int((BodyB - Y - YL * 1.6) / (YL * 1.45));
+		// the panel's own height: the heading, four lines, and as much room below them as above the first heading
+		RightH = Y - Y0;
+		if (PC.WelcomeShows("quick"))
+			RightH += YL * 1.6 + 4 * YL * 1.45 + YL * 0.45;
+		// the four quick start lines: a little further apart where the left column is the higher one, closer together
+		// where the panel is short, fewer only when even that is too much
+		H = FMin((BodyB - Y - YL * 2.05) / 4.f, YL * 1.75);
+		n = 4;
+		if (H < YL * 1.1)
+		{
+			H = FMin((BodyB - Y - YL * 1.6) / 4.f, YL * 1.45);
+		}
+		if (H < YL * 1.1)
+		{
+			H = YL * 1.1;
+			n = int((BodyB - Y - YL * 1.6) / H);
+		}
 		if (n > 0 && PC.WelcomeShows("quick"))
 		{
 			Y = DrawSectionHead(U("QuickHead"), RX + Pad, Y, W, YL, FS, A);
-			for (i = 1; i <= Min(n, 4); i++)
+			for (i = 1; i <= n; i++)
 			{
-				Y = DrawQuick(SU("Quick" $ i), RX + Pad, Y, W, YL, FS, A);
+				Y = DrawQuick(SU("Quick" $ i), RX + Pad, Y, W, H, YL, FS, A);
 			}
+			bSaysReopen = n >= 2;   // the second line is !cdw
 		}
 	}
+
+	// the height of the next frame; a left column that is the shorter one spreads its rows a little
+	FitBody = FMax(LeftH, RightH);
+	FitRowGap = 0.f;
+	if (RowsH > 0.f && LeftH < FMin(FitBody, MaxBody))
+		FitRowGap = FMin((FMin(FitBody, MaxBody) - LeftH) / RowsH, YL * 0.3);
 
 	// bottom bar: "don't show again", the server's link buttons, Play
 	Y = PY + PH - BarH;
@@ -549,7 +606,7 @@ function DrawMenu()
 		LinkURLs.AddItem(PC.WelcomeLinkURL);
 		n = 1;
 	}
-	// without link buttons the bar is as it always was: a wide toggle and the !cdw note at 46%
+	// without link buttons the bar has a wide toggle, and the !cdw note at 46% where the quick start does not say it
 	Place(HideButton, PX + Pad, Y + (BarH - BH) * 0.5, (n > 0) ? TW : PW * 0.42, BH);
 	Gap = Owner.CurrentStyle.Px(6);
 	LX0 = PX + Pad + TW + Pad;
@@ -561,7 +618,7 @@ function DrawMenu()
 		if (i < n)
 			Place(LinkButtons[i], LX1 - (n - i) * LBW - (n - 1 - i) * Gap, Y + (BarH - BH) * 0.5, LBW, BH);
 	}
-	if (n == 0)
+	if (n == 0 && !bSaysReopen)
 	{
 		Canvas.Font = Owner.CurrentStyle.PickFont(FS);
 		Canvas.DrawColor = Fade(class'CDTheme'.default.TextDisabled, A);
@@ -654,21 +711,124 @@ protected function bool Shown(float Y, float H)
 	return ClipBottom <= 0 || (Y >= ClipTop - 1 && Y + H <= ClipBottom + 1);
 }
 
+/* Caps leaves the Polish letters outside Latin-1 small */
+protected function string Upper(string S)
+{
+	local int i;
+
+	S = Caps(S);
+	for (i = 0; i < Len(S); i++)
+	{
+		switch (Asc(Mid(S, i, 1)))
+		{
+			case 261: case 263: case 281: case 322: case 324: case 347: case 378: case 380:
+				S = Left(S, i) $ Chr(Asc(Mid(S, i, 1)) - 1) $ Mid(S, i + 1);
+		}
+	}
+	return S;
+}
+
 protected function float DrawSectionHead(string Label, float X, float Y, float W, float YL, float FS, float A)
 {
 	if (!Shown(Y, YL * 1.1))
 		return Y + YL * 1.45;
+	Label = Upper(Label);
 	Canvas.DrawColor = Fade(class'CDTheme'.default.Accent, A);
-	Owner.CurrentStyle.DrawTextShadow(Caps(Label), X, Y, 1, FS * 0.85);
+	Owner.CurrentStyle.DrawTextShadow(Label, X, Y, 1, LineScale(Label, W, FS * 0.85));
 	Owner.CurrentStyle.FillBox(X, Y + YL * 1.05, W, Owner.CurrentStyle.Px(1), Fade(class'CDTheme'.default.Border, A));
 	return Y + YL * 1.45;
+}
+
+/* The scale at which a line fits the width, Sc at most */
+protected function float LineScale(string S, float W, float Sc)
+{
+	local float XL, TL;
+
+	Canvas.TextSize(S, XL, TL, Sc, Sc);
+	return XL > W ? Sc * W / XL : Sc;
+}
+
+/* Not where MaxMonsters says nothing: a practice, Boss Rush, or before the server's numbers are here */
+protected function bool ShowsDifficulty(CD_PlayerController PC)
+{
+	local CD_GameReplicationInfo GRI;
+
+	GRI = CD_GameReplicationInfo(PC.WorldInfo.GRI);
+	return GRI != None && GRI.MMNow > 0 && GRI.MatchFamily != "training" && GRI.RushInfo.Stages == 0 && PC.WelcomeShows("difficulty");
+}
+
+protected function int PlayersHere(CD_GameReplicationInfo GRI)
+{
+	local int n, k;
+
+	for (k = 0; k < GRI.PRIArray.Length; k++)
+	{
+		if (GRI.PRIArray[k] != None && !GRI.PRIArray[k].bBot && !GRI.PRIArray[k].bOnlySpectator)
+			n++;
+	}
+	return n;
+}
+
+/* The MM of the four levels for the players here, the room's own marked, how to change it, and what it leaves out */
+protected function float DrawDifficulty(CD_PlayerController PC, float X, float Y, float W, float YL, float FS, float A)
+{
+	local CD_GameReplicationInfo GRI;
+	local int i, n, Level, Other;
+	local float XL, TL, Sc, CW, CH, Gap;
+	local string S;
+
+	GRI = CD_GameReplicationInfo(PC.WorldInfo.GRI);
+	n = Max(1, PlayersHere(GRI));
+	Level = class'CD_MMGuide'.static.LevelOf(GRI.MMNow, n);
+
+	if (Shown(Y, YL * 1.2))
+	{
+		S = Repl(U("DiffNow"), "%m", string(GRI.MMNow));
+		Canvas.TextSize(S, XL, TL, FS * 1.05, FS * 1.05);
+		Canvas.DrawColor = Fade(class'CDTheme'.default.Text, A);
+		Owner.CurrentStyle.DrawTextShadow(S, X + W - XL - W * 0.01, Y, 1, FS * 1.05);
+		S = Repl(U(n == 1 ? "DiffGuide1" : "DiffGuide"), "%n", string(n));
+		Canvas.DrawColor = Fade(class'CDTheme'.default.TextMuted, A);
+		Owner.CurrentStyle.DrawTextShadow(S, X + W * 0.01, Y, 1, LineScale(S, W * 0.96 - XL, FS * 0.92));
+	}
+	Y += YL * 1.3;
+
+	Gap = Owner.CurrentStyle.Px(4);
+	CW = (W - Gap * 3) / 4;
+	CH = YL * 1.5;
+	if (Shown(Y, CH))
+	{
+		for (i = 0; i < class'CD_MMGuide'.const.LEVELS; i++)
+		{
+			Owner.CurrentStyle.FillBox(X + i * (CW + Gap), Y, CW, CH, Fade(i == Level ? class'CDTheme'.default.AccentSoft : class'CDTheme'.default.Sunken, A));
+			Owner.CurrentStyle.OutlineBox(X + i * (CW + Gap), Y, CW, CH, Fade(i == Level ? class'CDTheme'.default.Accent : class'CDTheme'.default.Border, A));
+			S = U("DiffLv" $ i) $ " " $ class'CD_MMGuide'.static.From(i, n);
+			Sc = LineScale(S, CW - Gap * 2, FS);
+			Canvas.TextSize(S, XL, TL, Sc, Sc);
+			Canvas.DrawColor = Fade(i == Level ? class'CDTheme'.default.Accent : class'CDTheme'.default.TextMuted, A);
+			Owner.CurrentStyle.DrawTextShadow(S, X + i * (CW + Gap) + (CW - XL) * 0.5, Y + (CH - TL) * 0.5, 1, Sc);
+		}
+	}
+	Y += CH + YL * 0.25;
+
+	// how to change it: with a value of another level, or whom to ask
+	Other = (Level == 2) ? 1 : 2;
+	S = (PC.GetCDPRI() != None && PC.GetCDPRI().AuthorityLevel >= GRI.MMAuthLevel)
+		? Repl(U("DiffHow"), "%c", "!cdmm " $ class'CD_MMGuide'.static.From(Other, n)) : U("DiffAsk");
+	Canvas.DrawColor = Fade(class'CDTheme'.default.Text, A);
+	Y = DrawWrapped(S, X + W * 0.01, Y, W * 0.98, FS * 0.95, YL * 1.1, 2);
+	Canvas.DrawColor = Fade(class'CDTheme'.default.TextMuted, A);
+	if (GRI.bStandardWhenEmpty)
+	{
+		Y = DrawWrapped(U("DiffBack"), X + W * 0.01, Y, W * 0.98, FS * 0.88, YL, 2);
+	}
+	return DrawWrapped(U("DiffNote"), X + W * 0.01, Y, W * 0.98, FS * 0.82, YL * 0.95, 3);
 }
 
 protected function float DrawOverview(CD_PlayerController PC, float X, float Y, float W, float YL, float FS, float A)
 {
 	local CD_GameReplicationInfo GRI;
 	local CDInfoForFrontend I;
-	local int n, k;
 	local string S;
 
 	GRI = CD_GameReplicationInfo(PC.WorldInfo.GRI);
@@ -683,19 +843,15 @@ protected function float DrawOverview(CD_PlayerController PC, float X, float Y, 
 		S = "Tier " $ GRI.CycleTier $ "  " $ GRI.CycleScore $ "  (" $ Repl(U("VsHoE"), "%r", GRI.CycleVsHoE) $ ")";
 		Y = DrawRow(U("RowTier"), S, X, Y, W, YL, FS, A, true);
 	}
-	Y = DrawRow(U("RowMM"), I.MM, X, Y, W, YL, FS, A, true);
+	if (!ShowsDifficulty(PC))
+		Y = DrawRow(U("RowMM"), I.MM, X, Y, W, YL, FS, A, true);
 	Y = DrawRow(U("RowWSF"), I.WSF, X, Y, W, YL, FS, A, true);
 	Y = DrawRow(U("RowSpawn"), I.CS $ " / " $ I.SP, X, Y, W, YL, FS, A, false);
 	S = U("Diff" $ Clamp(GRI.GameDifficulty, 0, 3)) $ "  /  " $ U("Len" $ Clamp(GRI.GameLength, 0, 2));
 	Y = DrawRow(U("RowMatch"), S, X, Y, W, YL, FS, A, false);
 	Y = DrawRow(U("RowRules"), RulesText(GRI), X, Y, W, YL, FS, A, false);
-	for (k = 0; k < GRI.PRIArray.Length; k++)
-	{
-		if (GRI.PRIArray[k] != None && !GRI.PRIArray[k].bBot && !GRI.PRIArray[k].bOnlySpectator)
-			n++;
-	}
 	if (!IsSolo())
-		Y = DrawRow(U("RowPlayers"), string(n) $ (GRI.MaxHumanCount > 0 ? " / " $ GRI.MaxHumanCount : ""), X, Y, W, YL, FS, A, false);
+		Y = DrawRow(U("RowPlayers"), string(PlayersHere(GRI)) $ (GRI.MaxHumanCount > 0 ? " / " $ GRI.MaxHumanCount : ""), X, Y, W, YL, FS, A, false);
 	return Y;
 }
 
@@ -726,7 +882,7 @@ protected function float DrawRow(string Label, string Value, float X, float Y, f
 	local float XL, TL, Sc, Room;
 
 	if (!Shown(Y, YL * 1.25))
-		return Y + YL * 1.4;
+		return Y + YL * 1.4 + RowGap;
 	Canvas.DrawColor = Fade(class'CDTheme'.default.TextMuted, A);
 	Owner.CurrentStyle.DrawTextShadow(Label, X + W * 0.01, Y, 1, FS * 0.92);
 	Canvas.TextSize(Label, XL, TL, FS * 0.92, FS * 0.92);
@@ -745,15 +901,15 @@ protected function float DrawRow(string Label, string Value, float X, float Y, f
 		Canvas.DrawColor = Fade(class'CDTheme'.default.Text, A);
 	Owner.CurrentStyle.DrawTextShadow(Value, X + W - XL - W * 0.01, Y + (YL - TL) * 0.5, 1, Sc);
 	Owner.CurrentStyle.FillBox(X, Y + YL * 1.2, W, Owner.CurrentStyle.Px(1), Fade(class'CDTheme'.default.Surface, A));
-	return Y + YL * 1.4;
+	return Y + YL * 1.4 + RowGap;
 }
 
-/* "!cdm|text": a key cap and its meaning */
-protected function float DrawQuick(string Line, float X, float Y, float W, float YL, float FS, float A)
+/* "!cdm|text": a key cap and its meaning, in a line Step high */
+protected function float DrawQuick(string Line, float X, float Y, float W, float Step, float YL, float FS, float A)
 {
 	local int i;
 	local string KeyText, Desc;
-	local float XL, TL, Sc, CapW;
+	local float XL, TL, Sc, CapW, CapH;
 
 	i = InStr(Line, "|");
 	if (i == INDEX_NONE)
@@ -763,17 +919,18 @@ protected function float DrawQuick(string Line, float X, float Y, float W, float
 	Sc = FS * 0.9;
 	Canvas.TextSize(KeyText, XL, TL, Sc, Sc);
 	CapW = FMax(XL + YL * 0.8, YL * 3.6);
-	Owner.CurrentStyle.DrawPanel(X, Y, CapW, YL * 1.3, Fade(class'CDTheme'.default.Sunken, A), Fade(class'CDTheme'.default.Border, A));
-	Owner.CurrentStyle.FillBox(X, Y + YL * 1.3 - Owner.CurrentStyle.Px(2), CapW, Owner.CurrentStyle.Px(2), Fade(class'CDTheme'.default.Accent, A * 0.7));
+	CapH = Step - YL * 0.15;
+	Owner.CurrentStyle.DrawPanel(X, Y, CapW, CapH, Fade(class'CDTheme'.default.Sunken, A), Fade(class'CDTheme'.default.Border, A));
+	Owner.CurrentStyle.FillBox(X, Y + CapH - Owner.CurrentStyle.Px(2), CapW, Owner.CurrentStyle.Px(2), Fade(class'CDTheme'.default.Accent, A * 0.7));
 	Canvas.DrawColor = Fade(class'CDTheme'.default.Accent, A);
-	Owner.CurrentStyle.DrawTextShadow(KeyText, X + (CapW - XL) * 0.5, Y + (YL * 1.3 - TL) * 0.5, 1, Sc);
+	Owner.CurrentStyle.DrawTextShadow(KeyText, X + (CapW - XL) * 0.5, Y + (CapH - TL) * 0.5, 1, Sc);
 	Canvas.DrawColor = Fade(class'CDTheme'.default.Text, A);
 	Sc = FS * 0.88;
 	Canvas.TextSize(Desc, XL, TL, Sc, Sc);
 	if (XL > W - CapW - YL * 0.6)
 		Sc *= (W - CapW - YL * 0.6) / XL;
-	Owner.CurrentStyle.DrawTextShadow(Desc, X + CapW + YL * 0.5, Y + (YL * 1.3 - TL) * 0.5, 1, Sc);
-	return Y + YL * 1.45;
+	Owner.CurrentStyle.DrawTextShadow(Desc, X + CapW + YL * 0.5, Y + (CapH - TL) * 0.5, 1, Sc);
+	return Y + Step;
 }
 
 /* Wraps at spaces, or between any two characters when a word does not fit
@@ -827,7 +984,7 @@ protected function WrapLines(string S, float W, float Sc, int MaxLines, out arra
 {
 	local array<string> Paras;
 	local string P, Line, Ch;
-	local int i, j, LastSpace, Lines;
+	local int i, j, Cut, Lines;
 	local float XL, YL;
 
 	ParseStringIntoArray(Repl(S, Chr(13), ""), Paras, Chr(10), false);
@@ -837,21 +994,23 @@ protected function WrapLines(string S, float W, float Sc, int MaxLines, out arra
 		while (P != "" && (MaxLines <= 0 || Lines < MaxLines))
 		{
 			Line = "";
-			LastSpace = INDEX_NONE;
+			Cut = INDEX_NONE;
 			for (j = 0; j < Len(P); j++)
 			{
 				Ch = Mid(P, j, 1);
+				if (class'CDTheme'.static.MayBreak(P, j))
+					Cut = j;
 				Canvas.TextSize(Line $ Ch, XL, YL, Sc, Sc);
 				if (XL > W && Line != "")
 					break;
 				if (Ch == " ")
-					LastSpace = j;
+					Cut = j;
 				Line $= Ch;
 			}
-			if (j < Len(P) && LastSpace > 0)
+			if (j < Len(P) && Cut > 0)
 			{
-				Line = Left(P, LastSpace);
-				j = LastSpace + 1;
+				Line = Left(P, Cut);
+				j = Mid(P, Cut, 1) == " " ? Cut + 1 : Cut;
 			}
 			Result.AddItem(Line);
 			Lines++;

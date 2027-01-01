@@ -10,6 +10,7 @@ var KFGUI_Button MatchSettingsMenuButton;
 var KFGUI_Button ActionsMenuButton;
 var KFGUI_Button CommandsMenuButton;
 var KFGUI_Button PlayersMenuButton;
+var KFGUI_Button RecordsMenuButton;
 var KFGUI_Button AdminMenuButton;
 var KFGUI_Button TrainingMenuButton;
 var KFGUI_Button CloseButton;
@@ -96,6 +97,14 @@ public function DrawMenu()
 	}
 	PlayersMenuButton.bDisabled = isThisMenu(CDPC.default.PlayersMenuClass);
 	PlayersMenuButton.bSelected = PlayersMenuButton.bDisabled;
+
+	if (RecordsMenuButton == None)
+	{
+		RecordsMenuButton = KFGUI_Button(FindComponentID('RecordsMenuButton'));
+		RecordsMenuButton.ButtonText = CDPC.default.RecordsMenuClass.default.Title;
+	}
+	RecordsMenuButton.bDisabled = isThisMenu(CDPC.default.RecordsMenuClass);
+	RecordsMenuButton.bSelected = RecordsMenuButton.bDisabled;
 
 	if (AdminMenuButton == None)
 	{
@@ -202,6 +211,13 @@ private function ButtonClicked(KFGUI_Button Sender)
 			if(!isThisMenu(CDPC.default.PlayersMenuClass))
 			{
 				Owner.OpenMenu(CDPC.default.PlayersMenuClass, true);
+				DoClose();
+			}
+			break;
+		case('RecordsMenuButton'):
+			if(!isThisMenu(CDPC.default.RecordsMenuClass))
+			{
+				Owner.OpenMenu(CDPC.default.RecordsMenuClass, true);
 				DoClose();
 			}
 			break;
@@ -315,9 +331,20 @@ defaultproperties
 	End Object
 	Components.Add(PlayersMenu)
 
-	Begin Object Class=KFGUI_Button Name=AdminMenu
+	Begin Object Class=KFGUI_Button Name=RecordsMenu
 		XPosition=0.08
 		YPosition=0.481
+		XSize=0.92
+		YSize=0.058
+		ID="RecordsMenuButton"
+		OnClickLeft=ButtonClicked
+		TextColor=(R=255, G=255, B=255, A=255)
+	End Object
+	Components.Add(RecordsMenu)
+
+	Begin Object Class=KFGUI_Button Name=AdminMenu
+		XPosition=0.08
+		YPosition=0.539
 		XSize=0.92
 		YSize=0.058
 		ID="AdminMenuButton"
@@ -328,7 +355,7 @@ defaultproperties
 
 	Begin Object Class=KFGUI_Button Name=TrainingMenu
 		XPosition=0.08
-		YPosition=0.539
+		YPosition=0.597
 		XSize=0.92
 		YSize=0.058
 		ID="TrainingMenuButton"

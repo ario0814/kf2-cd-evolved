@@ -6,6 +6,11 @@ protected function string ReadIndicator()
 	return Outer.StartwithFullArmor;
 }
 
+function KeepIndicator( const string Val )
+{
+	Outer.default.StartwithFullArmor = Val;
+}
+
 protected function WriteIndicator( const out string Val )
 {
 	Outer.StartwithFullArmor = Val;

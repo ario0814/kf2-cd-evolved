@@ -55,7 +55,6 @@ enum EReason
 };
 
 const AXES = 6;
-const MAX_RECORDS = 200;
 
 struct WaveEval
 {
@@ -74,7 +73,8 @@ struct WaveEval
 	var float SquadScore;
 };
 
-// Progressive records: "when|map|cycle|start|players|endless|cleared|peak|team"
+// Progressive records: "when|map|cycle|start|players|endless|cleared|peak|team", now in CD_RecordStore
+// (this is the list of the older versions, which it takes over once)
 var config array<string> ProgressiveRecords;
 
 var EDiffMode Mode;
@@ -658,7 +658,7 @@ function float Evaluate( const out CD_DetailStats.TeamWaveRec R, out WaveEval E 
 /* CD_Survival.WaveEnded: the match was won or the team wiped out */
 function MatchEnded( bool bVictory )
 {
-	local string Key, Rec, S;
+	local string Key, Rec, S, From;
 	local int i, Rank, Count, BestCleared;
 	local float BestPeak;
 	local array<string> F;
@@ -675,18 +675,15 @@ function MatchEnded( bool bVictory )
 	}
 	Key = RecordKey();
 	Rec = TimeStamp() $ "|" $ Key $ "|" $ Cleared $ "|" $ Fmt( PeakLoad, 2 ) $ "|" $ TeamText();
-	ProgressiveRecords.AddItem( Rec );
-	while ( ProgressiveRecords.Length > MAX_RECORDS )
-	{
-		ProgressiveRecords.Remove( 0, 1 );
-	}
-	SaveConfig();
+	RecordStore.Progressive.AddItem( class'CD_RecordStore'.static.Enc( Rec ) );
+	RecordStore.Save();
+	From = RecordStore.CountsFrom( "ranking" );
 
 	Rank = 1;
-	for ( i = 0; i < ProgressiveRecords.Length; i++ )
+	for ( i = 0; i < RecordStore.Progressive.Length; i++ )
 	{
-		ParseStringIntoArray( ProgressiveRecords[i], F, "|", false );
-		if ( F.Length < 8 || ( F[1] $ "|" $ F[2] $ "|" $ F[3] $ "|" $ F[4] $ "|" $ F[5] ) != Key )
+		ParseStringIntoArray( RecordStore.Progressive[i], F, "|", false );
+		if ( F.Length < 8 || F[0] < From || ( F[1] $ "|" $ F[2] $ "|" $ F[3] $ "|" $ F[4] $ "|" $ F[5] ) != Key )
 		{
 			continue;
 		}
@@ -744,10 +741,10 @@ function string ProgressiveBoardText()
 	Key = WorldInfo.GetMapName( true ) $ "|" $ ( CycleSource == "generated" ? "generated" : SpawnCycle ) $ "|"
 		$ ( StartDifficulty == "" ? "custom" : StartDifficulty ) $ "|" $ Max( 1, PlayerCountToRec ) $ "|"
 		$ ( bool( ProgressiveEndless ) ? "endless" : "normal" );
-	for ( i = 0; i < ProgressiveRecords.Length; i++ )
+	for ( i = 0; i < RecordStore.Progressive.Length; i++ )
 	{
-		ParseStringIntoArray( ProgressiveRecords[i], F, "|", false );
-		if ( F.Length < 9 || ( F[1] $ "|" $ F[2] $ "|" $ F[3] $ "|" $ F[4] $ "|" $ F[5] ) != Key )
+		ParseStringIntoArray( RecordStore.Progressive[i], F, "|", false );
+		if ( F.Length < 9 || F[0] < RecordStore.CountsFrom( "ranking" ) || ( F[1] $ "|" $ F[2] $ "|" $ F[3] $ "|" $ F[4] $ "|" $ F[5] ) != Key )
 		{
 			continue;
 		}
@@ -776,7 +773,7 @@ function string ProgressiveBoardText()
 	}
 	for ( n = 0; n < Min( 5, Lines.Length ); n++ )
 	{
-		S $= "\n" $ ( n + 1 ) $ ". <local>CD_DifficultyController.WaveText</local> " $ Split3( Lines[n], 0 ) $ ", x" $ Split3( Lines[n], 1 ) $ "  " $ Split3( Lines[n], 2 );
+		S $= "\n" $ ( n + 1 ) $ ". <local>CD_DifficultyController.WaveText</local> " $ Split3( Lines[n], 0 ) $ ", x" $ Split3( Lines[n], 1 ) $ "  " $ class'CD_RecordStore'.static.Dec( Split3( Lines[n], 2 ) );
 	}
 	return S;
 }

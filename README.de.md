@@ -4,7 +4,7 @@
 
 Eine Server-Mod mit Controlled Difficulty (CD) für **Killing Floor 2**. Sie führt die Funktionen der [CD - Combined Edition](https://github.com/Asapi1020/CD-Combined-Edition) von asapi weiter, die ihrerseits auf dem ursprünglichen [Controlled Difficulty](https://github.com/notblackout/kf2-controlled-difficulty) von Blackout beruht, und ergänzt Menüs für das, wofür früher ein Chatbefehl nötig war, Übungswerkzeuge, eine Tier-Liste der Spawn Cycles, ausführliche Statistik und Übersetzungen. Sie baut auf der Arbeit der Entwickler auf, die CD geschaffen und weitergeführt haben: siehe [Mitwirkende und Dank](#credits).
 
-> **Stand: 0.11.0, Beta.** Sie läuft solo und auf einem Testserver, wurde aber noch nicht mit einem vollen Team getestet.
+> **Stand: 0.12.0, Beta.** Sie läuft solo und auf einem Testserver, wurde aber noch nicht mit einem vollen Team getestet.
 
 ![Der Willkommensbildschirm](docs/images/welcome.jpg)
 *Der Willkommensbildschirm, der sich beim Beitritt öffnet*
@@ -108,7 +108,7 @@ Der WebAdmin von KF2 bekommt unter `/ServerAdmin/cde/v2/` eine neue Admin-App. S
 - **Spieleinstellungen**: zuerst Namen und Erklärungen, dann die ini-Schlüssel. Suche, sieh, was vom Standard abweicht, und übernimm alle Änderungen gemeinsam.
 - **Spawn Cycles, Raumprofile, Spielmodi und Zeitplan**: Wähle einen Cycle nach Tier, wähle Classic, Labs oder Training und wechsle Profile nach Tag und Uhrzeit.
 - **Server**: Schalte Funktionen an und ab, bearbeite den Willkommensbildschirm in jeder Sprache und sieh, wer was geändert hat, mit einem Weg zurück.
-- Er funktioniert auf dem Handy und in 12 Sprachen. Kartenwahl, Spieler, Chat und Rekorde öffnen noch die älteren Seiten (mit `v1` markiert).
+- Er funktioniert auf dem Handy und in 12 Sprachen. Spieler, Bans, Chat, Kartenwahl, Rekorde und die Servereinstellungen von KF2 selbst sind alle hier, jeweils mit dem Admin-Recht wie bisher. Die älteren Seiten sind über einen Schalter unten im Menü erreichbar.
 
 | Spieleinstellungen | Spielmodi |
 |---|---|

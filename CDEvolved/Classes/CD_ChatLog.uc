@@ -37,8 +37,22 @@ var config int Next;            // the line reused next once MaxLines are kept
 var config array<string> L;
 
 var transient string MapName;
+var transient int Added;                // lines since this log was made (the WebAdmin asks for what is new)
+var private transient string EpochText;
+var private transient array<string> ReportTimes;   // of the newest reports, oldest first (GetReportTimes)
+var private transient bool bReportsRead;
 var transient array<string> FlagIDs;    // flagged lines per player on this map
 var transient array<int> FlagCounts;
+
+// Which log Added counts in: another map has another one.
+function string Epoch()
+{
+	if ( EpochText == "" )
+	{
+		EpochText = TimeStamp() $ "-" $ Rand(100000);
+	}
+	return EpochText;
+}
 
 function int Limit()
 {
@@ -62,6 +76,11 @@ function Add(string Kind, string ID, string PlayerName, string Text)
 	{
 		return;
 	}
+	Added++;
+	if ( Kind == "R" && bReportsRead )
+	{
+		NoteReport(TimeStamp());
+	}
 	Line = "v1|" $ Enc(TimeStamp()) $ "|" $ Kind $ "|" $ Enc(ID) $ "|" $ Enc(PlayerName) $ "|" $ Enc(MapName) $ "|" $ Enc(Text);
 	if ( L.Length < Limit() )
 	{
@@ -78,6 +97,39 @@ function Add(string Kind, string ID, string PlayerName, string Text)
 		Next = (Next + 1) % L.Length;
 	}
 	SaveConfig();
+}
+
+private function NoteReport(string When)
+{
+	if ( ReportTimes.Length >= 50 )
+	{
+		ReportTimes.Remove(0, 1);
+	}
+	ReportTimes.AddItem(When);
+}
+
+// When the newest reports came in, oldest first: the WebAdmin's menu counts those not seen yet.
+function GetReportTimes(out array<string> Out)
+{
+	local array<string> All;
+	local string S;
+	local int i;
+
+	if ( !bReportsRead )
+	{
+		bReportsRead = true;
+		GetLines(All);
+		for ( i = 0; i < All.Length; i++ )
+		{
+			// "v1|<time>|R|..."
+			S = Mid(All[i], 3);
+			if ( Mid(S, InStr(S, "|"), 3) == "|R|" )
+			{
+				NoteReport(Dec(Left(S, InStr(S, "|"))));
+			}
+		}
+	}
+	Out = ReportTimes;
 }
 
 // The lines oldest first.

@@ -16,7 +16,7 @@ var array<PlayerReplicationInfo> ChoicePRIs;
 var PlayerReplicationInfo ViewPRI;
 var KFGUI_RightClickMenu MapRClicker;
 var editinline export KFGUI_RightClickMenu MapRightClick;
-var KFGUI_Button TeamAward, PlayerStats, MapVote, CloseButton;
+var KFGUI_Button TeamAward, PlayerStats, MapVote, RecordsButton, CloseButton;
 var KFGUI_ComboBox GameModeCombo;
 
 var int SelectedMapIndex, SelectedModeIndex;
@@ -213,6 +213,9 @@ function InitMenu()
 	MapVote = KFGUI_Button(FindComponentID('MapVote'));
 	MapVote.ButtonText = MapVoteButtonText;
 
+	RecordsButton = KFGUI_Button(FindComponentID('Records'));
+	RecordsButton.ButtonText = GetCDPC().default.RecordsMenuClass.default.Title;
+
 	CloseButton = KFGUI_Button(FindComponentID('Close'));
 	CloseButton.ButtonText=CloseButtonText;
 	CloseButton.ToolTip=CloseButtonToolTip;
@@ -263,7 +266,8 @@ function DrawMenu()
 	S = MapDisplayName;
 	Canvas.SetDrawColor(250, 250, 250, 255);
 	DrawTextShadowHLeftVCenter(S, X+YL, Y+(BorderSize/2), FontScalar);
-	CDI = GetCDGRI().bMatchIsOver ? GetCDGRI().CDFinalParams : GetCDGRI().CDInfoParams;
+	// ended by WinMatch, the final values are not filled in
+	CDI = (GetCDGRI().bMatchIsOver && GetCDGRI().CDFinalParams.SC != "") ? GetCDGRI().CDFinalParams : GetCDGRI().CDInfoParams;
 	// the ended match goes into the history whichever tab is open
 	if(GetCDGRI().bMatchIsOver && !GetCDPC().bMatchHistorySaved)
 		SaveOwnMatchHistory(CDI.CHSPP);
@@ -1501,6 +1505,10 @@ function ButtonClicked(KFGUI_Button Sender)
 		case 'Close':
 			DoClose();
 			break;
+		case 'Records':
+			// on top of this screen: closing it comes back here
+			Owner.OpenMenu(GetCDPC().default.RecordsMenuClass);
+			break;
 		case 'TeamAward':
 			CurState = 'TeamAward';
 			break;
@@ -1769,7 +1777,7 @@ defaultproperties
 	
 //	Button
 	Begin Object Class=KFGUI_Button Name=TeamAward
-		XPosition=0.369
+		XPosition=0.333
 		YPosition=0.896
 		XSize=0.070
 		YSize=0.045
@@ -1780,7 +1788,7 @@ defaultproperties
 	End Object
 
 	Begin Object Class=KFGUI_Button Name=PlayerStats
-		XPosition=0.441
+		XPosition=0.405
 		YPosition=0.896
 		XSize=0.070
 		YSize=0.045
@@ -1791,7 +1799,7 @@ defaultproperties
 	End Object
 
 	Begin Object Class=KFGUI_Button Name=Details
-		XPosition=0.513
+		XPosition=0.477
 		YPosition=0.896
 		XSize=0.070
 		YSize=0.045
@@ -1802,7 +1810,7 @@ defaultproperties
 	End Object
 
 	Begin Object Class=KFGUI_Button Name=Trends
-		XPosition=0.585
+		XPosition=0.549
 		YPosition=0.896
 		XSize=0.070
 		YSize=0.045
@@ -1813,7 +1821,7 @@ defaultproperties
 	End Object
 
 	Begin Object Class=KFGUI_Button Name=Contrib
-		XPosition=0.657
+		XPosition=0.621
 		YPosition=0.896
 		XSize=0.070
 		YSize=0.045
@@ -1824,7 +1832,7 @@ defaultproperties
 	End Object
 
 	Begin Object Class=KFGUI_Button Name=MapVote
-		XPosition=0.729
+		XPosition=0.693
 		YPosition=0.896
 		XSize=0.070
 		YSize=0.045
@@ -1834,8 +1842,19 @@ defaultproperties
 		TextColor=(R=255, G=255, B=255, A=255)
 	End Object
 
+	Begin Object Class=KFGUI_Button Name=Records
+		XPosition=0.765
+		YPosition=0.896
+		XSize=0.070
+		YSize=0.045
+		FontScale=1.2
+		ID="Records"
+		OnClickLeft=ButtonClicked
+		TextColor=(R=255, G=255, B=255, A=255)
+	End Object
+
 	Begin Object Class=KFGUI_Button Name=Close
-		XPosition=0.801
+		XPosition=0.837
 		YPosition=0.896
 		XSize=0.070
 		YSize=0.045
@@ -1868,6 +1887,7 @@ defaultproperties
 	Components.Add(TeamAward)
 	Components.Add(PlayerStats)
 	Components.Add(MapVote)
+	Components.Add(Records)
 	Components.Add(Close)
 
 //	Right Clicker

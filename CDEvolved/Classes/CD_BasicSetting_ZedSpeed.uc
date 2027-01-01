@@ -9,6 +9,11 @@ protected function string ReadIndicator()
 	return Outer.ZedSpeed;
 }
 
+function KeepIndicator( const string Val )
+{
+	Outer.default.ZedSpeed = Val;
+}
+
 protected function WriteIndicator( const out string Val )
 {
 	Outer.ZedSpeed = Val;

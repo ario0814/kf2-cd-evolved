@@ -191,6 +191,11 @@ reliable client simulated function ClientNotifyVoteWin(int GameIndex, int MapInd
 
 reliable client simulated function ClientOpenMapvote(name OpenState, optional bool bShowRank)
 {
+	// the match is over: this player's own choice of what opens
+	if (OpenState == 'MatchWon' || OpenState == 'MatchLost')
+	{
+		OpenState = CD_PlayerController(GetPlayer()).ResultsOpenAfter(OpenState == 'MatchWon') ? 'TeamAward' : 'MapVote';
+	}
 	if (bAllReceived)
 	{
 		if(OpenState=='MapVote') SetTimer(0.25f, false, 'DelayedOpenMapvote'); // To prevent no-mouse issue when local server host opens it from chat.
