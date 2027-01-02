@@ -162,7 +162,6 @@ KF2 的 WebAdmin 新增了管理介面（`/ServerAdmin/cde/v2/`）。以前的 C
 
 ## 文件
 - [參考手冊](docs/REFERENCE.md) （英語）：全部功能、指令、設定，以及建置和散布
-- [Features](docs/FEATURES.md), [Roadmap](docs/ROADMAP.md), [Architecture](docs/ARCHITECTURE.md), [Labs rules](docs/LABS-RULES.md) （日語）
 - 網頁工具（Tier 表、循環分析與編輯、戰績、指令列表）：用瀏覽器開啟 `page/index.html`
 
 <a id="credits"></a>

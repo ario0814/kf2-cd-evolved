@@ -7,7 +7,7 @@
 #   ./new-cdserver.sh --dir ~/kf2server --mode vanilla --instance 2 --name 'KF2 HoE' --difficulty 3
 #
 # Run it as the user the server runs as (not root); --systemd and --ufw need root or sudo.
-# See --help, and docs/RELEASE.md for the whole procedure.
+# See --help for the whole procedure.
 set -euo pipefail
 
 usage() {

@@ -161,7 +161,6 @@ Nothing is sent to an outside server unless the server's admin turns on chat tra
 
 ## Documentation
 - [Reference](docs/REFERENCE.md): every feature, command and setting in detail, building and distribution
-- [Features](docs/FEATURES.md), [Roadmap](docs/ROADMAP.md), [Architecture](docs/ARCHITECTURE.md) and [Labs rules](docs/LABS-RULES.md) (in Japanese)
 - Web tools (tier list, cycle analyzer and editor, stats, command list): open `page/index.html` in a browser
 
 <a id="credits"></a>

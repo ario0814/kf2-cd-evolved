@@ -161,7 +161,6 @@ No se envía nada a un servidor externo salvo que el admin del servidor active l
 
 ## Documentación
 - [Referencia](docs/REFERENCE.md): todas las funciones, comandos y ajustes en detalle, compilación y distribución
-- [Funciones](docs/FEATURES.md), [Hoja de ruta](docs/ROADMAP.md), [Arquitectura](docs/ARCHITECTURE.md) y [Reglas de Labs](docs/LABS-RULES.md) (en japonés)
 - Herramientas web (lista de Tier, analizador y editor de ciclos, estadísticas, lista de comandos): abre `page/index.html` en un navegador
 
 <a id="credits"></a>

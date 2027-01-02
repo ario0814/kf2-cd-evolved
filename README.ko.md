@@ -162,7 +162,6 @@ KF2의 WebAdmin에 새 관리 화면(`/ServerAdmin/cde/v2/`)을 추가했습니�
 
 ## 문서
 - [레퍼런스](docs/REFERENCE.md) (영어): 모든 기능, 명령어, 설정, 빌드와 배포
-- [Features](docs/FEATURES.md), [Roadmap](docs/ROADMAP.md), [Architecture](docs/ARCHITECTURE.md), [Labs rules](docs/LABS-RULES.md) (일본어)
 - 웹 도구(Tier 표, 사이클 분석과 편집, 전적, 명령어 목록): 브라우저에서 `page/index.html` 열기
 
 <a id="credits"></a>

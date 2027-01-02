@@ -160,7 +160,6 @@ KF2 の WebAdmin に、新しい管理画面（`/ServerAdmin/cde/v2/`）を加�
 サーバーの管理者がチャット翻訳・Discord への投稿・記録サーバーを設定しない限り、外部のサーバーには何も送りません。試合の記録は、サーバーの中に JSON で残ります。
 
 ## 文書
-- [機能の一覧](docs/FEATURES.md)、[今後の予定](docs/ROADMAP.md)、[構成](docs/ARCHITECTURE.md)、[Labs のルール](docs/LABS-RULES.md)
 - [リファレンス](docs/REFERENCE.md)（英語）：機能・コマンド・設定の詳細、ビルド、配布
 - Web のツール（Tier 表、サイクルの分析と編集、戦績、コマンド一覧）：`page/index.html` をブラウザで開く
 

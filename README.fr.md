@@ -161,7 +161,6 @@ Rien n'est envoyé à un serveur extérieur, sauf si l'admin du serveur active l
 
 ## Documentation
 - [Référence](docs/REFERENCE.md) : toutes les fonctions, commandes et tous les paramètres en détail, compilation et distribution
-- [Fonctions](docs/FEATURES.md), [Feuille de route](docs/ROADMAP.md), [Architecture](docs/ARCHITECTURE.md) et [Règles de Labs](docs/LABS-RULES.md) (en japonais)
 - Outils web (liste des Tiers, analyseur et éditeur de cycles, stats, liste des commandes) : ouvrez `page/index.html` dans un navigateur
 
 <a id="credits"></a>

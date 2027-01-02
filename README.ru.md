@@ -162,7 +162,6 @@ CD Evolved — один мод с тремя семействами режимо
 
 ## Документация
 - [Справочник](docs/REFERENCE.md) (на английском): все функции, команды и настройки, сборка и распространение
-- [Features](docs/FEATURES.md), [Roadmap](docs/ROADMAP.md), [Architecture](docs/ARCHITECTURE.md), [Labs rules](docs/LABS-RULES.md) (на японском)
 - Веб-инструменты (Tier-лист, анализ и редактор циклов, статистика, список команд): откройте `page/index.html` в браузере
 
 <a id="credits"></a>

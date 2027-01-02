@@ -161,7 +161,6 @@ Nic nie jest wysyłane na zewnętrzny serwer, chyba że administrator serwera w�
 
 ## Dokumentacja
 - [Dokumentacja szczegółowa](docs/REFERENCE.md): wszystkie funkcje, komendy i ustawienia w szczegółach, kompilacja i dystrybucja
-- [Funkcje](docs/FEATURES.md), [Plan rozwoju](docs/ROADMAP.md), [Architektura](docs/ARCHITECTURE.md) i [Zasady Labs](docs/LABS-RULES.md) (po japońsku)
 - Narzędzia internetowe (lista Tier, analizator i edytor cykli, statystyki, lista komend): otwórz `page/index.html` w przeglądarce
 
 <a id="credits"></a>

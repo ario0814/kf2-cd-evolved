@@ -162,7 +162,6 @@ Nada é enviado a servidores externos, a menos que o administrador ative a tradu
 
 ## Documentação
 - [Referência](docs/REFERENCE.md) (em inglês): todos os recursos, comandos e configurações, compilação e distribuição
-- [Features](docs/FEATURES.md), [Roadmap](docs/ROADMAP.md), [Architecture](docs/ARCHITECTURE.md), [Labs rules](docs/LABS-RULES.md) (em japonês)
 - Ferramentas web (Tier list, análise e editor de ciclos, estatísticas, lista de comandos): abra `page/index.html` no navegador
 
 <a id="credits"></a>

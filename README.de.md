@@ -161,7 +161,6 @@ Nichts wird an einen fremden Server gesendet, außer der Admin des Servers schal
 
 ## Dokumentation
 - [Referenz](docs/REFERENCE.md): alle Funktionen, Befehle und Einstellungen im Detail, Bauen und Verteilen
-- [Funktionen](docs/FEATURES.md), [Roadmap](docs/ROADMAP.md), [Architektur](docs/ARCHITECTURE.md) und [Labs-Regeln](docs/LABS-RULES.md) (auf Japanisch)
 - Web-Tools (Tier-Liste, Cycle-Analyse und -Editor, Statistik, Befehlsliste): Öffne `page/index.html` in einem Browser
 
 <a id="credits"></a>
